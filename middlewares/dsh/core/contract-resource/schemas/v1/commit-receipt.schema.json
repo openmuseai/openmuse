@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/resource/v1/commit-receipt.schema.json",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "result", "commitRef", "resourceRef", "newRevision", "providerReceiptRef"],
+      "properties": {
+        "protocol": { "const": "muse.resource/commit-receipt/v1" },
+        "result": { "enum": ["committed", "no-change"] },
+        "commitRef": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "newRevision": { "$ref": "#/$defs/opaqueRef" }, "providerReceiptRef": { "$ref": "#/$defs/opaqueRef" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "result", "commitRef", "resourceRef", "currentRevision"],
+      "properties": {
+        "protocol": { "const": "muse.resource/commit-receipt/v1" }, "result": { "const": "conflict" },
+        "commitRef": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "currentRevision": { "$ref": "#/$defs/opaqueRef" }, "compareRef": { "$ref": "#/$defs/opaqueRef" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "result", "commitRef", "resourceRef"],
+      "properties": {
+        "protocol": { "const": "muse.resource/commit-receipt/v1" },
+        "result": { "enum": ["denied", "unsupported", "cancelled", "failed"] },
+        "commitRef": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "errorCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }
+      }
+    }
+  ],
+  "$defs": { "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" } }
+}

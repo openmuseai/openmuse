@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/resource/v1/resource-event.schema.json",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "eventRef", "cursor", "resourceRef", "occurredAt", "origin", "kind", "beforeRevision", "afterRevision"],
+      "properties": {
+        "protocol": { "const": "muse.resource/event/v1" }, "eventRef": { "$ref": "#/$defs/opaqueRef" },
+        "cursor": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "occurredAt": { "type": "integer", "minimum": 0 }, "origin": { "$ref": "#/$defs/origin" },
+        "kind": { "const": "changed" }, "beforeRevision": { "$ref": "#/$defs/opaqueRef" },
+        "afterRevision": { "$ref": "#/$defs/opaqueRef" }, "commandRef": { "$ref": "#/$defs/opaqueRef" }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "eventRef", "cursor", "resourceRef", "occurredAt", "origin", "kind", "revision", "displayName"],
+      "properties": {
+        "protocol": { "const": "muse.resource/event/v1" }, "eventRef": { "$ref": "#/$defs/opaqueRef" },
+        "cursor": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "occurredAt": { "type": "integer", "minimum": 0 }, "origin": { "$ref": "#/$defs/origin" },
+        "kind": { "const": "moved" }, "revision": { "$ref": "#/$defs/opaqueRef" },
+        "previousDisplayName": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "eventRef", "cursor", "resourceRef", "occurredAt", "origin", "kind", "revision"],
+      "properties": {
+        "protocol": { "const": "muse.resource/event/v1" }, "eventRef": { "$ref": "#/$defs/opaqueRef" },
+        "cursor": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "occurredAt": { "type": "integer", "minimum": 0 }, "origin": { "$ref": "#/$defs/origin" },
+        "kind": { "const": "deleted" }, "revision": { "$ref": "#/$defs/opaqueRef" }
+      }
+    }
+  ],
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "origin": { "enum": ["ui", "agent", "collaboration", "external", "recovery"] }
+  }
+}

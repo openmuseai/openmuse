@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/resource/v1/commit-request.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "commitRef", "resourceRef", "expectedRevision", "sessionRef", "content", "intent", "idempotencyKey"],
+  "properties": {
+    "protocol": { "const": "muse.resource/commit-request/v1" },
+    "commitRef": { "$ref": "#/$defs/opaqueRef" },
+    "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+    "expectedRevision": { "$ref": "#/$defs/opaqueRef" },
+    "sessionRef": { "$ref": "#/$defs/opaqueRef" },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "handleRef", "digest"],
+      "properties": {
+        "kind": { "enum": ["bytes-handle", "working-copy"] },
+        "handleRef": { "$ref": "#/$defs/opaqueRef" },
+        "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "intent": { "enum": ["user-save", "agent-approved", "recovery"] },
+    "idempotencyKey": { "$ref": "#/$defs/opaqueRef" }
+  },
+  "$defs": { "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" } }
+}

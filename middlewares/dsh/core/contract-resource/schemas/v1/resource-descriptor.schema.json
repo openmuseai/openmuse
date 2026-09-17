@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/resource/v1/resource-descriptor.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "resourceRef", "revision", "displayName", "mediaType", "format", "capabilities", "security"],
+  "properties": {
+    "protocol": { "const": "muse.resource/descriptor/v1" },
+    "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+    "revision": { "$ref": "#/$defs/opaqueRef" },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "mediaType": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "sizeBytes": { "type": "integer", "minimum": 0, "maximum": 1125899906842624 },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatId", "confidence"],
+      "properties": {
+        "formatId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$" },
+        "confidence": { "enum": ["claimed", "sniffed", "verified"] }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 5,
+      "items": { "enum": ["describe", "snapshot", "materialize", "commit", "subscribe"] }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "activeContent"],
+      "properties": {
+        "classification": { "enum": ["public", "internal", "confidential", "restricted"] },
+        "activeContent": { "enum": ["none", "unknown", "present", "blocked"] }
+      }
+    },
+    "extensions": { "type": "object", "maxProperties": 32 }
+  },
+  "$defs": { "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" } }
+}
