@@ -45,3 +45,11 @@ middlewares/dsh/deploy/.env
 **/temp/
 .git_back/
 ~/
+
+# Local verification sandbox: holds machine-specific absolute paths
+# (/Applications/OpenMuse.app) and per-run workspace UUIDs, so it is
+# regenerated on each run rather than committed.
+/tmp/verify-dsh-home-macos/
+
+# Scratch files
+/docs/main.rs
