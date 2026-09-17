@@ -5,6 +5,11 @@
 | 目录 | npm | 角色 |
 |---|---|---|
 | [`protocol/host-bridge`](protocol/host-bridge) | `@muse/host-bridge` | Host Bridge 元协议、codec、运输 |
+| [`contract-resource`](contract-resource) | `@muse/contract-resource` | 格式无关 Resource v1 合同 |
+| [`contract-presentation`](contract-presentation) | `@muse/contract-presentation` | 引擎无关 Presentation v2 合同 |
+| [`contract-engine-session`](contract-engine-session) | `@muse/contract-engine-session` | Adapter probe 与 EngineSession v1 合同 |
+| [`resource-host`](resource-host) | `@muse/resource-host` | Host 资源注册、物化、提交与事件运行时 |
+| [`dsh-resource-presentation`](dsh-resource-presentation) | `@muse/dsh-resource-presentation` | DSH 打开服务定义、durable journal 与重放投影 |
 | [`plugin-facets`](plugin-facets) | `@muse/plugin-facets` | Facet envelope 合同 |
 | [`plugin-kit`](plugin-kit) | `@muse/plugin-kit` | discover / bind / Tool 生命周期 |
 | [`plugin-graph`](plugin-graph) | `@muse/plugin-graph` | Composition Plan |
