@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/presentation/v2/presentation-receipt.schema.json",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "receiptRef", "requestRef", "attemptRef", "completedAt", "traceRef", "result", "effectiveMode", "selectedAdapterRef", "resourceRef", "revision", "sessionRef", "surfaceInstanceRef", "warnings"],
+      "properties": {
+        "protocol": { "const": "muse.presentation/receipt/v2" }, "receiptRef": { "$ref": "#/$defs/opaqueRef" },
+        "requestRef": { "$ref": "#/$defs/opaqueRef" }, "attemptRef": { "$ref": "#/$defs/opaqueRef" },
+        "completedAt": { "type": "integer", "minimum": 0 }, "traceRef": { "$ref": "#/$defs/opaqueRef" },
+        "result": { "enum": ["opened", "focused", "fallback"] }, "effectiveMode": { "$ref": "#/$defs/effectiveMode" },
+        "selectedAdapterRef": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+        "revision": { "$ref": "#/$defs/opaqueRef" }, "sessionRef": { "$ref": "#/$defs/opaqueRef" },
+        "surfaceInstanceRef": { "$ref": "#/$defs/opaqueRef" },
+        "warnings": { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 256 } }
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "receiptRef", "requestRef", "attemptRef", "completedAt", "traceRef", "result", "errorCode", "retryable"],
+      "properties": {
+        "protocol": { "const": "muse.presentation/receipt/v2" }, "receiptRef": { "$ref": "#/$defs/opaqueRef" },
+        "requestRef": { "$ref": "#/$defs/opaqueRef" }, "attemptRef": { "$ref": "#/$defs/opaqueRef" },
+        "completedAt": { "type": "integer", "minimum": 0 }, "traceRef": { "$ref": "#/$defs/opaqueRef" },
+        "result": { "enum": ["unsupported", "cancelled", "denied", "failed"] },
+        "errorCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }, "retryable": { "type": "boolean" }
+      }
+    }
+  ],
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "effectiveMode": { "enum": ["view", "ephemeral-edit", "edit"] }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/presentation/v2/presentation-request.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "requestRef", "resourceRef", "disposition", "requestedMode", "placementHint", "cause", "requestedAt"],
+  "properties": {
+    "protocol": { "const": "muse.presentation/request/v2" },
+    "requestRef": { "$ref": "#/$defs/opaqueRef" }, "resourceRef": { "$ref": "#/$defs/opaqueRef" },
+    "disposition": { "enum": ["open", "focus"] }, "requestedMode": { "enum": ["view", "prefer-edit", "edit"] },
+    "anchorHint": {
+      "type": "object", "additionalProperties": false, "required": ["provider", "value"],
+      "properties": { "provider": { "type": "string", "pattern": "^[A-Za-z0-9._~/-]{1,128}$" }, "value": true }
+    },
+    "placementHint": { "enum": ["current-window", "new-window", "side-panel", "background"] },
+    "cause": {
+      "type": "object", "additionalProperties": false, "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["user", "dsh-deliverable", "dsh-mention", "dsh-card", "agent-tool", "restore"] },
+        "sessionRef": { "$ref": "#/$defs/opaqueRef" }, "eventRef": { "$ref": "#/$defs/opaqueRef" }
+      }
+    },
+    "requestedAt": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": { "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" } }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/presentation/v2/route-decision.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["protocol", "decisionRef", "requestRef", "attemptRef", "selectedAdapterRef", "effectiveMode", "reasonCodes", "alternatives", "decidedAt"],
+  "properties": {
+    "protocol": { "const": "muse.presentation/route-decision/v2" },
+    "decisionRef": { "$ref": "#/$defs/opaqueRef" }, "requestRef": { "$ref": "#/$defs/opaqueRef" },
+    "attemptRef": { "$ref": "#/$defs/opaqueRef" }, "selectedAdapterRef": { "$ref": "#/$defs/opaqueRef" },
+    "effectiveMode": { "$ref": "#/$defs/effectiveMode" },
+    "reasonCodes": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/reasonCode" } },
+    "alternatives": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["adapterRef", "available", "effectiveModes", "score", "reasonCodes"],
+        "properties": {
+          "adapterRef": { "$ref": "#/$defs/opaqueRef" }, "available": { "type": "boolean" },
+          "effectiveModes": { "type": "array", "uniqueItems": true, "maxItems": 3, "items": { "$ref": "#/$defs/effectiveMode" } },
+          "score": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
+          "reasonCodes": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/reasonCode" } }
+        }
+      }
+    },
+    "decidedAt": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "effectiveMode": { "enum": ["view", "ephemeral-edit", "edit"] },
+    "reasonCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }
+  }
+}
