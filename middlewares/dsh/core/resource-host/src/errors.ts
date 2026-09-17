@@ -1,0 +1,33 @@
+export type ResourceHostErrorCode =
+  | "INVALID_INPUT"
+  | "HOST_DISPOSED"
+  | "PROVIDER_ALREADY_REGISTERED"
+  | "PROVIDER_GENERATION_STALE"
+  | "PROVIDER_NOT_FOUND"
+  | "RESOURCE_ALREADY_BOUND"
+  | "RESOURCE_NOT_FOUND"
+  | "RESOURCE_DENIED"
+  | "PROVIDER_CONTRACT_VIOLATION"
+  | "REVISION_CONFLICT"
+  | "MATERIALIZATION_KIND_UNSUPPORTED"
+  | "MATERIALIZATION_NOT_FOUND"
+  | "MATERIALIZATION_EXPIRED"
+  | "MATERIALIZATION_REVOKED"
+  | "MATERIALIZATION_AUTHORITY_MISMATCH"
+  | "MATERIALIZATION_CONSUMER_MISMATCH"
+  | "MATERIALIZATION_RESOURCE_MISMATCH"
+  | "MATERIALIZATION_REVISION_MISMATCH"
+  | "MATERIALIZATION_ACCESS_DENIED"
+  | "IDEMPOTENCY_CONFLICT"
+  | "CURSOR_EXPIRED";
+
+export class ResourceHostError extends Error {
+  constructor(
+    readonly code: ResourceHostErrorCode,
+    readonly retryable = false,
+    readonly details: Readonly<Record<string, string>> = {}
+  ) {
+    super(code);
+    this.name = "ResourceHostError";
+  }
+}
