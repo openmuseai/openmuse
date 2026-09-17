@@ -1,0 +1,23 @@
+[
+  {
+    "entry": "deliverable",
+    "cause": "dsh-deliverable",
+    "resourceRef": "resource.shared",
+    "requestedMode": "prefer-edit",
+    "placementHint": "current-window"
+  },
+  {
+    "entry": "mention",
+    "cause": "dsh-mention",
+    "resourceRef": "resource.shared",
+    "requestedMode": "prefer-edit",
+    "placementHint": "current-window"
+  },
+  {
+    "entry": "card",
+    "cause": "dsh-card",
+    "resourceRef": "resource.shared",
+    "requestedMode": "prefer-edit",
+    "placementHint": "current-window"
+  }
+]
