@@ -1,0 +1,30 @@
+{
+  "name": "@muse/dsh-resource-presentation-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Host Bridge Provider for the DSH format-neutral resource presentation service",
+  "type": "module",
+  "packageManager": "pnpm@10.34.1",
+  "engines": { "node": ">=20.19.0" },
+  "exports": { ".": { "types": "./dist/src/index.d.ts", "import": "./dist/src/index.js" } },
+  "files": ["dist/", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "@muse/contract-presentation": "link:../../core/contract-presentation",
+    "@muse/dsh-resource-presentation": "link:../../core/dsh-resource-presentation",
+    "@muse/host-bridge": "link:../../core/protocol/host-bridge"
+  },
+  "peerDependencies": { "@deepseek-ai/cordis": "^4.0.1" },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "link:../../../../vendors/deepseek-harness/vendor/cordis",
+    "@muse/resource-host": "link:../../core/resource-host",
+    "@types/node": "26.2.0",
+    "typescript": "7.0.2",
+    "vitest": "4.1.11"
+  }
+}
