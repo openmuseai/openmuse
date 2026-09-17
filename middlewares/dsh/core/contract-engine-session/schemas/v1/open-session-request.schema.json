@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/engine-session/v1/open-session-request.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["protocol", "requestRef", "attemptRef", "resourceRef", "baseRevision", "mode", "materialization", "surface", "generation"],
+  "properties": {
+    "protocol": { "const": "muse.engine/open-session-request/v1" },
+    "requestRef": { "$ref": "#/$defs/opaqueRef" }, "attemptRef": { "$ref": "#/$defs/opaqueRef" },
+    "resourceRef": { "$ref": "#/$defs/opaqueRef" }, "baseRevision": { "$ref": "#/$defs/opaqueRef" }, "mode": { "$ref": "#/$defs/mode" },
+    "materialization": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "handleRef", "expiresAt"],
+      "properties": { "kind": { "$ref": "#/$defs/materialization" }, "handleRef": { "$ref": "#/$defs/opaqueRef" }, "expiresAt": { "type": "integer", "minimum": 0 } }
+    },
+    "surface": {
+      "type": "object", "additionalProperties": false, "required": ["windowRef", "placement", "reuse"],
+      "properties": {
+        "windowRef": { "$ref": "#/$defs/opaqueRef" }, "placement": { "enum": ["main", "side-panel", "floating", "background"] },
+        "reuse": { "enum": ["never", "compatible", "resource"] }
+      }
+    },
+    "anchorHint": {
+      "type": "object", "additionalProperties": false, "required": ["provider", "value"],
+      "properties": { "provider": { "type": "string", "pattern": "^[A-Za-z0-9._~/-]{1,128}$" }, "value": true }
+    },
+    "generation": { "type": "integer", "minimum": 1 }
+  },
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "mode": { "enum": ["view", "ephemeral-edit", "edit"] },
+    "materialization": { "enum": ["bytes-handle", "read-file-handle", "working-copy", "loopback-url", "remote-url", "stream-handle"] }
+  }
+}

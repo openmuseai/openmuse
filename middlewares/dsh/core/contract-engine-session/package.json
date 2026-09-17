@@ -1,0 +1,26 @@
+{
+  "name": "@muse/contract-engine-session",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Muse engine adapter manifest, probe, and session lifecycle contract",
+  "type": "module",
+  "packageManager": "pnpm@10.34.1",
+  "engines": { "node": ">=20.19.0" },
+  "exports": { ".": { "types": "./dist/src/index.d.ts", "import": "./dist/src/index.js" }, "./schemas/*": "./schemas/*" },
+  "files": ["dist/", "schemas/", "fixtures/"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "contract:check": "node scripts/check-contract.mjs",
+    "digest:update": "node scripts/update-digests.mjs",
+    "test:rust": "cargo test --manifest-path rust/Cargo.toml",
+    "check": "pnpm contract:check && pnpm typecheck && pnpm test && pnpm build && cargo fmt --manifest-path rust/Cargo.toml -- --check && pnpm test:rust"
+  },
+  "dependencies": {
+    "@muse/host-bridge": "link:../protocol/host-bridge",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  },
+  "devDependencies": { "@types/node": "26.2.0", "typescript": "7.0.2", "vitest": "4.1.11" }
+}

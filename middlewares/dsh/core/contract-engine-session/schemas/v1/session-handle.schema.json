@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/engine-session/v1/session-handle.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["protocol", "sessionRef", "surfaceInstanceRef", "adapterRef", "resourceRef", "baseRevision", "mode", "generation", "state"],
+  "properties": {
+    "protocol": { "const": "muse.engine/session-handle/v1" }, "sessionRef": { "$ref": "#/$defs/opaqueRef" },
+    "surfaceInstanceRef": { "$ref": "#/$defs/opaqueRef" }, "adapterRef": { "$ref": "#/$defs/opaqueRef" },
+    "resourceRef": { "$ref": "#/$defs/opaqueRef" }, "baseRevision": { "$ref": "#/$defs/opaqueRef" },
+    "mode": { "enum": ["view", "ephemeral-edit", "edit"] }, "generation": { "type": "integer", "minimum": 1 }, "state": { "$ref": "#/$defs/state" }
+  },
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "state": { "enum": ["allocating", "materializing", "starting", "ready", "focused", "background", "dirty", "committing", "conflict", "failed", "closing", "closed", "forced-terminated"] }
+  }
+}

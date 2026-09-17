@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/engine-session/v1/adapter-manifest.schema.json",
+  "type": "object", "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "modes": { "type": "array", "contains": { "const": "edit" } } }, "required": ["modes"] },
+      "then": { "properties": { "capabilities": { "type": "array", "contains": { "const": "commit" } } } }
+    }
+  ],
+  "required": ["manifestVersion", "adapterId", "adapterVersion", "engine", "placements", "platforms", "formats", "modes", "materializations", "contextProviders", "capabilities", "risk"],
+  "properties": {
+    "manifestVersion": { "const": "muse.engine-adapter-manifest/v1" },
+    "adapterId": { "$ref": "#/$defs/name" }, "adapterVersion": { "$ref": "#/$defs/version" },
+    "engine": {
+      "type": "object", "additionalProperties": false, "required": ["vendor", "engineId", "engineVersion"],
+      "properties": {
+        "vendor": { "$ref": "#/$defs/name" }, "engineId": { "$ref": "#/$defs/name" }, "engineVersion": { "$ref": "#/$defs/version" },
+        "runtimeDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "placements": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/placement" } },
+    "platforms": {
+      "type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false, "required": ["os", "arch"],
+        "properties": { "os": { "$ref": "#/$defs/name" }, "arch": { "$ref": "#/$defs/name" } }
+      }
+    },
+    "formats": {
+      "type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false, "required": ["formatId", "mimeTypes", "extensionsHint"],
+        "properties": {
+          "formatId": { "$ref": "#/$defs/name" },
+          "mimeTypes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 255 } },
+          "extensionsHint": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9]{1,16}$" } }
+        }
+      }
+    },
+    "modes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/mode" } },
+    "materializations": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/materialization" } },
+    "contextProviders": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" } },
+    "capabilities": { "type": "array", "uniqueItems": true, "items": { "enum": ["focus", "set-active", "navigate", "context", "commit", "health"] } },
+    "risk": {
+      "type": "object", "additionalProperties": false, "required": ["executesProcess", "executesActiveContent", "requiresGpu"],
+      "properties": { "executesProcess": { "type": "boolean" }, "executesActiveContent": { "type": "boolean" }, "requiresGpu": { "type": "boolean" } }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$" },
+    "placement": { "enum": ["desktop-local", "web-remote", "mobile-remote"] },
+    "mode": { "enum": ["view", "ephemeral-edit", "edit"] },
+    "materialization": { "enum": ["bytes-handle", "read-file-handle", "working-copy", "loopback-url", "remote-url", "stream-handle"] }
+  }
+}

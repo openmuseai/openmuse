@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/engine-session/v1/probe-result.schema.json",
+  "type": "object", "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "available": { "const": true } }, "required": ["available"] },
+      "then": {
+        "properties": {
+          "effectiveModes": { "type": "array", "minItems": 1 },
+          "materializationKinds": { "type": "array", "minItems": 1 }
+        }
+      },
+      "else": {
+        "properties": {
+          "effectiveModes": { "type": "array", "maxItems": 0 },
+          "materializationKinds": { "type": "array", "maxItems": 0 }
+        }
+      }
+    }
+  ],
+  "required": ["protocol", "probeRef", "available", "effectiveModes", "materializationKinds", "limits", "quality", "warnings", "probeDigest", "expiresAt"],
+  "properties": {
+    "protocol": { "const": "muse.engine/probe-result/v1" }, "probeRef": { "$ref": "#/$defs/opaqueRef" }, "available": { "type": "boolean" },
+    "effectiveModes": { "type": "array", "uniqueItems": true, "maxItems": 3, "items": { "$ref": "#/$defs/mode" } },
+    "materializationKinds": { "type": "array", "uniqueItems": true, "maxItems": 6, "items": { "$ref": "#/$defs/materialization" } },
+    "limits": { "type": "object", "additionalProperties": false, "required": ["maxBytes"], "properties": { "maxBytes": { "type": "integer", "minimum": 0 } } },
+    "quality": {
+      "type": "object", "additionalProperties": false, "required": ["fidelity", "startupClass"],
+      "properties": { "fidelity": { "enum": ["native", "native-partial", "converted", "generic"] }, "startupClass": { "enum": ["hot-fast", "warm-medium", "cold-slow"] } }
+    },
+    "warnings": { "type": "array", "maxItems": 32, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,127}$" } },
+    "probeDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }, "expiresAt": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "mode": { "enum": ["view", "ephemeral-edit", "edit"] },
+    "materialization": { "enum": ["bytes-handle", "read-file-handle", "working-copy", "loopback-url", "remote-url", "stream-handle"] }
+  }
+}

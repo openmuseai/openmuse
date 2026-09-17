@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse.dev/schemas/engine-session/v1/probe-request.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["protocol", "probeRef", "descriptor", "placement", "requestedMode", "policyRevision", "deadlineAt", "cancellationRef"],
+  "properties": {
+    "protocol": { "const": "muse.engine/probe-request/v1" }, "probeRef": { "$ref": "#/$defs/opaqueRef" },
+    "descriptor": {
+      "type": "object", "additionalProperties": false, "required": ["resourceRef", "revision", "format", "security"],
+      "properties": {
+        "resourceRef": { "$ref": "#/$defs/opaqueRef" }, "revision": { "$ref": "#/$defs/opaqueRef" },
+        "format": {
+          "type": "object", "additionalProperties": false, "required": ["formatId", "confidence"],
+          "properties": { "formatId": { "$ref": "#/$defs/name" }, "confidence": { "enum": ["claimed", "sniffed", "verified"] } }
+        },
+        "sizeBytes": { "type": "integer", "minimum": 0, "maximum": 1125899906842624 },
+        "security": {
+          "type": "object", "additionalProperties": false, "required": ["classification", "activeContent"],
+          "properties": { "classification": { "type": "string", "minLength": 1, "maxLength": 64 }, "activeContent": { "enum": ["none", "unknown", "present", "blocked"] } }
+        }
+      }
+    },
+    "placement": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "os", "arch", "memoryBudgetBytes", "gpu"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/placement" }, "os": { "$ref": "#/$defs/name" }, "arch": { "$ref": "#/$defs/name" },
+        "memoryBudgetBytes": { "type": "integer", "minimum": 0 }, "gpu": { "type": "boolean" }
+      }
+    },
+    "requestedMode": { "enum": ["view", "prefer-edit", "edit"] }, "policyRevision": { "$ref": "#/$defs/opaqueRef" },
+    "deadlineAt": { "type": "integer", "minimum": 0 }, "cancellationRef": { "$ref": "#/$defs/opaqueRef" }
+  },
+  "$defs": {
+    "opaqueRef": { "type": "string", "pattern": "^[A-Za-z0-9._~-]{1,128}$" },
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "placement": { "enum": ["desktop-local", "web-remote", "mobile-remote"] }
+  }
+}
