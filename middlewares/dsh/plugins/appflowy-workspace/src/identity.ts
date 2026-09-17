@@ -1,7 +1,7 @@
 import { mkdirSync, watch, type FSWatcher } from "node:fs";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
 import { resetLastWorkspaceCatalog } from "./catalog.js";
 
@@ -21,6 +21,8 @@ export interface AppFlowyWorkspaceHint {
   readonly appflowyWorkspaceId: string;
   readonly title: string;
   readonly updatedAt?: number;
+  /** Host-selected local Project Workspace root. Never accepted if relative. */
+  readonly projectRoot?: string;
 }
 
 /** Minimal DSH workspaceRegistry surface used by the AppFlowy binder. */
@@ -96,10 +98,17 @@ export const parseHint = (raw: string): AppFlowyWorkspaceHint | undefined => {
   const title = typeof record.title === "string" && record.title.trim().length > 0
     ? record.title.trim()
     : APPFLOWY_WORKSPACE_TITLE;
-  if (typeof record.updatedAt === "number") {
-    return { appflowyWorkspaceId: id, title, updatedAt: record.updatedAt };
-  }
-  return { appflowyWorkspaceId: id, title };
+  const projectRoot = typeof record.projectRoot === "string"
+    && record.projectRoot.trim().length > 0
+    && isAbsolute(record.projectRoot.trim())
+    ? record.projectRoot.trim()
+    : undefined;
+  return {
+    appflowyWorkspaceId: id,
+    title,
+    ...(typeof record.updatedAt === "number" ? { updatedAt: record.updatedAt } : {}),
+    ...(projectRoot === undefined ? {} : { projectRoot })
+  };
 };
 
 const pinPath = (registry: DshWorkspaceRegistry, canonical: string): void => {
@@ -150,11 +159,20 @@ const prepend = async (registry: DshWorkspaceRegistry, workspace: DshWorkspace):
  */
 export const bindAppFlowyWorkspaceAt = async (
   registry: DshWorkspaceRegistry,
-  input: { directory: string; title: string; appflowyWorkspaceId?: string }
+  input: {
+    directory: string;
+    title: string;
+    appflowyWorkspaceId?: string;
+    managedDirectory?: boolean;
+  }
 ): Promise<DshWorkspace> => {
-  await mkdir(input.directory, { recursive: true });
+  if (input.managedDirectory !== false) {
+    await mkdir(input.directory, { recursive: true });
+  }
   const canonical = await realpath(input.directory);
-  await writeReadme(canonical, input.title, input.appflowyWorkspaceId);
+  if (input.managedDirectory !== false) {
+    await writeReadme(canonical, input.title, input.appflowyWorkspaceId);
+  }
   pinPath(registry, canonical);
 
   const existing = await registry.resolveByPath(canonical);
@@ -201,6 +219,7 @@ const persistHint = async (hint: AppFlowyWorkspaceHint): Promise<void> => {
     title: hint.title
   };
   if (hint.updatedAt !== undefined) body.updatedAt = hint.updatedAt;
+  if (hint.projectRoot !== undefined) body.projectRoot = hint.projectRoot;
   const next = JSON.stringify(body);
   try {
     if (await readFile(path, "utf8") === next) return;
@@ -219,9 +238,10 @@ export const applyWorkspaceHint = async (
     resetLastWorkspaceCatalog();
   }
   const bound = await bindAppFlowyWorkspaceAt(registry, {
-    directory: workspaceDirForId(hint.appflowyWorkspaceId),
+    directory: hint.projectRoot ?? workspaceDirForId(hint.appflowyWorkspaceId),
     title: hint.title,
-    appflowyWorkspaceId: hint.appflowyWorkspaceId
+    appflowyWorkspaceId: hint.appflowyWorkspaceId,
+    managedDirectory: hint.projectRoot === undefined
   });
   lastBoundHint = hint;
   try {

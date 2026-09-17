@@ -128,7 +128,32 @@ describe("AppFlowy DSH workspace binding", () => {
     });
     expect(parseHint("{}")).toBeUndefined();
     expect(parseHint("not-json")).toBeUndefined();
+    expect(parseHint(`{"appflowyWorkspaceId":"ws-2","projectRoot":"relative"}`)?.projectRoot)
+      .toBeUndefined();
     expect(sanitizeWorkspaceId("a/b c")).toBe("a_b_c");
+  });
+
+  it("binds DSH directly to a Host-selected Project Workspace", async () => {
+    const home = await mkdtemp(join(tmpdir(), "muse-dsh-project-home-"));
+    const project = await mkdtemp(join(tmpdir(), "muse-project-root-"));
+    process.env.DSH_HOME = home;
+    const hintDir = join(home, "bindings");
+    await mkdir(hintDir, { recursive: true });
+    await writeFile(join(project, "main.ts"), "export const value = 1;\n");
+    await writeFile(
+      join(hintDir, "current-appflowy-workspace.json"),
+      JSON.stringify({
+        appflowyWorkspaceId: "project-ws",
+        title: "Project",
+        projectRoot: project
+      })
+    );
+    const registry = fakeRegistry();
+    const bound = await applyHintFile(registry);
+    expect(bound?.path).toBe(await realpath(project));
+    expect(await readFile(join(project, "main.ts"), "utf8"))
+      .toBe("export const value = 1;\n");
+    await expect(readFile(join(project, "README.md"), "utf8")).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("projects each AppFlowy workspace id onto its own pinned DSH cwd", async () => {
