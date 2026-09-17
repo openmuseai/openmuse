@@ -128,6 +128,11 @@ muse_package_dirs() {
   # Paths relative to middlewares/dsh/. Dependency order: contracts first, DSH bundle last.
   printf '%s\n' \
     core/protocol/host-bridge \
+    core/contract-resource \
+    core/contract-presentation \
+    core/contract-engine-session \
+    core/resource-host \
+    core/dsh-resource-presentation \
     core/plugin-facets \
     core/plugin-kit \
     core/plugin-graph \
@@ -135,6 +140,9 @@ muse_package_dirs() {
     core/contract-document \
     plugins/appflowy-view-reference \
     plugins/appflowy-view-rename \
+    plugins/dsh-resource-presentation-host \
+    plugins/dsh-client-ui-resource-open \
+    plugins/dsh-tool-resource-present \
     plugins/appflowy-markdown \
     plugins/appflowy-workspace \
     plugins/dsh-mobile-surface \
@@ -149,6 +157,11 @@ muse_link_dsh_packages() {
   mkdir -p "$dest"
   ln -sfn "$pkg_root/plugins/dsh-appflowy" "$dest/dsh-appflowy"
   ln -sfn "$pkg_root/core/protocol/host-bridge" "$dest/host-bridge"
+  ln -sfn "$pkg_root/core/contract-resource" "$dest/contract-resource"
+  ln -sfn "$pkg_root/core/contract-presentation" "$dest/contract-presentation"
+  ln -sfn "$pkg_root/core/contract-engine-session" "$dest/contract-engine-session"
+  ln -sfn "$pkg_root/core/resource-host" "$dest/resource-host"
+  ln -sfn "$pkg_root/core/dsh-resource-presentation" "$dest/dsh-resource-presentation"
   ln -sfn "$pkg_root/core/plugin-kit" "$dest/plugin-kit"
   ln -sfn "$pkg_root/core/plugin-facets" "$dest/plugin-facets"
   ln -sfn "$pkg_root/core/plugin-graph" "$dest/plugin-graph"
@@ -158,6 +171,9 @@ muse_link_dsh_packages() {
   ln -sfn "$pkg_root/plugins/appflowy-workspace" "$dest/plugin-appflowy-workspace"
   ln -sfn "$pkg_root/plugins/appflowy-view-reference" "$dest/plugin-appflowy-view-reference"
   ln -sfn "$pkg_root/plugins/appflowy-view-rename" "$dest/plugin-appflowy-view-rename"
+  ln -sfn "$pkg_root/plugins/dsh-resource-presentation-host" "$dest/dsh-resource-presentation-host"
+  ln -sfn "$pkg_root/plugins/dsh-client-ui-resource-open" "$dest/dsh-client-ui-resource-open"
+  ln -sfn "$pkg_root/plugins/dsh-tool-resource-present" "$dest/dsh-tool-resource-present"
   ln -sfn "$pkg_root/plugins/dsh-mobile-surface" "$dest/dsh-mobile-surface"
   ln -sfn "$pkg_root/plugins/dsh-mobile-input" "$dest/dsh-mobile-input"
 }
@@ -175,6 +191,11 @@ muse_copy_dsh_packages() {
     case "$src" in
       plugins/dsh-appflowy) name="dsh-appflowy" ;;
       core/protocol/host-bridge) name="host-bridge" ;;
+      core/contract-resource) name="contract-resource" ;;
+      core/contract-presentation) name="contract-presentation" ;;
+      core/contract-engine-session) name="contract-engine-session" ;;
+      core/resource-host) name="resource-host" ;;
+      core/dsh-resource-presentation) name="dsh-resource-presentation" ;;
       core/plugin-kit) name="plugin-kit" ;;
       core/plugin-facets) name="plugin-facets" ;;
       core/plugin-graph) name="plugin-graph" ;;
@@ -184,6 +205,9 @@ muse_copy_dsh_packages() {
       plugins/appflowy-workspace) name="plugin-appflowy-workspace" ;;
       plugins/appflowy-view-reference) name="plugin-appflowy-view-reference" ;;
       plugins/appflowy-view-rename) name="plugin-appflowy-view-rename" ;;
+      plugins/dsh-resource-presentation-host) name="dsh-resource-presentation-host" ;;
+      plugins/dsh-client-ui-resource-open) name="dsh-client-ui-resource-open" ;;
+      plugins/dsh-tool-resource-present) name="dsh-tool-resource-present" ;;
       plugins/dsh-mobile-surface) name="dsh-mobile-surface" ;;
       plugins/dsh-mobile-input) name="dsh-mobile-input" ;;
       *) name="$(basename "$src")" ;;
