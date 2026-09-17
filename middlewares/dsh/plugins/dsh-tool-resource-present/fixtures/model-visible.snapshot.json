@@ -1,0 +1,7 @@
+{
+  "requestRef": "preq.agent-1",
+  "receiptRef": "prec.preq.agent-1",
+  "result": "opened",
+  "placement": "side-panel",
+  "effectiveMode": "view"
+}
