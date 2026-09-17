@@ -20,6 +20,10 @@
   },
   "dependencies": {
     "@muse/host-bridge": "link:../../core/protocol/host-bridge",
+    "@muse/dsh-resource-presentation": "link:../../core/dsh-resource-presentation",
+    "@muse/dsh-resource-presentation-host": "link:../dsh-resource-presentation-host",
+    "@muse/dsh-client-ui-resource-open": "link:../dsh-client-ui-resource-open",
+    "@muse/dsh-tool-resource-present": "link:../dsh-tool-resource-present",
     "@muse/context-broker": "link:../../core/context-broker",
     "@muse/plugin-facets": "link:../../core/plugin-facets",
     "@deepseek-ai/dsh-tools": "link:../../../../vendors/deepseek-harness/packages/core/tools",

@@ -14,12 +14,24 @@ importers:
       '@muse/context-broker':
         specifier: link:../../core/context-broker
         version: link:../../core/context-broker
+      '@muse/dsh-client-ui-resource-open':
+        specifier: link:../dsh-client-ui-resource-open
+        version: link:../dsh-client-ui-resource-open
       '@muse/dsh-mobile-input':
         specifier: link:../dsh-mobile-input
         version: link:../dsh-mobile-input
       '@muse/dsh-mobile-surface':
         specifier: link:../dsh-mobile-surface
         version: link:../dsh-mobile-surface
+      '@muse/dsh-resource-presentation':
+        specifier: link:../../core/dsh-resource-presentation
+        version: link:../../core/dsh-resource-presentation
+      '@muse/dsh-resource-presentation-host':
+        specifier: link:../dsh-resource-presentation-host
+        version: link:../dsh-resource-presentation-host
+      '@muse/dsh-tool-resource-present':
+        specifier: link:../dsh-tool-resource-present
+        version: link:../dsh-tool-resource-present
       '@muse/host-bridge':
         specifier: link:../../core/protocol/host-bridge
         version: link:../../core/protocol/host-bridge

@@ -24,6 +24,20 @@
       config:
         autoStart: true
 
+    - id: muse-resource-presentation-host
+      name: '@muse/dsh-resource-presentation-host'
+      inject: [museHost]
+
+    - id: muse-client-ui-resource-open
+      name: '@muse/dsh-client-ui-resource-open'
+      inject: [openResource]
+
+    - id: muse-tool-resource-present
+      name: '@muse/dsh-tool-resource-present'
+      inject: [openResource, tools]
+      config:
+        enabled: false
+
     - id: muse-context-broker
       name: '@muse/context-broker/dsh'
       inject: [museHost, systemPrompt]
