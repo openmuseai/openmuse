@@ -1,0 +1,272 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+Prepare a Windows machine (or a GitHub windows-latest runner) for the build.
+
+.DESCRIPTION
+The workflow stays thin: it checks the repository out, installs Rust / Flutter /
+Node with the official actions, and then calls this script and build-windows.ps1.
+Everything project specific lives here and in build-windows.ps1, so the build can
+be reproduced on any Windows box and the CI vendor can be swapped later.
+
+What it does:
+  * verifies the hard requirements (64-bit Windows, Visual Studio C++ tools,
+    Python, git, tar, Node, pnpm, Flutter 3.27.x, cargo)
+  * adds the requested rustup targets (cross-compilation targets included)
+  * installs cargo-make, which drives the Rust core build
+  * exports FLUTTER_HOME so the packaging scripts pick the right SDK
+  * materializes vendors/ via fetch-vendors.ps1 (unless -SkipVendors)
+
+.EXAMPLE
+pwsh scripts/ci/bootstrap-windows.ps1
+pwsh scripts/ci/bootstrap-windows.ps1 -RustTargets x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+#>
+[CmdletBinding()]
+param(
+    [string] $Root = '',
+    # rustup targets to install; the first one is the target the client builds for.
+    [string[]] $RustTargets = @('x86_64-pc-windows-msvc'),
+    [string] $CargoMakeVersion = '0.37.18',
+    [string] $PnpmVersion = '11.7.0',
+    [ValidateSet('20', '22', '24')][string] $NodeMajor = '24',
+    [switch] $SkipVendors,
+    [switch] $SkipCargoMake,
+    [switch] $SkipFlutterCheck
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$PSNativeCommandUseErrorActionPreference = $false
+
+if ([string]::IsNullOrWhiteSpace($Root)) {
+    $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+}
+$Root = (Resolve-Path -LiteralPath $Root).Path
+
+$script:Problems = [System.Collections.Generic.List[string]]::new()
+$script:Report = [System.Collections.Generic.List[object]]::new()
+$script:NativeExitCode = 0
+
+function Write-Step {
+    param([string] $Message)
+    Write-Host "==> $Message" -ForegroundColor Cyan
+}
+
+function Add-Report {
+    param([string] $Name, [string] $Value, [bool] $Ok = $true)
+    $script:Report.Add([pscustomobject]@{ Name = $Name; Value = $Value; Ok = $Ok })
+    $colour = if ($Ok) { 'Green' } else { 'Red' }
+    Write-Host ("  {0,-16} {1}" -f $Name, $Value) -ForegroundColor $colour
+}
+
+function Add-Problem {
+    param([string] $Message)
+    $script:Problems.Add($Message)
+    Write-Host "  ! $Message" -ForegroundColor Red
+}
+
+function Invoke-NativeStream {
+    <#
+    Run a native tool and merge stderr without letting it terminate the script.
+    Windows PowerShell 5.1 turns redirected stderr into an ErrorRecord, which
+    -ErrorActionPreference Stop would treat as fatal, so relax it for the call.
+    #>
+    param(
+        [Parameter(Mandatory)][string] $Command,
+        [string[]] $Arguments = @(),
+        [int] $Tail = 0
+    )
+    $saved = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $Command @Arguments 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $saved
+    }
+    $lines = @($output | ForEach-Object { $_.ToString() })
+    if ($Tail -gt 0) { $lines = @($lines | Select-Object -Last $Tail) }
+    return @{ Code = $code; Lines = $lines }
+}
+
+function Get-Version {
+    param([string] $Command, [string[]] $Arguments = @('--version'))
+    $found = Get-Command $Command -ErrorAction SilentlyContinue
+    if (-not $found) { return $null }
+    try {
+        $result = Invoke-NativeStream -Command $Command -Arguments $Arguments
+        $first = @($result.Lines | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1)
+        if ($first.Count -eq 0) { return $null }
+        return $first[0].Trim()
+    } catch {
+        return $null
+    }
+}
+
+Write-Step "environment ($([System.Environment]::OSVersion.VersionString))"
+. (Join-Path $PSScriptRoot 'lib\toolchain.ps1')
+$toolchain = Resolve-MuseToolchain
+if (-not [System.Environment]::Is64BitOperatingSystem) {
+    Add-Problem 'a 64-bit Windows host is required'
+} else {
+    Add-Report 'os' "$([System.Environment]::OSVersion.VersionString), 64-bit" $true
+}
+
+# --- Visual Studio C++ tools (vcvars64.bat drives the Rust/CMake build) ------
+$programFilesX86 = ${env:ProgramFiles(x86)}
+if ([string]::IsNullOrWhiteSpace($programFilesX86)) { $programFilesX86 = 'C:\Program Files (x86)' }
+$vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (-not (Test-Path -LiteralPath $vswhere)) {
+    Add-Problem "vswhere.exe not found under $programFilesX86; install Visual Studio with the Desktop C++ workload"
+} else {
+    $install = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+    $vcvars = if ($install) { Join-Path $install.Trim() 'VC\Auxiliary\Build\vcvars64.bat' } else { $null }
+    if ($vcvars -and (Test-Path -LiteralPath $vcvars)) {
+        Add-Report 'visual studio' "$($install.Trim())" $true
+    } else {
+        Add-Problem 'Visual Studio C++ tools (Microsoft.VisualStudio.Component.VC.Tools.x86.x64) are missing'
+    }
+}
+
+# --- python / git / tar ------------------------------------------------------
+$python = $null
+foreach ($candidate in @('python', 'python3')) {
+    $python = Get-Version -Command $candidate
+    if ($python) { break }
+}
+if ($python) { Add-Report 'python' $python } else { Add-Problem 'python is required (3.10+)' }
+
+$git = Get-Version -Command 'git'
+if ($git) { Add-Report 'git' $git } else { Add-Problem 'git is required' }
+if (Get-Command 'tar' -ErrorAction SilentlyContinue) { Add-Report 'tar' 'present' } else { Add-Problem 'tar is required (bsdtar ships with Windows 10+)' }
+
+# --- cargo / rustup ----------------------------------------------------------
+$cargo = Get-Version -Command 'cargo'
+if ($cargo) {
+    Add-Report 'cargo' $cargo
+} else {
+    Add-Problem 'cargo is missing; install Rust (rustup) or add the toolchain action'
+}
+$rustup = Get-Command 'rustup' -ErrorAction SilentlyContinue
+if ($cargo -and $rustup) {
+    Write-Step "rust targets: $($RustTargets -join ', ')"
+    # Run from frontend/, whose rust-toolchain.toml pins the channel the core
+    # build actually uses, so the target lands on that toolchain.
+    $toolchainDir = Join-Path $Root 'frontend\client\frontend'
+    if (-not (Test-Path -LiteralPath $toolchainDir)) { $toolchainDir = $Root }
+    $previous = $PWD.Path
+    Set-Location -LiteralPath $toolchainDir
+    try {
+        foreach ($target in $RustTargets) {
+            $result = Invoke-NativeStream -Command 'rustup' -Arguments @('target', 'add', $target)
+            $result.Lines | Select-Object -Last 2 | ForEach-Object { "  $_" }
+            if ($result.Code -ne 0) {
+                Add-Problem "rustup target add $target failed (for cross-compilation targets also install the matching linker)"
+            } else {
+                Add-Report 'rust target' $target $true
+            }
+        }
+    } finally {
+        Set-Location -LiteralPath $previous
+    }
+}
+
+# --- cargo-make --------------------------------------------------------------
+if (-not $SkipCargoMake) {
+    $cargoMake = Get-Version -Command 'cargo-make' -Arguments @('--version')
+    if (-not $cargoMake) {
+        $cargoMake = Get-Version -Command 'cargo' -Arguments @('make', '--version')
+    }
+    if ($cargoMake) {
+        # Makefile.toml drives the build; any 0.37.x works, so only report a
+        # mismatch instead of forcing a reinstall over a working tool.
+        if ($cargoMake -match [regex]::Escape($CargoMakeVersion)) {
+            Add-Report 'cargo-make' $cargoMake
+        } else {
+            Add-Report 'cargo-make' "$cargoMake (pin: $CargoMakeVersion)" $true
+            Write-Host "  note: $cargoMake is installed; the build is verified with $CargoMakeVersion" -ForegroundColor Yellow
+        }
+    } elseif ($cargo) {
+        Write-Step "installing cargo-make $CargoMakeVersion"
+        $result = Invoke-NativeStream -Command 'cargo' -Arguments @('install', 'cargo-make', '--version', $CargoMakeVersion, '--locked') -Tail 3
+        $result.Lines | ForEach-Object { "  $_" }
+        if ($result.Code -ne 0) {
+            Add-Problem "cargo install cargo-make --version $CargoMakeVersion failed"
+        } else {
+            Add-Report 'cargo-make' "$CargoMakeVersion (installed)" $true
+        }
+    }
+}
+
+# --- node / pnpm -------------------------------------------------------------
+$node = Get-Version -Command 'node'
+if ($node) {
+    if ($node -notmatch "v$NodeMajor\.") {
+        Write-Host "  note: node $node is installed; the build is verified with node v$NodeMajor" -ForegroundColor Yellow
+    }
+    Add-Report 'node' $node
+} else {
+    Add-Problem "node is required (v$NodeMajor)"
+}
+$pnpm = Get-Version -Command 'pnpm'
+if (-not $pnpm) {
+    if (Get-Command 'npm' -ErrorAction SilentlyContinue) {
+        Write-Step "installing pnpm $PnpmVersion"
+        $result = Invoke-NativeStream -Command 'npm' -Arguments @('install', '--global', "pnpm@$PnpmVersion") -Tail 3
+        $result.Lines | ForEach-Object { "  $_" }
+        $pnpm = Get-Version -Command 'pnpm'
+    }
+}
+if ($pnpm) {
+    if ($pnpm -match [regex]::Escape($PnpmVersion)) {
+        Add-Report 'pnpm' $pnpm
+    } else {
+        Add-Report 'pnpm' "$pnpm (pin: $PnpmVersion)" $true
+        Write-Host "  note: pnpm $pnpm is installed; the closure build is verified with $PnpmVersion" -ForegroundColor Yellow
+    }
+} else {
+    Add-Problem "pnpm is required (npm install --global pnpm@$PnpmVersion)"
+}
+
+# --- flutter -----------------------------------------------------------------
+if (-not $SkipFlutterCheck) {
+    $flutter = Get-Version -Command 'flutter'
+    if ($flutter) {
+        if ($flutter -match '3\.27\.') {
+            Add-Report 'flutter' $flutter
+        } else {
+            Add-Problem "the desktop packs require Flutter 3.27.x; found $flutter"
+        }
+    } else {
+        Add-Problem 'flutter is missing; install Flutter 3.27.4 or let the workflow action do it'
+    }
+    if ($toolchain.FlutterHome) {
+        Write-Host "  FLUTTER_HOME=$($toolchain.FlutterHome)" -ForegroundColor DarkGray
+    }
+}
+
+# --- vendors -----------------------------------------------------------------
+if (-not $SkipVendors) {
+    Write-Step 'vendors'
+    & (Join-Path $PSScriptRoot 'fetch-vendors.ps1') -Root $Root
+    if ($LASTEXITCODE -ne 0) {
+        Add-Problem 'fetch-vendors.ps1 failed'
+    }
+} else {
+    Write-Host '  vendors fetch skipped' -ForegroundColor DarkGray
+}
+
+Write-Host ''
+Write-Step 'summary'
+foreach ($row in $script:Report) {
+    $mark = if ($row.Ok) { 'ok  ' } else { 'FAIL' }
+    Write-Host ("  [{0}] {1,-16} {2}" -f $mark, $row.Name, $row.Value)
+}
+if ($script:Problems.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'bootstrap failed:' -ForegroundColor Red
+    foreach ($problem in $script:Problems) { Write-Host "  - $problem" -ForegroundColor Red }
+    exit 1
+}
+Write-Host ''
+Write-Host 'bootstrap complete; next: pwsh scripts/ci/build-windows.ps1' -ForegroundColor Green
