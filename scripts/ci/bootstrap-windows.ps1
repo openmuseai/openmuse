@@ -31,6 +31,7 @@ param(
     [ValidateSet('20', '22', '24')][string] $NodeMajor = '24',
     [switch] $SkipVendors,
     [switch] $SkipHarness,
+    [switch] $SkipVsComponents,
     [switch] $SkipCargoMake,
     [switch] $SkipFlutterCheck
 )
@@ -274,6 +275,65 @@ if (-not $SkipFlutterCheck) {
     if ($toolchain.FlutterHome) {
         Write-Host "  FLUTTER_HOME=$($toolchain.FlutterHome)" -ForegroundColor DarkGray
     }
+}
+
+# --- visual studio C++ CMake tools -------------------------------------------
+# `flutter build windows` asks vswhere for an installation that has BOTH
+# Microsoft.VisualStudio.Component.VC.Tools.x86.x64 and
+# Microsoft.VisualStudio.Component.VC.CMake.Project
+# (packages/flutter_tools/lib/src/windows/visual_studio.dart, _requiredComponents).
+# When the second one is absent Flutter cannot map the installed Visual Studio to
+# a major version, so cmakeGenerator falls through to 'Visual Studio 16 2019' and
+# the build dies with:
+#
+#   CMake Error at CMakeLists.txt:2 (project): Generator Visual Studio 16 2019
+#   could not find any instance of Visual Studio.
+#
+# The GitHub runner image ships VC.Tools but not the CMake component; a normal
+# developer install has both, which is why this only shows up in CI.
+function Test-VsComponent {
+    param([string] $Component)
+    if (-not $script:VsWhere -or -not (Test-Path -LiteralPath $script:VsWhere)) { return $false }
+    $found = @(& $script:VsWhere '-latest' '-products' '*' '-requires' $Component '-property' 'installationPath' 2>$null | Where-Object { $_ })
+    return ($found.Count -gt 0)
+}
+
+if (-not $SkipVsComponents) {
+    Write-Step 'visual studio C++ CMake tools'
+    $script:VsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $cmakeComponent = 'Microsoft.VisualStudio.Component.VC.CMake.Project'
+    $toolsComponent = 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'
+
+    Add-Report 'vs C++ tools' $(if (Test-VsComponent -Component $toolsComponent) { 'present' } else { 'MISSING' })
+    if (Test-VsComponent -Component $cmakeComponent) {
+        Add-Report 'vs CMake tools' 'present'
+    } else {
+        $installerDir = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
+        $installer = Join-Path $installerDir 'vs_installer.exe'
+        if (-not (Test-Path -LiteralPath $installer)) { $installer = Join-Path $installerDir 'setup.exe' }
+        $installPath = ''
+        if (Test-Path -LiteralPath $script:VsWhere) {
+            $installPath = @(& $script:VsWhere '-latest' '-products' '*' '-requires' $toolsComponent '-property' 'installationPath' 2>$null | Where-Object { $_ }) | Select-Object -First 1
+        }
+        if (-not (Test-Path -LiteralPath $installer) -or -not $installPath) {
+            Add-Problem "the Visual Studio C++ CMake tools component is missing and the installer was not found ('$installer'); flutter build windows cannot pick a CMake generator without it"
+        } else {
+            Write-Host "  adding $cmakeComponent to $installPath (takes a few minutes)" -ForegroundColor DarkGray
+            $modify = Invoke-NativeStream -Command $installer -Arguments @('modify', '--installPath', $installPath, '--add', $cmakeComponent, '--quiet', '--norestart', '--wait') -Tail 8
+            $deadline = (Get-Date).AddMinutes(12)
+            while ((Get-Date) -lt $deadline -and -not (Test-VsComponent -Component $cmakeComponent)) {
+                Start-Sleep -Seconds 20
+            }
+            if (Test-VsComponent -Component $cmakeComponent) {
+                Add-Report 'vs CMake tools' 'installed'
+            } else {
+                foreach ($line in $modify.Lines) { Write-Host "    $line" -ForegroundColor DarkGray }
+                Add-Problem "could not add $cmakeComponent (installer exit code $($modify.Code)); flutter build windows will fall back to a CMake generator no installed Visual Studio can satisfy"
+            }
+        }
+    }
+} else {
+    Write-Host '  visual studio CMake tools check skipped' -ForegroundColor DarkGray
 }
 
 # --- vendors -----------------------------------------------------------------
