@@ -93,9 +93,15 @@ function Get-GeneratedDartSources {
     param([string] $Path = '')
     if (-not $Path) { $Path = Join-Path $FlutterDir 'lib' }
     if (-not (Test-Path -LiteralPath $Path)) { return @() }
+    # Filter by name instead of -Include: Windows PowerShell 5.1 silently ignores
+    # -Include when it is combined with -LiteralPath, which made this count every
+    # file under lib/ there while PowerShell 7 counted only generated sources.
     return @(
-        Get-ChildItem -LiteralPath $Path -Recurse -File -Include '*.freezed.dart', '*.g.dart' -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notmatch '\\\.dart_tool\\|\\build\\' }
+        Get-ChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.FullName -notmatch '\\\.dart_tool\\|\\build\\' -and
+                ($_.Name -like '*.freezed.dart' -or $_.Name -like '*.g.dart')
+            }
     )
 }
 
@@ -210,6 +216,16 @@ Invoke-Step 'preflight' {
     if ($LASTEXITCODE -ne 0) {
         throw 'the vendor tree is incomplete; run scripts/ci/fetch-vendors.ps1 -WithHarness'
     }
+    # @muse packages runs `pnpm run build:lib:host` inside the harness, which
+    # needs its dependencies. Two fast checks here beat a WinError 267 forty
+    # minutes into the build.
+    $harness = Join-Path $VendorsDir 'deepseek-harness'
+    if (-not (Test-Path -LiteralPath (Join-Path $harness 'package.json'))) {
+        throw "vendors/deepseek-harness is missing; run scripts/ci/fetch-vendors.ps1 -WithHarness"
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $harness 'node_modules'))) {
+        throw "vendors/deepseek-harness has no dependencies; run pnpm install --dir vendors/deepseek-harness"
+    }
     & $Python $MuseStep info --root $Root
     if ($LASTEXITCODE -ne 0) { throw 'muse_windows.py could not resolve the workspace' }
 }
@@ -263,7 +279,7 @@ Invoke-Step 'engine assets (Helix + open-file-viewer)' {
         Write-Host '              esbuild tool/open_file_viewer/muse_viewer.ts -> viewer.js (+ pdf.js assets)' -ForegroundColor DarkGray
         Write-Host '    [dry-run] would rebuild assets/engines/helix' -ForegroundColor DarkGray
         Write-Host '              cargo build --release -p helix-term --bin hx  (HELIX_DISABLE_AUTO_GRAMMAR_BUILD=1)' -ForegroundColor DarkGray
-        Write-Host "              copy languages.toml + runtime/{themes,queries}, hx --grammar fetch/build ($($Selection -split ',').Count languages)" -ForegroundColor DarkGray
+        Write-Host ("              copy languages.toml + runtime/{{themes,queries}}, hx --grammar fetch/build ({0} languages)" -f @($Selection -split ',').Count) -ForegroundColor DarkGray
         Write-Host '              tar -cf runtime.tar -C assets/engines/helix runtime' -ForegroundColor DarkGray
         return
     }

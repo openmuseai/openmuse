@@ -358,13 +358,11 @@ function Test-VendorTree {
         'fetch-vendors.ps1'
     if ($WithHarness) {
         $harness = Join-Path $VendorsDir 'deepseek-harness'
+        # Presence of the checkout only. Whether its dependencies are installed
+        # is a build-input question and is checked by bootstrap (which installs
+        # them) and by build-windows.ps1's preflight -- never here, because this
+        # script runs before the install.
         Add-Check 'vendors/deepseek-harness' (Test-Path (Join-Path $harness 'package.json')) 'fetch-vendors.ps1 -WithHarness'
-        # @muse packages runs `pnpm run build:lib:host` in the harness, so an
-        # installed tree is an input. Checking it here fails the run in seconds
-        # instead of ~40 minutes into the build.
-        Add-Check 'vendors/deepseek-harness installed' `
-            (Test-Path -LiteralPath (Join-Path $harness 'node_modules')) `
-            "pnpm install --dir vendors/deepseek-harness"
     }
 
     if (-not $Quiet) {
