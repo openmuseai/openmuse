@@ -37,5 +37,21 @@ cl /nologo /I..\..\..\vendors\flutter_pty\src /I..\..\..\vendors\flutter_pty\src
 - Python 3
 
 ```powershell
-python scripts/windows/pty/pty_hx_warm_probe5.py --help
+python scripts/windows/pty/pty_hx_probe.py --help
 ```
+
+## 用探针验证下载下来的 CI 产物
+
+`pty_hx_probe.py` 默认测本仓库 `frontend/client/dist/windows/OpenMuse`，也可以用
+`--packed` 指向任意一份打包树——比如 CI artifact 解压出来的目录，这样测的就是 CI 编出来的
+`hx` 与 `runtime`，而不是本机那份：
+
+```powershell
+pwsh scripts/ci/download-artifacts.ps1 -SkipPortable
+python scripts/windows/pty/pty_hx_probe.py `
+    --packed "tmp\ci-artifacts\<run id>\<artifact 目录>" `
+    --repeat 2
+```
+
+输出的 `first output ...ms` 就是首帧延迟；`--no-lsp` 可以看到语言服务器占了多少。
+`--workspace` 用来换掉打开文件时的工作目录（默认仍是本仓库的 `frontend/client`）。
