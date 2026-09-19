@@ -1,0 +1,44 @@
+name: Diagnose Windows toolchain
+
+# Answers "why can't the Windows build see Visual Studio?" without running the
+# full pipeline: the same thin-caller shape as windows-build.yml, but it only
+# runs scripts/ci/diagnose-windows-vs.ps1. Takes a few minutes instead of hours.
+
+on:
+  workflow_dispatch:
+    inputs:
+      check_build:
+        description: Also run flutter create + flutter build windows on a scratch project
+        type: boolean
+        default: true
+      flutter_version:
+        description: Flutter version to install
+        type: string
+        default: 3.27.4
+
+jobs:
+  diagnose:
+    name: Windows toolchain
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      FLUTTER_VERSION: ${{ inputs.flutter_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Diagnose
+        shell: pwsh
+        env:
+          CHECK_BUILD: ${{ inputs.check_build }}
+        run: |
+          $arguments = @{ FlutterHome = $env:FLUTTER_ROOT }
+          if ($env:CHECK_BUILD -eq 'true') { $arguments.CheckBuild = $true }
+          pwsh scripts/ci/diagnose-windows-vs.ps1 @arguments
