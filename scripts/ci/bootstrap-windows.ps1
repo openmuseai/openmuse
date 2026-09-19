@@ -203,22 +203,27 @@ if (-not $SkipCargoMake) {
         }
     } elseif ($cargo) {
         Write-Step "installing cargo-make $CargoMakeVersion"
-        $result = Invoke-NativeStream -Command 'cargo' -Arguments @('install', 'cargo-make', '--version', $CargoMakeVersion, '--locked') -Tail 5
-        $result.Lines | ForEach-Object { "  $_" }
-        if ($result.Code -ne 0) {
-            # An old crate against a new rustc can fail to resolve its lockfile.
-            Write-Host '  note: --locked install failed; retrying without it' -ForegroundColor Yellow
-            $result = Invoke-NativeStream -Command 'cargo' -Arguments @('install', 'cargo-make', '--version', $CargoMakeVersion) -Tail 5
+        $attempts = @(
+            @{ Arguments = @('install', 'cargo-make', '--version', $CargoMakeVersion, '--locked'); Note = '' },
+            # An old crate can fail to resolve its lockfile against a new rustc.
+            @{ Arguments = @('install', 'cargo-make', '--version', $CargoMakeVersion); Note = '--locked failed; retrying without it' },
+            # ... and can fail to compile against one. Any 0.37.x drives Makefile.toml.
+            @{ Arguments = @('install', 'cargo-make', '--version', '^0.37'); Note = "$CargoMakeVersion failed to build; retrying with the newest 0.37.x" }
+        )
+        foreach ($attempt in $attempts) {
+            if ($attempt.Note) { Write-Host "  note: $($attempt.Note)" -ForegroundColor Yellow }
+            $result = Invoke-NativeStream -Command 'cargo' -Arguments $attempt.Arguments -Tail 5
             $result.Lines | ForEach-Object { "  $_" }
-        }
-        $installed = Get-Version -Command 'cargo-make' -Arguments @('--version') -ValidatePattern '^cargo-make\s+\d'
-        if (-not $installed) {
-            $installed = Get-Version -Command 'cargo' -Arguments @('make', '--version') -ValidatePattern '^cargo-make\s+\d'
+            $installed = Get-Version -Command 'cargo-make' -Arguments @('--version') -ValidatePattern '^cargo-make\s+\d'
+            if (-not $installed) {
+                $installed = Get-Version -Command 'cargo' -Arguments @('make', '--version') -ValidatePattern '^cargo-make\s+\d'
+            }
+            if ($installed) { break }
         }
         if ($installed) {
             Add-Report 'cargo-make' "$installed (installed)" $true
         } else {
-            Add-Problem "cargo install cargo-make --version $CargoMakeVersion did not produce a usable cargo-make"
+            Add-Problem "could not install a usable cargo-make (tried $CargoMakeVersion and ^0.37)"
         }
     }
 }

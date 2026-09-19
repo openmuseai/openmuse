@@ -146,7 +146,7 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
         }
         if (-not [string]::IsNullOrWhiteSpace($candidate)) {
             $Token = $candidate.Trim()
-            Write-Host "using the token from `$env:$name" -ForegroundColor DarkGray
+            Write-Host "using the token from $name" -ForegroundColor DarkGray
             break
         }
     }
