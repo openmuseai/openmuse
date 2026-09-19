@@ -54,7 +54,15 @@ while [[ $# -gt 0 ]]; do
 done
 
 command -v gh >/dev/null 2>&1 || { echo "gh is not installed: brew install gh" >&2; exit 1; }
-gh auth status >/dev/null 2>&1 || { echo "not logged in: gh auth login" >&2; exit 1; }
+
+# OPENMUSE_TOKEN is the variable this project standardises on; gh reads GH_TOKEN.
+if [[ -z "${GH_TOKEN:-}" && -n "${OPENMUSE_TOKEN:-}" ]]; then
+  export GH_TOKEN="$OPENMUSE_TOKEN"
+fi
+gh auth status >/dev/null 2>&1 || {
+  echo "not logged in: gh auth login   (or export OPENMUSE_TOKEN=<PAT>)" >&2
+  exit 1
+}
 
 if [[ -z "$REF" ]]; then
   REF="$(git rev-parse --abbrev-ref HEAD)"

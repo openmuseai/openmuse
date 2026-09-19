@@ -9,11 +9,12 @@ needing the gh CLI: it dispatches .github/workflows/windows-build.yml through th
 Actions REST API, waits for the run, prints step progress, and on failure lists
 the failed steps (optionally downloading the log archive).
 
-The token needs the repo and workflow scopes. Pass -Token, or set GH_TOKEN /
-GITHUB_TOKEN. On this machine the credential is already stored in the Windows
-Credential Manager, but that store is for git only, so export a token:
+The token needs the repo and workflow scopes. Pass -Token, or rely on
+OPENMUSE_TOKEN (the variable this project standardises on). If neither is
+available the script falls back to gh auth token and then to the PAT git already
+stores for github.com, so it normally needs no setup at all.
 
-  $env:GH_TOKEN = '<token>'
+  setx OPENMUSE_TOKEN '<PAT>'          # once, then open a new terminal
   pwsh scripts/ci/remote-build-windows.ps1
   pwsh scripts/ci/remote-build-windows.ps1 -Push -Inputs @{ profile = 'debug' }
   pwsh scripts/ci/remote-build-windows.ps1 -DownloadLogs -Inputs @{ rebuild_closure = 'true' }
@@ -131,11 +132,23 @@ public class OpenMuseCredentialStore {
     }
 }
 
-# Token resolution, most explicit first. The stored git credential means this
-# script needs no extra setup once `git push` works.
+# Token resolution, most explicit first:
+#   -Token -> OPENMUSE_TOKEN -> GH_TOKEN/GITHUB_TOKEN -> gh auth token -> the
+#   credential git already stores for github.com.
+# OPENMUSE_TOKEN is the variable this project standardises on. It is read from
+# the process first and then from the user environment, so a script started
+# before `setx` ran still finds it.
 if ([string]::IsNullOrWhiteSpace($Token)) {
-    foreach ($candidate in @($env:GH_TOKEN, $env:GITHUB_TOKEN)) {
-        if (-not [string]::IsNullOrWhiteSpace($candidate)) { $Token = $candidate; break }
+    foreach ($name in @('OPENMUSE_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN')) {
+        $candidate = [Environment]::GetEnvironmentVariable($name, 'Process')
+        if ([string]::IsNullOrWhiteSpace($candidate)) {
+            $candidate = [Environment]::GetEnvironmentVariable($name, 'User')
+        }
+        if (-not [string]::IsNullOrWhiteSpace($candidate)) {
+            $Token = $candidate.Trim()
+            Write-Host "using the token from `$env:$name" -ForegroundColor DarkGray
+            break
+        }
     }
 }
 if ([string]::IsNullOrWhiteSpace($Token) -and (Get-Command 'gh' -ErrorAction SilentlyContinue)) {
@@ -154,10 +167,10 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
 if ([string]::IsNullOrWhiteSpace($Token)) {
     throw @"
 no token available; pick one:
-  - store it once for git and this script reuses it:
+  - this project's standard variable (repo + workflow scopes):
+      setx OPENMUSE_TOKEN '<PAT>'      # then open a new terminal
+  - let git store it once and this script reuses it:
       cmdkey /generic:'git:https://github.com' /user:'<github-user>' /pass:'<PAT>'
-  - persist it for your account (repo + workflow scopes):
-      setx GH_TOKEN '<PAT>'
   - or install the gh CLI once: gh auth login
 
 credential store: $(if ($script:CredentialStoreError) { $script:CredentialStoreError } else { 'no stored github credential found' })
