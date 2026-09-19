@@ -90,14 +90,29 @@ function Invoke-NativeStream {
 }
 
 function Get-Version {
-    param([string] $Command, [string[]] $Arguments = @('--version'))
+    <#
+    Return the first output line of a --version probe, or $null when the tool is
+    missing, exits non-zero, or answers with something that is not a version.
+
+    The pattern matters: `cargo make --version` on a machine without cargo-make
+    prints 'error: no such command: `make`' and still writes it where a naive
+    reader would take it for a version.
+    #>
+    param(
+        [string] $Command,
+        [string[]] $Arguments = @('--version'),
+        [string] $ValidatePattern = ''
+    )
     $found = Get-Command $Command -ErrorAction SilentlyContinue
     if (-not $found) { return $null }
     try {
         $result = Invoke-NativeStream -Command $Command -Arguments $Arguments
+        if ($result.Code -ne 0) { return $null }
         $first = @($result.Lines | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1)
         if ($first.Count -eq 0) { return $null }
-        return $first[0].Trim()
+        $value = $first[0].Trim()
+        if ($ValidatePattern -and $value -notmatch $ValidatePattern) { return $null }
+        return $value
     } catch {
         return $null
     }
@@ -173,9 +188,9 @@ if ($cargo -and $rustup) {
 
 # --- cargo-make --------------------------------------------------------------
 if (-not $SkipCargoMake) {
-    $cargoMake = Get-Version -Command 'cargo-make' -Arguments @('--version')
+    $cargoMake = Get-Version -Command 'cargo-make' -Arguments @('--version') -ValidatePattern '^cargo-make\s+\d'
     if (-not $cargoMake) {
-        $cargoMake = Get-Version -Command 'cargo' -Arguments @('make', '--version')
+        $cargoMake = Get-Version -Command 'cargo' -Arguments @('make', '--version') -ValidatePattern '^cargo-make\s+\d'
     }
     if ($cargoMake) {
         # Makefile.toml drives the build; any 0.37.x works, so only report a
@@ -188,12 +203,22 @@ if (-not $SkipCargoMake) {
         }
     } elseif ($cargo) {
         Write-Step "installing cargo-make $CargoMakeVersion"
-        $result = Invoke-NativeStream -Command 'cargo' -Arguments @('install', 'cargo-make', '--version', $CargoMakeVersion, '--locked') -Tail 3
+        $result = Invoke-NativeStream -Command 'cargo' -Arguments @('install', 'cargo-make', '--version', $CargoMakeVersion, '--locked') -Tail 5
         $result.Lines | ForEach-Object { "  $_" }
         if ($result.Code -ne 0) {
-            Add-Problem "cargo install cargo-make --version $CargoMakeVersion failed"
+            # An old crate against a new rustc can fail to resolve its lockfile.
+            Write-Host '  note: --locked install failed; retrying without it' -ForegroundColor Yellow
+            $result = Invoke-NativeStream -Command 'cargo' -Arguments @('install', 'cargo-make', '--version', $CargoMakeVersion) -Tail 5
+            $result.Lines | ForEach-Object { "  $_" }
+        }
+        $installed = Get-Version -Command 'cargo-make' -Arguments @('--version') -ValidatePattern '^cargo-make\s+\d'
+        if (-not $installed) {
+            $installed = Get-Version -Command 'cargo' -Arguments @('make', '--version') -ValidatePattern '^cargo-make\s+\d'
+        }
+        if ($installed) {
+            Add-Report 'cargo-make' "$installed (installed)" $true
         } else {
-            Add-Report 'cargo-make' "$CargoMakeVersion (installed)" $true
+            Add-Problem "cargo install cargo-make --version $CargoMakeVersion did not produce a usable cargo-make"
         }
     }
 }
