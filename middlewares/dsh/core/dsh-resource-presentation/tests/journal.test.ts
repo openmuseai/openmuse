@@ -74,9 +74,12 @@ describe("presentation journal", () => {
     expect(session.events.map(event => event.type)).toEqual([
       "muse/presentation-requested", "muse/presentation-terminal"
     ]);
-    expect(session.events.every(event => event.ignorable === true)).toBe(true);
-    session.append("muse/presentation-requested", { channel: "agent", request }, { ignorable: true });
-    session.append("muse/presentation-terminal", { channel: "agent", receipt }, { ignorable: true });
+    // The vendored harness appends these as plain log-only events: the
+    // unknown-type skip marker is a persisted-envelope field, not an
+    // `append` option, so it is absent here.
+    expect(session.events.every(event => event.ignorable === undefined)).toBe(true);
+    session.append("muse/presentation-requested", { channel: "agent", request });
+    session.append("muse/presentation-terminal", { channel: "agent", receipt });
     expect(replayPresentationState(structuredClone(session.events))).toEqual({
       requests: [request], terminalReceipts: [receipt]
     });

@@ -52,7 +52,10 @@ export const recordResourceDiscovery = (
   if (evidence.summary !== undefined && evidence.summary.length > 256) {
     throw new TypeError("resource discovery summary exceeds 256 characters");
   }
-  return session.append("muse/resource-discovered", evidence, { ignorable: true });
+  // `Session.append` takes extra options only for surface event types; the
+  // unknown-type skip marker is not an append-time parameter, so these Muse
+  // records are appended as plain log-only events.
+  return session.append("muse/resource-discovered", evidence);
 };
 
 export const recentResourceEvidence = (
@@ -99,7 +102,7 @@ export const requestPresentation = async (
   source: PresentationInvocationSource
 ): Promise<PresentationReceiptV2> => {
   const request = validatePresentationValue<PresentationRequestV2>("request", requestValue);
-  session.append("muse/presentation-requested", { channel: source.channel, request }, { ignorable: true });
+  session.append("muse/presentation-requested", { channel: source.channel, request });
   let receipt: PresentationReceiptV2;
   try {
     receipt = validatePresentationValue<PresentationReceiptV2>("receipt", await service.request(request, source));
@@ -107,7 +110,7 @@ export const requestPresentation = async (
   } catch (error) {
     receipt = failedReceipt(request, error);
   }
-  session.append("muse/presentation-terminal", { channel: source.channel, receipt }, { ignorable: true });
+  session.append("muse/presentation-terminal", { channel: source.channel, receipt });
   return receipt;
 };
 
