@@ -197,6 +197,81 @@ cd ..\..\..
 git add tmp/muse-closure && git commit -m "chore(closure): refresh dshmarket tarball"
 ```
 
+## 远程构建：把 GitHub Windows Runner 当远程编译机
+
+开发回路：
+
+```
+改脚本/客户端  ->  git push  ->  触发 workflow  ->  Windows runner 跑 scripts/ci/*.ps1
+                                                     |
+                                              失败 -> 拉失败步骤日志 -> 本地改 -> 再来一轮
+```
+
+### 方式 A：gh CLI（macOS / Linux 首选）
+
+```bash
+brew install gh && gh auth login
+gh workflow list
+gh workflow run windows-build.yml --ref main
+gh workflow run windows-build.yml --ref main -f profile=debug -f rust_targets=x86_64-pc-windows-msvc
+gh run list
+gh run watch <run-id>
+gh run view <run-id> --log            # 全量日志
+gh run view <run-id> --log-failed     # 只看失败步骤
+```
+
+本仓库把这一串封装成了 `scripts/ci/remote-build-windows.sh`：
+
+```bash
+./scripts/ci/remote-build-windows.sh                 # 当前分支，默认参数
+./scripts/ci/remote-build-windows.sh --push -f profile=debug
+./scripts/ci/remote-build-windows.sh --ref main -f rebuild_closure=true
+```
+
+它失败时退出码非 0（可以直接卡住合并/发布），并自动 `gh run view --log-failed`。
+
+### 方式 B：REST API（Windows 上没装 gh 时）
+
+`scripts/ci/remote-build-windows.ps1` 用 Actions REST API 做同一件事，本机实测可用：
+
+```powershell
+$env:GH_TOKEN = '<PAT，需要 repo + workflow>'
+pwsh scripts/ci/remote-build-windows.ps1 -Push
+pwsh scripts/ci/remote-build-windows.ps1 -Inputs @{ profile = 'debug' }
+pwsh scripts/ci/remote-build-windows.ps1 -RunId 35426123723 -DownloadLogs   # 只看已存在的 run
+```
+
+它按步打印进度（`[ok] / [running] / [FAIL]`），失败时列出失败步骤、给出等价的 gh 命令，
+`-DownloadLogs` 会把日志 zip 落到 `tmp/ci-logs/`；成功/失败/超时分别返回 0 / 1 / 2。
+
+用到的端点（做自有构建工具时可直接照抄）：
+
+| 用途 | 请求 |
+| --- | --- |
+| 触发 | `POST /repos/{o}/{r}/actions/workflows/{file}/dispatches`，body `{"ref":"main","inputs":{...}}` |
+| 列表/找 run | `GET /repos/{o}/{r}/actions/runs?event=workflow_dispatch&branch=<ref>` |
+| run 状态 | `GET /repos/{o}/{r}/actions/runs/{id}` |
+| 步骤状态 | `GET /repos/{o}/{r}/actions/runs/{id}/jobs` → `.jobs[].steps[].status/conclusion` |
+| 日志 | `GET /repos/{o}/{r}/actions/jobs/{job_id}/logs` 或 `.../runs/{id}/logs`（zip） |
+| 重跑 / 取消 | `POST .../runs/{id}/rerun`、`POST .../runs/{id}/cancel` |
+
+Token 说明：本机已把 `openmuseai` 账号的 PAT 存进 Windows 凭据管理器
+（`cmdkey /generic:"git:https://github.com"`），所以 `git push` 不需要再输密码；
+REST 脚本要显式给 `GH_TOKEN`。该 PAT 曾在对话里明文出现过，建议用完后在
+GitHub → Settings → Developer settings 里轮换一次。
+
+## 第一次真跑（run 35426123723）
+
+第一次跑在 Bootstrap 阶段失败，正好暴露两个只在真实 runner 上才出现的问题，均已修复：
+
+| 问题 | 原因 | 修复 |
+| --- | --- | --- |
+| `git apply` 报 `patch does not apply` | runner 镜像的 `core.autocrlf=true` 让 `flutter_pty-win.patch` 以 CRLF 检出，补丁上下文和 LF 的目标文件对不上（本地工作区是 LF，所以本地怎么试都通过） | `fetch-vendors.ps1` 在应用前把补丁和目标文件都规范成 LF，并用 `-c core.autocrlf=false -c core.eol=lf` 锁定；另加 `.gitattributes` 让补丁始终以 LF 检出 |
+| 缺 `cargo-make` 却没被发现 | `cargo make --version` 在没装的机器上输出 `error: no such command: 'make'`，被 `Get-Version` 当成版本号，于是跳过了安装 | `Get-Version` 现在要求退出码为 0 且输出匹配 `^cargo-make\s+\d`；装不上时自动去掉 `--locked` 重试 |
+
+checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、vendor 克隆与
+collab 补丁在第一次跑里全部通过。
+
 ## 故障排查
 
 | 现象 | 原因 / 处理 |
