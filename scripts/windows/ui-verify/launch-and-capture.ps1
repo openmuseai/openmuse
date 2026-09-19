@@ -1,6 +1,13 @@
 # Launch the packed portable client, wait for its window, screenshot it, and
 # report the process tree plus any runtime log so the UI can be verified.
+param(
+    # Defaults to the portable tree built by scripts/ci/build-windows.ps1. Point
+    # it at an extracted CI artifact to verify that build instead.
+    [string]$Exe = '',
+    [string]$Out = ''
+)
 $ErrorActionPreference = 'Continue'
+$repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -15,8 +22,9 @@ public class Win32 {
 }
 '@
 
-$app = "D:\agentic\src\openmuse-io\openmuse\frontend\client\dist\windows\OpenMuse\OpenMuse.exe"
-$out = "D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify"
+$app = if ($Exe) { $Exe } else { Join-Path $repoRoot 'frontend\client\dist\windows\OpenMuse\OpenMuse.exe' }
+if (-not (Test-Path -LiteralPath $app)) { throw "no OpenMuse.exe at $app; pass -Exe <path>" }
+$out = if ($Out) { $Out } else { Join-Path $repoRoot 'tmp\ui-verify' }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 Write-Output "==> launching $app"

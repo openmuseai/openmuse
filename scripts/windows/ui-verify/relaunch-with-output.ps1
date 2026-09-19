@@ -13,8 +13,9 @@ public class W2 {
 }
 '@
 
-$app = "D:\agentic\src\openmuse-io\openmuse\frontend\client\dist\windows\OpenMuse\OpenMuse.exe"
-$out = "D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify"
+$app = Join-Path $repoRoot 'frontend\client\dist\windows\OpenMuse\OpenMuse.exe'
+$repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$out = Join-Path $repoRoot 'tmp\ui-verify'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 Write-Output "==> stopping previous instance"

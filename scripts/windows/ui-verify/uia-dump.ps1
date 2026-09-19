@@ -8,7 +8,7 @@ param(
     [ValidateSet('dump', 'invoke', 'click', 'list')]
     [string]$Mode = 'dump',
     [string]$Name = '',
-    [string]$Out = 'D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify\uia-tree.txt',
+    [string]$Out = (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) 'tmp\ui-verify') + '\uia-tree.txt',
     [int]$Limit = 400
 )
 

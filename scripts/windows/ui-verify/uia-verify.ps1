@@ -1,4 +1,4 @@
-# Verify the rendered UI without relying on screen pixels:
+﻿# Verify the rendered UI without relying on screen pixels:
 #  - force the Flutter window to repaint and flush DWM, then capture again
 #  - dump the window's UI Automation tree (Flutter publishes semantics to UIA),
 #    which proves which widgets/labels are actually on screen
@@ -23,7 +23,8 @@ public class W4 {
 }
 '@
 
-$out = "D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify"
+$repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$out = Join-Path $repoRoot 'tmp\ui-verify'
 $proc = Get-Process -Name OpenMuse -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $proc) { Write-Output "OpenMuse not running"; exit 1 }
 

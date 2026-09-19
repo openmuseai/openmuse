@@ -12,12 +12,19 @@
 ## 常用流程
 
 ```powershell
-# 1. 启动客户端并把窗口调到前台
-powershell -File scripts/windows/ui-verify/launch-and-capture.ps1 -Exe <OpenMuse.exe> -Out shot0.png
+# 1. 启动客户端并把窗口调到前台（-Out 是一个目录，不是文件名）
+powershell -File scripts/windows/ui-verify/launch-and-capture.ps1 -Out tmp\ui-verify
 
 # 2. 导出控件树，确认界面结构（不只是"有窗口"，而是真有控件）
 powershell -File scripts/windows/ui-verify/uia-dump.ps1          # 全量树
 powershell -File scripts/windows/ui-verify/uia-verify2.ps1       # 断言关键控件存在
+
+# 2b. 验证 CI 产物：下载解压后把 -Exe 指向那个 exe（其余脚本的默认路径按脚本位置推导，
+#     tmp/ui-verify 之类不再写死在这台机器上）
+pwsh scripts/ci/download-artifacts.ps1 -SkipPortable
+powershell -File scripts/windows/ui-verify/launch-and-capture.ps1 `
+    -Exe "tmp\ci-artifacts\<run id>\<artifact 目录>\OpenMuse\OpenMuse.exe" `
+    -Out tmp\ui-verify-ci
 
 # 3. 抓图（几种后端，按可用性挑选）
 python scripts/windows/ui-verify/dxgi-capture.py   <out.png>     # Desktop Duplication

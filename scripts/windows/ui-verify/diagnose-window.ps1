@@ -22,7 +22,8 @@ public class Win32 {
 }
 '@
 
-$out = "D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify"
+$repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$out = Join-Path $repoRoot 'tmp\ui-verify'
 
 Write-Output "==> OpenMuse processes"
 $procs = Get-Process -Name OpenMuse -ErrorAction SilentlyContinue

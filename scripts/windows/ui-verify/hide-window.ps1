@@ -5,7 +5,7 @@ param(
     [ValidateSet('hide', 'restore')]
     [string]$State = 'hide',
     [int]$Hwnd = 0,
-    [string]$StateFile = 'D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify\hidden-window.json'
+    [string]$StateFile = (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) 'tmp\ui-verify') + '\hidden-window.json'
 )
 
 $ErrorActionPreference = 'Stop'

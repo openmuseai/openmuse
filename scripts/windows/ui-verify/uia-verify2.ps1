@@ -21,7 +21,8 @@ public class W5 {
 }
 '@
 
-$out = "D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify"
+$repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$out = Join-Path $repoRoot 'tmp\ui-verify'
 $report = Join-Path $out 'uia-report.txt'
 $lines = New-Object System.Collections.ArrayList
 function Say([string]$text) { Write-Output $text; $null = $lines.Add($text) }

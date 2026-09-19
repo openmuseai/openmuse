@@ -22,7 +22,8 @@ public class W6 {
 }
 '@
 
-$out = "D:\agentic\src\openmuse-io\openmuse\tmp\ui-verify"
+$repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$out = Join-Path $repoRoot 'tmp\ui-verify'
 $proc = Get-Process -Name OpenMuse -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $proc) { Write-Output "not running"; exit 1 }
 
