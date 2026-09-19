@@ -7,7 +7,8 @@ import threading
 import time
 from winpty import PtyProcess
 
-PACKED = r"D:\agentic\src\openmuse-io\openmuse\frontend\client\dist\windows\OpenMuse"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PACKED = os.path.join(ROOT, "frontend", "client", "dist", "windows", "OpenMuse")
 HELIX_DIR = os.path.join(PACKED, "data", "flutter_assets", "assets", "engines", "helix")
 HX = os.path.join(HELIX_DIR, "hx.exe")
 RUNTIME = os.path.join(HELIX_DIR, "runtime")
