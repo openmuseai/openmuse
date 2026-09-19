@@ -1,0 +1,178 @@
+name: Windows build
+
+# Thin caller: it prepares the environment, runs the repository's own scripts and
+# uploads what they produced. All build logic lives in scripts/ci/*.ps1 so the
+# same build runs on a developer machine and in any other CI vendor.
+#
+# Layout note: the Windows pipeline spans three trees, so this workflow lives in
+# the openmuse repository (which owns middlewares/dsh, tmp/muse-closure and the
+# client submodule) rather than in the client repository alone.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile
+        type: choice
+        options: [release, debug]
+        default: release
+      rust_targets:
+        description: Comma separated rustup targets (the first one is packaged)
+        type: string
+        default: x86_64-pc-windows-msvc
+      rebuild_closure:
+        description: Repack the npm closure from vendors/deepseek-harness
+        type: boolean
+        default: false
+      skip_tests:
+        description: Skip the Dart/Rust test suites
+        type: boolean
+        default: true
+      upload_portable:
+        description: Also upload the unpacked portable tree (about 700 MB)
+        type: boolean
+        default: false
+      retention_days:
+        description: Artifact retention in days
+        type: string
+        default: "14"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.27.4"
+  NODE_VERSION: "24"
+  PNPM_VERSION: "11.7.0"
+  CARGO_MAKE_VERSION: "0.37.18"
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      # The client is a submodule pinned to a commit of openmuseai/muse-client.
+      # If that commit was never pushed the checkout silently yields an empty
+      # directory, so fail here with an actionable message instead.
+      - name: Preflight the client submodule
+        shell: pwsh
+        run: |
+          $client = 'frontend/client'
+          if (-not (Test-Path "$client/frontend/appflowy_flutter/pubspec.yaml")) {
+            throw @"
+          $client is empty: the client commit pinned by this repository is not on
+          the submodule remote yet. Push the client branch to
+          https://github.com/openmuseai/muse-client and update the gitlink.
+          "@
+          }
+          git -C $client log -1 --format='client %h %s'
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            frontend/client/frontend
+            vendors/helix
+          shared-key: windows-x64
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Cache cargo-make
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-make.exe
+          key: cargo-make-${{ env.CARGO_MAKE_VERSION }}-${{ runner.os }}
+
+      - name: Bootstrap
+        shell: pwsh
+        run: |
+          pwsh scripts/ci/bootstrap-windows.ps1 `
+            -RustTargets ${{ inputs.rust_targets || 'x86_64-pc-windows-msvc' }} `
+            -CargoMakeVersion ${{ env.CARGO_MAKE_VERSION }} `
+            -PnpmVersion ${{ env.PNPM_VERSION }}
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $arguments = @(
+            '-Profile', '${{ inputs.profile || 'release' }}',
+            '-RustTargets', '${{ inputs.rust_targets || 'x86_64-pc-windows-msvc' }}'
+          )
+          if ('${{ inputs.skip_tests || 'true' }}' -eq 'true') { $arguments += '-SkipTests' }
+          if ('${{ inputs.rebuild_closure }}' -eq 'true') { $arguments += '-RebuildClosure' }
+          pwsh scripts/ci/build-windows.ps1 @arguments
+
+      - name: Upload archives and installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmuse-windows-${{ github.sha }}
+          path: |
+            frontend/client/dist/windows/*.zip
+            frontend/client/dist/windows/*.exe
+            frontend/client/dist/windows/SHA256SUMS.txt
+            frontend/client/dist/windows/build-info.txt
+          if-no-files-found: error
+          retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
+
+      - name: Upload portable tree
+        if: inputs.upload_portable == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmuse-windows-portable-${{ github.sha }}
+          path: frontend/client/dist/windows/OpenMuse/**
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Summary
+        if: always()
+        shell: pwsh
+        run: |
+          $out = 'frontend/client/dist/windows'
+          $lines = @('## Windows build', '')
+          if (Test-Path $out) {
+            $lines += '| artifact | size |'
+            $lines += '| --- | --- |'
+            foreach ($item in Get-ChildItem $out | Sort-Object Name) {
+              if ($item.PSIsContainer) {
+                $size = (Get-ChildItem $item.FullName -Recurse -File | Measure-Object Length -Sum).Sum
+                $lines += "| $($item.Name)/ | $([math]::Round($size / 1MB, 1)) MB |"
+              } else {
+                $lines += "| $($item.Name) | $([math]::Round($item.Length / 1MB, 1)) MB |"
+              }
+            }
+          } else {
+            $lines += 'No artifacts were produced.'
+          }
+          $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY
