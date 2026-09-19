@@ -1,0 +1,190 @@
+# Windows CI（GitHub Actions）
+
+Windows 出包走 GitHub Actions，但 **Actions 只是环境壳**：YAML 只负责 checkout、装工具链、
+调用仓库自己的脚本、上传产物。所有构建逻辑都在 `scripts/ci/*.ps1` 里，所以同一套命令在
+开发机和任何 CI 上都跑得出一样的结果，将来换 CI 厂商也不用重写构建。
+
+## 为什么 workflow 放在 `openmuse` 而不是 `muse-client`
+
+Windows 产物横跨三棵树：
+
+| 树 | 提供什么 |
+| --- | --- |
+| `openmuse`（本仓库） | `middlewares/dsh` 的 `@muse` 包、`tmp/muse-closure/tarballs`（278 个 tgz，9.3 MB，已入库）、`frontend/client` submodule |
+| `frontend/client`（`openmuseai/muse-client`） | Flutter 应用、Rust `dart_ffi`、打包脚本 |
+| `vendors/`（**被 .gitignore 忽略**） | Helix、open-file-viewer、AppFlowy-Collab、flutter_pty、ioffice 替身 |
+
+`vendors/` 不在版本库里，所以 CI 必须自己把它还原出来——这就是 `fetch-vendors.ps1` 的职责。
+
+## 文件清单
+
+```
+.github/workflows/windows-build.yml     # 薄壳：环境 + 调用 + 上传
+scripts/ci/bootstrap-windows.ps1        # 环境检查/补齐：VS、python、node/pnpm、cargo、cargo-make、rustup target、vendors
+scripts/ci/build-windows.ps1            # 真正的构建：代码生成 -> 引擎资产 -> Rust 核心 -> @muse 包 -> closure -> 打包 -> 校验 -> 产物
+scripts/ci/fetch-vendors.ps1            # 从公开源按 pin 还原 vendors/（可用 -Verify 只检查）
+scripts/ci/run_muse_step.py             # 调用 client 的打包库 muse_windows.py（core / packages / info）
+scripts/ci/lib/toolchain.ps1            # 工具链发现（PATH 上没有 flutter/cargo/node 时自动补齐，并导出 FLUTTER_HOME）
+scripts/ci/patches/flutter_pty-win.patch          # flutter_pty 0.4.2 -> Windows 命令行补丁
+scripts/ci/patches/patch_collab_word_layout_utf8.py  # collab ViewLayout office 变体（UTF-8 安全版）
+scripts/ci/vendors/ioffice/**           # iOffice Word 的替代包（按约定不内置引擎）
+```
+
+## vendors 的来源（全部公开、全部按 commit pin）
+
+| 目录 | 来源 | Pin |
+| --- | --- | --- |
+| `vendors/helix` | `github.com/helix-editor/helix` | `079a789e8` |
+| `vendors/open-file-viewer` | `github.com/xushanpei/open-file-viewer` | `f37c9e487` |
+| `vendors/AppFlowy-Collab` | `github.com/AppFlowy-IO/AppFlowy-Collab` | `4dfccefb9` + office-layout 补丁 |
+| `vendors/flutter_pty` | `pub.dev` 的 `flutter_pty 0.4.2` | + `flutter_pty-win.patch` |
+| `vendors/ioffice` | 本仓库 `scripts/ci/vendors/ioffice` | 替身包 |
+| `vendors/deepseek-harness` | `github.com/deepseek-ai/deepseek-harness` | 仅 `-WithHarness`（重打 closure 时才需要） |
+
+`assets/engines/**`（hx.exe、runtime、23 个语法 DLL、viewer.js）在 client 里是 **gitignore 的构建产物**，
+CI 每次都会重新生成，不入库也不需要缓存。
+
+## 前置条件（重要）
+
+`.gitmodules` 把 `frontend/client` 指向 `https://github.com/openmuseai/muse-client`，并 pin 了
+一个具体 commit。**这个 commit 必须先推上去**，否则 CI 里 submodule 是空目录：
+
+```powershell
+cd D:\agentic\src\openmuse-io\openmuse\frontend\client
+git push https://github.com/openmuseai/muse-client.git main_rebrand_0908
+# 然后在 openmuse 里把 gitlink 指到该 commit 并推送
+cd ..\..
+git add frontend/client && git commit -m "chore(client): sync submodule" && git push origin main
+```
+
+workflow 的第一步会检查 `frontend/client/frontend/appflowy_flutter/pubspec.yaml`，缺了就带提示失败。
+
+## 触发方式
+
+```powershell
+# GitHub UI: Actions -> "Windows build" -> Run workflow
+```
+
+| 输入 | 默认 | 说明 |
+| --- | --- | --- |
+| `profile` | `release` | `release` / `debug` |
+| `rust_targets` | `x86_64-pc-windows-msvc` | 逗号分隔的 rustup target；第一个是被打包的目标 |
+| `rebuild_closure` | `false` | 从 `vendors/deepseek-harness` 重新打 closure（默认复用入库的 tarballs） |
+| `skip_tests` | `true` | 跳过 Dart/Rust 测试 |
+| `upload_portable` | `false` | 额外上传解包后的 portable 目录（约 700 MB） |
+| `retention_days` | `14` | 产物保留天数 |
+
+另外 `push` tag `v*` 也会触发一次出包。
+
+## 产物
+
+上传 `frontend/client/dist/windows/` 下的：
+
+- `OpenMuse-windows-x64.zip`（portable，约 260 MB）
+- `OpenMuse-windows-x64-setup.exe`（Inno Setup 安装包，约 155 MB）
+- `SHA256SUMS.txt`、`build-info.txt`（commit、profile、构建时间）
+
+## 本地复现（和 CI 完全一致）
+
+```powershell
+cd D:\agentic\src\openmuse-io\openmuse
+
+# 1. 环境 + vendors
+powershell -File scripts\ci\bootstrap-windows.ps1
+
+# 2. 先看要做什么（-DryRun 保证不改任何文件）
+powershell -File scripts\ci\build-windows.ps1 -DryRun
+
+# 3. 完整构建（含 zip 和安装包）
+powershell -File scripts\ci\build-windows.ps1
+
+# 只重打 Flutter + zip（Rust 核心、@muse 包、closure 都已就绪时）
+powershell -File scripts\ci\build-windows.ps1 -SkipCodegen -SkipEngineAssets -SkipCoreBuild -SkipPackages
+```
+
+`build-windows.ps1` 的开关：`-SkipPreflight -SkipCodegen -SkipEngineAssets -SkipCoreBuild
+-SkipPackages -SkipClosure -RebuildClosure -SkipZip -SkipInstaller -SkipVerify -SkipTests -DryRun`，
+另有 `-Profile debug`、`-CargoProfile <name>`、`-RustTargets a,b`。
+
+## Runner 要求与时间预算
+
+`windows-latest` 自带 VS 2022/2026 C++ 工具链、Python、Git、`tar`、Node；workflow 再补
+Rust（`dtolnay/rust-toolchain@stable`）、Flutter 3.27.4（`subosito/flutter-action`）、Node 24、
+pnpm 11.7.0。Inno Setup 不用装：`ensure_iscc()` 会自己下载 portable 版本到 `dist/cache`。
+
+| 阶段 | 大致耗时 |
+| --- | --- |
+| checkout + 工具链 | 2-4 min |
+| `helix` 编译（hx.exe） | 5-10 min（命中 rust-cache 后更快） |
+| 语法库 `hx --grammar build` | 5-10 min（含 fetch） |
+| Rust 核心 `cargo make` | 10-20 min |
+| Flutter AOT + 打包 + zip | 15-25 min |
+| 安装包（Inno） | 约 3 min |
+
+job `timeout-minutes: 240`；Rust 侧用 `Swatinem/rust-cache` 缓存 `frontend/client/frontend` 和
+`vendors/helix`，`cargo-make` 单独缓存。
+
+## 交叉编译
+
+- Rust 核心的目标由 `frontend/Makefile.toml` 的 profile 决定：`production-windows-x86` 里写死了
+  `RUST_COMPILE_TARGET = "x86_64-pc-windows-msvc"`。想编别的目标要新增 profile。
+- `-RustTargets` 只做 `rustup target add`（并且是在 `frontend/` 目录里执行，这样 target 装到
+  `rust-toolchain.toml` pin 的 1.85 通道上），给它加更多目标不会改变打包目标。
+- Flutter Windows desktop 官方只有 x64，没有 arm64 打包路径，所以 Windows 产物固定 x64。
+- Helix 的 `hx.exe` 与 viewer 资产永远按原生 x64 构建（它们随宿主进程运行，跨架构没有意义）。
+
+## 可复现性说明（closure）
+
+`tmp/muse-closure/tarballs` 里 278 个 tgz 已入库，所以 CI 不需要 `vendors/deepseek-harness`
+就能组出 Node 运行时。但要注意 `build-muse-closure.py --skip-pack` 只跳过“打 harness 包”，它仍然会：
+
+1. `npm pack dshmarket@latest`（**取 npm 上的最新版，不是固定版本**）；
+2. 把 `middlewares/dsh/**` 里的 `@muse` 包全部重新 `npm pack`；
+3. 用 `npm install --omit=dev --legacy-peer-deps` 装 closure 的依赖（这一步用的是 npm，不是 pnpm）。
+
+后果：如果 dshmarket 上游发了新版本（本机实测时是 `1.47.0 -> 1.48.0`），`tarballs/` 里会出现新的
+`dshmarket-<版本>.tgz`、删掉旧的，`package.json` / `package-lock.json` 也会被重写。CI 不会把这些
+改动提交，所以每次产物自洽；但仓库里入库的那份（`1.47.0`）会逐渐过期。
+
+要固定 closure 版本，就在本地跑一次然后提交这几个文件的变更：
+
+```powershell
+cd D:\agentic\src\openmuse-io\openmuse\frontend\client\scripts
+python build-muse-closure.py --skip-pack
+cd ..\..\..
+git add tmp/muse-closure && git commit -m "chore(closure): refresh dshmarket tarball"
+```
+
+## 故障排查
+
+| 现象 | 原因 / 处理 |
+| --- | --- |
+| `frontend/client is empty` | client commit 没推到 `openmuseai/muse-client`，见上文前置条件 |
+| `the desktop packs require Flutter 3.27.x` | 工具链版本不对；脚本会读 `FLUTTER_HOME`，也可本地导出 |
+| `cargo make` 找不到 | bootstrap 会自动 `cargo install cargo-make --version 0.37.18`；已装其他 0.37.x 也能用，只提示不重装 |
+| 语法高亮 DLL 数量为 0 | `hx --grammar fetch/build` 需要网络；失败时只提示，构建继续（Helix 仍能开文件） |
+| closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；要重打就开 `rebuild_closure`（会先拉 `vendors/deepseek-harness`） |
+| 首次启动弹更新提示 | WinSparkle 的 appcast 404（该版本未发 release），本机已知现象 |
+
+## 已验证 / 未验证
+
+已验证（本机 Win11 + Windows PowerShell 5.1）：
+
+- 全部脚本 `Parser::ParseFile` 无错；YAML 可被 `yaml.safe_load` 解析；脚本保持纯 ASCII。
+- `fetch-vendors.ps1` 在**空目录**里从零跑通：三个仓库按 commit clone 成功（helix blobless 仅 9.5 MB）、
+  collab 补丁与 `flutter_pty` 补丁应用成功、ioffice 替身就位；与已验证的 `vendors/` 对比：
+  HEAD pin 全部一致、`view.rs` 逐字节一致、`flutter_pty_win.c` 仅换行符不同、ioffice 0 差异。
+- `bootstrap-windows.ps1` 退出码 0，逐项报告 VS 2026 / Python 3.13 / Node 24.9 / pnpm / Flutter 3.27.4。
+- `build-windows.ps1 -DryRun` 退出码 0，且对 39329 个文件做前后指纹比对，**零改动**。
+- `build-muse-closure.py --skip-pack`（CI 的第 6 步）退出码 0：@muse 包全部重打、`npm install` 装完 779 个包、
+  入口 `closure/node_modules/@deepseek-ai/dsh/lib/bin.js` 就位，全程不需要 harness。
+
+未验证：GitHub runner 上的真实一次运行（需要先推送 client commit）；以及一台全新机器上
+不依赖本机缓存的完整构建。首次真跑请用 `-DryRun` 之外的默认参数，并留意上面各阶段耗时。
+
+## 之后接 Linux / macOS
+
+同一套约定可以继续套：`scripts/ci/bootstrap-<os>.sh` + `scripts/ci/build-<os>.sh` 作为唯一入口，
+workflow 只负责装工具链和上传。macOS 侧的构建逻辑已经在
+`frontend/client/scripts/lib/muse-macos.sh` 和 client 仓库的 `.github/workflows/*` 里，Linux 同理，
+不需要把任何构建步骤搬进 YAML。
