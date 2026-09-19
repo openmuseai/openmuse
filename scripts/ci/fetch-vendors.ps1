@@ -290,6 +290,44 @@ function Invoke-CollabPatch {
     Invoke-Native -Command $python -Arguments @((Join-Path $PatchDir 'patch_collab_word_layout_utf8.py'), $view) | Out-Null
 }
 
+function Sync-ParentVendorLink {
+    <#
+    The client's appflowy_flutter/pubspec.yaml declares
+
+        flutter_pty:
+          path: ../../../../../vendors/flutter_pty
+
+    which resolves one level ABOVE the repository root: the developer layout is
+    <parent>/openmuse next to <parent>/vendors, and the local junction mirrors
+    exactly that. GitHub checks this repository out at D:\a\openmuse\openmuse,
+    where the sibling is D:\a\openmuse\vendors and does not exist, so
+    `flutter pub get` fails with "could not find package flutter_pty".
+
+    Mirror the developer layout with a junction so the relative path resolves.
+    #>
+    param([string] $RootPath, [string] $Target)
+    $parent = Split-Path -Parent $RootPath
+    if (-not $parent) { return $false }
+    $link = Join-Path $parent 'vendors'
+    if (Test-Path -LiteralPath $link) {
+        $item = Get-Item -LiteralPath $link -Force
+        if ($item.LinkType) {
+            Write-Note "$link -> $(@($item.Target)[0])"
+        } else {
+            Write-Note "$link already exists"
+        }
+        return $true
+    }
+    try {
+        New-Item -ItemType Junction -Path $link -Target $Target -ErrorAction Stop | Out-Null
+        Write-Note "created junction $link -> $Target"
+        return $true
+    } catch {
+        Write-Host "  could not create $link -> $Target : $($_.Exception.Message)" -ForegroundColor Yellow
+        return $false
+    }
+}
+
 function Test-VendorTree {
     param([switch] $Quiet)
     $checks = [System.Collections.Generic.List[object]]::new()
@@ -310,6 +348,14 @@ function Test-VendorTree {
     Add-Check 'vendors/flutter_pty (Windows patch)' $ptyOk 'fetch-vendors.ps1'
     $ioffice = Join-Path $VendorsDir 'ioffice\word\word_editor\lib\word_editor.dart'
     Add-Check 'vendors/ioffice' (Test-Path $ioffice) 'fetch-vendors.ps1'
+    # The client pubspec reaches vendors through ../../../../../vendors, so the
+    # same tree has to be visible one level above the repository root
+    # (flutter_pty and the two ioffice word packages).
+    $parentLink = Join-Path (Split-Path -Parent $Root) 'vendors'
+    Add-Check 'vendors beside the repository root (client pubspec path)' `
+        ((Test-Path -LiteralPath (Join-Path $parentLink 'flutter_pty')) -and
+         (Test-Path -LiteralPath (Join-Path $parentLink 'ioffice'))) `
+        'fetch-vendors.ps1'
     if ($WithHarness) {
         $harness = Join-Path $VendorsDir 'deepseek-harness'
         Add-Check 'vendors/deepseek-harness' (Test-Path (Join-Path $harness 'package.json')) 'fetch-vendors.ps1 -WithHarness'
@@ -356,6 +402,9 @@ Install-IofficeStubs
 if ($WithHarness) {
     Sync-GitCheckout -Name 'deepseek-harness' -Pin $Pins['deepseek-harness'] -Directory (Join-Path $VendorsDir 'deepseek-harness')
 }
+
+Write-Step 'vendor tree beside the repository root'
+Sync-ParentVendorLink -RootPath $Root -Target $VendorsDir | Out-Null
 
 Write-Step 'vendor tree summary'
 $missing = Test-VendorTree

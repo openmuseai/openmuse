@@ -278,17 +278,19 @@ setx GH_TOKEN "<新 PAT>"      # 需要重开终端
 cmdkey /delete:"git:https://github.com"   # 需要彻底清掉时
 ```
 
-## 第一次真跑（run 35426123723）
+## 真跑发现的问题
 
-第一次跑在 Bootstrap 阶段失败，正好暴露两个只在真实 runner 上才出现的问题，均已修复：
+前两次真跑各暴露了一个本地永远复现不出来的问题，都已修复；这两类问题正是必须用真机 CI 的理由。
 
-| 问题 | 原因 | 修复 |
-| --- | --- | --- |
-| `git apply` 报 `patch does not apply` | runner 镜像的 `core.autocrlf=true` 让 `flutter_pty-win.patch` 以 CRLF 检出，补丁上下文和 LF 的目标文件对不上（本地工作区是 LF，所以本地怎么试都通过） | `fetch-vendors.ps1` 在应用前把补丁和目标文件都规范成 LF，并用 `-c core.autocrlf=false -c core.eol=lf` 锁定；另加 `.gitattributes` 让补丁始终以 LF 检出 |
-| 缺 `cargo-make` 却没被发现 | `cargo make --version` 在没装的机器上输出 `error: no such command: 'make'`，被 `Get-Version` 当成版本号，于是跳过了安装 | `Get-Version` 现在要求退出码为 0 且输出匹配 `^cargo-make\s+\d`；装不上时自动去掉 `--locked` 重试 |
+| # | 现象 | 原因 | 修复 |
+| --- | --- | --- | --- |
+| 1 | Bootstrap：`git apply` 报 `patch does not apply`（run 35426123723） | runner 镜像的 `core.autocrlf=true` 让 `flutter_pty-win.patch` 以 CRLF 检出，补丁上下文和 LF 的目标文件对不上。本地工作区是 LF，所以本地怎么试都通过 | `fetch-vendors.ps1` 应用前把补丁和目标文件都规范成 LF，并用 `-c core.autocrlf=false -c core.eol=lf` 锁定；另加 `.gitattributes` 让补丁始终以 LF 检出 |
+| 2 | Bootstrap：缺 `cargo-make` 却没被发现（run 35426123723） | `cargo make --version` 在没装的机器上输出 `error: no such command: 'make'`，被 `Get-Version` 当成版本号，于是跳过了安装 | `Get-Version` 要求退出码为 0 且输出匹配 `^cargo-make\s+\d`；装不上时自动去掉 `--locked` 重试 |
+| 3 | Build：`flutter pub get` 报 `could not find package flutter_pty`（run 35426387609） | `appflowy_flutter/pubspec.yaml` 用 `path: ../../../../../vendors/flutter_pty` 引用 vendor，这个相对路径落在**仓库根目录的上一级**（开发者布局是 `<parent>/openmuse` 紧挨 `<parent>/vendors`）。GitHub 把仓库检出到 `D:\a\openmuse\openmuse`，上一级是 `D:\a\openmuse`，里面没有 `vendors` | `fetch-vendors.ps1` 在仓库根目录的上一级建一个指向 `<root>/vendors` 的 junction，复刻开发者布局；`-Verify` 里也加了对应检查。同样写法的还有三个 `vendors/ioffice/...` 依赖，一并解决 |
 
-checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、vendor 克隆与
-collab 补丁在第一次跑里全部通过。
+第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
+vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（前两个修复生效），
+失败点前移到 Build。
 
 ## 故障排查
 
