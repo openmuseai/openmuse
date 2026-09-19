@@ -1,0 +1,412 @@
+diff --git a/src/flutter_pty_win.c b/src/flutter_pty_win.c
+index b1f85bc..d7ee968 100644
+--- a/src/flutter_pty_win.c
++++ b/src/flutter_pty_win.c
+@@ -7,146 +7,272 @@
+ #include "include/dart_api_dl.h"
+ #include "include/dart_native_api.h"
+ 
+-static LPWSTR build_command(char *executable, char **arguments)
++/*
++ * Local patch (OpenMuse Windows port):
++ *
++ * Upstream 0.4.2 wrote the executable into the command line *and* appended
++ * every entry of `arguments`, while the Dart layer already stores the
++ * executable as argv[0]. The child therefore received its own path as the
++ * first real argument: Helix opened hx.exe (26 MB of binary) instead of the
++ * requested file, which looked like mojibake and made every open extremely
++ * slow. It also concatenated everything without quoting, so any path with a
++ * space (e.g. "C:\Program Files\...") broke process creation, and widened
++ * every byte to a WCHAR instead of decoding UTF-8, mangling non-ASCII paths.
++ *
++ * The helpers below build a properly quoted UTF-8 command line (skipping
++ * argv[0], which is the executable Windows already resolves) and convert
++ * UTF-8 to UTF-16 for the W APIs.
++ */
++
++/* Length of a Windows-quoted argument: surrounding quotes, escaped inner
++ * quotes, and doubled backslashes that precede a quote or the terminator. */
++static int quoted_argument_length(const char *value)
+ {
+-    int command_length = 0;
++    int length = 2;
++    int backslashes = 0;
+ 
+-    if (executable != NULL)
+-    {
+-        command_length += (int)strlen(executable);
+-    }
+-
+-    if (arguments != NULL)
++    if (value != NULL)
+     {
+-        int i = 0;
++        const char *cursor = value;
+ 
+-        while (arguments[i] != NULL)
++        while (*cursor != 0)
+         {
+-            command_length += (int)strlen(arguments[i]) + 1;
+-            i++;
++            if (*cursor == '\\')
++            {
++                backslashes++;
++            }
++            else if (*cursor == '"')
++            {
++                length += backslashes + 2;
++                backslashes = 0;
++            }
++            else
++            {
++                backslashes = 0;
++            }
++
++            length++;
++            cursor++;
+         }
+     }
+ 
+-    LPWSTR command = malloc((command_length + 1) * sizeof(WCHAR));
++    return length + backslashes;
++}
+ 
+-    if (command != NULL)
++static int write_quoted_argument(char *target, int index, const char *value)
++{
++    int backslashes = 0;
++
++    target[index++] = '"';
++
++    if (value != NULL)
+     {
+-        int i = 0;
++        const char *cursor = value;
+ 
+-        if (executable != NULL)
++        while (*cursor != 0)
+         {
+-            int j = 0;
++            char current = *cursor++;
+ 
+-            while (executable[j] != 0)
++            if (current == '\\')
+             {
+-                command[i] = (WCHAR)executable[j];
+-                i++;
+-                j++;
++                backslashes++;
++                target[index++] = current;
++                continue;
+             }
+-        }
+-
+-        if (arguments != NULL)
+-        {
+-            int j = 0;
+ 
+-            while (arguments[j] != NULL)
++            if (current == '"')
+             {
+-                command[i++] = ' ';
++                int extra = backslashes + 1;
+ 
+-                int k = 0;
+-
+-                while (arguments[j][k] != 0)
++                while (extra-- > 0)
+                 {
+-                    command[i] = (WCHAR)arguments[j][k];
+-                    i++;
+-                    k++;
++                    target[index++] = '\\';
+                 }
+ 
+-                j++;
++                backslashes = 0;
++                target[index++] = '"';
++                continue;
+             }
++
++            backslashes = 0;
++            target[index++] = current;
+         }
++    }
+ 
+-        command[i] = 0;
++    while (backslashes-- > 0)
++    {
++        target[index++] = '\\';
+     }
+ 
+-    return command;
++    target[index++] = '"';
++
++    return index;
+ }
+ 
+-static LPWSTR build_environment(char **environment)
++static LPWSTR utf8_to_wide(const char *value)
+ {
+-    LPWSTR environment_block = NULL;
+-    int environment_block_length = 0;
++    int wide_length = 0;
++    LPWSTR wide = NULL;
+ 
+-    if (environment != NULL)
++    if (value == NULL)
+     {
+-        int i = 0;
++        return NULL;
++    }
+ 
+-        while (environment[i] != NULL)
+-        {
+-            environment_block_length += (int)strlen(environment[i]) + 1;
+-            i++;
+-        }
++    wide_length = MultiByteToWideChar(CP_UTF8, 0, value, -1, NULL, 0);
++
++    if (wide_length <= 0)
++    {
++        return NULL;
+     }
+ 
+-    environment_block = malloc((environment_block_length + 1) * sizeof(WCHAR));
++    wide = malloc(wide_length * sizeof(WCHAR));
+ 
+-    if (environment_block != NULL)
++    if (wide == NULL)
+     {
+-        int i = 0;
++        return NULL;
++    }
+ 
+-        if (environment != NULL)
+-        {
+-            int j = 0;
++    if (MultiByteToWideChar(CP_UTF8, 0, value, -1, wide, wide_length) <= 0)
++    {
++        free(wide);
++        return NULL;
++    }
+ 
+-            while (environment[j] != NULL)
+-            {
+-                int k = 0;
++    return wide;
++}
+ 
+-                while (environment[j][k] != 0)
+-                {
+-                    environment_block[i] = (WCHAR)environment[j][k];
+-                    i++;
+-                    k++;
+-                }
++/* Environment blocks are NUL-separated strings ending in a second NUL, so the
++ * conversion must use an explicit byte length: a -1 length would stop at the
++ * first variable and CreateProcessW would reject the block. */
++static LPWSTR utf8_block_to_wide(const char *value, int byte_length)
++{
++    int wide_length = 0;
++    LPWSTR wide = NULL;
+ 
+-                environment_block[i++] = 0;
++    if (value == NULL || byte_length <= 0)
++    {
++        return NULL;
++    }
+ 
+-                j++;
+-            }
+-        }
++    wide_length = MultiByteToWideChar(CP_UTF8, 0, value, byte_length, NULL, 0);
+ 
+-        environment_block[i] = 0;
++    if (wide_length <= 0)
++    {
++        return NULL;
+     }
+ 
+-    return environment_block;
+-}
++    wide = malloc(wide_length * sizeof(WCHAR));
+ 
+-static LPWSTR build_working_directory(char *working_directory)
+-{
+-    if (working_directory == NULL)
++    if (wide == NULL)
++    {
++        return NULL;
++    }
++
++    if (MultiByteToWideChar(CP_UTF8, 0, value, byte_length, wide, wide_length) <= 0)
+     {
++        free(wide);
+         return NULL;
+     }
+ 
+-    int working_directory_length = (int)strlen(working_directory);
++    return wide;
++}
+ 
+-    LPWSTR working_directory_block = malloc((working_directory_length + 1) * sizeof(WCHAR));
++static LPWSTR build_command(char *executable, char **arguments)
++{
++    int command_length = quoted_argument_length(executable) + 1;
++    int i = 0;
++    char *command = NULL;
++    int index = 0;
++    LPWSTR wide_command = NULL;
+ 
+-    if (working_directory_block == NULL)
++    if (arguments != NULL)
++    {
++        /* arguments[0] is the executable (argc/argv convention from Dart). */
++        for (i = 1; arguments[i] != NULL; i++)
++        {
++            command_length += quoted_argument_length(arguments[i]) + 1;
++        }
++    }
++
++    command = malloc(command_length + 1);
++
++    if (command == NULL)
+     {
+         return NULL;
+     }
+ 
++    index = write_quoted_argument(command, index, executable);
++
++    if (arguments != NULL)
++    {
++        for (i = 1; arguments[i] != NULL; i++)
++        {
++            command[index++] = ' ';
++            index = write_quoted_argument(command, index, arguments[i]);
++        }
++    }
++
++    command[index] = 0;
++
++    wide_command = utf8_to_wide(command);
++
++    free(command);
++
++    return wide_command;
++}
++
++static LPWSTR build_environment(char **environment)
++{
++    int environment_block_length = 0;
+     int i = 0;
++    char *block = NULL;
++    int index = 0;
++    LPWSTR wide_block = NULL;
++
++    if (environment != NULL)
++    {
++        while (environment[i] != NULL)
++        {
++            environment_block_length += (int)strlen(environment[i]) + 1;
++            i++;
++        }
++    }
++
++    block = malloc(environment_block_length + 1);
+ 
+-    while (working_directory[i] != 0)
++    if (block == NULL)
+     {
+-        working_directory_block[i] = (WCHAR)working_directory[i++];
++        return NULL;
++    }
++
++    if (environment != NULL)
++    {
++        for (i = 0; environment[i] != NULL; i++)
++        {
++            int j = 0;
++
++            while (environment[i][j] != 0)
++            {
++                block[index++] = environment[i][j++];
++            }
++
++            block[index++] = 0;
++        }
+     }
+ 
+-    working_directory_block[i] = 0;
++    block[index] = 0;
+ 
+-    return working_directory_block;
++    wide_block = utf8_block_to_wide(block, index + 1);
++
++    free(block);
++
++    return wide_block;
++}
++
++static LPWSTR build_working_directory(char *working_directory)
++{
++    return utf8_to_wide(working_directory);
+ }
+ 
+ typedef struct ReadLoopOptions
+@@ -362,18 +488,43 @@ FFI_PLUGIN_EXPORT PtyHandle *pty_create(PtyOptions *options)
+     PROCESS_INFORMATION processInfo;
+     ZeroMemory(&processInfo, sizeof(processInfo));
+ 
+-    Sleep(1000);
+-
+-    ok = CreateProcessW(NULL,
+-                        command,
+-                        NULL,
+-                        NULL,
+-                        FALSE,
+-                        EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
+-                        environment_block,
+-                        working_directory,
+-                        &startupInfo.StartupInfo,
+-                        &processInfo);
++    /*
++     * Upstream slept a full second here, before every CreateProcessW. That sleep
++     * is paid by each PTY (in OpenMuse: every opened file) and it runs on the
++     * platform thread, so it froze the UI for a second per open. The delay is a
++     * guard against a ConPTY startup race, so keep the guard but only pay it
++     * when a launch actually fails: try immediately, then back off between
++     * retries.
++     */
++    {
++        int attempt = 0;
++        int max_attempts = 3;
++
++        for (attempt = 0; attempt < max_attempts; attempt++)
++        {
++            if (attempt > 0)
++            {
++                Sleep(1000);
++                ZeroMemory(&processInfo, sizeof(processInfo));
++            }
++
++            ok = CreateProcessW(NULL,
++                                command,
++                                NULL,
++                                NULL,
++                                FALSE,
++                                EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
++                                environment_block,
++                                working_directory,
++                                &startupInfo.StartupInfo,
++                                &processInfo);
++
++            if (ok)
++            {
++                break;
++            }
++        }
++    }
+ 
+     if (command != NULL)
+     {

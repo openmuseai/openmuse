@@ -1,0 +1,14 @@
+name: word_editor
+description: Placeholder for the vendored iOffice Word editor shell (vendors/ioffice/word). Ships no engine.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  word_render:
+    path: ../word_render
