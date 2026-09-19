@@ -25,7 +25,9 @@ HWND_TOPMOST = -1
 HWND_NOTOPMOST = -2
 SW_RESTORE = 9
 
-STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui-verify", "parked-window.json")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+STATE_FILE = os.path.join(ROOT, "tmp", "ui-verify", "parked-window.json")
 
 
 def window_title(hwnd):
@@ -143,6 +145,7 @@ def main():
         user32.SetWindowPos(wintypes.HWND(other), None, -4000, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
         print(f"parked 0x{other:x} pid={other_pid} '{other_title}' was {other_rect[0]},{other_rect[1]} {other_rect[2]}x{other_rect[3]}")
 
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
     with open(STATE_FILE, "w", encoding="utf-8") as handle:
         json.dump(parked, handle, ensure_ascii=False, indent=2)
 
