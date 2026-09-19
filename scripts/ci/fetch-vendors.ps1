@@ -220,7 +220,27 @@ function Install-FlutterPty {
 
     # git apply needs an index; use a throwaway repository inside the directory.
     Invoke-Git -Arguments @('init', '-q') -WorkingDirectory $directory | Out-Null
-    Invoke-Git -Arguments @('apply', '-p1', '--whitespace=nowarn', (Join-Path $PatchDir 'flutter_pty-win.patch')) -WorkingDirectory $directory | Out-Null
+
+    # Line endings: core.autocrlf=true (the GitHub runner image default) checks
+    # this patch out as CRLF, and git apply then refuses it against the LF file
+    # that came out of the pub.dev tarball. Normalize both sides to LF and pin
+    # the apply so a host git config cannot change the outcome.
+    $source = Join-Path $directory 'src\flutter_pty_win.c'
+    $patchLf = Join-Path ([System.IO.Path]::GetTempPath()) ("flutter_pty-win-{0}.patch" -f [guid]::NewGuid().ToString('N'))
+    try {
+        $patchText = ([System.IO.File]::ReadAllText((Join-Path $PatchDir 'flutter_pty-win.patch'))) -replace "`r`n", "`n"
+        [System.IO.File]::WriteAllText($patchLf, $patchText, (New-Object System.Text.UTF8Encoding($false)))
+        if (Test-Path -LiteralPath $source) {
+            $sourceText = ([System.IO.File]::ReadAllText($source)) -replace "`r`n", "`n"
+            [System.IO.File]::WriteAllText($source, $sourceText, (New-Object System.Text.UTF8Encoding($false)))
+        }
+        Invoke-Git -Arguments @(
+            '-c', 'core.autocrlf=false', '-c', 'core.eol=lf',
+            'apply', '-p1', '--whitespace=nowarn', $patchLf
+        ) -WorkingDirectory $directory | Out-Null
+    } finally {
+        Remove-Item -LiteralPath $patchLf -Force -ErrorAction SilentlyContinue
+    }
     Remove-Item -LiteralPath (Join-Path $directory '.git') -Recurse -Force
 
     if (-not (Select-String -LiteralPath $patched -Pattern 'MultiByteToWideChar' -Quiet)) {
@@ -256,6 +276,13 @@ function Invoke-CollabPatch {
     if (Select-String -LiteralPath $view -Pattern 'fn is_office_blob' -Quiet) {
         Write-Step 'vendors/AppFlowy-Collab already carries the office-layout patch'
         return
+    }
+    # The patch below matches text exactly, so a CRLF checkout (core.autocrlf on
+    # Windows runners) has to be normalized first or nothing matches.
+    $viewText = [System.IO.File]::ReadAllText($view)
+    $viewLf = $viewText -replace "`r`n", "`n"
+    if ($viewLf -ne $viewText) {
+        [System.IO.File]::WriteAllText($view, $viewLf, (New-Object System.Text.UTF8Encoding($false)))
     }
     $python = Get-PythonLauncher
     if (-not $python) { throw 'python is required to apply the collab office-layout patch' }

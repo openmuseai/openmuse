@@ -1,0 +1,5 @@
+# The vendor patches are consumed by `git apply`, which compares bytes after the
+# checkout has been through core.autocrlf (true on the GitHub Windows runners).
+# Keep them LF so the patch and the patched file always agree. The scripts also
+# normalize line endings at apply time, so this is belt and braces.
+scripts/ci/patches/** text eol=lf
