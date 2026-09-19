@@ -20,6 +20,10 @@ on:
         description: Comma separated rustup targets (the first one is packaged)
         type: string
         default: x86_64-pc-windows-msvc
+      client_repository:
+        description: Client submodule URL override (a fork), empty = .gitmodules
+        type: string
+        default: ""
       rebuild_closure:
         description: Repack the npm closure from vendors/deepseek-harness
         type: boolean
@@ -64,6 +68,18 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 1
+
+      # Optional: build against a fork of the client repository. Useful when the
+      # pinned client commit only exists in a fork, e.g. before it lands in
+      # openmuseai/muse-client. The commit hash in .gitmodules still has to be
+      # present in the override, because the gitlink is checked out by hash.
+      - name: Point the client submodule at an override
+        if: inputs.client_repository != ''
+        shell: pwsh
+        run: |
+          git config -f .gitmodules submodule.frontend/client.url '${{ inputs.client_repository }}'
+          git submodule sync --recursive
+          git submodule update --init --recursive --force
 
       # The client is a submodule pinned to a commit of openmuseai/muse-client.
       # If that commit was never pushed the checkout silently yields an empty

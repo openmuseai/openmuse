@@ -59,6 +59,47 @@ git add frontend/client && git commit -m "chore(client): sync submodule" && git 
 
 workflow 的第一步会检查 `frontend/client/frontend/appflowy_flutter/pubspec.yaml`，缺了就带提示失败。
 
+### 推送权限（当前阻塞）
+
+本机 Credential Manager 里存的 GitHub 凭据属于账号 **`heqixi`**，对
+`openmuseai/openmuse` 和 `openmuseai/muse-client` 都只有读权限，实测两个仓库的
+`git push --dry-run` 都被拒：
+
+```
+remote: Permission to openmuseai/openmuse.git denied to heqixi.
+fatal: unable to access '...': The requested URL returned error: 403
+```
+
+SSH 这条路也不通：本机到 github.com 的 22 和 443 端口都超时
+（`Connection timed out during banner exchange`）；HTTPS 读是正常的（`git ls-remote` 能列出
+`main` / `main_rebrand_0908`），**只有写被拒**。
+
+三条可行路径，任选其一：
+
+1. **给 `heqixi` 授权**：把它加入 `openmuseai` 组织，或在两个仓库的 Settings → Collaborators 里给 Write，
+   之后直接推：
+
+   ```powershell
+   cd D:\agentic\src\openmuse-io\openmuse
+   git push origin main                                  # 7 个提交（含 CI 这次新增的 4 个）
+   cd frontend\client
+   git push https://github.com/openmuseai/muse-client.git main_rebrand_0908   # 14 个提交
+   ```
+
+2. **换成有权限账号的 PAT**（覆盖已存的那条凭据，GCM 用的就是这个 key）：
+
+   ```powershell
+   cmdkey /generic:"git:https://github.com" /user:"<github-user>" /pass:"<PAT，需 repo + workflow 权限>"
+   ```
+
+3. **完全不碰 `openmuseai`**：把本仓库和你自己的 client fork 都推到自己名下，然后在
+   Actions 里触发 workflow 时把 `client_repository` 填成
+   `https://github.com/<you>/muse-client.git`。注意两点：`workflow_dispatch` 要求 workflow 文件
+   在**该仓库的默认分支**上；submodule 是按 commit 号取代码的，所以 fork 里必须有
+   `.gitmodules` 指向的那个 commit（也就是本地 client 分支里的 `ea49d8d`）。
+
+client 的 14 个提交必须能到达 CI，否则服务端 checkout 出来是空目录——这是整条链路的前置条件。
+
 ## 触发方式
 
 ```powershell
@@ -69,6 +110,7 @@ workflow 的第一步会检查 `frontend/client/frontend/appflowy_flutter/pubspe
 | --- | --- | --- |
 | `profile` | `release` | `release` / `debug` |
 | `rust_targets` | `x86_64-pc-windows-msvc` | 逗号分隔的 rustup target；第一个是被打包的目标 |
+| `client_repository` | 空 | client submodule 地址覆盖（填自己的 fork 时用），留空则用 `.gitmodules` |
 | `rebuild_closure` | `false` | 从 `vendors/deepseek-harness` 重新打 closure（默认复用入库的 tarballs） |
 | `skip_tests` | `true` | 跳过 Dart/Rust 测试 |
 | `upload_portable` | `false` | 额外上传解包后的 portable 目录（约 700 MB） |
