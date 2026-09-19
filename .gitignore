@@ -53,3 +53,6 @@ middlewares/dsh/deploy/.env
 
 # Scratch files
 /docs/main.rs
+
+# Python bytecode from the scripts/ci helpers
+__pycache__/
