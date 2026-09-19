@@ -60,13 +60,108 @@ function Write-Step {
     Write-Host "==> $Message" -ForegroundColor Cyan
 }
 
+$script:CredentialStoreError = ''
+function Get-StoredGitHubToken {
+    <#
+    Read the PAT that Git Credential Manager already keeps for github.com.
+
+    git stores it as a generic credential named 'git:https://github.com' (the
+    entry `cmdkey /list` shows), so the Actions API can reuse it instead of
+    asking for a token on every call.
+
+    The type is registered from a full definition rather than -MemberDefinition
+    because the attribute namespaces have to resolve inside the generated source.
+    #>
+    param([string] $TargetName = 'git:https://github.com')
+    try {
+        if (-not ('OpenMuseCredentialStore' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public class OpenMuseCredentialStore {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct CREDENTIAL {
+        public uint Flags;
+        public uint Type;
+        public string TargetName;
+        public string Comment;
+        public System.Runtime.InteropServices.ComTypes.FILETIME LastWritten;
+        public uint CredentialBlobSize;
+        public IntPtr CredentialBlob;
+        public uint Persist;
+        public uint AttributeCount;
+        public IntPtr Attributes;
+        public string TargetAlias;
+        public string UserName;
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool CredRead(string target, uint type, uint reservedFlag, out IntPtr credentialPtr);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern void CredFree(IntPtr buffer);
+}
+'@ -ErrorAction Stop
+        }
+        $pointer = [IntPtr]::Zero
+        # type 1 = CRED_TYPE_GENERIC
+        if (-not [OpenMuseCredentialStore]::CredRead($TargetName, 1, 0, [ref]$pointer)) {
+            $script:CredentialStoreError = "CredRead('$TargetName') failed with win32 error $([System.Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+            return $null
+        }
+        try {
+            $credential = [System.Runtime.InteropServices.Marshal]::PtrToStructure($pointer, [type][OpenMuseCredentialStore+CREDENTIAL])
+            if ($credential.CredentialBlobSize -eq 0) {
+                $script:CredentialStoreError = "the stored credential '$TargetName' is empty"
+                return $null
+            }
+            $secret = [System.Runtime.InteropServices.Marshal]::PtrToStringUni($credential.CredentialBlob, [int]($credential.CredentialBlobSize / 2))
+            if ([string]::IsNullOrWhiteSpace($secret)) {
+                $script:CredentialStoreError = "the stored credential '$TargetName' has no secret"
+                return $null
+            }
+            return @{ Token = $secret.Trim(); UserName = $credential.UserName }
+        } finally {
+            [OpenMuseCredentialStore]::CredFree($pointer)
+        }
+    } catch {
+        $script:CredentialStoreError = $_.Exception.Message
+        return $null
+    }
+}
+
+# Token resolution, most explicit first. The stored git credential means this
+# script needs no extra setup once `git push` works.
 if ([string]::IsNullOrWhiteSpace($Token)) {
     foreach ($candidate in @($env:GH_TOKEN, $env:GITHUB_TOKEN)) {
         if (-not [string]::IsNullOrWhiteSpace($candidate)) { $Token = $candidate; break }
     }
 }
+if ([string]::IsNullOrWhiteSpace($Token) -and (Get-Command 'gh' -ErrorAction SilentlyContinue)) {
+    try {
+        $fromGh = (& gh auth token 2>$null | Select-Object -First 1)
+        if ($fromGh) { $Token = $fromGh.ToString().Trim() }
+    } catch { }
+}
 if ([string]::IsNullOrWhiteSpace($Token)) {
-    throw 'no token: pass -Token or set GH_TOKEN / GITHUB_TOKEN (repo + workflow scopes)'
+    $stored = Get-StoredGitHubToken
+    if ($stored) {
+        $Token = $stored.Token
+        Write-Host "using the github credential stored for git (user: $($stored.UserName))" -ForegroundColor DarkGray
+    }
+}
+if ([string]::IsNullOrWhiteSpace($Token)) {
+    throw @"
+no token available; pick one:
+  - store it once for git and this script reuses it:
+      cmdkey /generic:'git:https://github.com' /user:'<github-user>' /pass:'<PAT>'
+  - persist it for your account (repo + workflow scopes):
+      setx GH_TOKEN '<PAT>'
+  - or install the gh CLI once: gh auth login
+
+credential store: $(if ($script:CredentialStoreError) { $script:CredentialStoreError } else { 'no stored github credential found' })
+"@
 }
 
 $headers = @{
@@ -193,5 +288,5 @@ while ((Get-Date) -lt $deadline) {
         exit 0
     }
 }
-Write-Host "timed out after $TimeoutMinutes minutes; run $runId is still going: $($run.html_url)" -ForegroundColor Yellow
+Write-Host "timed out after $TimeoutMinutes minutes; run $RunId is still going: https://github.com/$Repository/actions/runs/$RunId" -ForegroundColor Yellow
 exit 2

@@ -255,10 +255,28 @@ pwsh scripts/ci/remote-build-windows.ps1 -RunId 35426123723 -DownloadLogs   # �
 | 日志 | `GET /repos/{o}/{r}/actions/jobs/{job_id}/logs` 或 `.../runs/{id}/logs`（zip） |
 | 重跑 / 取消 | `POST .../runs/{id}/rerun`、`POST .../runs/{id}/cancel` |
 
-Token 说明：本机已把 `openmuseai` 账号的 PAT 存进 Windows 凭据管理器
-（`cmdkey /generic:"git:https://github.com"`），所以 `git push` 不需要再输密码；
-REST 脚本要显式给 `GH_TOKEN`。该 PAT 曾在对话里明文出现过，建议用完后在
-GitHub → Settings → Developer settings 里轮换一次。
+Token 说明（本机已经配好，正常使用不需要任何 token 参数）：
+
+| 用途 | 存哪里 | 怎么存 | 说明 |
+| --- | --- | --- | --- |
+| `git push` / `git fetch` | Windows 凭据管理器，条目名 `git:https://github.com` | `cmdkey /generic:"git:https://github.com" /user:"openmuseai" /pass:"<PAT>"` | Git Credential Manager 用这一条，存过之后推送不再问密码 |
+| Actions REST API、脚本 | 用户环境变量 `GH_TOKEN` | `setx GH_TOKEN "<PAT>"`（新开的终端生效） | 也可以每次临时 `$env:GH_TOKEN = '<PAT>'` |
+| gh CLI | gh 自己的配置/keyring | `gh auth login` 或 `gh auth login --with-token` | macOS 上最省事的方式 |
+
+`scripts/ci/remote-build-windows.ps1` 的取值顺序是 `-Token` → `GH_TOKEN`/`GITHUB_TOKEN` →
+`gh auth token` → **凭据管理器里那条 `git:https://github.com`**，所以只要 `git push` 能过，
+这个脚本就能直接用，不用再填 token。脚本会打印一行
+`using the github credential stored for git (user: ...)` 说明它走了这条路径。
+
+PAT 需要 `repo` + `workflow` 两个 scope（`workflow` 缺了会在推送 workflow 文件时被拒）。
+本机的 PAT 曾在对话里明文出现过，用完建议在 GitHub → Settings → Developer settings →
+Personal access tokens 里轮换一次；换掉之后重新跑一次上面两条命令即可：
+
+```powershell
+cmdkey /generic:"git:https://github.com" /user:"openmuseai" /pass:"<新 PAT>"
+setx GH_TOKEN "<新 PAT>"      # 需要重开终端
+cmdkey /delete:"git:https://github.com"   # 需要彻底清掉时
+```
 
 ## 第一次真跑（run 35426123723）
 
