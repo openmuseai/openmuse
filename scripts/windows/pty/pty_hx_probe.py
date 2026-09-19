@@ -85,12 +85,30 @@ def build_env(extra=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", default=os.path.join(WORKSPACE, "README.md"))
+    parser.add_argument("--file", default="", help="file to open (default: the workspace README)")
+    parser.add_argument(
+        "--packed",
+        default="",
+        help="packaged OpenMuse tree to probe, e.g. an extracted CI artifact "
+        "(default: this checkout's frontend/client/dist/windows/OpenMuse)",
+    )
+    parser.add_argument("--workspace", default="", help="working directory for the editor sessions")
     parser.add_argument("--no-lsp", action="store_true", help="run with an empty languages.toml")
     parser.add_argument("--repeat", type=int, default=2)
     args = parser.parse_args()
 
-    target = args.file
+    global HELIX_DIR, HX, RUNTIME, WORKSPACE
+    if args.packed:
+        HELIX_DIR = os.path.join(args.packed, "data", "flutter_assets", "assets", "engines", "helix")
+        HX = os.path.join(HELIX_DIR, "hx.exe")
+        RUNTIME = os.path.join(HELIX_DIR, "runtime")
+    if args.workspace:
+        WORKSPACE = args.workspace
+
+    if not os.path.exists(HX):
+        raise SystemExit(f"missing {HX}; pass --packed pointing at a packaged OpenMuse tree")
+
+    target = args.file or os.path.join(WORKSPACE, "README.md")
     if not os.path.exists(target):
         raise SystemExit(f"missing target file {target}")
 
