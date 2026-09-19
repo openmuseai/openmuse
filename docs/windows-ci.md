@@ -61,46 +61,42 @@ git add frontend/client && git commit -m "chore(client): sync submodule" && git 
 
 workflow 的第一步会检查 `frontend/client/frontend/appflowy_flutter/pubspec.yaml`，缺了就带提示失败。
 
-### 推送权限（当前阻塞）
+### 推送权限
 
-本机 Credential Manager 里存的 GitHub 凭据属于账号 **`heqixi`**，对
-`openmuseai/openmuse` 和 `openmuseai/muse-client` 都只有读权限，实测两个仓库的
-`git push --dry-run` 都被拒：
+凭据现在是通的：`OPENMUSE_TOKEN` 里的 classic PAT 属于 **`openmuseai`**，带 `repo` + `workflow`。
+`scripts/ci/*` 按 `-Token` → `OPENMUSE_TOKEN`（先进程、再用户环境变量）→ `GH_TOKEN` / `GITHUB_TOKEN`
+→ `gh auth token` → git 已存凭据的顺序取用，所以推送和触发 workflow 都不需要再登录：
 
+```powershell
+cd D:\agentic\src\openmuse-io\openmuse
+git push origin main                                                     # 外仓库
+cd frontend\client
+git push https://github.com/openmuseai/muse-client.git main_rebrand_0908  # client 分支
 ```
-remote: Permission to openmuseai/openmuse.git denied to heqixi.
-fatal: unable to access '...': The requested URL returned error: 403
+
+换 token 时：
+
+```powershell
+setx OPENMUSE_TOKEN "<新的 classic PAT，需 repo + workflow>"
 ```
 
-SSH 这条路也不通：本机到 github.com 的 22 和 443 端口都超时
-（`Connection timed out during banner exchange`）；HTTPS 读是正常的（`git ls-remote` 能列出
-`main` / `main_rebrand_0908`），**只有写被拒**。
+只对新开的进程生效；脚本另外会读用户级环境变量，所以不重开终端也能生效。
 
-三条可行路径，任选其一：
+三条备选路径：
 
-1. **给 `heqixi` 授权**：把它加入 `openmuseai` 组织，或在两个仓库的 Settings → Collaborators 里给 Write，
-   之后直接推：
-
-   ```powershell
-   cd D:\agentic\src\openmuse-io\openmuse
-   git push origin main                                  # 7 个提交（含 CI 这次新增的 4 个）
-   cd frontend\client
-   git push https://github.com/openmuseai/muse-client.git main_rebrand_0908   # 14 个提交
-   ```
-
-2. **换成有权限账号的 PAT**（覆盖已存的那条凭据，GCM 用的就是这个 key）：
-
-   ```powershell
-   cmdkey /generic:"git:https://github.com" /user:"<github-user>" /pass:"<PAT，需 repo + workflow 权限>"
-   ```
-
-3. **完全不碰 `openmuseai`**：把本仓库和你自己的 client fork 都推到自己名下，然后在
-   Actions 里触发 workflow 时把 `client_repository` 填成
-   `https://github.com/<you>/muse-client.git`。注意两点：`workflow_dispatch` 要求 workflow 文件
-   在**该仓库的默认分支**上；submodule 是按 commit 号取代码的，所以 fork 里必须有
+1. **让 git 自己记凭据**：正常 `git push`，让 Git Credential Manager 弹一次登录即可。
+   ⚠️ **不要**用 `cmdkey /generic:"git:https://github.com" /pass:"<PAT>"` 写这条凭据：GCM 存的是自己
+   序列化过的 blob，读不懂这种纯文本条目，实测结果是 push 挂 300 秒后报
+   `fatal: Cannot prompt because user interactivity has been disabled`。已经写进去的话，
+   `cmdkey /delete:"git:https://github.com"` 删掉就能恢复正常登录（本仓库踩过一次）。
+2. **`gh` 那条路**：`gh auth login --with-token` 后 `remote-build-windows.sh` 可直接用；
+   它会把 `OPENMUSE_TOKEN` 导出成 `GH_TOKEN`。
+3. **完全不碰 `openmuseai`**：把本仓库和你自己的 client fork 都推到自己名下，触发 workflow 时把
+   `client_repository` 填成 `https://github.com/<you>/muse-client.git`。注意两点：`workflow_dispatch`
+   要求 workflow 文件在**该仓库的默认分支**上；submodule 是按 commit 号取代码的，所以 fork 里必须有
    `.gitmodules` 指向的那个 commit（也就是本地 client 分支里的 `ea49d8d`）。
 
-client 的 14 个提交必须能到达 CI，否则服务端 checkout 出来是空目录——这是整条链路的前置条件。
+client 的提交必须能到达 CI，否则服务端 checkout 出来是空目录——这是整条链路的前置条件。
 
 ## 触发方式
 
@@ -312,7 +308,9 @@ vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问
 第三次跑 Build 前移到 codegen（问题 3、4、5）；第四次跑 codegen 与引擎资源全过
 （`generated sources: 153`、`shipped 23 grammar libraries`），卡在 Rust 核心的链接（问题 6）；
 第五次跑链接通过（**rust core done in 1449.2s**，引擎资源 354.5s、codegen 336.6s），
-推进到 `@muse packages` 的 harness 缺失（问题 7）。
+推进到 `@muse packages` 的 harness 缺失（问题 7）；第六次跑在 Bootstrap 里 4 分钟就失败——
+harness 已拉到但"是否装了依赖"这个检查被我放在了安装步骤之前，顺序修好后 Bootstrap 全绿，
+第七次跑进入 Build。
 
 ## 故障排查
 
@@ -322,24 +320,40 @@ vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问
 | `the desktop packs require Flutter 3.27.x` | 工具链版本不对；脚本会读 `FLUTTER_HOME`，也可本地导出 |
 | `cargo make` 找不到 | bootstrap 会自动 `cargo install cargo-make --version 0.37.18`；已装其他 0.37.x 也能用，只提示不重装 |
 | 语法高亮 DLL 数量为 0 | `hx --grammar fetch/build` 需要网络；失败时只提示，构建继续（Helix 仍能开文件） |
-| closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；要重打就开 `rebuild_closure`（会先拉 `vendors/deepseek-harness`） |
+| closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；harness（`vendors/deepseek-harness`）现在由 bootstrap 统一拉取**并安装依赖**，要重打 tarball 再开 `rebuild_closure` |
 | 首次启动弹更新提示 | WinSparkle 的 appcast 404（该版本未发 release），本机已知现象 |
 
 ## 已验证 / 未验证
 
-已验证（本机 Win11 + Windows PowerShell 5.1）：
+已验证 —— 本机（Win11 + Windows PowerShell 5.1）：
 
-- 全部脚本 `Parser::ParseFile` 无错；YAML 可被 `yaml.safe_load` 解析；脚本保持纯 ASCII。
+- 全部脚本 `Parser::ParseFile` 无错；YAML 可被 `yaml.safe_load` 解析；`scripts/ci/**` 保持纯 ASCII。
 - `fetch-vendors.ps1` 在**空目录**里从零跑通：三个仓库按 commit clone 成功（helix blobless 仅 9.5 MB）、
   collab 补丁与 `flutter_pty` 补丁应用成功、ioffice 替身就位；与已验证的 `vendors/` 对比：
   HEAD pin 全部一致、`view.rs` 逐字节一致、`flutter_pty_win.c` 仅换行符不同、ioffice 0 差异。
-- `bootstrap-windows.ps1` 退出码 0，逐项报告 VS 2026 / Python 3.13 / Node 24.9 / pnpm / Flutter 3.27.4。
+- `bootstrap-windows.ps1` 退出码 0（含 `fetch-vendors -WithHarness` 与 harness 的 `pnpm install`），
+  逐项报告 VS / Python / Node / pnpm / Flutter。
 - `build-windows.ps1 -DryRun` 退出码 0，且对 39329 个文件做前后指纹比对，**零改动**。
-- `build-muse-closure.py --skip-pack`（CI 的第 6 步）退出码 0：@muse 包全部重打、`npm install` 装完 779 个包、
-  入口 `closure/node_modules/@deepseek-ai/dsh/lib/bin.js` 就位，全程不需要 harness。
+- `build-muse-closure.py --skip-pack` 退出码 0：@muse 包全部重打、`npm install` 装完 779 个包、
+  入口 `closure/node_modules/@deepseek-ai/dsh/lib/bin.js` 就位。
+- `download-artifacts.ps1`：token 解析（40 位 PAT）、run 查询、路径推导都通；无产物的 run
+  明确报错并退出 1。
 
-未验证：GitHub runner 上的真实一次运行（需要先推送 client commit）；以及一台全新机器上
-不依赖本机缓存的完整构建。首次真跑请用 `-DryRun` 之外的默认参数，并留意上面各阶段耗时。
+已验证 —— GitHub `windows-latest` 上的真实运行（每个失败点都变成了下一处的修复）：
+
+- 工具链：VS 18 Enterprise、Python 3.12.10、Node 24.20.0、pnpm 11.7.0、Flutter 3.27.4、cargo 1.98.1。
+- `verifying the vendor tree` 与 codegen：`generated sources: 153`（本机同口径 154，一致）。
+- `engine assets`：`hx` 编出、`shipped 23 grammar libraries`、helix 1461 文件 / 82 MB、
+  viewer 190 文件 / 21.8 MB、`runtime.tar` 生成。
+- `rust core`：**1449.2s 通过**（问题 6 的链接器修复生效）。
+- bootstrap 的 harness `pnpm install` 在 runner 上成功（run 35430690366 实测）。
+- 快速失败：缺 harness 或未安装依赖会在约 4 分钟内退出，而不是跑到第 40 分钟。
+
+未验证：
+
+- 还没跑到 `pack windows client`（Flutter AOT + zip + Inno Setup）与 artifact 上传，
+  因此**尚未**在本机安装并运行 CI 产物。
+- 全新机器上完全不依赖本机缓存的构建；harness 依赖的 pnpm store 也还没接缓存（大约多花几分钟）。
 
 ## 之后接 Linux / macOS
 
