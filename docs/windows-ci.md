@@ -305,11 +305,14 @@ setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 | 4 | Build：`apply-brand.py` 报 `UnicodeEncodeError: 'charmap' codec ...`（run 35426798726） | runner 控制台代码页是 cp1252，而 `apply-brand.py` 要打印中文品牌名，脚本在真正干活之前就崩了 | workflow 与 `build-windows.ps1` 都设置 `PYTHONUTF8=1` + `PYTHONIOENCODING=utf-8`，不依赖调用方环境 |
 | 5 | Build：`Could not find package 'build_runner'` ×20（run 35426798726） | `generate.cmd` 最后一句是 `cd`，所以**永远返回 0**，里面 `dart run build_runner` 失败不会被发现；它还会对 14 个没有声明 `build_runner` 的包也执行一遍。而客户端仓库**不跟踪任何生成文件**，所以真实失败会推迟到 Flutter 构建阶段才以看不懂的错误爆出来 | codegen 步骤改为按产物判定：检查 `appflowy_flutter/lib` 下是否真的出现了生成文件；没有则在声明了 `build_runner` 的包里逐个执行（每一步都判退出码）。第四次跑生成出 153 个文件（本地同口径 154 个），确认没问题 |
 | 6 | Build：Rust 链接报 `/usr/bin/link: extra operand '...rcgu.o'`（run 35427641535） | runner 的 PATH 里有 `C:\Program Files\Git\usr\bin`，Git 自带的 coreutils `link` 和 MSVC 的 `link.exe` 同名，rustc 挑中了它。客户端的 `muse_windows.py: run_vs()` 本来用 vcvars 修正过，但它把 `call "vcvars64.bat" && set "PATH=...;%PATH%" && <cmd>` 写成一行，cmd 在 vcvars 执行**之前**就展开了 `%PATH%`，vcvars 补的 MSVC 路径于是又被覆盖掉（本机 PATH 里本来就有 MSVC，所以本地永远正常） | `scripts/ci/lib/toolchain.ps1` 新增 `Add-MsvcLinkerPath`：用 vswhere 定位 MSVC 的 `bin\Hostx64\x64` 并无条件**前置**到 PATH，让它在上述展开之后依然排在 Git 前面。已在本机复现该条件（把 Git 的 `usr\bin` 置于 PATH 最前）并验证修复生效。客户端那行 `run_vs` 的写法建议后续在客户端仓库一并修正 |
+| 7 | Build：`@muse packages` 抛 `NotADirectoryError: [WinError 267] The directory name is invalid`（run 35428710489，Rust 核心已经编译成功） | `muse_windows.build_harness_libs()` 会执行 `pnpm run build:lib:host`，工作目录是 `harness_dir() = <repo>/vendors/deepseek-harness`；CI 里 bootstrap 调 `fetch-vendors.ps1` **没带 `-WithHarness`**，这个 checkout 根本不存在，CreateProcess 收到不存在的 cwd 就报 267。客户端自己其实写明了前提（`DSH node_modules missing; run pnpm install in <harness> first`），但本机的 harness 早就装好了，所以本地看不出来 | `fetch-vendors.ps1 -WithHarness` 从 bootstrap 开始默认启用（`-SkipHarness` 可关），并新增一步在 harness 里执行 `pnpm install`（先 `--frozen-lockfile`，失败再退回普通 install，最后校验 `node_modules` 确实出现）。`build-windows.ps1` 的 preflight 也用 `-WithHarness` 校验，缺 harness 或没装依赖会在 30 秒内失败，而不是跑到第 40 分钟 |
 
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
 vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问题 1、2 修复生效）；
 第三次跑 Build 前移到 codegen（问题 3、4、5）；第四次跑 codegen 与引擎资源全过
-（`generated sources: 153`、`shipped 23 grammar libraries`），卡在 Rust 核心的链接（问题 6）。
+（`generated sources: 153`、`shipped 23 grammar libraries`），卡在 Rust 核心的链接（问题 6）；
+第五次跑链接通过（**rust core done in 1449.2s**，引擎资源 354.5s、codegen 336.6s），
+推进到 `@muse packages` 的 harness 缺失（问题 7）。
 
 ## 故障排查
 

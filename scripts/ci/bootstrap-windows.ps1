@@ -30,6 +30,7 @@ param(
     [string] $PnpmVersion = '11.7.0',
     [ValidateSet('20', '22', '24')][string] $NodeMajor = '24',
     [switch] $SkipVendors,
+    [switch] $SkipHarness,
     [switch] $SkipCargoMake,
     [switch] $SkipFlutterCheck
 )
@@ -278,12 +279,47 @@ if (-not $SkipFlutterCheck) {
 # --- vendors -----------------------------------------------------------------
 if (-not $SkipVendors) {
     Write-Step 'vendors'
-    & (Join-Path $PSScriptRoot 'fetch-vendors.ps1') -Root $Root
+    # -WithHarness: 'build @muse packages' compiles against the harness's
+    # generated host libs, so the harness checkout is part of the build inputs,
+    # not just something the closure repack needs.
+    & (Join-Path $PSScriptRoot 'fetch-vendors.ps1') -Root $Root -WithHarness
     if ($LASTEXITCODE -ne 0) {
         Add-Problem 'fetch-vendors.ps1 failed'
     }
 } else {
     Write-Host '  vendors fetch skipped' -ForegroundColor DarkGray
+}
+
+# --- dsh harness -------------------------------------------------------------
+# The client's own pipeline expects an *installed* harness and says so:
+#   "DSH node_modules missing; run pnpm install in <harness> first."
+# and build_harness_libs runs `pnpm run build:lib:host` in it, which needs
+# typescript/tsdown from node_modules. A fresh clone has neither.
+if (-not $SkipVendors -and -not $SkipHarness) {
+    Write-Step 'dsh harness'
+    $harness = Join-Path $Root 'vendors\deepseek-harness'
+    $harnessManifest = Join-Path $harness 'package.json'
+    if (-not (Test-Path -LiteralPath $harnessManifest)) {
+        Add-Problem "vendors/deepseek-harness is missing; fetch-vendors.ps1 -WithHarness should have cloned it"
+    } elseif (Test-Path -LiteralPath (Join-Path $harness 'node_modules')) {
+        Add-Report 'dsh harness' 'dependencies already installed'
+    } else {
+        Write-Host "  pnpm install in $harness (this takes a few minutes)" -ForegroundColor DarkGray
+        $install = Invoke-NativeStream -Command 'pnpm' -Arguments @('install', '--dir', $harness, '--frozen-lockfile') -Tail 15
+        if ($install.Code -ne 0) {
+            foreach ($line in $install.Lines) { Write-Host "    $line" -ForegroundColor DarkGray }
+            Write-Host '    frozen lockfile install failed; retrying without it' -ForegroundColor Yellow
+            $install = Invoke-NativeStream -Command 'pnpm' -Arguments @('install', '--dir', $harness) -Tail 15
+        }
+        if ($install.Code -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $harness 'node_modules'))) {
+            foreach ($line in $install.Lines) { Write-Host "    $line" -ForegroundColor DarkGray }
+            Add-Problem "pnpm install in $harness failed with exit code $($install.Code)"
+        } else {
+            Add-Report 'dsh harness' 'dependencies installed'
+        }
+    }
+} else {
+    Write-Host '  dsh harness install skipped' -ForegroundColor DarkGray
 }
 
 Write-Host ''

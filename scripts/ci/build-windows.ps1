@@ -206,9 +206,9 @@ Invoke-Step 'preflight' {
     if (-not (Test-Path -LiteralPath $VendorsDir)) {
         throw "vendors/ is missing; run scripts/ci/fetch-vendors.ps1"
     }
-    & (Join-Path $PSScriptRoot 'fetch-vendors.ps1') -Root $Root -Verify
+    & (Join-Path $PSScriptRoot 'fetch-vendors.ps1') -Root $Root -Verify -WithHarness
     if ($LASTEXITCODE -ne 0) {
-        throw 'the vendor tree is incomplete; run scripts/ci/fetch-vendors.ps1'
+        throw 'the vendor tree is incomplete; run scripts/ci/fetch-vendors.ps1 -WithHarness'
     }
     & $Python $MuseStep info --root $Root
     if ($LASTEXITCODE -ne 0) { throw 'muse_windows.py could not resolve the workspace' }
