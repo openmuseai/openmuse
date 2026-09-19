@@ -304,6 +304,7 @@ setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 | 5 | Build：`Could not find package 'build_runner'` ×20（run 35426798726） | `generate.cmd` 最后一句是 `cd`，所以**永远返回 0**，里面 `dart run build_runner` 失败不会被发现；它还会对 14 个没有声明 `build_runner` 的包也执行一遍。而客户端仓库**不跟踪任何生成文件**，所以真实失败会推迟到 Flutter 构建阶段才以看不懂的错误爆出来 | codegen 步骤改为按产物判定：检查 `appflowy_flutter/lib` 下是否真的出现了生成文件；没有则在声明了 `build_runner` 的包里逐个执行（每一步都判退出码）。第四次跑生成出 153 个文件（本地同口径 154 个），确认没问题 |
 | 6 | Build：Rust 链接报 `/usr/bin/link: extra operand '...rcgu.o'`（run 35427641535） | runner 的 PATH 里有 `C:\Program Files\Git\usr\bin`，Git 自带的 coreutils `link` 和 MSVC 的 `link.exe` 同名，rustc 挑中了它。客户端的 `muse_windows.py: run_vs()` 本来用 vcvars 修正过，但它把 `call "vcvars64.bat" && set "PATH=...;%PATH%" && <cmd>` 写成一行，cmd 在 vcvars 执行**之前**就展开了 `%PATH%`，vcvars 补的 MSVC 路径于是又被覆盖掉（本机 PATH 里本来就有 MSVC，所以本地永远正常） | `scripts/ci/lib/toolchain.ps1` 新增 `Add-MsvcLinkerPath`：用 vswhere 定位 MSVC 的 `bin\Hostx64\x64` 并无条件**前置**到 PATH，让它在上述展开之后依然排在 Git 前面。已在本机复现该条件（把 Git 的 `usr\bin` 置于 PATH 最前）并验证修复生效。客户端那行 `run_vs` 的写法建议后续在客户端仓库一并修正 |
 | 8 | Build：`pack windows client` 报 `CMake Error at CMakeLists.txt:2 (project): Generator Visual Studio 16 2019 could not find any instance of Visual Studio.`（run 35431036007 与 run 35433637429 都卡在这里，之前 codegen、引擎资源、Rust 核心、`@muse packages`、closure 全部通过） | Flutter 3.27.4 的 `visual_studio.dart` 里 `cmakeGenerator` 只认识 17，其余一律兜底到 `'Visual Studio 16 2019'`；而 windows-latest 镜像现在只装了 VS 18（2026，18.9.12120.119），于是让 CMake 去找一个机器上不可能存在的 2019 生成器。用专门的诊断 workflow 证实这与本项目无关：镜像上 `flutter doctor -v` 能识别 VS、三条 vswhere 查询都返回实例、两个必需组件都在，而 `flutter create` + `flutter build windows` 在**空项目**上同样一秒就失败。本机一直正常是因为本机 SDK 已被手工补上 `18 => 'Visual Studio 18 2026'`——对比上游 3.27.4 的源码确认上游没有这一行，是本机 SDK 被改过 | bootstrap 给 SDK 补上这一条，并删掉 `bin/cache/flutter_tools.stamp` 逼 Flutter 重编 tools 快照（Flutter 只在 stamp 缺失或过期时才重编，仅改 `.dart` 不生效），最后校验快照时间戳晚于源文件。该步幂等：SDK 已支持 18 时只报告 `knows Visual Studio 18`（本机实测）。之前基于错误判断加的"安装 VS CMake 组件"修复已删除；两个组件仍会被报告，因为 Flutter 判定"可用"需要它们 |
+| 9 | Build：`pack windows client` 里 MSVC 报 `error C2338: static assertion failed: 'error STL1011: The /await compiler option, <experimental/coroutine>, … are deprecated by Microsoft and will be REMOVED SOON …'`，指向 `permission_handler_windows` 与 `webview_windows` 两个插件（run 35436960015；此时 generator 问题已解决，CMake 配置通过、编译到插件才失败） | VS 18 的 MSVC 14.51 把 `/await`（C++/WinRT 需要）相关的 `<experimental/coroutine>` 弃用从警告升级成了硬错误。这两个插件来自 pub.dev，不在本仓库里，改不了它们的 CMakeLists | 头文件自己的报错信息就给了办法：定义 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`。用 `CXXFLAGS` 注入（CMake 用它初始化 `CMAKE_CXX_FLAGS`，且必须在首次 configure 之前设好），作用域只限 `pack windows client` 这一步，跑完恢复原值。本机用同一 generator 建了个最小 CMake 工程做对照：不设 `CXXFLAGS` 的 vcxproj 没有这个宏，设了的在 `PreprocessorDefinitions` 里出现 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`，`CMakeCache.txt` 的 `CMAKE_CXX_FLAGS` 同样可见 |
 
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
 vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问题 1、2 修复生效）；
@@ -315,7 +316,10 @@ harness 已拉到但"是否装了依赖"这个检查被我放在了安装步骤�
 第七次跑一路通过 codegen（516.8s）、引擎资源（423s）、Rust 核心（1705.9s）、
 `@muse packages`（155.9s）和 closure（58.7s），只在最后的 `pack windows client` 被 CMake
 generator 拦住（问题 8）；第八次跑同样停在这里，说明第一次对问题 8 的判断（缺 VS 的 CMake
-组件）是错的——真正原因是 Flutter 3.27.4 不认识 VS 18，靠诊断 workflow 才查出来。
+组件）是错的——真正原因是 Flutter 3.27.4 不认识 VS 18，靠诊断 workflow 才查出来；第九次跑
+generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬错误拦住（问题 9）。
+另外第九次跑里 `cargokit` 的 `resolve_symlinks.ps1` 报过一次 `Get-Item` 找不到
+`C:\Users\runneradmin\AppData`（路径在空格处被截断），没有中断构建，先记录待观察。
 
 ## 故障排查
 
@@ -326,6 +330,7 @@ generator 拦住（问题 8）；第八次跑同样停在这里，说明第一�
 | `cargo make` 找不到 | bootstrap 会自动 `cargo install cargo-make --version 0.37.18`；已装其他 0.37.x 也能用，只提示不重装 |
 | 语法高亮 DLL 数量为 0 | `hx --grammar fetch/build` 需要网络；失败时只提示，构建继续（Helix 仍能开文件） |
 | closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；harness（`vendors/deepseek-harness`）现在由 bootstrap 统一拉取**并安装依赖**，要重打 tarball 再开 `rebuild_closure` |
+| `error C2338 … /await … <experimental/coroutine> … are deprecated by Microsoft` | VS 18 的 MSVC 14.51 把 C++/WinRT 的 `/await` 弃用从警告升级成错误。`build-windows.ps1` 的 `pack windows client` 会通过 `CXXFLAGS` 定义 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`；手工复现时要在第一次 configure **之前**把该变量设进环境（CMake 只在首次 configure 时读取它，之后改无效，需删掉 build 目录重配） |
 | `Generator Visual Studio 16 2019 could not find any instance of Visual Studio` | 机器上只有 VS 18（2026），而所用 Flutter 的 `cmakeGenerator` 不认识 18（3.27.4 上游只认 17，其余兜底 2019）。bootstrap 会自动给 SDK 补上并重编 tools 快照；本机遇到时同样在 `packages/flutter_tools/lib/src/windows/visual_studio.dart` 的 switch 里加 `18 => 'Visual Studio 18 2026',`，再删除 `bin/cache/flutter_tools.stamp` 让 Flutter 重编；或者换成已支持 VS 18 的 Flutter 版本。先用 `scripts/ci/diagnose-windows-vs.ps1 -CheckBuild` 确认是不是这一类问题 |
 | 首次启动弹更新提示 | WinSparkle 的 appcast 404（该版本未发 release），本机已知现象 |
 
@@ -366,11 +371,13 @@ generator 拦住（问题 8）；第八次跑同样停在这里，说明第一�
 
 未验证：
 
-- `pack windows client`（Flutter AOT + zip + Inno Setup）、artifact 上传，以及在本机安装并运行
-  CI 产物——这三件事还没跑通过一次。
+- `pack windows client` 还没有一次跑完（Flutter AOT + 插件编译 + zip + Inno Setup），
+  也就还没有 CI 产物可以下载、安装、运行——这是当前唯一没打通的环节。
 - 全新机器上完全不依赖本机缓存的构建。Rust 缓存此前一直没命中（`rust-cache` 的
   `workspaces` 漏了真正放 target 的 `frontend/client/frontend/rust-lib`，见该步骤的注释），
   已修好，但要下一次运行把缓存写进去之后才看得出效果。
+- 问题 9 的修法（`CXXFLAGS` 注入 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`）
+  只在本机的最小 CMake 工程上验证了"宏确实进了编译参数"，还没在真实插件编译上验证过。
 
 ## 之后接 Linux / macOS
 
