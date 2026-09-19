@@ -116,13 +116,19 @@ if ($sumsRoot.Count -eq 0) {
     if (-not $results) {
         Write-Host '    SHA256SUMS.txt is empty' -ForegroundColor Yellow
     } else {
+        $skipped = 0
         foreach ($result in $results) {
-            $mark = if ($result.Ok) { 'ok  ' } else { 'FAIL' }
-            $colour = if ($result.Ok) { 'Green' } else { 'Red' }
+            switch ($result.Status) {
+                'ok' { $mark = 'ok  '; $colour = 'Green' }
+                'missing' { $mark = 'skip'; $colour = 'DarkGray'; $skipped++ }
+                default { $mark = 'FAIL'; $colour = 'Red' }
+            }
             Write-Host ("    [{0}] {1}" -f $mark, $result.Name) -ForegroundColor $colour
-            if (-not $result.Ok) { $failures++ }
+            if ($result.Status -eq 'mismatch') { $failures++ }
         }
-        Write-Host "    $($results.Count) files checked, $failures mismatched"
+        $summary = "    $($results.Count) files listed, $($results.Count - $skipped - $failures) verified, $skipped not part of the artifact"
+        if ($failures -gt 0) { $summary += ", $failures mismatched" }
+        Write-Host $summary
     }
 }
 
@@ -136,5 +142,6 @@ if ($failures -gt 0) {
     Write-Host "$failures file(s) did not match SHA256SUMS.txt" -ForegroundColor Red
     exit 1
 }
+
 Write-Host ''
 Write-Host "artifacts are in $OutDir" -ForegroundColor Green

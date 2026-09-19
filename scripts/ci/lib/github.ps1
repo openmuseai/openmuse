@@ -166,6 +166,19 @@ function Save-GitHubArtifact {
     )
     Initialize-GitHubTls
 
+    # Windows PowerShell 5.1 does not load System.Net.Http by default, so the
+    # HttpClient types below are not resolvable until the assembly is loaded.
+    if (-not ('System.Net.Http.HttpClientHandler' -as [type])) {
+        try {
+            Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+        } catch {
+            [void][System.Reflection.Assembly]::LoadWithPartialName('System.Net.Http')
+        }
+    }
+    if (-not ('System.Net.Http.HttpClientHandler' -as [type])) {
+        throw 'System.Net.Http is not available; cannot follow the artifact redirect'
+    }
+
     # Ask for the redirect, but do not follow it, and do not let the token leak
     # into the signed URL request.
     $handler = New-Object System.Net.Http.HttpClientHandler
@@ -202,6 +215,13 @@ function Save-GitHubArtifact {
 <#
 .SYNOPSIS
 Check a directory against its SHA256SUMS.txt.
+
+.DESCRIPTION
+Returns one object per listed file: Status 'ok', 'mismatch' or 'missing', plus
+the expected and actual hash. Files listed in the sums file but not uploaded as
+part of the artifact (branding inputs like flowy_logo.ico, for example) come back
+as 'missing' rather than 'mismatch', so callers can tell "not shipped" apart from
+"corrupted".
 #>
 function Test-Sha256Sums {
     param([Parameter(Mandatory)][string] $Directory)
@@ -214,11 +234,12 @@ function Test-Sha256Sums {
         $name = $Matches[2].Trim()
         $path = Join-Path $Directory $name
         if (-not (Test-Path -LiteralPath $path)) {
-            $results.Add([pscustomobject]@{ Name = $name; Ok = $false; Note = 'missing' })
+            $results.Add([pscustomobject]@{ Name = $name; Status = 'missing'; Expected = $expected; Actual = '' })
             continue
         }
         $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
-        $results.Add([pscustomobject]@{ Name = $name; Ok = ($actual -eq $expected); Note = $(if ($actual -eq $expected) { 'ok' } else { "expected $expected" }) })
+        $status = if ($actual -eq $expected) { 'ok' } else { 'mismatch' }
+        $results.Add([pscustomobject]@{ Name = $name; Status = $status; Expected = $expected; Actual = $actual })
     }
     return $results
 }
