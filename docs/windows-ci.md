@@ -282,11 +282,13 @@ setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 | 2 | Bootstrap：缺 `cargo-make` 却没被发现（run 35426123723） | `cargo make --version` 在没装的机器上输出 `error: no such command: 'make'`，被 `Get-Version` 当成版本号，于是跳过了安装 | `Get-Version` 要求退出码为 0 且输出匹配 `^cargo-make\s+\d`；装不上时自动去掉 `--locked` 重试 |
 | 3 | Build：`flutter pub get` 报 `could not find package flutter_pty`（run 35426387609） | `appflowy_flutter/pubspec.yaml` 用 `path: ../../../../../vendors/flutter_pty` 引用 vendor，这个相对路径落在**仓库根目录的上一级**（开发者布局是 `<parent>/openmuse` 紧挨 `<parent>/vendors`）。GitHub 把仓库检出到 `D:\a\openmuse\openmuse`，上一级是 `D:\a\openmuse`，里面没有 `vendors` | `fetch-vendors.ps1` 在仓库根目录的上一级建一个指向 `<root>/vendors` 的 junction，复刻开发者布局；`-Verify` 里也加了对应检查。同样写法的还有三个 `vendors/ioffice/...` 依赖，一并解决 |
 | 4 | Build：`apply-brand.py` 报 `UnicodeEncodeError: 'charmap' codec ...`（run 35426798726） | runner 控制台代码页是 cp1252，而 `apply-brand.py` 要打印中文品牌名，脚本在真正干活之前就崩了 | workflow 与 `build-windows.ps1` 都设置 `PYTHONUTF8=1` + `PYTHONIOENCODING=utf-8`，不依赖调用方环境 |
-| 5 | Build：`Could not find package 'build_runner'` ×20（run 35426798726） | `generate.cmd` 最后一句是 `cd`，所以**永远返回 0**，里面 `dart run build_runner` 失败不会被发现；它还会对 14 个没有声明 `build_runner` 的包也执行一遍。而客户端仓库**不跟踪任何生成文件**，所以真实失败会推迟到 Flutter 构建阶段才以看不懂的错误爆出来 | codegen 步骤改为按产物判定：检查 `appflowy_flutter/lib` 下是否真的出现了生成文件；没有则在声明了 `build_runner` 的包里逐个执行（每一步都判退出码） |
+| 5 | Build：`Could not find package 'build_runner'` ×20（run 35426798726） | `generate.cmd` 最后一句是 `cd`，所以**永远返回 0**，里面 `dart run build_runner` 失败不会被发现；它还会对 14 个没有声明 `build_runner` 的包也执行一遍。而客户端仓库**不跟踪任何生成文件**，所以真实失败会推迟到 Flutter 构建阶段才以看不懂的错误爆出来 | codegen 步骤改为按产物判定：检查 `appflowy_flutter/lib` 下是否真的出现了生成文件；没有则在声明了 `build_runner` 的包里逐个执行（每一步都判退出码）。第四次跑生成出 153 个文件（本地同口径 154 个），确认没问题 |
+| 6 | Build：Rust 链接报 `/usr/bin/link: extra operand '...rcgu.o'`（run 35427641535） | runner 的 PATH 里有 `C:\Program Files\Git\usr\bin`，Git 自带的 coreutils `link` 和 MSVC 的 `link.exe` 同名，rustc 挑中了它。客户端的 `muse_windows.py: run_vs()` 本来用 vcvars 修正过，但它把 `call "vcvars64.bat" && set "PATH=...;%PATH%" && <cmd>` 写成一行，cmd 在 vcvars 执行**之前**就展开了 `%PATH%`，vcvars 补的 MSVC 路径于是又被覆盖掉（本机 PATH 里本来就有 MSVC，所以本地永远正常） | `scripts/ci/lib/toolchain.ps1` 新增 `Add-MsvcLinkerPath`：用 vswhere 定位 MSVC 的 `bin\Hostx64\x64` 并无条件**前置**到 PATH，让它在上述展开之后依然排在 Git 前面。已在本机复现该条件（把 Git 的 `usr\bin` 置于 PATH 最前）并验证修复生效。客户端那行 `run_vs` 的写法建议后续在客户端仓库一并修正 |
 
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
-vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（前两个修复生效）；
-第三次跑 Bootstrap 全绿、Build 前移到 codegen 阶段。
+vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问题 1、2 修复生效）；
+第三次跑 Build 前移到 codegen（问题 3、4、5）；第四次跑 codegen 与引擎资源全过
+（`generated sources: 153`、`shipped 23 grammar libraries`），卡在 Rust 核心的链接（问题 6）。
 
 ## 故障排查
 
