@@ -2,11 +2,21 @@ name: Diagnose Windows toolchain
 
 # Answers "why can't the Windows build see Visual Studio?" without running the
 # full pipeline: the same thin-caller shape as windows-build.yml, but it only
-# runs scripts/ci/diagnose-windows-vs.ps1. Takes a few minutes instead of hours.
+# runs the repository's own scripts. Takes minutes instead of hours.
+#
+# With run_bootstrap (the default) it first runs bootstrap-windows.ps1 with the
+# slow parts switched off, so the environment fixes it applies -- including the
+# Flutter CMake generator patch -- are in place before the probe builds a
+# scratch Flutter Windows project. That combination reproduces the failure and
+# proves the fix without waiting for a full build.
 
 on:
   workflow_dispatch:
     inputs:
+      run_bootstrap:
+        description: Run bootstrap-windows.ps1 first (skips vendors and cargo-make)
+        type: boolean
+        default: true
       check_build:
         description: Also run flutter create + flutter build windows on a scratch project
         type: boolean
@@ -23,6 +33,8 @@ jobs:
     timeout-minutes: 30
     env:
       FLUTTER_VERSION: ${{ inputs.flutter_version }}
+      PYTHONUTF8: 1
+      PYTHONIOENCODING: utf-8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,6 +45,18 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Bootstrap
+        if: inputs.run_bootstrap
+        shell: pwsh
+        run: |
+          pwsh scripts/ci/bootstrap-windows.ps1 `
+            -RustTargets x86_64-pc-windows-msvc `
+            -SkipVendors `
+            -SkipCargoMake
 
       - name: Diagnose
         shell: pwsh

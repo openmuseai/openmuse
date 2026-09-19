@@ -31,7 +31,7 @@ param(
     [ValidateSet('20', '22', '24')][string] $NodeMajor = '24',
     [switch] $SkipVendors,
     [switch] $SkipHarness,
-    [switch] $SkipVsComponents,
+    [switch] $SkipVisualStudio,
     [switch] $SkipCargoMake,
     [switch] $SkipFlutterCheck
 )
@@ -277,63 +277,112 @@ if (-not $SkipFlutterCheck) {
     }
 }
 
-# --- visual studio C++ CMake tools -------------------------------------------
-# `flutter build windows` asks vswhere for an installation that has BOTH
-# Microsoft.VisualStudio.Component.VC.Tools.x86.x64 and
-# Microsoft.VisualStudio.Component.VC.CMake.Project
-# (packages/flutter_tools/lib/src/windows/visual_studio.dart, _requiredComponents).
-# When the second one is absent Flutter cannot map the installed Visual Studio to
-# a major version, so cmakeGenerator falls through to 'Visual Studio 16 2019' and
-# the build dies with:
+# --- visual studio detection + flutter's Visual Studio 18 generator -----------
+# `flutter build windows` maps the major version of the detected Visual Studio
+# onto a CMake generator
+# (packages/flutter_tools/lib/src/windows/visual_studio.dart, `cmakeGenerator`).
+# Flutter 3.27.4 predates Visual Studio 18 (2026), so its switch is:
+#
+#   17 => 'Visual Studio 17 2022',
+#   _  => 'Visual Studio 16 2019',
+#
+# while the windows-latest image now ships Visual Studio 18 Enterprise as its
+# only instance. Flutter therefore asks CMake for a generator that cannot exist
+# on the machine and the build dies with:
 #
 #   CMake Error at CMakeLists.txt:2 (project): Generator Visual Studio 16 2019
 #   could not find any instance of Visual Studio.
 #
-# The GitHub runner image ships VC.Tools but not the CMake component; a normal
-# developer install has both, which is why this only shows up in CI.
-function Test-VsComponent {
-    param([string] $Component)
-    if (-not $script:VsWhere -or -not (Test-Path -LiteralPath $script:VsWhere)) { return $false }
-    $found = @(& $script:VsWhere '-latest' '-products' '*' '-requires' $Component '-property' 'installationPath' 2>$null | Where-Object { $_ })
-    return ($found.Count -gt 0)
+# This is not specific to this project: `flutter create` followed by `flutter
+# build windows` fails the same way on that image. Add the missing case and force
+# Flutter to rebuild its tools snapshot, which is exactly how the development
+# machine used for this pipeline is set up. The edit is idempotent, so a Flutter
+# that already knows about 18 is left untouched.
+function Get-FlutterHome {
+    if ($env:FLUTTER_ROOT -and (Test-Path -LiteralPath (Join-Path $env:FLUTTER_ROOT 'bin\flutter.bat'))) {
+        return $env:FLUTTER_ROOT
+    }
+    $command = Get-Command flutter -ErrorAction SilentlyContinue
+    if ($command) {
+        # <flutter>\bin\flutter.bat -> <flutter>
+        return (Split-Path -Parent (Split-Path -Parent $command.Source))
+    }
+    return ''
 }
 
-if (-not $SkipVsComponents) {
-    Write-Step 'visual studio C++ CMake tools'
-    $script:VsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    $cmakeComponent = 'Microsoft.VisualStudio.Component.VC.CMake.Project'
-    $toolsComponent = 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'
+if (-not $SkipVisualStudio) {
+    Write-Step 'visual studio detection'
 
-    Add-Report 'vs C++ tools' $(if (Test-VsComponent -Component $toolsComponent) { 'present' } else { 'MISSING' })
-    if (Test-VsComponent -Component $cmakeComponent) {
-        Add-Report 'vs CMake tools' 'present'
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (-not (Test-Path -LiteralPath $vswhere)) {
+        Add-Problem "vswhere.exe not found at $vswhere; flutter cannot detect Visual Studio"
     } else {
-        $installerDir = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
-        $installer = Join-Path $installerDir 'vs_installer.exe'
-        if (-not (Test-Path -LiteralPath $installer)) { $installer = Join-Path $installerDir 'setup.exe' }
-        $installPath = ''
-        if (Test-Path -LiteralPath $script:VsWhere) {
-            $installPath = @(& $script:VsWhere '-latest' '-products' '*' '-requires' $toolsComponent '-property' 'installationPath' 2>$null | Where-Object { $_ }) | Select-Object -First 1
-        }
-        if (-not (Test-Path -LiteralPath $installer) -or -not $installPath) {
-            Add-Problem "the Visual Studio C++ CMake tools component is missing and the installer was not found ('$installer'); flutter build windows cannot pick a CMake generator without it"
-        } else {
-            Write-Host "  adding $cmakeComponent to $installPath (takes a few minutes)" -ForegroundColor DarkGray
-            $modify = Invoke-NativeStream -Command $installer -Arguments @('modify', '--installPath', $installPath, '--add', $cmakeComponent, '--quiet', '--norestart', '--wait') -Tail 8
-            $deadline = (Get-Date).AddMinutes(12)
-            while ((Get-Date) -lt $deadline -and -not (Test-VsComponent -Component $cmakeComponent)) {
-                Start-Sleep -Seconds 20
-            }
-            if (Test-VsComponent -Component $cmakeComponent) {
-                Add-Report 'vs CMake tools' 'installed'
+        $components = @(
+            'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+            'Microsoft.VisualStudio.Component.VC.CMake.Project'
+        )
+        foreach ($component in $components) {
+            $shortName = 'vs ' + ($component -replace '^Microsoft\.VisualStudio\.Component\.', '')
+            $found = @(& $vswhere '-latest' '-products' '*' '-requires' $component '-property' 'installationPath' 2>$null | Where-Object { $_ })
+            if ($found.Count -gt 0) {
+                Add-Report $shortName 'present'
             } else {
-                foreach ($line in $modify.Lines) { Write-Host "    $line" -ForegroundColor DarkGray }
-                Add-Problem "could not add $cmakeComponent (installer exit code $($modify.Code)); flutter build windows will fall back to a CMake generator no installed Visual Studio can satisfy"
+                # Informational: without both components flutter reports no usable
+                # installation, but the build only needs a generator, which the
+                # fallback query still provides.
+                Add-Report $shortName 'missing' $false
+            }
+        }
+
+        $installPath = @(& $vswhere '-latest' '-products' '*' '-property' 'installationPath' 2>$null | Where-Object { $_ })
+        $installVersion = @(& $vswhere '-latest' '-products' '*' '-property' 'installationVersion' 2>$null | Where-Object { $_ })
+        if ($installPath.Count -gt 0) {
+            $versionText = if ($installVersion.Count -gt 0) { $installVersion[0].Trim() } else { 'unknown version' }
+            Add-Report 'visual studio' "$($installPath[0].Trim()) ($versionText)"
+        } else {
+            Add-Problem 'vswhere found no Visual Studio installation'
+        }
+    }
+
+    $flutterHome = Get-FlutterHome
+    $toolsFile = ''
+    if ($flutterHome) { $toolsFile = Join-Path $flutterHome 'packages\flutter_tools\lib\src\windows\visual_studio.dart' }
+    if (-not $toolsFile -or -not (Test-Path -LiteralPath $toolsFile)) {
+        Write-Host '  flutter tools source not found; skipping the CMake generator check' -ForegroundColor DarkGray
+    } else {
+        $text = [System.IO.File]::ReadAllText($toolsFile)
+        if ($text -match '18\s*=>') {
+            Add-Report 'cmake generator' 'knows Visual Studio 18'
+        } else {
+            $anchor = "      17 => 'Visual Studio 17 2022',"
+            if (-not $text.Contains($anchor)) {
+                Add-Problem "unexpected cmakeGenerator shape in $toolsFile; expected the Visual Studio 17 case"
+            } else {
+                $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+                $patched = $text.Replace($anchor, "      18 => 'Visual Studio 18 2026'," + $newline + $anchor)
+                [System.IO.File]::WriteAllText($toolsFile, $patched, (New-Object System.Text.UTF8Encoding($false)))
+
+                # Flutter only rebuilds its tools snapshot when the stamp is
+                # missing or stale, so drop the stamp and let the next invocation
+                # recompile from the patched source.
+                $stamp = Join-Path $flutterHome 'bin\cache\flutter_tools.stamp'
+                $snapshot = Join-Path $flutterHome 'bin\cache\flutter_tools.snapshot'
+                if (Test-Path -LiteralPath $stamp) { Remove-Item -LiteralPath $stamp -Force }
+                $rebuild = Invoke-NativeStream -Command (Join-Path $flutterHome 'bin\flutter.bat') -Arguments @('--version') -Tail 6
+
+                $sourceTime = (Get-Item -LiteralPath $toolsFile).LastWriteTime
+                $snapshotTime = if (Test-Path -LiteralPath $snapshot) { (Get-Item -LiteralPath $snapshot).LastWriteTime } else { [datetime]::MinValue }
+                if ($snapshotTime -gt $sourceTime) {
+                    Add-Report 'cmake generator' 'added Visual Studio 18 and rebuilt the tools snapshot'
+                } else {
+                    foreach ($line in $rebuild.Lines) { Write-Host "    $line" -ForegroundColor DarkGray }
+                    Add-Problem "patched $toolsFile but the flutter tools snapshot was not rebuilt (exit code $($rebuild.Code)); the old generator map is still in use"
+                }
             }
         }
     }
 } else {
-    Write-Host '  visual studio CMake tools check skipped' -ForegroundColor DarkGray
+    Write-Host '  visual studio checks skipped' -ForegroundColor DarkGray
 }
 
 # --- vendors -----------------------------------------------------------------
