@@ -259,23 +259,17 @@ Token 说明（本机已经配好，正常使用不需要任何 token 参数）�
 
 | 用途 | 存哪里 | 怎么存 | 说明 |
 | --- | --- | --- | --- |
-| `git push` / `git fetch` | Windows 凭据管理器，条目名 `git:https://github.com` | `cmdkey /generic:"git:https://github.com" /user:"openmuseai" /pass:"<PAT>"` | Git Credential Manager 用这一条，存过之后推送不再问密码 |
-| Actions REST API、脚本 | 用户环境变量 `GH_TOKEN` | `setx GH_TOKEN "<PAT>"`（新开的终端生效） | 也可以每次临时 `$env:GH_TOKEN = '<PAT>'` |
-| gh CLI | gh 自己的配置/keyring | `gh auth login` 或 `gh auth login --with-token` | macOS 上最省事的方式 |
-
-`scripts/ci/remote-build-windows.ps1` 的取值顺序是 `-Token` → `GH_TOKEN`/`GITHUB_TOKEN` →
-`gh auth token` → **凭据管理器里那条 `git:https://github.com`**，所以只要 `git push` 能过，
-这个脚本就能直接用，不用再填 token。脚本会打印一行
-`using the github credential stored for git (user: ...)` 说明它走了这条路径。
+| Actions REST API、脚本 | 用户环境变量 `OPENMUSE_TOKEN` | `setx OPENMUSE_TOKEN "<PAT>"`（新开的终端生效） | 项目统一用这个变量名；脚本取值顺序 `-Token` → `OPENMUSE_TOKEN` → `GH_TOKEN`/`GITHUB_TOKEN` → `gh auth token` → 凭据管理器 |
+| `git push` / `git fetch` | Git Credential Manager 自己的存储 | `git config --get credential.helper` 看用的是哪个；交互式跑一次 `git push` 让它记住即可 | **不要**用 `cmdkey /generic:"git:https://github.com"` 去写这一条：那是纯文本格式，GCM 认不出来，之后每次 push 都会转去要交互输入（表现为 `fatal: Cannot prompt because user interactivity has been disabled`）。踩过一次，删掉那条 `cmdkey` 记录后 GCM 自己的凭据立刻恢复可用 |
+| gh CLI | gh 自己的配置/keyring | `gh auth login` 或 `gh auth login --with-token` | macOS 上最省事的方式；`remote-build-windows.sh` 会把 `OPENMUSE_TOKEN` 导出成 `GH_TOKEN` 给它用 |
 
 PAT 需要 `repo` + `workflow` 两个 scope（`workflow` 缺了会在推送 workflow 文件时被拒）。
-本机的 PAT 曾在对话里明文出现过，用完建议在 GitHub → Settings → Developer settings →
-Personal access tokens 里轮换一次；换掉之后重新跑一次上面两条命令即可：
+`scripts/ci/remote-build-windows.ps1` 会打印 `using the token from OPENMUSE_TOKEN` 说明它
+用的是哪一个来源。PAT 曾在对话里明文出现过，用完建议在 GitHub → Settings →
+Developer settings → Personal access tokens 里轮换一次，然后：
 
 ```powershell
-cmdkey /generic:"git:https://github.com" /user:"openmuseai" /pass:"<新 PAT>"
-setx GH_TOKEN "<新 PAT>"      # 需要重开终端
-cmdkey /delete:"git:https://github.com"   # 需要彻底清掉时
+setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 ```
 
 ## 真跑发现的问题
@@ -287,10 +281,12 @@ cmdkey /delete:"git:https://github.com"   # 需要彻底清掉时
 | 1 | Bootstrap：`git apply` 报 `patch does not apply`（run 35426123723） | runner 镜像的 `core.autocrlf=true` 让 `flutter_pty-win.patch` 以 CRLF 检出，补丁上下文和 LF 的目标文件对不上。本地工作区是 LF，所以本地怎么试都通过 | `fetch-vendors.ps1` 应用前把补丁和目标文件都规范成 LF，并用 `-c core.autocrlf=false -c core.eol=lf` 锁定；另加 `.gitattributes` 让补丁始终以 LF 检出 |
 | 2 | Bootstrap：缺 `cargo-make` 却没被发现（run 35426123723） | `cargo make --version` 在没装的机器上输出 `error: no such command: 'make'`，被 `Get-Version` 当成版本号，于是跳过了安装 | `Get-Version` 要求退出码为 0 且输出匹配 `^cargo-make\s+\d`；装不上时自动去掉 `--locked` 重试 |
 | 3 | Build：`flutter pub get` 报 `could not find package flutter_pty`（run 35426387609） | `appflowy_flutter/pubspec.yaml` 用 `path: ../../../../../vendors/flutter_pty` 引用 vendor，这个相对路径落在**仓库根目录的上一级**（开发者布局是 `<parent>/openmuse` 紧挨 `<parent>/vendors`）。GitHub 把仓库检出到 `D:\a\openmuse\openmuse`，上一级是 `D:\a\openmuse`，里面没有 `vendors` | `fetch-vendors.ps1` 在仓库根目录的上一级建一个指向 `<root>/vendors` 的 junction，复刻开发者布局；`-Verify` 里也加了对应检查。同样写法的还有三个 `vendors/ioffice/...` 依赖，一并解决 |
+| 4 | Build：`apply-brand.py` 报 `UnicodeEncodeError: 'charmap' codec ...`（run 35426798726） | runner 控制台代码页是 cp1252，而 `apply-brand.py` 要打印中文品牌名，脚本在真正干活之前就崩了 | workflow 与 `build-windows.ps1` 都设置 `PYTHONUTF8=1` + `PYTHONIOENCODING=utf-8`，不依赖调用方环境 |
+| 5 | Build：`Could not find package 'build_runner'` ×20（run 35426798726） | `generate.cmd` 最后一句是 `cd`，所以**永远返回 0**，里面 `dart run build_runner` 失败不会被发现；它还会对 14 个没有声明 `build_runner` 的包也执行一遍。而客户端仓库**不跟踪任何生成文件**，所以真实失败会推迟到 Flutter 构建阶段才以看不懂的错误爆出来 | codegen 步骤改为按产物判定：检查 `appflowy_flutter/lib` 下是否真的出现了生成文件；没有则在声明了 `build_runner` 的包里逐个执行（每一步都判退出码） |
 
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
-vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（前两个修复生效），
-失败点前移到 Build。
+vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（前两个修复生效）；
+第三次跑 Bootstrap 全绿、Build 前移到 codegen 阶段。
 
 ## 故障排查
 
