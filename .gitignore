@@ -56,3 +56,9 @@ middlewares/dsh/deploy/.env
 
 # Python bytecode from the scripts/ci helpers
 __pycache__/
+
+# tmp/ is local scratch: build sandboxes, captured logs, one-off probes.
+# tmp/muse-closure is the exception because CI reuses the tarballs that are
+# committed there, and it stays tracked (this rule only covers new files).
+/tmp/*
+!/tmp/muse-closure/
