@@ -66,6 +66,13 @@ $HelixAssetDir = Join-Path $FlutterDir 'assets\engines\helix'
 $ViewerAssetDir = Join-Path $FlutterDir 'assets\engines\open-file-viewer'
 $Selection = 'dart,rust,json,toml,markdown,markdown_inline,comment,javascript,typescript,tsx,css,html,yaml,python,bash,c,cpp,go,xml,sql,ini,diff,lua'
 
+# Python: the Windows console code page (cp1252 on the runners) cannot encode
+# non-ASCII output, and apply-brand.py prints the Chinese product name, so it
+# died with UnicodeEncodeError before writing anything. Set this here too rather
+# than relying on the caller's environment.
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+
 $script:Steps = [System.Collections.Generic.List[object]]::new()
 $script:NativeExitCode = 0
 
@@ -73,6 +80,23 @@ function Write-Step {
     param([string] $Message)
     Write-Host ''
     Write-Host "==> $Message" -ForegroundColor Cyan
+}
+
+function Get-GeneratedDartSources {
+    <#
+    The Dart sources build_runner produces (freezed, json_serializable, ...).
+    None of them are tracked in the client repository, so on a clean checkout
+    their absence means code generation did nothing. The app's own lib/ is the
+    decisive scope: the Flutter build needs those files, and only the
+    appflowy_flutter package generates them.
+    #>
+    param([string] $Path = '')
+    if (-not $Path) { $Path = Join-Path $FlutterDir 'lib' }
+    if (-not (Test-Path -LiteralPath $Path)) { return @() }
+    return @(
+        Get-ChildItem -LiteralPath $Path -Recurse -File -Include '*.freezed.dart', '*.g.dart' -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\\.dart_tool\\|\\build\\' }
+    )
 }
 
 function Invoke-Native {
@@ -198,6 +222,30 @@ Invoke-Step 'code generation and brand files' {
     if (-not (Test-Path -LiteralPath $generate)) { throw "code generation script not found: $generate" }
     # Quoted for cmd.exe so a workspace path with spaces still resolves.
     Invoke-Native -Command 'cmd.exe' -Arguments @('/c', "`"$generate`"") | Out-Null
+
+    # generate.cmd ends with `cd`, so it always exits 0 and cannot report that
+    # `dart run build_runner` failed inside it. No generated file is tracked in
+    # the client repository either, so judge the step by what it produced.
+    $sources = Get-GeneratedDartSources
+    if ($sources.Count -eq 0) {
+        Write-Host '    generate.cmd produced no generated sources; running build_runner directly' -ForegroundColor Yellow
+        # Only the packages that declare build_runner can run it, and every step
+        # is checked, unlike the batch script.
+        foreach ($package in @($FlutterDir) + @(Get-ChildItem (Join-Path $FlutterDir 'packages') -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)) {
+            $pubspec = Join-Path $package 'pubspec.yaml'
+            if (-not (Test-Path -LiteralPath $pubspec)) { continue }
+            if (-not (Select-String -LiteralPath $pubspec -Pattern 'build_runner' -Quiet)) { continue }
+            Write-Host "      build_runner build in $(Split-Path -Leaf $package)" -ForegroundColor DarkGray
+            Invoke-Native -Command 'flutter' -Arguments @('pub', 'get') -WorkingDirectory $package | Out-Null
+            Invoke-Native -Command 'dart' -Arguments @('run', 'build_runner', 'build', '-d') -WorkingDirectory $package | Out-Null
+        }
+        $sources = Get-GeneratedDartSources
+        if ($sources.Count -eq 0) {
+            throw 'code generation produced no *.freezed.dart / *.g.dart; no generated Dart source is tracked, so the Flutter build cannot succeed'
+        }
+    }
+    Write-Host "    generated sources: $($sources.Count) files under appflowy_flutter/lib" -ForegroundColor DarkGray
+
     $brand = Join-Path $ScriptsDir 'apply-brand.py'
     if (Test-Path -LiteralPath $brand) {
         Invoke-Native -Command $Python -Arguments @($brand) -WorkingDirectory $ScriptsDir | Out-Null

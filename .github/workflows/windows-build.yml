@@ -55,6 +55,11 @@ env:
   NODE_VERSION: "24"
   PNPM_VERSION: "11.7.0"
   CARGO_MAKE_VERSION: "0.37.18"
+  # The runner's console code page is cp1252, so any Python script that prints
+  # non-ASCII (apply-brand.py prints the Chinese product name) dies with
+  # UnicodeEncodeError before doing its work.
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
 
 jobs:
   windows:
