@@ -425,7 +425,29 @@ Invoke-Step 'pack windows client' {
     if ($SkipTests) { $arguments += '--skip-tests' }
     if ($SkipZip) { $arguments += '--skip-zip' }
     if ($SkipInstaller) { $arguments += '--skip-installer' }
-    Invoke-Native -Command $Python -Arguments $arguments | Out-Null
+
+    # Visual Studio 18's MSVC 14.51 promotes the /await deprecation to an error.
+    # The C++/WinRT plugins permission_handler_windows and webview_windows include
+    # <experimental/coroutine>, so they fail with:
+    #
+    #   error C2338: static assertion failed: 'error STL1011: The /await compiler
+    #   option, <experimental/coroutine>, ... are deprecated by Microsoft and will
+    #   be REMOVED SOON. ... You can define
+    #   _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS to suppress this
+    #   error for now.'
+    #
+    # Those plugins come from pub.dev, so instead of patching them the define is
+    # handed to the compiler through CXXFLAGS, which CMake uses to initialise
+    # CMAKE_CXX_FLAGS (it has to be set before the first configure, which is why
+    # it lives here rather than in bootstrap).
+    $savedCxxFlags = $env:CXXFLAGS
+    $silence = '/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS'
+    if ($savedCxxFlags) { $env:CXXFLAGS = "$savedCxxFlags $silence" } else { $env:CXXFLAGS = $silence }
+    try {
+        Invoke-Native -Command $Python -Arguments $arguments | Out-Null
+    } finally {
+        if ($savedCxxFlags) { $env:CXXFLAGS = $savedCxxFlags } else { Remove-Item Env:CXXFLAGS -ErrorAction SilentlyContinue }
+    }
 }
 
 # --- 8. verification ---------------------------------------------------------
