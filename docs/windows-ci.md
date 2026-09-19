@@ -258,7 +258,43 @@ pwsh scripts/ci/download-artifacts.ps1 -VerifyOnly           # 只复核已下�
 
 产物落在 `tmp/ci-artifacts/<run id>/<artifact 名>/`。注意 artifact 的下载链接是一次
 **签名跳转**：脚本先取 `Location`、再不带 token 去取字节流（带着 Authorization 去打
-签名 URL 会被存储端拒绝），这段在 `scripts/ci/lib/github.ps1` 里。
+签名 URL 会被存储端拒绝），这段在 `scripts/ci/lib/github.ps1` 里。Windows PowerShell 5.1
+默认不加载 `System.Net.Http`，所以脚本在用 `HttpClient` 之前会
+`Add-Type -AssemblyName System.Net.Http`（否则报 `Cannot find type
+[System.Net.Http.HttpClientHandler]`）。
+
+核对 `SHA256SUMS.txt` 时只有**本机确实下载到的**文件参与比对：构建目录里的品牌输入
+（`flowy_logo.ico`、`inno_setup_config.iss`）不在 artifact 里，脚本把它们标成 `skip`，
+只有哈希真的不一致才算失败（返回 1）。
+
+### 在本机验证取回的产物（一次真实结果）
+
+第十次运行（`35440118665`，commit `dd503bb`）是第一次绿到底的，Build 各步耗时：
+codegen 450.1s、引擎资源 376.2s、Rust 核心 1575.8s、`@muse packages` 143.1s、closure 50s、
+`pack windows client` 661.2s、`verify portable build` 5.5s、artifacts 3.4s；产物是
+`OpenMuse-windows-x64.zip`（259.9 MB）和 `OpenMuse-windows-x64-setup.exe`（154 MB）。
+
+```powershell
+pwsh scripts/ci/download-artifacts.ps1 -RunId 35440118665     # 403.9 MB
+# 解压 tmp/ci-artifacts/35440118665/extracted -> 37 650 文件 / 776 MB
+python scripts/windows/pty/pty_hx_probe.py `
+    --packed tmp\ci-artifacts\35440118665\extracted\OpenMuse --repeat 1
+```
+
+| 检查 | 结果 |
+| --- | --- |
+| 交付物哈希 | `OpenMuse-windows-x64.zip` 与 `OpenMuse-windows-x64-setup.exe` 都与构建时 `SHA256SUMS.txt` 一致 |
+| 目录结构 | 37 650 文件 / 776 MB；`OpenMuse.exe`、`dart_ffi.dll`（62.5 MB）、`flutter_windows.dll`、`muse\node\node.exe`、`helix\hx.exe`（26.2 MB）与 `runtime` 齐全 |
+| 能启动 | 窗口 `OpenMuse`（1686x900）出现，进程路径就在解压目录里 |
+| 自带引擎被拉起 | 该进程把**解压目录里**的 `hx.exe` 和 `conhost.exe`（ConPTY host）拉起来了 |
+| 自带引擎可用 | `--packed` 探针跑出 `helix 25.07.1 (079a789e)`，打开文件首帧 383ms / 2109 字节（本机构建同项 366ms / 2109 字节） |
+| 应用日志 | workspace 打开、full/instant index provider 注册、`full index succeeded`；只有 appcast 404（本机同样是 404，更新源没发布） |
+
+本会话拿不到的证据也如实记下来：UIA 控件树与像素级截图都不可得——UIA 报
+`80040154 REGDB_E_CLASSNOTREG`，抓图拿到的 Flutter 表面是白屏。对照实验说明这是本会话的
+渲染/抓图能力问题，而不是 CI 产物的问题：用同一套脚本抓**本机构建**的 exe，窗口抓图与 CI 产物
+逐字节相同（sha256 `7780296780df9cd2`），整屏抓图也逐字节相同（`f8eef83e39b597cd`，窗口区域
+非白像素同为 38.2%）。
 
 用到的端点（做自有构建工具时可直接照抄）：
 
@@ -320,6 +356,7 @@ generator 拦住（问题 8）；第八次跑同样停在这里，说明第一�
 generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬错误拦住（问题 9）。
 另外第九次跑里 `cargokit` 的 `resolve_symlinks.ps1` 报过一次 `Get-Item` 找不到
 `C:\Users\runneradmin\AppData`（路径在空格处被截断），没有中断构建，先记录待观察。
+第十次跑（`35440118665`）全绿：Build 各步走完、产物上传，zip 与安装包随后下载到本机并验证。
 
 ## 故障排查
 
@@ -332,6 +369,7 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
 | closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；harness（`vendors/deepseek-harness`）现在由 bootstrap 统一拉取**并安装依赖**，要重打 tarball 再开 `rebuild_closure` |
 | `error C2338 … /await … <experimental/coroutine> … are deprecated by Microsoft` | VS 18 的 MSVC 14.51 把 C++/WinRT 的 `/await` 弃用从警告升级成错误。`build-windows.ps1` 的 `pack windows client` 会通过 `CXXFLAGS` 定义 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`；手工复现时要在第一次 configure **之前**把该变量设进环境（CMake 只在首次 configure 时读取它，之后改无效，需删掉 build 目录重配） |
 | `Generator Visual Studio 16 2019 could not find any instance of Visual Studio` | 机器上只有 VS 18（2026），而所用 Flutter 的 `cmakeGenerator` 不认识 18（3.27.4 上游只认 17，其余兜底 2019）。bootstrap 会自动给 SDK 补上并重编 tools 快照；本机遇到时同样在 `packages/flutter_tools/lib/src/windows/visual_studio.dart` 的 switch 里加 `18 => 'Visual Studio 18 2026',`，再删除 `bin/cache/flutter_tools.stamp` 让 Flutter 重编；或者换成已支持 VS 18 的 Flutter 版本。先用 `scripts/ci/diagnose-windows-vs.ps1 -CheckBuild` 确认是不是这一类问题 |
+| `Cannot find type [System.Net.Http.HttpClientHandler]` | Windows PowerShell 5.1 默认不加载 `System.Net.Http`。`lib/github.ps1` 现在会先 `Add-Type -AssemblyName System.Net.Http`；自己写脚本时同理 |
 | 首次启动弹更新提示 | WinSparkle 的 appcast 404（该版本未发 release），本机已知现象 |
 
 ## 已验证 / 未验证
@@ -348,7 +386,7 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
 - `build-muse-closure.py --skip-pack` 退出码 0：@muse 包全部重打、`npm install` 装完 779 个包、
   入口 `closure/node_modules/@deepseek-ai/dsh/lib/bin.js` 就位。
 - `download-artifacts.ps1`：token 解析（40 位 PAT）、run 查询、路径推导都通；无产物的 run
-  明确报错并退出 1。
+  明确报错并退出 1；对第十次运行的真实产物下载 403.9 MB、逐文件核对哈希、解压全部成功。
 
 已验证 —— GitHub `windows-latest` 上的真实运行（每个失败点都变成了下一处的修复）：
 
@@ -368,16 +406,23 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
   而空项目的 `flutter build windows` 一秒失败；bootstrap 打上补丁并重编 tools 快照**后**，
   同一条命令 **45.2s 成功**（`Built build\windows\x64\runner\Release\vs_diag.exe`）。
   也就是说这条修复在 runner 上已经端到端验证过，而不只是"改动看起来对"。
+- **第十次运行 `35440118665` 全绿**：`pack windows client` 661.2s 跑完（问题 9 的
+  `CXXFLAGS` 修复在真实插件编译上生效），`verify portable build` 5.5s 通过，zip 与安装包
+  都上传成功。这一跑还顺带说明：`rust core` 从 1705.9s 降到 1575.8s 只是机器波动，缓存仍未命中。
+- 取回的产物在本机跑得起来（见上文"在本机验证取回的产物"）：解压 37 650 文件 / 776 MB，
+  交付物哈希一致，进程启动并拉起自带 `hx.exe` + ConPTY，`--packed` 探针能让自带引擎渲染出文件，
+  应用日志记录到 workspace 打开与索引完成。
 
 未验证：
 
-- `pack windows client` 还没有一次跑完（Flutter AOT + 插件编译 + zip + Inno Setup），
-  也就还没有 CI 产物可以下载、安装、运行——这是当前唯一没打通的环节。
-- 全新机器上完全不依赖本机缓存的构建。Rust 缓存此前一直没命中（`rust-cache` 的
-  `workspaces` 漏了真正放 target 的 `frontend/client/frontend/rust-lib`，见该步骤的注释），
-  已修好，但要下一次运行把缓存写进去之后才看得出效果。
-- 问题 9 的修法（`CXXFLAGS` 注入 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`）
-  只在本机的最小 CMake 工程上验证了"宏确实进了编译参数"，还没在真实插件编译上验证过。
+- 像素级 UI 与 UIA 控件树：本会话的 UIA COM 未注册、抓图只能拿到白屏（对本机构建的 exe
+  结果逐字节相同，见上文），所以"界面长什么样"这一层在 CI 产物上没有得到独立证据。
+- 安装包只校验了 sha256，没有在本机跑一次 `OpenMuse-windows-x64-setup.exe` 安装并启动。
+- 全新机器上完全不依赖缓存的构建。Rust 缓存至今没命中过（`rust-cache` 的 `workspaces`
+  已修好指向 `frontend/client/frontend/rust-lib`，但仍需一次成功保存才有意义）。
+- `cargokit` 的 `resolve_symlinks.ps1` 在第九次跑里报过一次 `Get-Item` ItemNotFound
+  （路径在 `C:\Users\runneradmin\AppData` 的空格处被截断），没有中断构建，第十次跑也没再出现，
+  暂不处理。
 
 ## 之后接 Linux / macOS
 
