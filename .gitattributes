@@ -3,3 +3,11 @@
 # Keep them LF so the patch and the patched file always agree. The scripts also
 # normalize line endings at apply time, so this is belt and braces.
 scripts/ci/patches/** text eol=lf
+
+# Shell entry points run on macOS/Linux, where a CRLF script dies with
+# "bad interpreter". PowerShell and Python tolerate both, but pin them too so the
+# bytes are identical on every host.
+scripts/ci/**/*.sh text eol=lf
+scripts/ci/*.sh text eol=lf
+scripts/ci/**/*.ps1 text eol=lf
+scripts/ci/*.ps1 text eol=lf
