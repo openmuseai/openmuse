@@ -25,6 +25,8 @@ scripts/ci/build-windows.ps1            # 真正的构建：代码生成 -> 引�
 scripts/ci/fetch-vendors.ps1            # 从公开源按 pin 还原 vendors/（可用 -Verify 只检查）
 scripts/ci/run_muse_step.py             # 调用 client 的打包库 muse_windows.py（core / packages / info）
 scripts/ci/lib/toolchain.ps1            # 工具链发现（PATH 上没有 flutter/cargo/node 时自动补齐，并导出 FLUTTER_HOME）
+scripts/ci/lib/github.ps1               # GitHub token 解析 + REST 调用 + artifact 下载（被下面两个脚本共用）
+scripts/ci/download-artifacts.ps1       # 下载已成功 run 的产物到本地并核对 SHA256SUMS
 scripts/ci/patches/flutter_pty-win.patch          # flutter_pty 0.4.2 -> Windows 命令行补丁
 scripts/ci/patches/patch_collab_word_layout_utf8.py  # collab ViewLayout office 变体（UTF-8 安全版）
 scripts/ci/vendors/ioffice/**           # iOffice Word 的替代包（按约定不内置引擎）
@@ -244,14 +246,33 @@ pwsh scripts/ci/remote-build-windows.ps1 -RunId 35426123723 -DownloadLogs   # �
 它按步打印进度（`[ok] / [running] / [FAIL]`），失败时列出失败步骤、给出等价的 gh 命令，
 `-DownloadLogs` 会把日志 zip 落到 `tmp/ci-logs/`；成功/失败/超时分别返回 0 / 1 / 2。
 
+### 取回产物（构建成功后）
+
+`scripts/ci/download-artifacts.ps1` 把成功 run 的安装包和 zip 拉到本机，并逐文件核对
+构建时生成的 `SHA256SUMS.txt`（校验不通过返回 1，可以直接当发布闸门）：
+
+```powershell
+pwsh scripts/ci/download-artifacts.ps1                       # 取最近一次成功的 run
+pwsh scripts/ci/download-artifacts.ps1 -RunId 35428710489    # 指定 run
+pwsh scripts/ci/download-artifacts.ps1 -SkipPortable         # 只要安装包，不要 200MB+ 的 zip
+pwsh scripts/ci/download-artifacts.ps1 -VerifyOnly           # 只复核已下载的内容
+```
+
+产物落在 `tmp/ci-artifacts/<run id>/<artifact 名>/`。注意 artifact 的下载链接是一次
+**签名跳转**：脚本先取 `Location`、再不带 token 去取字节流（带着 Authorization 去打
+签名 URL 会被存储端拒绝），这段在 `scripts/ci/lib/github.ps1` 里。
+
 用到的端点（做自有构建工具时可直接照抄）：
 
 | 用途 | 请求 |
 | --- | --- |
 | 触发 | `POST /repos/{o}/{r}/actions/workflows/{file}/dispatches`，body `{"ref":"main","inputs":{...}}` |
 | 列表/找 run | `GET /repos/{o}/{r}/actions/runs?event=workflow_dispatch&branch=<ref>` |
+| 最近成功的 run | `GET /repos/{o}/{r}/actions/workflows/{file}/runs?status=success&per_page=1` |
 | run 状态 | `GET /repos/{o}/{r}/actions/runs/{id}` |
 | 步骤状态 | `GET /repos/{o}/{r}/actions/runs/{id}/jobs` → `.jobs[].steps[].status/conclusion` |
+| 产物列表 | `GET /repos/{o}/{r}/actions/runs/{id}/artifacts` |
+| 产物下载 | `GET /repos/{o}/{r}/actions/artifacts/{artifact_id}/zip`（302 到签名 URL） |
 | 日志 | `GET /repos/{o}/{r}/actions/jobs/{job_id}/logs` 或 `.../runs/{id}/logs`（zip） |
 | 重跑 / 取消 | `POST .../runs/{id}/rerun`、`POST .../runs/{id}/cancel` |
 
