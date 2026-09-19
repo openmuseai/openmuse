@@ -301,7 +301,7 @@ setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 | 4 | Build：`apply-brand.py` 报 `UnicodeEncodeError: 'charmap' codec ...`（run 35426798726） | runner 控制台代码页是 cp1252，而 `apply-brand.py` 要打印中文品牌名，脚本在真正干活之前就崩了 | workflow 与 `build-windows.ps1` 都设置 `PYTHONUTF8=1` + `PYTHONIOENCODING=utf-8`，不依赖调用方环境 |
 | 5 | Build：`Could not find package 'build_runner'` ×20（run 35426798726） | `generate.cmd` 最后一句是 `cd`，所以**永远返回 0**，里面 `dart run build_runner` 失败不会被发现；它还会对 14 个没有声明 `build_runner` 的包也执行一遍。而客户端仓库**不跟踪任何生成文件**，所以真实失败会推迟到 Flutter 构建阶段才以看不懂的错误爆出来 | codegen 步骤改为按产物判定：检查 `appflowy_flutter/lib` 下是否真的出现了生成文件；没有则在声明了 `build_runner` 的包里逐个执行（每一步都判退出码）。第四次跑生成出 153 个文件（本地同口径 154 个），确认没问题 |
 | 6 | Build：Rust 链接报 `/usr/bin/link: extra operand '...rcgu.o'`（run 35427641535） | runner 的 PATH 里有 `C:\Program Files\Git\usr\bin`，Git 自带的 coreutils `link` 和 MSVC 的 `link.exe` 同名，rustc 挑中了它。客户端的 `muse_windows.py: run_vs()` 本来用 vcvars 修正过，但它把 `call "vcvars64.bat" && set "PATH=...;%PATH%" && <cmd>` 写成一行，cmd 在 vcvars 执行**之前**就展开了 `%PATH%`，vcvars 补的 MSVC 路径于是又被覆盖掉（本机 PATH 里本来就有 MSVC，所以本地永远正常） | `scripts/ci/lib/toolchain.ps1` 新增 `Add-MsvcLinkerPath`：用 vswhere 定位 MSVC 的 `bin\Hostx64\x64` 并无条件**前置**到 PATH，让它在上述展开之后依然排在 Git 前面。已在本机复现该条件（把 Git 的 `usr\bin` 置于 PATH 最前）并验证修复生效。客户端那行 `run_vs` 的写法建议后续在客户端仓库一并修正 |
-| 7 | Build：`@muse packages` 抛 `NotADirectoryError: [WinError 267] The directory name is invalid`（run 35428710489，Rust 核心已经编译成功） | `muse_windows.build_harness_libs()` 会执行 `pnpm run build:lib:host`，工作目录是 `harness_dir() = <repo>/vendors/deepseek-harness`；CI 里 bootstrap 调 `fetch-vendors.ps1` **没带 `-WithHarness`**，这个 checkout 根本不存在，CreateProcess 收到不存在的 cwd 就报 267。客户端自己其实写明了前提（`DSH node_modules missing; run pnpm install in <harness> first`），但本机的 harness 早就装好了，所以本地看不出来 | `fetch-vendors.ps1 -WithHarness` 从 bootstrap 开始默认启用（`-SkipHarness` 可关），并新增一步在 harness 里执行 `pnpm install`（先 `--frozen-lockfile`，失败再退回普通 install，最后校验 `node_modules` 确实出现）。`build-windows.ps1` 的 preflight 也用 `-WithHarness` 校验，缺 harness 或没装依赖会在 30 秒内失败，而不是跑到第 40 分钟 |
+| 8 | Build：`pack windows client` 报 `CMake Error at CMakeLists.txt:2 (project): Generator Visual Studio 16 2019 could not find any instance of Visual Studio.`（run 35431036007，之前 codegen 516.8s、引擎资源 423s、Rust 核心 1705.9s、`@muse packages` 155.9s、closure 58.7s 全部通过） | `flutter_tools` 的 `visual_studio.dart` 用 vswhere 找一个**同时**满足 `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` 和 `Microsoft.VisualStudio.Component.VC.CMake.Project` 的 VS，再按大版本号映射 CMake generator（18 → `Visual Studio 18 2026`）。runner 镜像装了 C++ 工具集却**没装 CMake 组件**，加了要求过滤后匹配不到任何实例，`_majorVersion` 为空，generator 落到兜底的 2019，而机器上只有 VS 18，于是 CMake 报"找不到任何 VS 实例"。本机 VS 18.1 Community 两个组件都在（实测同一条 vswhere 查询能返回实例），所以本地永远正常 | bootstrap 新增一步：分别检查这两个组件，缺 `VC.CMake.Project` 时用 `vs_installer.exe modify --add ... --quiet --norestart --wait` 安装，然后**重新查询确认**（最多等 12 分钟），仍装不上就以可执行的报错退出（`-SkipVsComponents` 可关）。本机实测两个组件都 present、该步是空操作，bootstrap 仍退出 0 |
 
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
 vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问题 1、2 修复生效）；
@@ -309,8 +309,10 @@ vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问
 （`generated sources: 153`、`shipped 23 grammar libraries`），卡在 Rust 核心的链接（问题 6）；
 第五次跑链接通过（**rust core done in 1449.2s**，引擎资源 354.5s、codegen 336.6s），
 推进到 `@muse packages` 的 harness 缺失（问题 7）；第六次跑在 Bootstrap 里 4 分钟就失败——
-harness 已拉到但"是否装了依赖"这个检查被我放在了安装步骤之前，顺序修好后 Bootstrap 全绿，
-第七次跑进入 Build。
+harness 已拉到但"是否装了依赖"这个检查被我放在了安装步骤之前，顺序修好后 Bootstrap 全绿；
+第七次跑一路通过 codegen（516.8s）、引擎资源（423s）、Rust 核心（1705.9s）、
+`@muse packages`（155.9s）和 closure（58.7s），只在最后的 `pack windows client` 被 CMake
+generator 拦住（问题 8）。
 
 ## 故障排查
 
@@ -321,6 +323,7 @@ harness 已拉到但"是否装了依赖"这个检查被我放在了安装步骤�
 | `cargo make` 找不到 | bootstrap 会自动 `cargo install cargo-make --version 0.37.18`；已装其他 0.37.x 也能用，只提示不重装 |
 | 语法高亮 DLL 数量为 0 | `hx --grammar fetch/build` 需要网络；失败时只提示，构建继续（Helix 仍能开文件） |
 | closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；harness（`vendors/deepseek-harness`）现在由 bootstrap 统一拉取**并安装依赖**，要重打 tarball 再开 `rebuild_closure` |
+| `Generator Visual Studio 16 2019 could not find any instance of Visual Studio` | Flutter 没识别出已装的 VS：vswhere 找不到同时满足 C++ 工具集和 CMake 组件的实例。bootstrap 会自动装上 `Microsoft.VisualStudio.Component.VC.CMake.Project`（`-SkipVsComponents` 可关）；本机遇到时在 Visual Studio Installer 里勾选 "C++ CMake tools for Windows" 即可 |
 | 首次启动弹更新提示 | WinSparkle 的 appcast 404（该版本未发 release），本机已知现象 |
 
 ## 已验证 / 未验证
@@ -342,18 +345,23 @@ harness 已拉到但"是否装了依赖"这个检查被我放在了安装步骤�
 已验证 —— GitHub `windows-latest` 上的真实运行（每个失败点都变成了下一处的修复）：
 
 - 工具链：VS 18 Enterprise、Python 3.12.10、Node 24.20.0、pnpm 11.7.0、Flutter 3.27.4、cargo 1.98.1。
-- `verifying the vendor tree` 与 codegen：`generated sources: 153`（本机同口径 154，一致）。
+- `verifying the vendor tree` 与 codegen：`generated sources: 153`（本机同口径 154，一致），
+  第七次跑耗时 516.8s。
 - `engine assets`：`hx` 编出、`shipped 23 grammar libraries`、helix 1461 文件 / 82 MB、
-  viewer 190 文件 / 21.8 MB、`runtime.tar` 生成。
-- `rust core`：**1449.2s 通过**（问题 6 的链接器修复生效）。
+  viewer 190 文件 / 21.8 MB、`runtime.tar` 生成，第七次跑耗时 423s。
+- `rust core`：第五次跑 1449.2s、第七次跑 1705.9s 通过（问题 6 的链接器修复生效）。
+- `@muse packages`：第七次跑 155.9s 通过（问题 7 的 harness 修复生效）。
+- `muse closure`：第七次跑 58.7s 通过，`--skip-pack` 复用了入库 tarball，npm 重装的
+  `dshmarket` 是当时最新的 **1.48.0**（入库的是 1.47.0，这就是"closure 版本会漂移"那条说明的实例）。
 - bootstrap 的 harness `pnpm install` 在 runner 上成功（run 35430690366 实测）。
 - 快速失败：缺 harness 或未安装依赖会在约 4 分钟内退出，而不是跑到第 40 分钟。
 
 未验证：
 
-- 还没跑到 `pack windows client`（Flutter AOT + zip + Inno Setup）与 artifact 上传，
-  因此**尚未**在本机安装并运行 CI 产物。
+- `pack windows client`（Flutter AOT + zip + Inno Setup）、artifact 上传，以及在本机安装并运行
+  CI 产物——这三件事还没跑通过一次。
 - 全新机器上完全不依赖本机缓存的构建；harness 依赖的 pnpm store 也还没接缓存（大约多花几分钟）。
+- 安装 VS 组件那一步（问题 8）只在"已存在"的分支上验证过，真正的安装路径还没在 runner 上跑过。
 
 ## 之后接 Linux / macOS
 
