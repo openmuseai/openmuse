@@ -108,8 +108,15 @@ jobs:
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
+          # The client's Rust core is built by cargo-make from the rust-lib
+          # workspace, so its target directory lives in
+          # frontend/client/frontend/rust-lib/target. Listing only
+          # frontend/client/frontend cached a directory that has no target at
+          # all, which is why `rust core` recompiled from scratch (~28 minutes)
+          # on every run while the restore itself took 16 seconds.
           workspaces: |
             frontend/client/frontend
+            frontend/client/frontend/rust-lib
             vendors/helix
           shared-key: windows-x64
 
