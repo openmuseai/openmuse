@@ -22,6 +22,9 @@
 > 4. `pack` 阶段用打包库已有的 `--skip-app-build` 复用 Flutter 产物（它会先校验
 >    `build\windows\x64\runner\Release\OpenMuse.exe` 存在），不单独缓存最终产物，
 >    避免把"输出"当"输入"缓存而掩盖打包回归。
+>
+> **已实测**（第 12 节）：全量 69 分钟 → 四个域全复用 **10 分钟**（run D，`0c9f8d3`），
+> `rust core` 2115s → 0s、engine assets 463s → 0s、codegen 367s → 4s。
 
 ## 1. 现状：钱花在哪（run 10 / run 11 实测）
 
@@ -283,4 +286,71 @@ CI 上的验收步骤（两个 run，输入完全不变）：
    （缓存的产物就是上次全量构建的产物，若不同说明有东西没被指纹覆盖 → 立即查第 3 节）。
 
 第 4 条是这套方案真正的验收标准：**快**可以靠少做事，**一致**才说明"少做的事确实不需要做"。
+
+## 12. 实测（2026-09-20，`windows-latest`）
+
+四个 run，都用 `workflow_dispatch` 的默认输入（`release` / `x86_64-pc-windows-msvc` / `skip_tests=true`）：
+
+| run | commit | 复用情况 | job 墙钟 | `Build` 步骤 |
+| --- | --- | --- | --- | --- |
+| A 填充缓存 | `06148ed` | `rebuilt=codegen,assets,rust,flutter` | 69 min | 63 min |
+| B 增量（失败） | `751c016` | 四域全部 `reuse`，但 `apply-brand.py` 报错（见下） | 5 min | — |
+| C 只重建 codegen | `0c9f8d3` | `reused=assets,rust,flutter rebuilt=codegen` | 18 min | 12.4 min |
+| **D 全部复用** | `0c9f8d3` | `reused=codegen,assets,rust,flutter rebuilt=none` | **10 min** | **5.4 min** |
+
+### 12.1 `Build` 步骤内部（秒）
+
+| 阶段 | A 全量 | C（重建 codegen） | D（全复用） |
+| --- | --- | --- | --- |
+| preflight | 1.2 | 1.1 | 0.9 |
+| code generation and brand files | 367.4 | 321.9 | **4.2** |
+| engine assets（Helix + viewer） | 463.4 | **0.2** | **0** |
+| rust core | 2115.3 | **0** | **0** |
+| @muse packages | 151.6 | 128.0 | 96.8 |
+| muse closure | 51.1 | 55.3 | 30.0 |
+| pack windows client | 615.2 | 227.4 | 186.7 |
+| verify portable build | 5.8 | 4.8 | 4.3 |
+| artifacts | 0.7 | 0.7 | 1.1 |
+
+三个被缓存的域（codegen、assets、rust）在 D 里合计从 49 分钟降到 4 秒。**剩下的时间都不在缓存的域里**：
+D 的 10 分钟里，`Build` 只有 5.4 分钟（pack 187s + @muse 97s + closure 30s），另外 4.6 分钟是
+Flutter action 装 SDK（120s）、Bootstrap 取 vendors（65s）、四个 restore（19s）、Checkout（12s）、
+上传（11s）和收尾。
+
+顺序上也能看出 cache key 是对齐的：D 的四个 `Restore` 全部 `Cache restored from key`，
+`Save` 全部跳过（`cache-hit == true`），而 A 的四个 `Restore` 全是 `Cache not found` 且构建后
+四个 `Save` 各写了一条。
+
+### 12.2 缓存条目实际体积
+
+zstd 压缩后比目录小得多，预算比设计时估计的宽裕：
+
+| 域 | 目录 | 缓存条目 |
+| --- | --- | --- |
+| codegen（lib + packages + 生成的语言文件/图标） | ~23 MB | 42 MB（含各 package 的 `.dart_tool`） |
+| assets（assets/engines） | ~103 MB | 19 MB |
+| rust（`target/x86_64-pc-windows-msvc`，已删 `.pdb`） | ~3.9 GB | 615 MB |
+| flutter（`build/windows`） | ~489 MB | 113 MB |
+
+四个域合计约 0.8 GB（外加 Flutter SDK 与 pub 的既有条目），远低于 10 GB 额度——所以
+"cache 太贵所以少缓存几个域"这个前提并不成立，真正的限制是**复用正确性**，不是空间。
+
+### 12.3 踩过的坑（都留在代码和本节里）
+
+1. **`Swatinem/rust-cache` 完全没生效**（第 7 节）：它在 Bootstrap 之前跑，`vendors/helix` 还不存在，
+   action 直接报错退出，只恢复了 `~/.cargo`，`target/` 从未进过缓存。删掉它换成 rust 域显式缓存后，
+   `rust core` 从 2115s 变成 0s。
+2. **codegen 的产物不只在 `lib/`**：run B 四域都命中了，却在 `apply-brand.py` 里崩了——
+   `generate.cmd` 还会写 `assets/translations`（easy_localization 语言文件）和 `assets/flowy_icons`，
+   两者都**没有**被 git 跟踪，只缓存 `lib/` + `packages/` 就会漏掉它们，而 `stamp_translations`
+   是往目录里写文件、不会创建目录。修法：缓存路径加上这两个目录，codegen 的产物检查也要求它们，
+   并且 `Test-MuseDomainReusable` 改成**现算**产物列表而不是读 marker 里存的那份（否则旧 marker
+   会替新要求背书）。
+3. **改了"某个域缓存什么"必须换掉该域的 key**：cache key 只由指纹决定，指纹描述的是**输入**，
+   所以路径集合变化不会自动换 key，`actions/cache/save` 会和旧条目撞 key 而失败。本次是手动删掉
+   `win-codegen-*` 再跑。以后遇到同类改动：先 `prune-caches.ps1` 删掉那个域的条目，或者给 key
+   加一个 schema 版本号（`domains.ps1` 里已有全局 `schema=1`，改动大时可以整体加一）。
+4. **全量构建比改动前慢约 4 分钟**：A 是 69 min，改动前的全量是 65 min。差在四个 `Save`
+   （打包 + 上传约 0.8 GB）和不再有 `~/.cargo` registry 缓存上。这是"第一个 run 变慢、后续 run
+   快 7 倍"的取舍，值得。
 

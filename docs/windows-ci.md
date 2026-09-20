@@ -146,7 +146,13 @@ powershell -File scripts\ci\build-windows.ps1 -SkipCodegen -SkipEngineAssets -Sk
 
 `build-windows.ps1` 的开关：`-SkipPreflight -SkipCodegen -SkipEngineAssets -SkipCoreBuild
 -SkipPackages -SkipClosure -RebuildClosure -SkipZip -SkipInstaller -SkipVerify -SkipTests -DryRun`，
-另有 `-Profile debug`、`-CargoProfile <name>`、`-RustTargets a,b`。
+另有 `-Profile debug`、`-CargoProfile <name>`、`-RustTargets a,b`，以及按域缓存的
+`-DomainCacheDir <dir>`（命中则跳过并记录）和 `-ForceRebuild`（忽略所有缓存）。
+
+```powershell
+# 只改 Dart 时最常见的用法：命中就跳过，没命中就正常构建
+powershell -File scripts\ci\build-windows.ps1 -DomainCacheDir .muse-domain-cache
+```
 
 ## Runner 要求与时间预算
 
@@ -162,6 +168,11 @@ pnpm 11.7.0。Inno Setup 不用装：`ensure_iscc()` 会自己下载 portable �
 | Rust 核心 `cargo make` | 10-20 min |
 | Flutter AOT + 打包 + zip | 15-25 min |
 | 安装包（Inno） | 约 3 min |
+
+按域缓存上线后实测（`docs/windows-incremental-build.md` 第 12 节）：全量 **69 min**；
+四个域全部命中时 **10 min**（`Build` 步骤 5.4 min：pack 187s + @muse 97s + closure 30s）；
+只重建 codegen 时 **18 min**。剩下省不掉的是 Flutter SDK 安装（120s）、Bootstrap 取 vendors（65s）、
+@muse 打包（97s）、closure（30s）和安装包编译。
 
 job `timeout-minutes: 240`；Rust 侧改由**按域缓存**负责（见
 `docs/windows-incremental-build.md`）：`codegen`、`assets`、`rust`、`flutter` 各自一个
