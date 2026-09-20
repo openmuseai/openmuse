@@ -195,7 +195,10 @@ function Save-GitHubArtifact {
             if (-not $location) { throw "the artifact redirect from $Uri had no Location header" }
             Write-Verbose "artifact redirect -> $($location.Host)"
             $response.Dispose(); $request.Dispose()
-            Invoke-WebRequest -Uri $location.AbsoluteUri -OutFile $Destination -UseBasicParsing
+            # -TimeoutSec 0 = no time-out. The default (PowerShell uses the
+            # WebRequest default) aborted the ~400 MB Windows artifact archives
+            # part way through with "The operation has timed out".
+            Invoke-WebRequest -Uri $location.AbsoluteUri -OutFile $Destination -UseBasicParsing -TimeoutSec 0
             return
         }
         if ($status -eq 200) {
