@@ -296,6 +296,21 @@ python scripts/windows/pty/pty_hx_probe.py `
 逐字节相同（sha256 `7780296780df9cd2`），整屏抓图也逐字节相同（`f8eef83e39b597cd`，窗口区域
 非白像素同为 38.2%）。
 
+第十一次运行（`35485901993`，commit `97c4255`，client `a31688e`）是修复"侧车起不来"（上表第 10 条）
+之后的第一次跑：全绿，job 从 03:10:52Z 到 04:13:18Z（62 分 26 秒），其中 Build 步 3401s、Checkout 15s、
+Bootstrap 70s、Flutter 114s、Rust cache 44s、上传产物 15s。artifact 403.9 MB（内含 zip 259.9 MB +
+安装包 154 MB）。取回后做了这些验证：
+
+| 检查 | 结果 |
+| --- | --- |
+| 产物里是哪个 client | `build-info.txt` 记录 `client: a31688e8bcf6a41737963e7692e1798d50f22134`，正是修复提交 |
+| 哈希 | `SHA256SUMS.txt` 里 4 个文件，2 个校验通过，2 个本来就不在 artifact 里（`flowy_logo.ico` / `inno_setup_config.iss`） |
+| 解压 | 37 653 文件 / 776 MB（run 10 是 37 650，差异来自已知的 dshmarket 漂移与 `@img/sharp-wasm32` 等） |
+| 复现旧故障 | 往 `profiles\web\node_modules\@deepseek-ai\` 放 45 个空目录、再把 `.muse-seeded` 写成该构建自己的 generation 后启动：0 个 `ERR_MODULE_NOT_FOUND`、0 条 `failed to import loader entry`，正常打印 `dsh web: http://127.0.0.1:3080/?token=…`；泄漏目录被清掉而 `.muse-seeded` 未变（是清理逻辑干的，不是重新播种），224 个回流 junction 未被误删 |
+| 全新 home | `MUSE_DSH_HOME=<空目录>` 启动正常：`profiles/web/node_modules/@muse` 21 个条目、`profiles/node_modules/@deepseek-ai` 224 个 junction，日志出现 `dsh web:` |
+| 安装包 | `/VERYSILENT /DIR=D:\install\OpenMuse` 退出码 0；装完后 `dart_ffi.dll`、`OpenMuse.exe`、`muse\patch.yml`、`muse\closure\node_modules\@deepseek-ai\dsh\package.json` 与解压树逐字节一致；安装后的客户端在同样 45 个泄漏目录下仍然 0 错误、正常启动 |
+| 下载脚本 | 首次取 403.9 MB 时 `Invoke-WebRequest` 用默认超时中断在 315.6 MB；`lib/github.ps1` 现在显式传 `-TimeoutSec 0`，重跑成功 |
+
 用到的端点（做自有构建工具时可直接照抄）：
 
 | 用途 | 请求 |
@@ -360,7 +375,25 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
 `C:\Users\runneradmin\AppData`（路径在空格处被截断），没有中断构建，先记录待观察。
 第十次跑（`35440118665`）全绿：Build 各步走完、产物上传，zip 与安装包随后下载到本机并验证。
 把 CI 产物装到本机后暴露了第 10 个问题：DSH sidecar 起不来（`Bad state: DSH sidecar exited with 1`），
-根因是 profile 里混进了宿主包（详见上表第 10 条）。修好客户端之后需要再跑一次 CI 出包含该修复的包。
+根因是 profile 里混进了宿主包（详见上表第 10 条）。修好客户端（client `a31688e`）之后再跑一次 CI，
+第十一次运行全绿，产物与安装包都在本机验过（见下文"在本机验证取回的产物"）。
+
+### 第 10 条的复现与验证（打包好的客户端，A/B）
+
+`%APPDATA%\OpenMuse\dsh` 是共享 home，所以测试前把 `profiles\web\.muse-seeded` 设成**该构建自己**的
+generation（内容形如 `3\t<museRoot>\t<版本>\t<connector mtime ms>`），让播种逻辑跳过，否则重新播种会把
+泄漏清掉、掩盖现象：
+
+| 步骤 | 旧构建（run `35440118665` 产物，装在 `D:\install\OpenMuse`） | 新构建（含 `clearLeakedHostPackages`） |
+| --- | --- | --- |
+| home 干净时启动 | 正常，末尾 `dsh web: http://127.0.0.1:3080/?token=…` | 正常，同上 |
+| 往 `profiles\web\node_modules\@deepseek-ai\` 放 45 个空目录后再启动 | **34 个包导入失败**：`failed to import loader entry timer (@deepseek-ai/cordis-plugin-timer): Cannot find package …`，接着 `dsh: plugin tree failed to load`，**没有** `dsh web:` 输出，sidecar 退出 1 | **0 错误**，`dsh web: http://127.0.0.1:3080/?token=…` |
+| 启动一次后那 45 个泄漏目录 | 原样留着（`.muse-seeded` 未变，证明没有重新播种） | 已被删除，且 `.muse-seeded` **仍未变**——是新的清理逻辑干的，不是重新播种 |
+| 回流目录 `profiles\node_modules\@deepseek-ai` | 224 个 junction | 224 个 junction，未被误删 |
+
+对应的单元测试在客户端仓库 `test/plugins/dsh_agent/dsh_sidecar_seed_test.dart`
+（`a valid seed marker does not keep leaked host packages alive`）；本机 `flutter test test/plugins/dsh_agent/`
+48 个用例全过。
 
 ## 故障排查
 
