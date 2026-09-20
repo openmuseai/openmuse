@@ -219,12 +219,14 @@ PAT 需要 `repo` + `workflow`。`remote-build-macos.sh` 会打印 `using the to
 | 打开即闪退 | ad-hoc 签名缺了 `disable-library-validation`；`pack-macos-client.py` 会深度签 Frameworks |
 | Gatekeeper 拦截 | 未公证的正常现象；用户右键 → 打开。正式渠道需要 Apple Developer 证书与公证 |
 | `pwsh` 找不到 | 本机开发需要 PowerShell 7 才能跑 `fetch-vendors.ps1`；GitHub `macos-14` 自带 |
+| `npm error code EINTEGRITY`（`tarball data ... seems to be corrupted`） | `build-muse-closure.py --skip-pack` 用 `shutil.rmtree` 删 `package-lock.json`，删不掉文件，于是 Windows 入库的 integrity 还在，而 macOS `npm pack` 打出来的 `@muse` tarball gzip 元数据不同。bootstrap / `build-macos.sh` 会删掉这份 lockfile 再装 |
 
 ## 真跑发现的问题
 
 | # | 现象 | 原因 | 修复 |
 | --- | --- | --- | --- |
 | 1 | Bootstrap：`fetch-vendors.ps1: Cannot overwrite variable IsWindows because it is read-only or constant`（run 35483047582） | PowerShell 7 把 `$IsWindows` 做成自动只读变量，而 PowerShell 标识符大小写不敏感，所以脚本里的 `$isWindows` 就是在给它赋值 | 改名为 `$onWindows`（`$env:OS -eq 'Windows_NT'`） |
+| 2 | Build：`muse closure` 报 `npm error code EINTEGRITY`，一串 `@muse` / `dsh-model-capabilities` tarball “seems to be corrupted”（run 35483234069）。此前 preflight、codegen（355s）、引擎资产（305s，含 `hx`）、Rust 核心（1371s）、`@muse packages`（136s）全部通过 | `--skip-pack` 本意是丢掉 `node_modules` 和 `package-lock.json` 再按现有 tarball 重装，但它对两者都调用 `shutil.rmtree(..., ignore_errors=True)`。lockfile 是文件，rmtree 失败被吞掉，Windows 上记录的 sha512 还在。macOS `npm pack` 打出的 tarball 内容等长但 gzip/uid 元数据不同，integrity 对不上 | 两处一起修：`scripts/ci/patch-muse-closure.py` 把 skip-pack 改成文件走 `unlink`、目录走 `rmtree`；`build-macos.sh` 在调用 packer 之前无条件删掉 `tmp/muse-closure/package-lock.json` |
 
 诊断 workflow（run 35482855841）在同一次推送上全绿：Checkout、Flutter 3.27.4、Rust、Node、Bootstrap（`--skip-vendors`）、Diagnose（含空项目 `flutter build macos`）全部通过。
 

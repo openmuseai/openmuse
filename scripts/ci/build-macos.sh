@@ -323,6 +323,16 @@ muse_closure() {
     printf '    skipped\n'
     return 0
   fi
+  # build-muse-closure.py --skip-pack tries shutil.rmtree() on package-lock.json,
+  # which is a file, so the Windows-recorded integrity hashes survive. macOS
+  # `npm pack` then produces different gzip metadata for the same @muse sources
+  # and npm dies with EINTEGRITY (run 35483234069).
+  local lock="${ROOT}/tmp/muse-closure/package-lock.json"
+  if [[ -e "$lock" ]]; then
+    rm -f "$lock"
+    printf '    dropped package-lock.json so npm cannot reuse Windows integrity hashes\n'
+  fi
+  "$PYTHON" "${SCRIPT_DIR}/patch-muse-closure.py" --root "$ROOT" || true
   local args=("${SCRIPTS_DIR}/build-muse-closure.py")
   if [[ "$REBUILD_CLOSURE" -eq 0 ]]; then
     args+=(--skip-pack)

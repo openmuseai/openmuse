@@ -361,6 +361,16 @@ else
   note "dsh harness install skipped"
 fi
 
+# --- client packer lockfile cleanup ------------------------------------------
+# Applied on the runner checkout (the client submodule is pinned). Harmless if
+# the tree is already patched.
+step "patch muse closure lockfile cleanup"
+if python3 "${SCRIPT_DIR}/patch-muse-closure.py" --root "$ROOT"; then
+  ok "closure patch" "build-muse-closure.py skip-pack removes package-lock.json"
+else
+  note "closure patch skipped; build-macos.sh still deletes the lockfile"
+fi
+
 printf '\n'
 step "summary"
 for row in "${REPORT[@]}"; do
