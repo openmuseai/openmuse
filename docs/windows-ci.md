@@ -426,7 +426,12 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
 
 ## 之后接 Linux / macOS
 
-同一套约定可以继续套：`scripts/ci/bootstrap-<os>.sh` + `scripts/ci/build-<os>.sh` 作为唯一入口，
-workflow 只负责装工具链和上传。macOS 侧的构建逻辑已经在
-`frontend/client/scripts/lib/muse-macos.sh` 和 client 仓库的 `.github/workflows/*` 里，Linux 同理，
-不需要把任何构建步骤搬进 YAML。
+同一套约定：`scripts/ci/bootstrap-<os>.sh` + `scripts/ci/build-<os>.sh` 作为唯一入口，
+workflow 只负责装工具链和上传。
+
+macOS 已经接上，见 [macos-ci.md](./macos-ci.md)：`.github/workflows/macos-build.yml`、
+`scripts/ci/bootstrap-macos.sh`、`scripts/ci/build-macos.sh`、`scripts/ci/remote-build-macos.sh`。
+打包逻辑仍在 `frontend/client/scripts/pack-macos-client.py` 和
+`frontend/client/scripts/lib/muse-macos.sh`，没有搬进 YAML。
+
+Linux 同理，还不在本仓库里。

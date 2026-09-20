@@ -318,11 +318,26 @@ function Sync-ParentVendorLink {
         }
         return $true
     }
+    # Junction is a Windows NTFS object. GitHub macOS/Linux runners and pwsh 7
+    # on Unix need a regular symlink for the same relative pubspec path.
+    $isWindows = $env:OS -eq 'Windows_NT'
+    $linkType = if ($isWindows) { 'Junction' } else { 'SymbolicLink' }
     try {
-        New-Item -ItemType Junction -Path $link -Target $Target -ErrorAction Stop | Out-Null
-        Write-Note "created junction $link -> $Target"
+        New-Item -ItemType $linkType -Path $link -Target $Target -ErrorAction Stop | Out-Null
+        Write-Note "created $linkType $link -> $Target"
         return $true
     } catch {
+        if (-not $isWindows) {
+            $ln = Get-Command 'ln' -ErrorAction SilentlyContinue
+            if ($ln) {
+                $result = & ln -sfn $Target $link 2>&1
+                if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $link)) {
+                    Write-Note "created symlink $link -> $Target"
+                    return $true
+                }
+                Write-Host "  ln -sfn failed: $result" -ForegroundColor Yellow
+            }
+        }
         Write-Host "  could not create $link -> $Target : $($_.Exception.Message)" -ForegroundColor Yellow
         return $false
     }

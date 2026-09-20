@@ -9,6 +9,7 @@ Python one-liner inside a shell script.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -52,13 +53,20 @@ def main() -> int:
         return 0
 
     if args.step == "core":
-        # cargo make must run with the MSVC environment and from frontend/,
-        # where Makefile.toml lives.
+        # cargo make must run from frontend/, where Makefile.toml lives.
+        # Windows also needs the MSVC environment (vcvars); macOS/Linux do not.
         mw.require_flutter_327()
-        mw.run_vs(
-            f"cargo make --profile {args.cargo_profile} appflowy-core-release",
-            cwd=mw.frontend_dir(root),
-        )
+        frontend = mw.frontend_dir(root)
+        if os.name == "nt":
+            mw.run_vs(
+                f"cargo make --profile {args.cargo_profile} appflowy-core-release",
+                cwd=frontend,
+            )
+        else:
+            mw.run(
+                ["cargo", "make", "--profile", args.cargo_profile, "appflowy-core-release"],
+                cwd=frontend,
+            )
         return 0
 
     if args.step == "packages":

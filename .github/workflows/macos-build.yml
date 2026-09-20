@@ -1,0 +1,168 @@
+name: macOS build
+
+# Thin caller. The unique entries are scripts/ci/bootstrap-macos.sh and
+# scripts/ci/build-macos.sh; this file only checks the repository out, installs
+# the toolchain, calls those scripts, and uploads frontend/client/dist/macos/.
+# Same shape as windows-build.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "release or debug"
+        type: choice
+        options:
+          - release
+          - debug
+        default: release
+      rust_targets:
+        description: "Comma-separated rustup targets (native arch is packed)"
+        type: string
+        default: aarch64-apple-darwin
+      client_repository:
+        description: "Override the client submodule URL (leave empty to use .gitmodules)"
+        type: string
+        default: ""
+      rebuild_closure:
+        description: "Rebuild the npm closure from vendors/deepseek-harness instead of reusing tmp/muse-closure/tarballs"
+        type: boolean
+        default: false
+      skip_tests:
+        description: "Skip Dart / Rust tests"
+        type: boolean
+        default: true
+      upload_app:
+        description: "Also upload the unpacked OpenMuse.app tree"
+        type: boolean
+        default: false
+      retention_days:
+        description: "Artifact retention in days"
+        type: string
+        default: "14"
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.27.4"
+  CARGO_MAKE_VERSION: "0.37.18"
+  PNPM_VERSION: "11.7.0"
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  build:
+    name: macOS ${{ inputs.profile || 'release' }}
+    runs-on: macos-14
+    timeout-minutes: 240
+    env:
+      PROFILE: ${{ inputs.profile || 'release' }}
+      RUST_TARGETS: ${{ inputs.rust_targets || 'aarch64-apple-darwin' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Override client submodule
+        if: ${{ inputs.client_repository != '' }}
+        env:
+          CLIENT_REPOSITORY: ${{ inputs.client_repository }}
+        run: |
+          git config -f .gitmodules submodule.frontend/client.url "$CLIENT_REPOSITORY"
+          git submodule sync frontend/client
+          git submodule update --init --recursive --force frontend/client
+
+      - name: Client submodule is present
+        run: |
+          if [ ! -f frontend/client/frontend/appflowy_flutter/pubspec.yaml ]; then
+            echo "frontend/client is empty after checkout."
+            echo "The commit pinned in .gitmodules must already exist on the client remote."
+            echo "See docs/macos-ci.md (and docs/windows-ci.md) for the push order."
+            exit 1
+          fi
+          echo "client HEAD $(git -C frontend/client rev-parse --short HEAD)"
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.RUST_TARGETS }}
+
+      - name: Cache cargo-make
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-make
+            ~/.cargo/bin/makers
+          key: ${{ runner.os }}-cargo-make-${{ env.CARGO_MAKE_VERSION }}
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Enable macOS desktop
+        run: flutter config --enable-macos-desktop
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            frontend/client/frontend/rust-lib -> target
+            vendors/helix -> target
+          cache-targets: true
+
+      - name: Bootstrap
+        run: |
+          chmod +x scripts/ci/bootstrap-macos.sh scripts/ci/build-macos.sh
+          ./scripts/ci/bootstrap-macos.sh \
+            --rust-targets "$RUST_TARGETS" \
+            --cargo-make-version "$CARGO_MAKE_VERSION"
+
+      - name: Build
+        run: |
+          args=(--profile "$PROFILE" --rust-targets "$RUST_TARGETS")
+          if [ "${{ inputs.skip_tests || true }}" = "true" ]; then
+            args+=(--skip-tests)
+          fi
+          if [ "${{ inputs.rebuild_closure || false }}" = "true" ]; then
+            args+=(--rebuild-closure)
+          fi
+          ./scripts/ci/build-macos.sh "${args[@]}"
+
+      - name: Upload zip + checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmuse-macos-${{ env.PROFILE }}
+          path: |
+            frontend/client/dist/macos/*.zip
+            frontend/client/dist/macos/SHA256SUMS.txt
+            frontend/client/dist/macos/build-info.txt
+          if-no-files-found: error
+          retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
+
+      - name: Upload unpacked app
+        if: ${{ inputs.upload_app }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmuse-macos-app-${{ env.PROFILE }}
+          path: frontend/client/dist/macos/*.app
+          if-no-files-found: error
+          retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
