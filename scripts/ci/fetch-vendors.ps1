@@ -320,14 +320,14 @@ function Sync-ParentVendorLink {
     }
     # Junction is a Windows NTFS object. GitHub macOS/Linux runners and pwsh 7
     # on Unix need a regular symlink for the same relative pubspec path.
-    $isWindows = $env:OS -eq 'Windows_NT'
-    $linkType = if ($isWindows) { 'Junction' } else { 'SymbolicLink' }
+    $onWindows = $env:OS -eq 'Windows_NT'
+    $linkType = if ($onWindows) { 'Junction' } else { 'SymbolicLink' }
     try {
         New-Item -ItemType $linkType -Path $link -Target $Target -ErrorAction Stop | Out-Null
         Write-Note "created $linkType $link -> $Target"
         return $true
     } catch {
-        if (-not $isWindows) {
+        if (-not $onWindows) {
             $ln = Get-Command 'ln' -ErrorAction SilentlyContinue
             if ($ln) {
                 $result = & ln -sfn $Target $link 2>&1

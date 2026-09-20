@@ -220,6 +220,14 @@ PAT 需要 `repo` + `workflow`。`remote-build-macos.sh` 会打印 `using the to
 | Gatekeeper 拦截 | 未公证的正常现象；用户右键 → 打开。正式渠道需要 Apple Developer 证书与公证 |
 | `pwsh` 找不到 | 本机开发需要 PowerShell 7 才能跑 `fetch-vendors.ps1`；GitHub `macos-14` 自带 |
 
+## 真跑发现的问题
+
+| # | 现象 | 原因 | 修复 |
+| --- | --- | --- | --- |
+| 1 | Bootstrap：`fetch-vendors.ps1: Cannot overwrite variable IsWindows because it is read-only or constant`（run 35483047582） | PowerShell 7 把 `$IsWindows` 做成自动只读变量，而 PowerShell 标识符大小写不敏感，所以脚本里的 `$isWindows` 就是在给它赋值 | 改名为 `$onWindows`（`$env:OS -eq 'Windows_NT'`） |
+
+诊断 workflow（run 35482855841）在同一次推送上全绿：Checkout、Flutter 3.27.4、Rust、Node、Bootstrap（`--skip-vendors`）、Diagnose（含空项目 `flutter build macos`）全部通过。
+
 ## 已验证 / 未验证
 
 已验证 —— 本机脚本：

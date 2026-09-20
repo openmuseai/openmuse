@@ -140,12 +140,23 @@ print_jobs() {
   github_api GET "/repos/${REPOSITORY}/actions/runs/${RUN_ID}/jobs" | python3 -c '
 import json, sys
 data = json.load(sys.stdin)
+marks = {
+    "success": "ok",
+    "in_progress": "running",
+    "queued": "queued",
+    "failure": "FAIL",
+    "cancelled": "cancel",
+    "skipped": "skip",
+}
 for job in data.get("jobs") or []:
-    print(f"  job {job.get(\"name\")}: {job.get(\"status\")} / {job.get(\"conclusion\") or \"-\"}")
+    name = job.get("name")
+    status = job.get("status")
+    conclusion = job.get("conclusion") or "-"
+    print("  job %s: %s / %s" % (name, status, conclusion))
     for step in job.get("steps") or []:
-        conclusion = step.get("conclusion") or step.get("status") or "-"
-        mark = {"success": "ok", "in_progress": "running", "queued": "queued", "failure": "FAIL", "cancelled": "cancel", "skipped": "skip"}.get(conclusion, conclusion)
-        print(f"    [{mark:<7}] {step.get(\"number\")} {step.get(\"name\")}")
+        raw = step.get("conclusion") or step.get("status") or "-"
+        mark = marks.get(raw, raw)
+        print("    [%-7s] %s %s" % (mark, step.get("number"), step.get("name")))
 '
 }
 
