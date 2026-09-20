@@ -24,7 +24,8 @@
 >    避免把"输出"当"输入"缓存而掩盖打包回归。
 >
 > **已实测**（第 12 节）：全量 69 分钟 → 四个域全复用 **10 分钟**（run D，`0c9f8d3`），
-> `rust core` 2115s → 0s、engine assets 463s → 0s、codegen 367s → 4s。
+> `rust core` 2115s → 0s、engine assets 463s → 0s、codegen 367s → 4s；同一 commit 的
+> 复用产物与重建产物**逐字节一致**（37653 个文件，0 差异，见 12.4）。
 
 ## 1. 现状：钱花在哪（run 10 / run 11 实测）
 
@@ -353,4 +354,22 @@ zstd 压缩后比目录小得多，预算比设计时估计的宽裕：
 4. **全量构建比改动前慢约 4 分钟**：A 是 69 min，改动前的全量是 65 min。差在四个 `Save`
    （打包 + 上传约 0.8 GB）和不再有 `~/.cargo` registry 缓存上。这是"第一个 run 变慢、后续 run
    快 7 倍"的取舍，值得。
+
+### 12.4 产物一致性（验收第 4 条）
+
+run C（重建 codegen）和 run D（四个域全部复用）是**同一个 commit** `0c9f8d3`，把两者的
+`OpenMuse-windows-x64.zip` 解出来逐条目算 SHA256（排除每次都会变的 `build-info.txt`）：
+
+| 项 | C（重建 codegen） | D（全复用） |
+| --- | --- | --- |
+| 条目数 | 37653 | 37653 |
+| 未压缩字节数 | 776 MB | 776 MB |
+| 仅 C 有 / 仅 D 有 / 内容不同 | — | **0 / 0 / 0** |
+| `OpenMuse.exe` | `8FE3EE390A896033…` | `8FE3EE390A896033…` |
+| `data/app.so` | `613C0573FDE82045…` | `613C0573FDE82045…` |
+| `dart_ffi.dll` | `C98945DDDD7A0126…` | `C98945DDDD7A0126…` |
+
+`data/app.so` 与改动前那次全量构建（client `ebd7e58`）记录的哈希一致，说明"复用"没有改变交付物。
+注意 `dart_ffi.dll` 跨 run 本来就会不同（PE 头里有时间戳），所以有意义的比较是同一 commit 的
+C ↔ D，而不是跨 commit 比哈希。
 
