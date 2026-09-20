@@ -4,6 +4,25 @@
 成功构建的产物"。约束不变：**构建逻辑留在 `scripts/ci/*` 里，workflow 只做工具链准备、
 缓存搬运和产物上传**（`actions/cache` 的 restore/save 属于搬运，不属于构建逻辑）。
 
+> **状态：已实现**（外层仓库 `06148ed`；第 1、2、3、4、5、6、9、10 节可直接对照代码）。
+> 落地文件：`scripts/ci/lib/domains.ps1`（指纹 + 复用判定 + 标记）、
+> `scripts/ci/domain-fingerprints.ps1`（导出 workflow 用的 cache key）、
+> `scripts/ci/build-windows.ps1 -DomainCacheDir/-ForceRebuild`（跳过与记录）、
+> `scripts/ci/prune-caches.ps1`（10 GB 额度清理）、
+> `.github/workflows/windows-build.yml`（每域 restore/save）。
+>
+> 与最初设计的差异，都是实测逼出来的：
+>
+> 1. **`Swatinem/rust-cache` 被整段删掉**（第 7 节的 P0 就是它），rust 域改成显式缓存
+>    `rust-lib/target/x86_64-pc-windows-msvc`。
+> 2. 只缓存 **codegen / assets / rust / flutter** 四个域；`plugins`（约 2.5 分钟）、
+>    `dsh` closure（约 1 分钟）出包时重建更划算，指纹仍然计算并记录，便于日后加缓存。
+> 3. 指纹在 **Bootstrap 之后** 计算：Flutter/Rust/MSVC/`vendors/` 都是域输入，早算会得到
+>    `flutter=absent` 这类假值，导致 key 与标记对不上、缓存永远不命中。
+> 4. `pack` 阶段用打包库已有的 `--skip-app-build` 复用 Flutter 产物（它会先校验
+>    `build\windows\x64\runner\Release\OpenMuse.exe` 存在），不单独缓存最终产物，
+>    避免把"输出"当"输入"缓存而掩盖打包回归。
+
 ## 1. 现状：钱花在哪（run 10 / run 11 实测）
 
 | # | 阶段 | 命令入口 | run 10 耗时 | run 11 耗时 |
@@ -154,36 +173,42 @@ pwsh scripts/ci/domain-fingerprints.ps1 -Profile release -CargoProfile productio
 4. 缓存命中必须伴随**产物校验**：`verify-windows-portable.py` 与 SHA256SUMS 仍然每次都跑
    （约 15s，不能省）。
 
-## 7. P0：先查清 rust core 为什么没被 rust-cache 救到
+## 7. P0：rust core 为什么没被 rust-cache 救到（已定位，已修）
 
-这是单点收益最大的一项（1576s ≈ 26 分钟），而且**现在就应该已经生效**却没有：
+**结论：不是保存时机问题，也不是 target 目录不对——是 `Swatinem/rust-cache` 那一步自己报错了。**
 
-- `actions/caches` 里确实有 `v0-rust-windows-x64-Windows_NT-x64-0f19b2cb-4a8c3fd0`（1297 MB，
-  创建于 09-19 12:33，run 11 的 03:11 有 `last_accessed`），说明**恢复是按预期发生的**；
-- 但 `rust core` 仍要 ~26 分钟，说明恢复出来的 target 目录没有让 Cargo 走增量（每次都全量重编）。
+```
+Workspaces:
+    D:\a\openmuse\openmuse\frontend\client\frontend\rust-lib
+    D:\a\openmuse\openmuse\vendors\helix
+Restore Key:
+    v0-rust-windows-x64-Windows_NT-x64-0f19b2cb
+Cache hit for: v0-rust-windows-x64-Windows_NT-x64-0f19b2cb
+Cache Size: ~1297 MB (1360124049 B)
+Cache restored successfully
+...
+Error: The cwd: D:\a\openmuse\openmuse\vendors\helix does not exist!
+    at ToolRunner.<anonymous> (file:///D:/a/_actions/Swatinem/rust-cache/v2/dist/cleanup-BWEbZ6YT.js:29708:35)
+```
 
-要先定位的可能原因（按概率）：
+`vendors/` 由 `scripts/ci/fetch-vendors.ps1` 还原、在 **Bootstrap** 步骤里才出现，而 rust-cache
+被放在 Bootstrap **之前**，于是它连"要缓存哪些目录"都算不出来，动作中途抛错：
 
-1. **保存时机**：rust-cache 在**构建之前**保存的是上一次运行后的 target；如果第一次成功构建
-   之前就存过一份"空 target"，之后的 key 又一直命中同一份，就会永远全量编译。
-   验证：在 CI 里打 `Get-ChildItem target\x86_64-pc-windows-msvc\release\*.dll` 与
-   `cargo build` 输出的 `Compiling` 计数。
-2. **cargo-make 用了不同 target 目录**：`run_muse_step.py` 调 `cargo make ... appflowy-core-release`，
-   若 Makefile 里设了 `CARGO_TARGET_DIR`（或 `--target-dir`），而 rust-cache 缓存的是默认路径，
-   两者就不是同一个目录。本机 `frontend/client/frontend/rust-lib/target/x86_64-pc-windows-msvc/release`
-   存在，所以本机是默认路径；要在 CI 侧确认（打 `CARGO_TARGET_DIR` 与构建后 `dart_ffi.dll` 的路径）。
-3. **指纹化的 `shared-key`**：现在 `shared-key: windows-x64` 固定，若 rust-cache 算出的 key 里
-   含 `Cargo.lock` 哈希而锁文件在构建过程中被改（例如 codegen 之后 `cargo` 又动过 lock），
-   就会每次生成新 key → 从不命中。验证：job 日志里搜 `Cache restored from key` / `Cache not found`。
+- 恢复的那 1297 MB **基本只是 `~/.cargo` 的 registry/git**（依赖下载缓存），
+  `rust-lib/target` 并不在其中；
+- 保存路径同样被打断，所以 target 从来没进过缓存——这正好解释了"命中却依然 28 分 36 秒全量重编"。
 
-三种情况的处理分别是：改成"构建成功后再 save"（用
-`actions/cache/restore` + `actions/cache/save` 手写，或给 rust-cache 传 `save-if`）；
-统一 `CARGO_TARGET_DIR` 并把它纳入缓存路径；固定 key 里去掉易变项（只保留 rustc 版本 +
-`Cargo.lock` 内容哈希，且 lock 不再被构建改写）。
+修法（本轮直接落地）：删掉这个 action，rust 域自己缓存
+`frontend/client/frontend/rust-lib/target/x86_64-pc-windows-msvc`，key 用第 3 节的指纹，
+并在**构建成功之后**由 `actions/cache/save` 保存；`*.pdb` 在保存前删掉（约 122 MB，
+cargo 不会再读），整域包体从 4.0 GB 降到约 3.9 GB。
 
-顺带可以评估 **sccache**（`mozilla-actions/sccache-action` + `RUSTC_WRAPPER=sccache`）：它缓存的是
-**编译单元**级别，改一个 crate 时其它 crate 直接命中，正好补上"域内小改动"的场景；凭据是
-GitHub Actions cache（与现有预算共享，需要一起算）。
+`plugins`/`dsh` 两个域保留"每次重建"（合计约 3.5 分钟），只记录指纹，不占额度。
+
+顺带评估过 **sccache**（`mozilla-actions/sccache-action` + `RUSTC_WRAPPER=sccache`）：它按编译单元
+缓存，能覆盖"同一域内改一个小 crate"的场景。域缓存的粒度够用之前先不上，因为 sccache 与
+`actions/cache` 共用同一个 10 GB 预算，两层缓存会互相挤占。
+
 
 ## 8. 预期收益（按"这次改了什么"）
 
@@ -222,4 +247,40 @@ GitHub Actions cache（与现有预算共享，需要一起算）。
   同分支不会并发写同一份缓存；不同分支共用 key 时按输入取，天然只命中相同输入的缓存。
 - **额度**：超过 10 GB 时 GitHub 淘汰最久未使用的条目——所以"小而值钱"的域（rust dll、codegen、
   assets）优先于"大而不值钱"的（pack 整包）。P3 上线前先看 `cache/usage`。
-- **不做的**：不做跨仓库共享缓存、不把源码树打进缓存（只用 git 对象算 key）、不在 YAML 里写构建命令。
+- **不做的**：不做跨仓库共享缓存、不在 YAML 里写构建命令。
+- **唯一的例外**：`codegen` 域的产物（`*.freezed.dart` / `*.g.dart`）就写在被跟踪的
+  `appflowy_flutter/lib`、`packages` 里，build_runner 不提供独立输出目录，所以这个域必须缓存
+  源码树。安全性来自两点：指纹覆盖的是**提交后的树对象哈希**（`git rev-parse HEAD:<path>`），
+  命中即代表"这棵树与上次成功的输入逐字节相同"；`pub get`/品牌脚本在复用时照常执行，不依赖
+  缓存里的状态。其余三个域只缓存纯产物目录，不涉及源码。
+
+## 11. 怎么跑、怎么验证
+
+本地（不需要 CI）：
+
+```powershell
+# 看每个域的指纹（与 workflow 的 cache key 同源）
+pwsh scripts/ci/domain-fingerprints.ps1 -Root .
+
+# 试跑：打印每个域"复用/重建"的决定，不执行真实构建
+pwsh scripts/ci/build-windows.ps1 -Root . -SkipTests -DryRun -DomainCacheDir .muse-domain-cache
+
+# 强制全量（忽略所有缓存）
+pwsh scripts/ci/build-windows.ps1 -Root . -SkipTests -ForceRebuild -DomainCacheDir .muse-domain-cache
+
+# 清理再也命中不了的缓存（先 -DryRun 看清单）
+pwsh scripts/ci/prune-caches.ps1 -DryRun
+```
+
+CI 上的验收步骤（两个 run，输入完全不变）：
+
+1. **run A**：改动落地后第一次跑 → 四个域全部 `rebuild`，构建成功后 `Save * cache` 各写一条；
+2. **run B**：同一个 commit 直接再 dispatch 一次 → 期望四个域 `reuse`，
+   `Build` 步骤出现 `reused (domain cache)`、`--skip-app-build`，
+   `build-info.txt` 的 `domains:` 行是 `reused=codegen,assets,rust,flutter rebuilt=none`；
+3. **耗时对比**：run A / run B 的 job 墙钟时间与每个步骤的 `done in Ns`；
+4. **产物一致性**：两次 run 的 `dart_ffi.dll`、`data\app.so`、`OpenMuse.exe` 哈希必须相同
+   （缓存的产物就是上次全量构建的产物，若不同说明有东西没被指纹覆盖 → 立即查第 3 节）。
+
+第 4 条是这套方案真正的验收标准：**快**可以靠少做事，**一致**才说明"少做的事确实不需要做"。
+

@@ -157,19 +157,21 @@ pnpm 11.7.0。Inno Setup 不用装：`ensure_iscc()` 会自己下载 portable �
 | 阶段 | 大致耗时 |
 | --- | --- |
 | checkout + 工具链 | 2-4 min |
-| `helix` 编译（hx.exe） | 5-10 min（命中 rust-cache 后更快） |
+| `helix` 编译（hx.exe） | 5-10 min（rust 域命中后直接跳过） |
 | 语法库 `hx --grammar build` | 5-10 min（含 fetch） |
 | Rust 核心 `cargo make` | 10-20 min |
 | Flutter AOT + 打包 + zip | 15-25 min |
 | 安装包（Inno） | 约 3 min |
 
-job `timeout-minutes: 240`；Rust 侧用 `Swatinem/rust-cache` 缓存 `frontend/client/frontend` 和
-`vendors/helix`，`cargo-make` 单独缓存。
+job `timeout-minutes: 240`；Rust 侧改由**按域缓存**负责（见
+`docs/windows-incremental-build.md`）：`codegen`、`assets`、`rust`、`flutter` 各自一个
+`actions/cache` 条目，key 是指纹，命中后对应步骤直接跳过；`cargo-make` 单独缓存。
 
-注意：`rust-cache` 目前**恢复了但没起作用**——缓存条目
-`v0-rust-windows-x64-Windows_NT-x64-0f19b2cb-4a8c3fd0`（1297 MB）每次都被 restore，可是 `rust core`
-仍然要 26 分钟全量重编。按域复用上次产物、把这 26 分钟省下来的完整方案（指纹怎么算、缓存哪些目录、
-10 GB 额度怎么分、怎么防止复用出陈旧产物）见 **`docs/windows-incremental-build.md`**。
+历史注意：`Swatinem/rust-cache` 曾经"恢复了但没起作用"——1297 MB 的条目每次都被 restore，
+`rust core` 仍要 26 分钟全量重编。根因是它被放在 Bootstrap 之前，`vendors/helix` 还不存在，
+动作中途抛 `Error: The cwd: ...\vendors\helix does not exist`，于是只恢复了 `~/.cargo`
+的 registry，`target/` 从未进过缓存。该 action 已删除，细节见
+**`docs/windows-incremental-build.md`** 第 7 节。
 
 ## 交叉编译
 
@@ -541,8 +543,9 @@ Remove-Item $probe -Force
 - 像素级 UI 与 UIA 控件树：本会话的 UIA COM 未注册、抓图只能拿到白屏（对本机构建的 exe
   结果逐字节相同，见上文），所以"界面长什么样"这一层在 CI 产物上没有得到独立证据。
 - 安装包只校验了 sha256，没有在本机跑一次 `OpenMuse-windows-x64-setup.exe` 安装并启动。
-- 全新机器上完全不依赖缓存的构建。Rust 缓存至今没命中过（`rust-cache` 的 `workspaces`
-  已修好指向 `frontend/client/frontend/rust-lib`，但仍需一次成功保存才有意义）。
+- 全新机器上完全不依赖缓存的构建。按域缓存上线前的那些 run，Rust 缓存从未命中过
+  （`rust-cache` 因 `vendors/helix` 不存在而中断，见上文）；现在由 rust 域显式缓存
+  `rust-lib/target/x86_64-pc-windows-msvc`，命中情况会写进 `build-info.txt` 的 `domains:` 行。
 - `cargokit` 的 `resolve_symlinks.ps1` 在第九次跑里报过一次 `Get-Item` ItemNotFound
   （路径在 `C:\Users\runneradmin\AppData` 的空格处被截断），没有中断构建，第十次跑也没再出现，
   暂不处理。
