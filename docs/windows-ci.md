@@ -166,6 +166,11 @@ pnpm 11.7.0。Inno Setup 不用装：`ensure_iscc()` 会自己下载 portable �
 job `timeout-minutes: 240`；Rust 侧用 `Swatinem/rust-cache` 缓存 `frontend/client/frontend` 和
 `vendors/helix`，`cargo-make` 单独缓存。
 
+注意：`rust-cache` 目前**恢复了但没起作用**——缓存条目
+`v0-rust-windows-x64-Windows_NT-x64-0f19b2cb-4a8c3fd0`（1297 MB）每次都被 restore，可是 `rust core`
+仍然要 26 分钟全量重编。按域复用上次产物、把这 26 分钟省下来的完整方案（指纹怎么算、缓存哪些目录、
+10 GB 额度怎么分、怎么防止复用出陈旧产物）见 **`docs/windows-incremental-build.md`**。
+
 ## 交叉编译
 
 - Rust 核心的目标由 `frontend/Makefile.toml` 的 profile 决定：`production-windows-x86` 里写死了
@@ -359,6 +364,8 @@ setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 
 | 10 | 装了 CI 产物之后启动客户端（或点 Retry）报 `SIDECAR_EXIT` / `Bad state: DSH sidecar exited with 1`；`%APPDATA%\OpenMuse\dsh-sidecar.log` 里是 `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@deepseek-ai/dsh-client-ui-…' imported from …\profiles\web\` 加一行 `Did you mean to import "…/lib/index.js"?`，以及 `failed to import loader entry` / `plugin tree failed to load`（run 35440118665 的产物，本机 `D:\install\OpenMuse` 复现） | Node 解析裸名 `@deepseek-ai/*` 时先看 profile 自己的 `node_modules`，再看安装闭包回流目录 `$DSH_HOME/profiles/node_modules`。旧包——或共用同一个 DSH home 的另一个同源代码构建（本机 `%LOCALAPPDATA%\Programs\DSH Office` 就是一份）——会往 `profiles\web\node_modules\@deepseek-ai\` 里复制**一部分**宿主包；这些目录没有可读的 `package.json`，Node 于是对**正好这几个包**报上面那句 "Did you mean"，Loader 加载失败、sidecar 退出 1，UI 只剩 `Bad state`。客户端本来会清理这个目录，但清理写在 `seedClosurePlugins` 里，只在**重新播种**时跑，而播种标记 `.muse-seeded`（内容 `3\t<museRoot>\t<版本>\t<connector mtime>`）在同一个安装路径 + 同一版本下一直有效，所以之后产生的泄漏会一直留着 | 把清理改成每次启动都做：`dsh_sidecar.dart` 新增 `clearLeakedHostPackages()`，在 spawn 之前无条件删掉 `profiles/web/node_modules/@deepseek-ai`（宿主包本来就不允许留在 profile 里，闭包回流目录负责供包），对共用回流目录只删既不是 link、也不是 dsh 托管 proxy（`package.json` 里有 `dsh.moduleFallback`）的条目。本机复现与验证：在 profile 里放 3 个空目录（`dsh-client-ui-cordis`、`dsh-client-ui-workflow-run`、`cordis-plugin-timer`），从 profile 目录 `import.meta.resolve()` 这三个包立刻报同样的错、同目录其它 `@deepseek-ai/*` 正常；删掉这 3 个目录后全部正常。并实测这类泄漏能完整经历一次启动而不被清理（`.muse-seeded` 命中），所以只靠重播种挡不住 |
 
+| 11 | **第 10 条修好、CI 全绿之后仍然报同一个 `SIDECAR_EXIT`**（本机装的 run 11 产物，9/20 14:26 那次启动；log 里一次性失败 **129 个包**，全部 `imported from …\profiles\web\`，每条都带 `Did you mean to import "…/lib/index.js"`；而且这次启动**先**打印了 `dsh web:` 和 muse 插件 `BOUND`，之后才崩） | 第 10 条的清理只覆盖了"整个 `@deepseek-ai` 作用域被复制进来"这一种形态，而 Node 的裸名解析语义比这更狠：解析会**停在第一个含有同名目录的 `node_modules`**，因此**根本不会**再去 `profiles/node_modules` 找（本机状态矩阵实测：profile 里没有该目录 → 走回流目录成功；profile 里有一个空的作用域目录 → 也成功；profile 里有同名目录但**不能解析** → 立刻 `Cannot find package '<绝对路径>/index.js'` + `Did you mean …/lib/index.js`）。"不能解析"包括：没有 `package.json` 的普通目录、有 `package.json` 但 `main`/`exports` 指向的文件不存在（**半拷贝**）、悬空链接、指向另一个安装的链接。而 dsh 自己就会写这种条目：`healProfileModuleFallback`（`dsh-app-boot/lib/index.js:712`）把只被 bundle 需要的包投影成 `profiles/web/node_modules/@deepseek-ai/<pkg>` → junction → `profiles/web/.dsh-module-fallback/node_modules/@deepseek-ai/<pkg>` → 安装闭包；但写投影的 `ensureProfileSymlink`（`:450`）**只要路径已存在就直接 return**，而 `moduleFallbackCurrent` 只校验链接指向，于是坏条目永远不会被修好。共享 home 里的另一份同源代码构建、被中断的安装/拷贝、以及上一版安装留下的投影，都能制造这种条目 | 把"删作用域"升级成"**逐条校验、只留能解析的**"：`clearLeakedHostPackages()` 现在对三个作用域（`profiles/node_modules`、`profiles/web/node_modules`、`profiles/web/.dsh-module-fallback/node_modules`）逐条判断——目标必须是目录、`package.json` 能解析、声明的 `main` 文件（或 `exports`）存在、且目标位于**本次安装** `museRoot` 之内（dsh 自己的 proxy 包按其 `dsh.moduleFallback` 记录保留）——其余一律删除；删除是安全的，因为缺条目会让 `moduleFallbackEntryCurrent` 判否，dsh 启动时的 `healProfilesModuleFallback` 会按**当前**安装重新写一份。另外在启动循环里加了**一次自动重试**：sidecar 因模块解析失败退出时，先重建回流目录再重启一次，这样"启动后才出现的坏条目"也只代价一次重启，而不是让 UI 卡在 `SIDECAR_EXIT`。回归测试 `module fallback repair drops every entry that cannot resolve` 覆盖了上述每一种坏形态 |
+
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
 vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问题 1、2 修复生效）；
 第三次跑 Build 前移到 codegen（问题 3、4、5）；第四次跑 codegen 与引擎资源全过
@@ -394,6 +401,83 @@ generation（内容形如 `3\t<museRoot>\t<版本>\t<connector mtime ms>`），�
 对应的单元测试在客户端仓库 `test/plugins/dsh_agent/dsh_sidecar_seed_test.dart`
 （`a valid seed marker does not keep leaked host packages alive`）；本机 `flutter test test/plugins/dsh_agent/`
 48 个用例全过。
+
+### 第 11 条：Node 的解析语义与 dsh 的回流目录（决定性证据）
+
+用闭包自带的 `node.exe` 做状态矩阵（探针脚本放在 `profiles\web\` 里，这样解析起点与 dsh 完全一致——
+Node 用**脚本文件所在位置**做基准，不是 CWD；这一点第一次被测错，导致每个用例都"失败"）：
+
+| `profiles\web\node_modules\@deepseek-ai\x` 的状态（回流目录里始终有一份好的 `x`） | `import.meta.resolve('@deepseek-ai/x')` |
+| --- | --- |
+| 不存在 | ✅ 落到回流目录 |
+| 存在但是空的**作用域目录**（里面没有 `x`） | ✅ 落到回流目录 |
+| 存在 `x`，没有 `package.json` | ❌ `Cannot find package '…\@deepseek-ai\x\index.js'` + `Did you mean to import "@deepseek-ai/x/lib/index.js"?` |
+| 存在 `x\package.json`，但 `main` 指向的文件不存在 | ❌ 同上（**半拷贝**） |
+| `x` 是**悬空** junction | ❌ `Cannot find package '@deepseek-ai/x'`（无 `Did you mean`） |
+| `x` 是 junction → 完整包 | ✅ |
+| junction → junction → 完整包（dsh 的两跳投影） | ✅ |
+| junction → 目标丢了 `package.json` | ❌ 同"半拷贝" |
+
+结论：**只要同名目录存在却解析不了，回流目录再好也不起作用**；两类报错文本的差别（有没有 `Did you mean`）
+正好区分"半拷贝 / 无清单"和"悬空链接"。14:26 那次日志里的 129 个包**全部**带 `Did you mean`，
+也就是说当时 profile 里是一批**半拷贝**条目，而且这次启动**先**成功打印了 `dsh web:`——
+说明坏条目是在启动过程中或之后出现的，纯"启动前清一次"挡不住。
+
+dsh 侧对应的代码（`muse/closure/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js`）：
+
+- `healProfileModuleFallback`（`:712`）：`dependencyClosure()` 找出"只被所选 bundle 需要"的包，然后建两级
+  junction——`profiles/web/.dsh-module-fallback/node_modules/<pkg>`（`:734` `ensureSymlink`）和
+  `profiles/web/node_modules/<pkg>`（`:737` `ensureProfileSymlink`）。
+- `ensureProfileSymlink`（`:450`）：`lstatSync(link)` 成功就 `return`——**已存在的条目是什么都不管**。
+- `moduleFallbackCurrent` / `moduleFallbackEntryCurrent`（`:642` / `:629`）：只检查链接是否指向解析出的安装目录。
+- 反过来 `healProfilesModuleFallbackLocked`（`:669`）在"代次不新"时会对每个包重新 `ensureSymlink`，而
+  `ensureSymlink`（`:407`）对**不是**链接、也没有 `dsh.moduleFallback` 记录的目录会直接抛错
+  （`dsh: <link> exists and is not a symlink or dsh-managed module proxy`）——所以半拷贝目录必须先由客户端删掉，
+  dsh 才能自愈。这也是删除安全的依据：缺条目会让代次判定为否，dsh 会按**当前**安装重写一份。
+
+这也解释了旧修法为什么只对"它看到的状态"有效（本机实测：往 profile 里放一个只有 `package.json` 的
+`cordis-plugin-timer`，启动一次即被删掉、启动成功），却挡不住启动后才出现的坏条目。
+
+排查命令（Windows PowerShell，可直接贴；先退出客户端）：
+
+```powershell
+$dsh = "$env:APPDATA\OpenMuse\dsh"
+# 1) 逐条看两个作用域里有没有解析不了的条目
+Get-ChildItem "$dsh\profiles\web\node_modules\@deepseek-ai","$dsh\profiles\node_modules\@deepseek-ai" -Force -ErrorAction SilentlyContinue |
+  ForEach-Object {
+    [pscustomobject]@{
+      Entry       = $_.FullName.Substring($dsh.Length + 1)
+      Link        = $_.LinkType
+      PackageJson = Test-Path (Join-Path $_.FullName 'package.json')
+      EntryFile   = Test-Path (Join-Path $_.FullName 'lib\index.js')
+    }
+  } | Format-Table -AutoSize
+
+# 2) 用 dsh 自带的 node，以 profile 目录为基准解析（脚本必须放在 profiles\web 里）
+$probe = "$dsh\profiles\web\_probe.mjs"
+'@'
+for (const s of ['@deepseek-ai/dsh-client-hmr','@deepseek-ai/cordis-plugin-timer']) {
+  try { console.log('OK  ', s, import.meta.resolve(s)) } catch (e) { console.log('FAIL', s, e.code, e.message.split('\n')[0]) }
+}
+'@ | Set-Content -Encoding UTF8 $probe
+& 'D:\install\OpenMuse\muse\node\node.exe' $probe
+Remove-Item $probe -Force
+```
+
+第 11 条之后的修法只需要看两件事：报错里有没有 `Did you mean to import`（=半拷贝，profile 里那条目录的
+`main`/`exports` 指向的文件没了）、启动后 `profiles/web/node_modules/@deepseek-ai` 是不是又出现了。
+
+**上游（vendors/deepseek-harness）建议**，客户端这边只能做事后清理，根治要改 dsh 自己（都在
+`@deepseek-ai/dsh-app-boot/lib/index.js`）：
+
+1. `ensureProfileSymlink`（`:450`）应与 `ensureSymlink` 一样**校验后再决定**：已存在的路径若是普通目录、
+   悬空链接，或指向的包不能解析，就删掉重建，而不是"存在即返回"。
+2. `moduleFallbackEntryCurrent`（`:629`）应把"解析得开"纳入判定（至少检查 `package.json` 与声明的入口），
+   否则半拷贝条目会被当成"当前代次"，永远不会被 `healProfilesModuleFallbackLocked` 重写。
+3. `ensureModuleProxy`（`:548`）写 proxy 时应先写临时目录再原子改名，避免中断留下"有清单没入口"的目录。
+4. 更彻底的一条：**一个 home 只服务一份安装**。同一个 `%APPDATA%\OpenMuse\dsh` 被两份同源代码构建
+   （本机的 OpenMuse 与 `%LOCALAPPDATA%\Programs\DSH Office`）共用时，两边的回流目录会互相覆盖。
+   客户端已经支持 `MUSE_DSH_HOME` 指定独立 home，产品侧要不要默认隔离需要单独决定。
 
 ## 故障排查
 
