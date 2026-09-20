@@ -342,6 +342,8 @@ setx OPENMUSE_TOKEN "<新 PAT>"      # 需要重开终端
 | 8 | Build：`pack windows client` 报 `CMake Error at CMakeLists.txt:2 (project): Generator Visual Studio 16 2019 could not find any instance of Visual Studio.`（run 35431036007 与 run 35433637429 都卡在这里，之前 codegen、引擎资源、Rust 核心、`@muse packages`、closure 全部通过） | Flutter 3.27.4 的 `visual_studio.dart` 里 `cmakeGenerator` 只认识 17，其余一律兜底到 `'Visual Studio 16 2019'`；而 windows-latest 镜像现在只装了 VS 18（2026，18.9.12120.119），于是让 CMake 去找一个机器上不可能存在的 2019 生成器。用专门的诊断 workflow 证实这与本项目无关：镜像上 `flutter doctor -v` 能识别 VS、三条 vswhere 查询都返回实例、两个必需组件都在，而 `flutter create` + `flutter build windows` 在**空项目**上同样一秒就失败。本机一直正常是因为本机 SDK 已被手工补上 `18 => 'Visual Studio 18 2026'`——对比上游 3.27.4 的源码确认上游没有这一行，是本机 SDK 被改过 | bootstrap 给 SDK 补上这一条，并删掉 `bin/cache/flutter_tools.stamp` 逼 Flutter 重编 tools 快照（Flutter 只在 stamp 缺失或过期时才重编，仅改 `.dart` 不生效），最后校验快照时间戳晚于源文件。该步幂等：SDK 已支持 18 时只报告 `knows Visual Studio 18`（本机实测）。之前基于错误判断加的"安装 VS CMake 组件"修复已删除；两个组件仍会被报告，因为 Flutter 判定"可用"需要它们 |
 | 9 | Build：`pack windows client` 里 MSVC 报 `error C2338: static assertion failed: 'error STL1011: The /await compiler option, <experimental/coroutine>, … are deprecated by Microsoft and will be REMOVED SOON …'`，指向 `permission_handler_windows` 与 `webview_windows` 两个插件（run 35436960015；此时 generator 问题已解决，CMake 配置通过、编译到插件才失败） | VS 18 的 MSVC 14.51 把 `/await`（C++/WinRT 需要）相关的 `<experimental/coroutine>` 弃用从警告升级成了硬错误。这两个插件来自 pub.dev，不在本仓库里，改不了它们的 CMakeLists | 头文件自己的报错信息就给了办法：定义 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`。用 `CXXFLAGS` 注入（CMake 用它初始化 `CMAKE_CXX_FLAGS`，且必须在首次 configure 之前设好），作用域只限 `pack windows client` 这一步，跑完恢复原值。本机用同一 generator 建了个最小 CMake 工程做对照：不设 `CXXFLAGS` 的 vcxproj 没有这个宏，设了的在 `PreprocessorDefinitions` 里出现 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`，`CMakeCache.txt` 的 `CMAKE_CXX_FLAGS` 同样可见 |
 
+| 10 | 装了 CI 产物之后启动客户端（或点 Retry）报 `SIDECAR_EXIT` / `Bad state: DSH sidecar exited with 1`；`%APPDATA%\OpenMuse\dsh-sidecar.log` 里是 `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@deepseek-ai/dsh-client-ui-…' imported from …\profiles\web\` 加一行 `Did you mean to import "…/lib/index.js"?`，以及 `failed to import loader entry` / `plugin tree failed to load`（run 35440118665 的产物，本机 `D:\install\OpenMuse` 复现） | Node 解析裸名 `@deepseek-ai/*` 时先看 profile 自己的 `node_modules`，再看安装闭包回流目录 `$DSH_HOME/profiles/node_modules`。旧包——或共用同一个 DSH home 的另一个同源代码构建（本机 `%LOCALAPPDATA%\Programs\DSH Office` 就是一份）——会往 `profiles\web\node_modules\@deepseek-ai\` 里复制**一部分**宿主包；这些目录没有可读的 `package.json`，Node 于是对**正好这几个包**报上面那句 "Did you mean"，Loader 加载失败、sidecar 退出 1，UI 只剩 `Bad state`。客户端本来会清理这个目录，但清理写在 `seedClosurePlugins` 里，只在**重新播种**时跑，而播种标记 `.muse-seeded`（内容 `3\t<museRoot>\t<版本>\t<connector mtime>`）在同一个安装路径 + 同一版本下一直有效，所以之后产生的泄漏会一直留着 | 把清理改成每次启动都做：`dsh_sidecar.dart` 新增 `clearLeakedHostPackages()`，在 spawn 之前无条件删掉 `profiles/web/node_modules/@deepseek-ai`（宿主包本来就不允许留在 profile 里，闭包回流目录负责供包），对共用回流目录只删既不是 link、也不是 dsh 托管 proxy（`package.json` 里有 `dsh.moduleFallback`）的条目。本机复现与验证：在 profile 里放 3 个空目录（`dsh-client-ui-cordis`、`dsh-client-ui-workflow-run`、`cordis-plugin-timer`），从 profile 目录 `import.meta.resolve()` 这三个包立刻报同样的错、同目录其它 `@deepseek-ai/*` 正常；删掉这 3 个目录后全部正常。并实测这类泄漏能完整经历一次启动而不被清理（`.muse-seeded` 命中），所以只靠重播种挡不住 |
+
 第一次跑里 checkout、submodule（成功取到 `ea49d8d`）、Rust/Flutter/Node/pnpm 工具链、
 vendor 克隆与 collab 补丁全部通过；第二次跑 Bootstrap 全绿（问题 1、2 修复生效）；
 第三次跑 Build 前移到 codegen（问题 3、4、5）；第四次跑 codegen 与引擎资源全过
@@ -357,6 +359,8 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
 另外第九次跑里 `cargokit` 的 `resolve_symlinks.ps1` 报过一次 `Get-Item` 找不到
 `C:\Users\runneradmin\AppData`（路径在空格处被截断），没有中断构建，先记录待观察。
 第十次跑（`35440118665`）全绿：Build 各步走完、产物上传，zip 与安装包随后下载到本机并验证。
+把 CI 产物装到本机后暴露了第 10 个问题：DSH sidecar 起不来（`Bad state: DSH sidecar exited with 1`），
+根因是 profile 里混进了宿主包（详见上表第 10 条）。修好客户端之后需要再跑一次 CI 出包含该修复的包。
 
 ## 故障排查
 
@@ -371,6 +375,8 @@ generator 问题解决，一路编译到插件，被 MSVC 14.51 的 `/await` 硬
 | `Generator Visual Studio 16 2019 could not find any instance of Visual Studio` | 机器上只有 VS 18（2026），而所用 Flutter 的 `cmakeGenerator` 不认识 18（3.27.4 上游只认 17，其余兜底 2019）。bootstrap 会自动给 SDK 补上并重编 tools 快照；本机遇到时同样在 `packages/flutter_tools/lib/src/windows/visual_studio.dart` 的 switch 里加 `18 => 'Visual Studio 18 2026',`，再删除 `bin/cache/flutter_tools.stamp` 让 Flutter 重编；或者换成已支持 VS 18 的 Flutter 版本。先用 `scripts/ci/diagnose-windows-vs.ps1 -CheckBuild` 确认是不是这一类问题 |
 | `Cannot find type [System.Net.Http.HttpClientHandler]` | Windows PowerShell 5.1 默认不加载 `System.Net.Http`。`lib/github.ps1` 现在会先 `Add-Type -AssemblyName System.Net.Http`；自己写脚本时同理 |
 | 首次启动弹更新提示 | WinSparkle 的 appcast 404（该版本未发 release），本机已知现象 |
+| 客户端起来但侧边栏一直连不上，日志尾部是 `SIDECAR_EXIT` / `Bad state: DSH sidecar exited with 1` | 先读 `%APPDATA%\OpenMuse\dsh-sidecar.log` 的最后一段。若是 `ERR_MODULE_NOT_FOUND` + `Did you mean …/lib/index.js`，就是 profile 里混进了宿主包（上表第 10 条）：删掉 `%APPDATA%\OpenMuse\dsh\profiles\web\node_modules\@deepseek-ai` 再启动即可，带该修复的客户端每次启动都会自动清。同一个 DSH home 被多个构建共用时容易反复出现（本机还装了同源代码的 `%LOCALAPPDATA%\Programs\DSH Office`），诊断时可以用 `MUSE_DSH_HOME=<空目录>` 起一个隔离 home 对照 |
+| 想确认是不是"工具链/产物"的问题 | `MUSE_DSH_HOME=<空目录>` 起一次客户端：这一次会走完整的首次播种 + 回流链接创建，能看到 `profiles/web/node_modules/@muse` 21 个条目、`profiles/node_modules/@deepseek-ai` 224 个 junction，日志里出现 `dsh web: http://127.0.0.1:3080/?token=…` 与 muse 插件 `BOUND` 即正常。新 home 能起来、旧 home 不能，问题就在 home 的残留状态，不在产物 |
 
 ## 已验证 / 未验证
 
