@@ -182,6 +182,20 @@ function Get-MuseDomainOutputs {
     $client = Join-Path $Root 'frontend\client'
     $flutter = Join-Path $client 'frontend\appflowy_flutter'
     switch ($Domain) {
+        'codegen' {
+            # generate.cmd writes generated Dart into lib/, the language files
+            # into assets/translations and the flowy icons into assets/flowy_icons.
+            # Neither asset directory is tracked in git, so their presence is what
+            # separates a complete restore from a partial one - without them
+            # apply-brand.py dies inside stamp_translations, which assumes the
+            # destination directory exists. The generated Dart is counted
+            # separately in Test-MuseDomainReusable, because lib/ itself is
+            # tracked and therefore always there.
+            return @(
+                (Join-Path $flutter 'assets\translations'),
+                (Join-Path $flutter 'assets\flowy_icons')
+            )
+        }
         'assets' {
             return @(
                 (Join-Path $flutter 'assets\engines\helix\hx.exe'),
@@ -369,8 +383,11 @@ function Test-MuseDomainReusable {
     if ("$($marker.fingerprint)" -ne $Fingerprint) { return $false }
     if ($Domain -eq 'codegen') {
         $flutter = Join-Path $Root 'frontend\client\frontend\appflowy_flutter'
-        return (@(Get-GeneratedDartSources -FlutterDir $flutter).Count -gt 0)
+        if (@(Get-GeneratedDartSources -FlutterDir $flutter).Count -eq 0) { return $false }
     }
+    # The outputs are recomputed here rather than read from the marker: a marker
+    # written before this list grew must not be able to vouch for the new
+    # requirement (that is exactly how a cached codegen missed assets/translations).
     $outputs = @(Get-MuseDomainOutputs -Root $Root -Domain $Domain)
     if ($outputs.Count -eq 0) { return $false }
     foreach ($output in $outputs) {

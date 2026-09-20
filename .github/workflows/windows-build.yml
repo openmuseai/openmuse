@@ -160,6 +160,12 @@ jobs:
       # One cache per domain. The key is the fingerprint, so a changed input
       # misses and rebuilds; the marker inside .muse-domain-cache travels with
       # the outputs and is what build-windows.ps1 checks before skipping a step.
+      #
+      # The codegen paths include the two generated asset directories, because
+      # generate.cmd writes language files and flowy icons outside lib/. Changing
+      # what a domain caches changes what its entry means, so such a change must
+      # also delete that domain's existing entry (scripts/ci/prune-caches.ps1
+      # -All) - otherwise the save below collides with the stale key.
       - name: Restore codegen cache
         id: cache-codegen
         uses: actions/cache/restore@v4
@@ -167,6 +173,8 @@ jobs:
           path: |
             frontend/client/frontend/appflowy_flutter/lib
             frontend/client/frontend/appflowy_flutter/packages
+            frontend/client/frontend/appflowy_flutter/assets/translations
+            frontend/client/frontend/appflowy_flutter/assets/flowy_icons
             .muse-domain-cache/codegen.json
           key: win-codegen-${{ steps.domains.outputs.codegen }}
 
@@ -221,6 +229,8 @@ jobs:
           path: |
             frontend/client/frontend/appflowy_flutter/lib
             frontend/client/frontend/appflowy_flutter/packages
+            frontend/client/frontend/appflowy_flutter/assets/translations
+            frontend/client/frontend/appflowy_flutter/assets/flowy_icons
             .muse-domain-cache/codegen.json
           key: win-codegen-${{ steps.domains.outputs.codegen }}
 

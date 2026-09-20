@@ -329,7 +329,7 @@ Invoke-Step 'code generation and brand files' {
     if ($script:DomainCacheRoot) {
         Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'codegen.json') -Domain 'codegen' `
             -Fingerprint $script:DomainFingerprints['codegen'] -Mode 'built' `
-            -Outputs @("$($sources.Count) generated Dart sources; brand files")
+            -Outputs @(Get-MuseDomainOutputs -Root $Root -Domain 'codegen')
     }
 }
 
