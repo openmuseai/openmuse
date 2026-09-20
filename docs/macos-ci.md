@@ -100,7 +100,20 @@ cd /path/to/openmuse
 
 ## 产物
 
-上传 `frontend/client/dist/macos/` 下的：
+构建成功后，zip **已经上传**。它不在 job 日志的 Summary 页，而在 **这次 run 的 Artifacts** 栏
+（run 页底部，或 API `/actions/runs/{id}/artifacts`）：
+
+- 第一次绿跑（`35485728221`）：artifact 名 `openmuse-macos-release`，约 **485 MB**
+- 下载页：[Actions run 35485728221](https://github.com/openmuseai/openmuse/actions/runs/35485728221)
+
+`Upload unpacked app` 默认跳过：那是可选的整棵 `.app` 树（更大），要在 `workflow_dispatch` 里把
+`upload_app` 打开才会传。日常交付物是 zip。
+
+这 **不是** GitHub Release。`workflow_dispatch` 只上传 Actions artifact（保留
+`retention_days` 天，默认 14）。打 `v*` tag 才会再走同一条出包；要挂到 Releases 页需要另外的
+`softprops/action-gh-release` 一类步骤（尚未接）。
+
+zip 里是：
 
 - `OpenMuse-<version>-macos-universal.zip`（下载页文件名；当前 runner 实际是 arm64 单架构）
 - `OpenMuse-macos.zip`（兼容别名，内容相同）
@@ -219,6 +232,7 @@ PAT 需要 `repo` + `workflow`。`remote-build-macos.sh` 会打印 `using the to
 | 打开即闪退 | ad-hoc 签名缺了 `disable-library-validation`；`pack-macos-client.py` 会深度签 Frameworks |
 | Gatekeeper 拦截 | 未公证的正常现象；用户右键 → 打开。正式渠道需要 Apple Developer 证书与公证 |
 | `pwsh` 找不到 | 本机开发需要 PowerShell 7 才能跑 `fetch-vendors.ps1`；GitHub `macos-14` 自带 |
+| job Summary 里看不到 zip | 产物在 **run 页底部 Artifacts**，不在单个 job 的日志 Summary。第一次绿跑 `35485728221` 上传了 `openmuse-macos-release`（485 MB）。`Upload unpacked app` 默认 skip |
 | `npm error code EINTEGRITY`（`tarball data ... seems to be corrupted`） | `build-muse-closure.py --skip-pack` 用 `shutil.rmtree` 删 `package-lock.json`，删不掉文件，于是 Windows 入库的 integrity 还在，而 macOS `npm pack` 打出来的 `@muse` tarball gzip 元数据不同。bootstrap / `build-macos.sh` 会删掉这份 lockfile 再装 |
 
 ## 真跑发现的问题
@@ -229,6 +243,8 @@ PAT 需要 `repo` + `workflow`。`remote-build-macos.sh` 会打印 `using the to
 | 2 | Build：`muse closure` 报 `npm error code EINTEGRITY`，一串 `@muse` / `dsh-model-capabilities` tarball “seems to be corrupted”（run 35483234069）。此前 preflight、codegen（355s）、引擎资产（305s，含 `hx`）、Rust 核心（1371s）、`@muse packages`（136s）全部通过 | `--skip-pack` 本意是丢掉 `node_modules` 和 `package-lock.json` 再按现有 tarball 重装，但它对两者都调用 `shutil.rmtree(..., ignore_errors=True)`。lockfile 是文件，rmtree 失败被吞掉，Windows 上记录的 sha512 还在。macOS `npm pack` 打出的 tarball 内容等长但 gzip/uid 元数据不同，integrity 对不上 | 两处一起修：`scripts/ci/patch-muse-closure.py` 把 skip-pack 改成文件走 `unlink`、目录走 `rmtree`；`build-macos.sh` 在调用 packer 之前无条件删掉 `tmp/muse-closure/package-lock.json` |
 
 诊断 workflow（run 35482855841）在同一次推送上全绿：Checkout、Flutter 3.27.4、Rust、Node、Bootstrap（`--skip-vendors`）、Diagnose（含空项目 `flutter build macos`）全部通过。
+
+第三次 macOS 出包（run [`35485728221`](https://github.com/openmuseai/openmuse/actions/runs/35485728221)，commit `b2e351b`）全绿，耗时 1h 4m 54s（Build 57m 32s）。Actions artifact `openmuse-macos-release` **485 MB** 已上传；job 日志里的 `Upload unpacked app` 是 skip（默认不传整棵 `.app`）。
 
 ## 已验证 / 未验证
 

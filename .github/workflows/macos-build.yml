@@ -167,3 +167,33 @@ jobs:
           path: frontend/client/dist/macos/*.app
           if-no-files-found: error
           retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
+
+      - name: Summary
+        if: always()
+        run: |
+          out=frontend/client/dist/macos
+          {
+            echo "## macOS build"
+            echo
+            echo "Download the zip from this **run** page (not the job log):"
+            echo "**Artifacts → \`openmuse-macos-${PROFILE}\`**."
+            echo "The unpacked \`.app\` is only uploaded when \`upload_app\` is true."
+            echo
+            if [ -d "$out" ]; then
+              echo "| artifact | size |"
+              echo "| --- | --- |"
+              for item in "$out"/*; do
+                [ -e "$item" ] || continue
+                name="$(basename "$item")"
+                if [ -d "$item" ]; then
+                  mb="$(du -sm "$item" | awk '{print $1}')"
+                  echo "| ${name}/ | ${mb} MB |"
+                else
+                  mb="$(python3 -c 'import os,sys; print("%.1f" % (os.path.getsize(sys.argv[1]) / 1048576))' "$item")"
+                  echo "| ${name} | ${mb} MB |"
+                fi
+              done
+            else
+              echo "No artifacts were produced under \`frontend/client/dist/macos\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
