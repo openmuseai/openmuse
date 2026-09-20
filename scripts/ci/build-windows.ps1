@@ -45,6 +45,12 @@ param(
     [switch] $SkipInstaller,
     [switch] $SkipVerify,
     [switch] $SkipTests,
+    # Directory holding one <domain>.json marker per domain, restored and saved
+    # by the workflow. When set, a domain whose fingerprint still matches and
+    # whose outputs are present is not rebuilt. Relative paths resolve to -Root.
+    [string] $DomainCacheDir = '',
+    # Ignore every domain cache in this run (tag builds, weekly rebuilds).
+    [switch] $ForceRebuild,
     [switch] $DryRun
 )
 
@@ -64,7 +70,9 @@ $VendorsDir = Join-Path $Root 'vendors'
 $OutDir = Join-Path $ClientDir 'dist\windows'
 $HelixAssetDir = Join-Path $FlutterDir 'assets\engines\helix'
 $ViewerAssetDir = Join-Path $FlutterDir 'assets\engines\open-file-viewer'
-$Selection = 'dart,rust,json,toml,markdown,markdown_inline,comment,javascript,typescript,tsx,css,html,yaml,python,bash,c,cpp,go,xml,sql,ini,diff,lua'
+# The grammar set lives in lib/domains.ps1 so the assets fingerprint and the
+# build use the same list (a selection change must invalidate that domain).
+$Selection = ''
 
 # Python: the Windows console code page (cp1252 on the runners) cannot encode
 # non-ASCII output, and apply-brand.py prints the Chinese product name, so it
@@ -80,29 +88,6 @@ function Write-Step {
     param([string] $Message)
     Write-Host ''
     Write-Host "==> $Message" -ForegroundColor Cyan
-}
-
-function Get-GeneratedDartSources {
-    <#
-    The Dart sources build_runner produces (freezed, json_serializable, ...).
-    None of them are tracked in the client repository, so on a clean checkout
-    their absence means code generation did nothing. The app's own lib/ is the
-    decisive scope: the Flutter build needs those files, and only the
-    appflowy_flutter package generates them.
-    #>
-    param([string] $Path = '')
-    if (-not $Path) { $Path = Join-Path $FlutterDir 'lib' }
-    if (-not (Test-Path -LiteralPath $Path)) { return @() }
-    # Filter by name instead of -Include: Windows PowerShell 5.1 silently ignores
-    # -Include when it is combined with -LiteralPath, which made this count every
-    # file under lib/ there while PowerShell 7 counted only generated sources.
-    return @(
-        Get-ChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue |
-            Where-Object {
-                $_.FullName -notmatch '\\\.dart_tool\\|\\build\\' -and
-                ($_.Name -like '*.freezed.dart' -or $_.Name -like '*.g.dart')
-            }
-    )
 }
 
 function Invoke-Native {
@@ -186,6 +171,16 @@ function Assert-Command {
     }
 }
 
+function Get-DomainSummary {
+    # One line that says what this run reused, for build-info.txt and the log.
+    if (-not $script:DomainCacheRoot) { return 'cache=off (full build)' }
+    $reused = 'none'
+    if ($script:DomainReused.Count -gt 0) { $reused = $script:DomainReused -join ',' }
+    $rebuilt = 'none'
+    if ($script:DomainRebuilt.Count -gt 0) { $rebuilt = $script:DomainRebuilt -join ',' }
+    return "reused=$reused rebuilt=$rebuilt"
+}
+
 $Python = Get-PythonCommand
 $MuseStep = Join-Path $PSScriptRoot 'run_muse_step.py'
 
@@ -193,9 +188,60 @@ $MuseStep = Join-Path $PSScriptRoot 'run_muse_step.py'
 # exported by the workflow actions; discover both before the preflight.
 Write-Step 'toolchain'
 . (Join-Path $PSScriptRoot 'lib\toolchain.ps1')
+. (Join-Path $PSScriptRoot 'lib\domains.ps1')
 $toolchain = Resolve-MuseToolchain
 if ($toolchain.FlutterHome) { Write-Host "    FLUTTER_HOME=$($toolchain.FlutterHome)" -ForegroundColor DarkGray }
 else { Write-Host '    Flutter SDK not found; pass FLUTTER_HOME or install Flutter 3.27.x' -ForegroundColor Yellow }
+$Selection = Get-MuseGrammarSelection
+
+# --- domain cache: decide which parts of the build can be reused -------------
+# Every input is committed content plus the toolchain, so a marker left by an
+# earlier run is only trusted while its fingerprint still matches and the files
+# it describes are actually on disk. Anything unexpected means "rebuild".
+$script:DomainCacheRoot = Get-MuseDomainCacheRoot -Root $Root -DomainCacheDir $DomainCacheDir
+$script:DomainFingerprints = [ordered]@{}
+$script:DomainReused = [System.Collections.Generic.List[string]]::new()
+$script:DomainRebuilt = [System.Collections.Generic.List[string]]::new()
+$script:ReuseFlutterBuild = $false
+$msvcVersion = ''
+if ($toolchain.ContainsKey('MsvcLinker') -and $toolchain.MsvcLinker) {
+    $toolchainParts = @($toolchain.MsvcLinker -split '\\')
+    $msvcIndex = [Array]::IndexOf($toolchainParts, 'MSVC')
+    if ($msvcIndex -ge 0 -and ($msvcIndex + 1) -lt $toolchainParts.Count) { $msvcVersion = $toolchainParts[$msvcIndex + 1] }
+}
+
+if ($script:DomainCacheRoot) {
+    Write-Step 'domain cache'
+    if ($ForceRebuild) {
+        Write-Host '    forced: every domain is rebuilt' -ForegroundColor Yellow
+    }
+    $fingerprints = Get-MuseDomainFingerprints `
+        -Root $Root `
+        -CargoProfile $CargoProfile `
+        -RustTarget @($RustTargets)[0] `
+        -Selection $Selection `
+        -MsvcVersion $msvcVersion
+    foreach ($name in $fingerprints.Keys) { $script:DomainFingerprints[$name] = $fingerprints[$name] }
+
+    foreach ($domain in @('codegen', 'assets', 'rust', 'flutter')) {
+        $fingerprint = $script:DomainFingerprints[$domain]
+        $reuse = $false
+        if (-not $ForceRebuild) {
+            $reuse = Test-MuseDomainReusable -Root $Root -Domain $domain -Fingerprint $fingerprint -CacheRoot $script:DomainCacheRoot
+        }
+        switch ($domain) {
+            'codegen' { if ($reuse) { $SkipCodegen = $true } }
+            'assets' { if ($reuse) { $SkipEngineAssets = $true } }
+            'rust' { if ($reuse) { $SkipCoreBuild = $true } }
+            'flutter' { if ($reuse) { $script:ReuseFlutterBuild = $true } }
+        }
+        if ($reuse) { $script:DomainReused.Add($domain) } else { $script:DomainRebuilt.Add($domain) }
+        Write-Host ("    {0,-9} {1}  {2}" -f $domain, $(if ($reuse) { 'reuse  ' } else { 'rebuild' }), $fingerprint.Substring(0, 16)) -ForegroundColor $(if ($reuse) { 'Green' } else { 'DarkGray' })
+    }
+    if ($script:ReuseFlutterBuild) {
+        Write-Host '    the AOT app build is reused; pack runs with --skip-app-build' -ForegroundColor DarkGray
+    }
+}
 
 # --- 1. preflight ------------------------------------------------------------
 Invoke-Step 'preflight' {
@@ -230,9 +276,26 @@ Invoke-Step 'preflight' {
     if ($LASTEXITCODE -ne 0) { throw 'muse_windows.py could not resolve the workspace' }
 }
 
+function Invoke-BrandFiles {
+    # apply-brand.py is cheap, idempotent, and the Flutter build needs the brand
+    # assets, so it runs even when code generation itself is reused.
+    $brand = Join-Path $ScriptsDir 'apply-brand.py'
+    if (Test-Path -LiteralPath $brand) {
+        Invoke-Native -Command $Python -Arguments @($brand) -WorkingDirectory $ScriptsDir | Out-Null
+    }
+}
+
 # --- 2. generated Dart sources ----------------------------------------------
 Invoke-Step 'code generation and brand files' {
-    if ($SkipCodegen) { Write-Host '    skipped' -ForegroundColor DarkGray; return }
+    if ($SkipCodegen) {
+        Write-Host '    reused (domain cache)' -ForegroundColor DarkGray
+        Invoke-BrandFiles
+        if ($script:DomainCacheRoot) {
+            Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'codegen.json') -Domain 'codegen' `
+                -Fingerprint $script:DomainFingerprints['codegen'] -Mode 'reused'
+        }
+        return
+    }
     Invoke-Native -Command 'flutter' -Arguments @('pub', 'get') -WorkingDirectory $FlutterDir | Out-Null
     $generate = Join-Path $ClientDir 'frontend\scripts\code_generation\generate.cmd'
     if (-not (Test-Path -LiteralPath $generate)) { throw "code generation script not found: $generate" }
@@ -242,7 +305,7 @@ Invoke-Step 'code generation and brand files' {
     # generate.cmd ends with `cd`, so it always exits 0 and cannot report that
     # `dart run build_runner` failed inside it. No generated file is tracked in
     # the client repository either, so judge the step by what it produced.
-    $sources = Get-GeneratedDartSources
+    $sources = Get-GeneratedDartSources -FlutterDir $FlutterDir
     if ($sources.Count -eq 0) {
         Write-Host '    generate.cmd produced no generated sources; running build_runner directly' -ForegroundColor Yellow
         # Only the packages that declare build_runner can run it, and every step
@@ -255,22 +318,31 @@ Invoke-Step 'code generation and brand files' {
             Invoke-Native -Command 'flutter' -Arguments @('pub', 'get') -WorkingDirectory $package | Out-Null
             Invoke-Native -Command 'dart' -Arguments @('run', 'build_runner', 'build', '-d') -WorkingDirectory $package | Out-Null
         }
-        $sources = Get-GeneratedDartSources
+        $sources = Get-GeneratedDartSources -FlutterDir $FlutterDir
         if ($sources.Count -eq 0) {
             throw 'code generation produced no *.freezed.dart / *.g.dart; no generated Dart source is tracked, so the Flutter build cannot succeed'
         }
     }
     Write-Host "    generated sources: $($sources.Count) files under appflowy_flutter/lib" -ForegroundColor DarkGray
 
-    $brand = Join-Path $ScriptsDir 'apply-brand.py'
-    if (Test-Path -LiteralPath $brand) {
-        Invoke-Native -Command $Python -Arguments @($brand) -WorkingDirectory $ScriptsDir | Out-Null
+    Invoke-BrandFiles
+    if ($script:DomainCacheRoot) {
+        Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'codegen.json') -Domain 'codegen' `
+            -Fingerprint $script:DomainFingerprints['codegen'] -Mode 'built' `
+            -Outputs @("$($sources.Count) generated Dart sources; brand files")
     }
 }
 
 # --- 3. bundled engines ------------------------------------------------------
 Invoke-Step 'engine assets (Helix + open-file-viewer)' {
-    if ($SkipEngineAssets) { Write-Host '    skipped' -ForegroundColor DarkGray; return }
+    if ($SkipEngineAssets) {
+        Write-Host '    reused (domain cache)' -ForegroundColor DarkGray
+        if ($script:DomainCacheRoot) {
+            Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'assets.json') -Domain 'assets' `
+                -Fingerprint $script:DomainFingerprints['assets'] -Mode 'reused'
+        }
+        return
+    }
     if ($DryRun) {
         # This step rewrites assets/engines/** in place, so plan it instead of
         # half-running it: a partial run would drop the built grammar libraries.
@@ -386,11 +458,24 @@ Invoke-Step 'engine assets (Helix + open-file-viewer)' {
             Write-Host ("    {0,-18} {1} files, {2} MB" -f $pair.Name, $stats.Count, [math]::Round($stats.Sum / 1MB, 1))
         }
     }
+
+    if ($script:DomainCacheRoot) {
+        Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'assets.json') -Domain 'assets' `
+            -Fingerprint $script:DomainFingerprints['assets'] -Mode 'built' `
+            -Outputs @(Get-MuseDomainOutputs -Root $Root -Domain 'assets')
+    }
 }
 
 # --- 4. Rust core ------------------------------------------------------------
 Invoke-Step 'rust core (cargo make)' {
-    if ($SkipCoreBuild) { Write-Host '    skipped' -ForegroundColor DarkGray; return }
+    if ($SkipCoreBuild) {
+        Write-Host '    reused (domain cache)' -ForegroundColor DarkGray
+        if ($script:DomainCacheRoot) {
+            Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'rust.json') -Domain 'rust' `
+                -Fingerprint $script:DomainFingerprints['rust'] -Mode 'reused'
+        }
+        return
+    }
     Assert-Command 'rustup'
     # frontend/ carries rust-toolchain.toml, so add the targets to the channel
     # the core build actually uses instead of the machine default.
@@ -400,6 +485,14 @@ Invoke-Step 'rust core (cargo make)' {
         Invoke-Native -Command 'rustup' -Arguments @('target', 'add', $target) -WorkingDirectory $toolchainDir | Out-Null
     }
     Invoke-Native -Command $Python -Arguments @($MuseStep, 'core', '--root', $Root, '--cargo-profile', $CargoProfile) | Out-Null
+    if ($script:DomainCacheRoot) {
+        # Symbols are the one part of target/ that nothing reads again, so they
+        # never travel through the cache.
+        Remove-MuseRustDebugSymbols -Root $Root
+        Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'rust.json') -Domain 'rust' `
+            -Fingerprint $script:DomainFingerprints['rust'] -Mode 'built' `
+            -Outputs @(Get-MuseDomainOutputs -Root $Root -Domain 'rust')
+    }
 }
 
 # --- 5. @muse packages -------------------------------------------------------
@@ -425,6 +518,9 @@ Invoke-Step 'pack windows client' {
     if ($SkipTests) { $arguments += '--skip-tests' }
     if ($SkipZip) { $arguments += '--skip-zip' }
     if ($SkipInstaller) { $arguments += '--skip-installer' }
+    # The Flutter AOT build is the slowest part of this step; when its domain is
+    # reused the packaging library only copies the already built bundle.
+    if ($script:ReuseFlutterBuild) { $arguments += '--skip-app-build' }
 
     # Visual Studio 18's MSVC 14.51 promotes the /await deprecation to an error.
     # The C++/WinRT plugins permission_handler_windows and webview_windows include
@@ -447,6 +543,14 @@ Invoke-Step 'pack windows client' {
         Invoke-Native -Command $Python -Arguments $arguments | Out-Null
     } finally {
         if ($savedCxxFlags) { $env:CXXFLAGS = $savedCxxFlags } else { Remove-Item Env:CXXFLAGS -ErrorAction SilentlyContinue }
+    }
+
+    # Only a run that really built the app may claim the flutter domain: the
+    # marker is what lets the next run skip the AOT build.
+    if ($script:DomainCacheRoot -and -not $script:ReuseFlutterBuild) {
+        Write-MuseDomainMarker -Path (Join-Path $script:DomainCacheRoot 'flutter.json') -Domain 'flutter' `
+            -Fingerprint $script:DomainFingerprints['flutter'] -Mode 'built' `
+            -Outputs @(Get-MuseDomainOutputs -Root $Root -Domain 'flutter')
     }
 }
 
@@ -485,6 +589,7 @@ Invoke-Step 'artifacts' {
         "rust targets:   $($RustTargets -join ', ')",
         "repository:     $(Get-GitHead -Directory $Root)",
         "client:         $(Get-GitHead -Directory $ClientDir)",
+        "domains:        $(Get-DomainSummary)",
         "built at:       $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')) UTC"
     )
     Set-Content -LiteralPath (Join-Path $OutDir 'build-info.txt') -Value ($info -join "`n") -Encoding ascii
@@ -500,6 +605,7 @@ Invoke-Step 'artifacts' {
 
 Write-Host ''
 Write-Host 'build summary' -ForegroundColor Cyan
+Write-Host "  domains: $(Get-DomainSummary)" -ForegroundColor DarkGray
 foreach ($step in $script:Steps) {
     Write-Host ("  {0,-36} {1,7}s" -f $step.Name, $step.Seconds)
 }

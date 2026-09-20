@@ -7,6 +7,12 @@ name: Windows build
 # Layout note: the Windows pipeline spans three trees, so this workflow lives in
 # the openmuse repository (which owns middlewares/dsh, tmp/muse-closure and the
 # client submodule) rather than in the client repository alone.
+#
+# Incremental builds: every domain (codegen, assets, rust, flutter) is cached
+# under a key computed by scripts/ci/domain-fingerprints.ps1 from committed
+# content plus the toolchain. build-windows.ps1 skips a domain whose fingerprint
+# still matches and whose outputs are present, and records what it reused in
+# build-info.txt. See docs/windows-incremental-build.md.
 
 on:
   workflow_dispatch:
@@ -34,6 +40,10 @@ on:
         default: true
       upload_portable:
         description: Also upload the unpacked portable tree (about 700 MB)
+        type: boolean
+        default: false
+      force_rebuild:
+        description: Ignore every domain cache and rebuild from scratch
         type: boolean
         default: false
       retention_days:
@@ -105,20 +115,6 @@ jobs:
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          # The client's Rust core is built by cargo-make from the rust-lib
-          # workspace, so its target directory lives in
-          # frontend/client/frontend/rust-lib/target. Listing only
-          # frontend/client/frontend cached a directory with no Cargo.toml and no
-          # target at all, which is why `rust core` recompiled from scratch
-          # (~28 minutes) on every run while the restore itself took 16 seconds.
-          workspaces: |
-            frontend/client/frontend/rust-lib
-            vendors/helix
-          shared-key: windows-x64
-
       - name: Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -150,16 +146,110 @@ jobs:
             -CargoMakeVersion ${{ env.CARGO_MAKE_VERSION }} `
             -PnpmVersion ${{ env.PNPM_VERSION }}
 
+      # Fingerprints are computed here, after every toolchain is on PATH and
+      # vendors/ exists, because the Flutter SDK, the Rust toolchain and the
+      # MSVC toolset are part of what a domain depends on. build-windows.ps1
+      # computes the same values, so the keys and the markers always agree.
+      - name: Domain fingerprints
+        id: domains
+        shell: pwsh
+        run: |
+          pwsh scripts/ci/domain-fingerprints.ps1 `
+            -RustTargets '${{ inputs.rust_targets || 'x86_64-pc-windows-msvc' }}'
+
+      # One cache per domain. The key is the fingerprint, so a changed input
+      # misses and rebuilds; the marker inside .muse-domain-cache travels with
+      # the outputs and is what build-windows.ps1 checks before skipping a step.
+      - name: Restore codegen cache
+        id: cache-codegen
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            frontend/client/frontend/appflowy_flutter/lib
+            frontend/client/frontend/appflowy_flutter/packages
+            .muse-domain-cache/codegen.json
+          key: win-codegen-${{ steps.domains.outputs.codegen }}
+
+      - name: Restore assets cache
+        id: cache-assets
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            frontend/client/frontend/appflowy_flutter/assets/engines
+            .muse-domain-cache/assets.json
+          key: win-assets-${{ steps.domains.outputs.assets }}
+
+      - name: Restore rust cache
+        id: cache-rust
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            frontend/client/frontend/rust-lib/target/x86_64-pc-windows-msvc
+            .muse-domain-cache/rust.json
+          key: win-rust-${{ steps.domains.outputs.rust }}
+
+      - name: Restore flutter cache
+        id: cache-flutter
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            frontend/client/frontend/appflowy_flutter/build/windows
+            .muse-domain-cache/flutter.json
+          key: win-flutter-${{ steps.domains.outputs.flutter }}
+
       - name: Build
         shell: pwsh
         run: |
           $arguments = @(
             '-Profile', '${{ inputs.profile || 'release' }}',
-            '-RustTargets', '${{ inputs.rust_targets || 'x86_64-pc-windows-msvc' }}'
+            '-RustTargets', '${{ inputs.rust_targets || 'x86_64-pc-windows-msvc' }}',
+            '-DomainCacheDir', '.muse-domain-cache'
           )
           if ('${{ inputs.skip_tests || 'true' }}' -eq 'true') { $arguments += '-SkipTests' }
           if ('${{ inputs.rebuild_closure }}' -eq 'true') { $arguments += '-RebuildClosure' }
+          # A release tag always builds from scratch, so a cached artifact can
+          # never be published by accident.
+          if ('${{ inputs.force_rebuild }}' -eq 'true' -or '${{ github.ref_type }}' -eq 'tag') { $arguments += '-ForceRebuild' }
           pwsh scripts/ci/build-windows.ps1 @arguments
+
+      # Only a run that actually produced a domain saves it. A step that failed
+      # aborts the job, so a half-built domain never becomes a cache entry.
+      - name: Save codegen cache
+        if: steps.cache-codegen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            frontend/client/frontend/appflowy_flutter/lib
+            frontend/client/frontend/appflowy_flutter/packages
+            .muse-domain-cache/codegen.json
+          key: win-codegen-${{ steps.domains.outputs.codegen }}
+
+      - name: Save assets cache
+        if: steps.cache-assets.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            frontend/client/frontend/appflowy_flutter/assets/engines
+            .muse-domain-cache/assets.json
+          key: win-assets-${{ steps.domains.outputs.assets }}
+
+      - name: Save rust cache
+        if: steps.cache-rust.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            frontend/client/frontend/rust-lib/target/x86_64-pc-windows-msvc
+            .muse-domain-cache/rust.json
+          key: win-rust-${{ steps.domains.outputs.rust }}
+
+      - name: Save flutter cache
+        if: steps.cache-flutter.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            frontend/client/frontend/appflowy_flutter/build/windows
+            .muse-domain-cache/flutter.json
+          key: win-flutter-${{ steps.domains.outputs.flutter }}
 
       - name: Upload archives and installer
         uses: actions/upload-artifact@v4
@@ -188,6 +278,11 @@ jobs:
         run: |
           $out = 'frontend/client/dist/windows'
           $lines = @('## Windows build', '')
+          $info = Join-Path $out 'build-info.txt'
+          if (Test-Path $info) {
+            $domains = @(Get-Content $info | Where-Object { $_ -like 'domains:*' })
+            if ($domains) { $lines += ('`' + $domains[0].Trim() + '`'); $lines += '' }
+          }
           if (Test-Path $out) {
             $lines += '| artifact | size |'
             $lines += '| --- | --- |'

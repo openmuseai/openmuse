@@ -27,6 +27,10 @@ middlewares/**/dist/
 **/.cache/
 **/coverage/
 
+# Per-domain incremental build markers. CI caches them next to the outputs they
+# describe; they hold machine-specific paths, so they are never committed.
+/.muse-domain-cache/
+
 # Secrets / env
 **/.env
 **/.env.local
