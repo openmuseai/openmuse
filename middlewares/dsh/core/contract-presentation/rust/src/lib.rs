@@ -6,6 +6,29 @@ pub const REQUEST_SCHEMA: &str = include_str!("../../schemas/v2/presentation-req
 pub const ROUTE_DECISION_SCHEMA: &str = include_str!("../../schemas/v2/route-decision.schema.json");
 pub const RECEIPT_SCHEMA: &str = include_str!("../../schemas/v2/presentation-receipt.schema.json");
 
+/// Operation-level `muse.resource-presentation` documents. They are published as
+/// JSON by `@muse/dsh-resource-presentation` (`schemas/v2-ops/`) so the DSH wire
+/// and this Host projection declare byte-identical digests. `status` and `cancel`
+/// share one input document by contract.
+pub const STATUS_INPUT_SCHEMA: &str = include_str!(
+    "../../../dsh-resource-presentation/schemas/v2-ops/presentation-operation-status-input.schema.json"
+);
+pub const STATUS_OUTPUT_SCHEMA: &str = include_str!(
+    "../../../dsh-resource-presentation/schemas/v2-ops/presentation-operation-status-output.schema.json"
+);
+pub const CANCEL_OUTPUT_SCHEMA: &str = include_str!(
+    "../../../dsh-resource-presentation/schemas/v2-ops/presentation-operation-cancel-output.schema.json"
+);
+
+/// Digests pinned by the shared fixture; the Host descriptor must declare them.
+pub const OPERATION_DIGEST_FIXTURE: &str =
+    include_str!("../../../dsh-resource-presentation/fixtures/v2-ops/schema-digests.json");
+
+const LIMITS: JsonLimits = JsonLimits {
+    max_depth: 64,
+    max_container_children: 10_000,
+};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PresentationSchemaKind {
     Request,
@@ -20,6 +43,34 @@ impl PresentationSchemaKind {
             Self::Receipt => RECEIPT_SCHEMA,
         }
     }
+    pub fn value(self) -> Result<Value, PresentationContractError> {
+        serde_json::from_str(self.schema()).map_err(|_| PresentationContractError::Schema)
+    }
+}
+
+/// Operation documents that are not part of the presentation value contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PresentationOperationSchema {
+    StatusInput,
+    StatusOutput,
+    CancelOutput,
+}
+impl PresentationOperationSchema {
+    pub fn schema(self) -> &'static str {
+        match self {
+            Self::StatusInput => STATUS_INPUT_SCHEMA,
+            Self::StatusOutput => STATUS_OUTPUT_SCHEMA,
+            Self::CancelOutput => CANCEL_OUTPUT_SCHEMA,
+        }
+    }
+    pub fn value(self) -> Result<Value, PresentationContractError> {
+        serde_json::from_str(self.schema()).map_err(|_| PresentationContractError::Schema)
+    }
+    /// `sha256:<hex>` over the JCS canonical form with the `muse-schema-v1\0`
+    /// domain prefix. Must equal the value computed by the DSH TypeScript wire.
+    pub fn digest(self) -> Result<String, PresentationContractError> {
+        digest_schema(&self.value()?, LIMITS).map_err(|_| PresentationContractError::Schema)
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -30,32 +81,39 @@ pub enum PresentationContractError {
     Invalid,
 }
 
+fn validator(schema: &Value) -> Result<jsonschema::Validator, PresentationContractError> {
+    jsonschema::validator_for(schema).map_err(|_| PresentationContractError::Schema)
+}
+
 pub fn validate(
     kind: PresentationSchemaKind,
     value: &Value,
 ) -> Result<(), PresentationContractError> {
-    let schema: Value =
-        serde_json::from_str(kind.schema()).map_err(|_| PresentationContractError::Schema)?;
-    let validator =
-        jsonschema::validator_for(&schema).map_err(|_| PresentationContractError::Schema)?;
-    if validator.is_valid(value) {
+    let schema = kind.value()?;
+    if validator(&schema)?.is_valid(value) {
         Ok(())
     } else {
         Err(PresentationContractError::Invalid)
     }
 }
-pub fn schema_digest(kind: PresentationSchemaKind) -> Result<String, PresentationContractError> {
-    let schema: Value =
-        serde_json::from_str(kind.schema()).map_err(|_| PresentationContractError::Schema)?;
-    digest_schema(
-        &schema,
-        JsonLimits {
-            max_depth: 64,
-            max_container_children: 4096,
-        },
-    )
-    .map_err(|_| PresentationContractError::Schema)
+
+/// Validate one `status`/`cancel` operation payload against its published document.
+pub fn validate_operation(
+    kind: PresentationOperationSchema,
+    value: &Value,
+) -> Result<(), PresentationContractError> {
+    let schema = kind.value()?;
+    if validator(&schema)?.is_valid(value) {
+        Ok(())
+    } else {
+        Err(PresentationContractError::Invalid)
+    }
 }
+
+pub fn schema_digest(kind: PresentationSchemaKind) -> Result<String, PresentationContractError> {
+    digest_schema(&kind.value()?, LIMITS).map_err(|_| PresentationContractError::Schema)
+}
+
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

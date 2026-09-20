@@ -1,0 +1,8 @@
+{
+  "resource.presentation.cancel.input": "sha256:60beefcb0852d9163c2f3475c6766b1388c38cffc74f87310c0447e7fafbcbdd",
+  "resource.presentation.cancel.output": "sha256:97e2e55269837d78b3c317f52aa05d6f61aebef2aa29ae743d0c33ab9ff06f4e",
+  "resource.presentation.request.input": "sha256:275af040c9cc6d58513d82772eda8dec5ead38d0923e1ba25c32047ad77595ba",
+  "resource.presentation.request.output": "sha256:cfd6b830350783d673559c0cd957a658b0759231139def9a90bdc09fa79e6427",
+  "resource.presentation.status.input": "sha256:60beefcb0852d9163c2f3475c6766b1388c38cffc74f87310c0447e7fafbcbdd",
+  "resource.presentation.status.output": "sha256:bedaac7933b9940a7f8b67476b0286af657f1db0a3f7e728101d46939b5f4fca"
+}

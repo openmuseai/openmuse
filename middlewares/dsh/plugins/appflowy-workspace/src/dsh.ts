@@ -9,19 +9,12 @@ import {
   treeInputSchema,
   treeOutputSchema
 } from "./cloud.js";
+import { getAppliedWorkspaceBinding } from "./identity.js";
+import { workspaceListPrompt } from "./prompt.js";
+
+export { WORKSPACE_LIST_PROMPT, WORKSPACE_PROJECT_PROMPT, workspaceListPrompt } from "./prompt.js";
 
 export const APPFLOWY_WORKSPACE_TREE_TOOL = "muse_workspace_list_views";
-
-/** Tells the model not to glob the DSH cwd; pages live in Cloud folder collab. */
-export const WORKSPACE_LIST_PROMPT =
-  "AppFlowy pages live in the Host workspace plugin (sidebar catalog) and Cloud folder collab, "
-  + "not in the DSH cwd. "
-  + "The bound workspace directory only contains README.md by design; glob/ls will not list pages. "
-  + "To list this workspace's files/pages, call muse_workspace_list_views. "
-  + "To read a document-layout page, call muse_document_read with resourceRef set to that item's viewId. "
-  + "muse_document_read_current only reads the Host-focused page. "
-  + "Newly created or imported AppFlowy pages appear on the next muse_workspace_list_views call "
-  + "(Host catalog first while Cloud folder collab is unwired; there is no cwd watcher).";
 
 const expectedInputDigest = digestSchema(treeInputSchema);
 const expectedOutputDigest = digestSchema(treeOutputSchema);
@@ -112,7 +105,7 @@ export const createAppFlowyWorkspaceQueryPlugin = (
         () => prompt.context({
           name: "muse.appflowy.workspace",
           order: 42,
-          text: () => WORKSPACE_LIST_PROMPT
+          text: () => workspaceListPrompt(getAppliedWorkspaceBinding())
         }),
         "muse.appflowy.workspace.prompt"
       );

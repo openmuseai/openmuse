@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   encodeScopedPluginUrls,
   SCOPED_PLUGIN_URL_PATCH_SCRIPT,
+  WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT,
 } from "../src/webview.js";
 import { EMBEDDED_PATH_REWRITE_SCRIPT } from "../src/parent-bridge-runtime.js";
 
@@ -53,5 +54,22 @@ describe("WKWebView plugin URL encoding", () => {
     );
     expect(body).not.toContain("<");
     expect(body.toLowerCase()).not.toContain("</script");
+  });
+
+  it("holds DSH menus open across the WebView2 focus flap", () => {
+    const html = encodeScopedPluginUrls("<head></head>");
+    expect(html).toContain(WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT);
+    const body = WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT.slice(
+      "<script>".length,
+      -"</script>".length,
+    );
+    expect(body).not.toContain("<");
+    expect(body.toLowerCase()).not.toContain("</script");
+    expect(body).toContain("window.chrome&&window.chrome.webview");
+    expect(body).toContain("focusout");
+    expect(body).toContain("relatedTarget!==null");
+    expect(body).toContain("[role=menu]");
+    expect(body).toContain("[role=listbox]");
+    expect(body).toContain("stopPropagation");
   });
 });

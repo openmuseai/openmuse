@@ -25,6 +25,22 @@
       config:
         autoStart: true
 
+    - id: muse-resource-presentation-host
+      name: '@muse/dsh-resource-presentation-host'
+      inject: [museHost]
+
+    - id: muse-client-ui-resource-open
+      name: '@muse/dsh-client-ui-resource-open'
+      inject: [openResource]
+
+    - id: muse-appflowy-opener
+      name: '@muse/dsh-appflowy/opener'
+      inject: [sessionController, sessions, museHost]
+
+    - id: muse-tool-resource-present
+      name: '@muse/dsh-tool-resource-present'
+      inject: [openResource, tools]
+
     - id: muse-context-broker
       name: '@muse/context-broker/dsh'
       inject: [museHost, systemPrompt]
@@ -256,3 +272,16 @@ Cordis 服务注册机制（见 docs/README.md §依赖机制）：服务 = `Ser
 4. **权限与审批**：所有写操作（apply/rename）都走 policy.evaluate → approval → policy.finalize 证明链；connector 持有部署方 HMAC。
 5. **禁止重启的市场插件**：DSH sidecar 进程归 Flutter 壳拥有，`allowRestart: false` 防插件重启导致 sidecar 被误杀。
 6. **scope 收敛**：所有能力插件固定 `CURRENT_VIEW_SCOPE`（`refs: { "appflowy.selection": "current" }`），防止 agent 跨视图/跨工作区误操作。
+
+## 16. 资源开启链（muse-resource-presentation-host / muse-client-ui-resource-open / muse-appflowy-opener / muse-tool-resource-present）
+
+| 条目 | inject | 提供 | 职责 |
+|---|---|---|---|
+| `muse-resource-presentation-host` | `[museHost]` | `openResource`（`OpenResourceService` 的 Host 实现） | discover/bind/invoke `muse.resource-presentation@2`（request/status/cancel），把 v2 请求下发给 Host |
+| `muse-client-ui-resource-open` | `[openResource]` | `resourceOpenClient` | UI 侧消费者：`openDeliverable/openMention/openCard/recover`，构造 v2 请求并落 `muse/presentation-requested`/`muse/presentation-terminal` |
+| `muse-appflowy-opener` | `[sessionController, sessions, museHost]` | —（接管 `sessionController.openPath/canOpenPath`） | 面板点击 → `resolveWithinBinding` → Host 铸不透明 ref（`muse.resource-locator@1`）→ 经 `resourceOpenClient` 呈现 |
+| `muse-tool-resource-present` | `[openResource, tools]` | —（注册 `present_resource` 工具） | agent 侧窄口：仅能呈现本会话近期出现过（`muse/resource-discovered`）的 ref |
+
+**为什么 opener 不通过 patch 换掉 `session-controller` 行**：`applyEntryPatches` 里 patch 行的 `name` 只是与目标行比对的一致性断言，**不能重命名或替换既有行的插件**；同时 `openPath`/`canOpenPath` 属于 `SessionControllerInternals` 构造参数，Loader 从不传。因此 opener 在 apply 时直接改写活实例上的这两个字段，并在 dispose 时还原——见 [../README.md](../README.md#panel-click--muse-open-chain-1) 与 §16.2.2（[web-workspace-ingress.md](web-workspace-ingress.md)）。
+
+`muse-tool-resource-present` 在原清单里带 `config: { enabled: false }`（工具关闭）；opener 与面板在呈现成功前都会写 `muse/resource-discovered`，近期性校验因此可过，本清单已移除该 `config`。

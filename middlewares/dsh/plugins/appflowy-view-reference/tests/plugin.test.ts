@@ -1,7 +1,7 @@
 import { Context, Service } from "@deepseek-ai/cordis";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import ToolRuntime from "@deepseek-ai/dsh-tools";
-import { CallId, createMessage, createToolResultMessage } from "@deepseek-ai/dsh-llm";
+import { ToolCallId, createMessage, createToolResultMessage } from "@deepseek-ai/dsh-llm";
 import { Session, SessionId, foldRequestHeader } from "@deepseek-ai/dsh-session";
 import { describe, expect, it } from "vitest";
 import {
@@ -229,7 +229,7 @@ describe("AppFlowy current View reference Plugin", () => {
         role: "assistant",
         content: [{
           type: "tool-call",
-          id: CallId("call.1"),
+          id: ToolCallId("call.1"),
           name: APPFLOWY_VIEW_REFERENCE_TOOL,
           arguments: JSON.stringify({ limit: 20 })
         }],
@@ -240,7 +240,7 @@ describe("AppFlowy current View reference Plugin", () => {
       turn: 1,
       step: 1,
       message: createToolResultMessage({
-        callId: CallId("call.1"),
+        callId: ToolCallId("call.1"),
         content: [{ type: "text", text: JSON.stringify(result.value) }],
         isError: false
       })

@@ -629,6 +629,29 @@ body: { "operation": <operationId>, ...payload }
 
 `/views` 语义：列绑定工作区的 **Cloud folder 视图**（不做 DSH cwd 文件列表、永不返回 deviceToken）。
 
+### 16.2.1 绑定面板端点（桌面与 Web 共用）
+
+由 `src/panel-routes.ts` 注册，payload 定义在 `@muse/plugin-appflowy-workspace`。桌面入口是 `@muse/dsh-appflowy/webview`（parent-bridge 在 Desktop 直接 `return`，因为它只服务 Web/Mobile），Web/Remote 若需要同一面板面则复用同一注册函数。
+
+| 端点 | 方法 | 请求 | 响应 |
+|---|---|---|---|
+| `/muse/v1/workspace/binding` | GET | — | `200 {ok:true, protocol:"muse.dsh/workspace-binding-panel/v1", bindingRevision, workspaceRef, title, activeMountRef?, appliedAt, mounts[{mountRef,displayName,dshWorkspaceId?,state,readOnly,mode,code?,message?}], prunedWorkspaceIds}`；`409 {ok:false,error:"NO_BINDING"}`。**不含任何设备路径** |
+| `/muse/v1/workspace/binding/events` | GET | —（SSE） | `text/event-stream`；连上先 `event: snapshot`，随后 `binding.applied`/`binding.rejected`/`mount.unavailable`/`mount.activated`，15s 一次 `event: ping`；订阅上限 32→`event: error {error:"TOO_MANY_SUBSCRIBERS"}` |
+| `/muse/v1/workspace/active` | POST | `{ mountRef }` | `200 {ok:true, activeMountRef, idempotent}`；`400 MOUNT_REF_REQUIRED`；`404 MOUNT_NOT_IN_BINDING`；`409 NO_BINDING`/`MOUNT_UNAVAILABLE`；`503 REGISTRY_UNAVAILABLE`；`405` |
+| `/muse/v1/target.open` | POST | `{ resourceRef?, mountRef?, path?, cwd?, disposition?("view"\|"edit"), anchorHint?, entry?("deliverable"\|"mention"\|"card") }` + 可选 `sessionId`（来源作用域，只用于回执与发现证据） | `200` + 终态回执 `{ok:true, protocol:"muse.presentation-intent-result/v2", intentRef, status("opened"\|"focused"\|"fallback"\|"unsupported"\|"rejected"\|"timed-out"\|"failed"), resourceRef, mountRef?, via("mount-ref"\|"resource-ref"\|"legacy-path"), reasonCode?}`；`400 PATH_REQUIRED`/`RESOURCE_REF_INVALID`/`INVALID_JSON`；`403 MOUNT_READ_ONLY`/`OPEN_DENIED`；`404 MOUNT_NOT_IN_BINDING`；`409 NO_BINDING`；`405` |
+| `/muse/v1/target.open` | | 语义：按本 binding 的 Mount 集合解析资源（Mount 根包含判定、最长根优先；兼容期接受工作区内相对/绝对路径），把解析结果表达为 Host 坐标 `{mountRef, relativePath}` 交给 Host 铸不透明 `resourceRef`（`muse.resource-locator@1`），再调 presentation 消费者 `openResource.request(...)`，**每个 `intentRef` 恰好一个终态回执**（5 s 超时 → `timed-out/HOST_TIMEOUT`；`openResource` 缺失 → `unsupported/HOST_UNAVAILABLE`；无 locator 或 Host 未宣告该族 → `unsupported/HOST_LOCATOR_UNAVAILABLE`；无 `sessionId` → `unsupported/NO_SESSION_SCOPE`）。设备路径不进入请求，也不出现在回执里 |
+| `/muse/v1/target.open` | | 发现证据：`sessionId` 命中活跃 Session 时写一条 `muse/resource-discovered`（`source` = `entry`，`summary` = displayName），供 `present_resource` 的近期性校验通过 |
+
+`/active` 语义：重排该 Project Workspace 的 DSH workspace（目标置顶）、更新内存 active Mount、写 `$DSH_HOME/bindings/workspace-active-intent.json`（`muse.workspace/active-intent/v1`）；Host 下次发布 binding 时若该意图更新（`requestedAt > state.updatedAt`）则采纳，Host 保持真源。
+
+### 16.2.2 路径开启入口（Host opener，桌面点击链路）
+
+`@muse/dsh-appflowy/opener`（`src/opener.ts`，patch 行 `muse-appflowy-opener`）接管 `SessionControllerInternals.openPath`/`canOpenPath`：这两个字段由启动器填入、Loader 从不提供，因此本插件在 apply 时把当前 `sessionController` 实例上的两字段替换为 Muse 实现，并在 dispose 时还原。**patch 行不能改名覆盖既有行**（`applyEntryPatches` 里 patch 行的 `name` 只是断言，不是重命名），所以采用运行时字段替换而不是新增/替换 `session-controller` 行。
+
+点击链路（生产调用方）：本轮产出文件卡片行 → `owner.openFile`（`dsh-client-ui-deliverables` `turn-deliverables.ts`）→ `chatFileMentions.openFile`（`dsh-client-ui-chat` `apply.ts`）→ Remote `session.openWorkspacePath({path})` → `SessionController.openWorkspacePath` → `this.openPath(path, signal)` → 本 opener：解析 binding → Host 铸 ref → 经 UI 消费者 `ctx.resourceOpenClient.openDeliverable|openMention|openCard` 呈现（消费者缺失时退回 `openResource.request`）。
+
+失败可见：opener 抛出 `<reasonCode>: <detail>`；`openWorkspacePath` 把它包成 `gateway/internal` RemoteError，`ChatView` 的文件打开错误提示直接显示该 message。码表：`NO_BINDING`/`OPEN_DENIED`/`MOUNT_READ_ONLY`/`MOUNT_NOT_IN_BINDING`/`RESOURCE_REF_INVALID`/`PATH_REQUIRED`/`HOST_LOCATOR_UNAVAILABLE`/`HOST_UNAVAILABLE`/`NO_SESSION_SCOPE`/`HOST_TIMEOUT`，以及 Host 自己返回的 `error.code`。
+
 ### 16.3 Cloud HTTP API（AppFlowy-Cloud）
 
 | 路径 | operation | 说明 |

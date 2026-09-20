@@ -1,7 +1,7 @@
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
     time::{SystemTime, UNIX_EPOCH},
@@ -42,6 +42,9 @@ pub struct BridgeRequestDispatcher {
     policy: Option<Arc<HostPolicy>>,
     events: Arc<HostEventHub>,
     subscription_ids: AtomicU64,
+    /// Admitted invocations addressable by cancellation id, command id or
+    /// `(bindingId, idempotencyKey)`. Stage 03 serves cancel/status from it.
+    commands: Mutex<CommandTable>,
     registry_forwarder: tokio::task::JoinHandle<()>,
 }
 
@@ -93,6 +96,7 @@ impl BridgeRequestDispatcher {
             policy: None,
             events,
             subscription_ids: AtomicU64::new(1),
+            commands: Mutex::new(CommandTable::default()),
             registry_forwarder,
         })
     }
@@ -352,13 +356,56 @@ impl BridgeRequestDispatcher {
                         ))
                     });
                 let correlation = extension_correlation.or(payload_correlation);
+                let trace = required_string(&request.payload, "traceId")?;
+                let binding = required_string(&request.payload, "bindingId")?;
+                let operation = required_string(&request.payload, "operationId")?;
+                let idempotency_key = optional_string(&request.payload, "idempotencyKey")?;
+                // Build the bridge receipt before dispatch: `status.request` must be
+                // able to serve it while the invocation is still running.
+                let mut receipt = json!({
+                    "receiptId": format!("receipt.{}", request.request_id.as_ref().map(ToString::to_string).unwrap_or_else(|| "unknown".into())),
+                    "requestId": request.request_id, "traceId": trace,
+                    "hostSessionId": self.host_session_id, "hostGeneration": self.host_generation,
+                    "bindingId": binding, "operationId": operation,
+                    "policyDecision": if request.payload.get("grantId").is_some() { "approval_required" } else { "allow" },
+                    "status": "accepted", "issuedAt": now_ms()
+                });
+                if let Some((session_ref, tool_call_ref)) = correlation.clone() {
+                    receipt["clientCorrelation"] = json!({
+                        "sessionRef": session_ref,
+                        "toolCallRef": tool_call_ref
+                    });
+                }
+                if let Some(idempotency_key) = &idempotency_key {
+                    receipt["idempotencyKey"] = json!(idempotency_key);
+                }
+                let admitted_at = now_ms();
+                let command_id = self
+                    .commands
+                    .lock()
+                    .expect("command table poisoned")
+                    .admit(
+                        CommandAdmission {
+                            cancellation_id: optional_string(&request.payload, "cancellationId")?,
+                            binding_id: binding.clone(),
+                            idempotency_key: idempotency_key.clone(),
+                        },
+                        receipt.clone(),
+                        cancellation.clone(),
+                        admitted_at,
+                    );
+                receipt["commandId"] = json!(command_id);
+                self.commands
+                    .lock()
+                    .expect("command table poisoned")
+                    .set_receipt(&command_id, receipt.clone());
                 let result = self
                     .registry
                     .invoke(
                         &caller,
                         InvokeRequest {
-                            binding_id: required_string(&request.payload, "bindingId")?,
-                            operation_id: required_string(&request.payload, "operationId")?,
+                            binding_id: binding,
+                            operation_id: operation,
                             input: request
                                 .payload
                                 .get("input")
@@ -367,7 +414,7 @@ impl BridgeRequestDispatcher {
                             deadline_at_ms: u64_field(&request.payload, "deadlineAt")?,
                             cancellation,
                             grant_id: optional_string(&request.payload, "grantId")?,
-                            idempotency_key: optional_string(&request.payload, "idempotencyKey")?,
+                            idempotency_key,
                             session_ref: correlation.as_ref().map(|value| value.0.clone()),
                             tool_call_ref: correlation.as_ref().map(|value| value.1.clone()),
                         },
@@ -375,26 +422,12 @@ impl BridgeRequestDispatcher {
                     .await;
                 match result {
                     Ok(value) => {
-                        let trace = required_string(&request.payload, "traceId")?;
-                        let binding = required_string(&request.payload, "bindingId")?;
-                        let operation = required_string(&request.payload, "operationId")?;
-                        let mut receipt = json!({
-                            "receiptId": format!("receipt.{}", request.request_id.as_ref().map(ToString::to_string).unwrap_or_else(|| "unknown".into())),
-                            "requestId": request.request_id, "traceId": trace,
-                            "hostSessionId": self.host_session_id, "hostGeneration": self.host_generation,
-                            "bindingId": binding, "operationId": operation,
-                            "policyDecision": if request.payload.get("grantId").is_some() { "approval_required" } else { "allow" },
-                            "status": "applied_local", "issuedAt": now_ms()
-                        });
-                        if let Some((session_ref, tool_call_ref)) = correlation {
-                            receipt["clientCorrelation"] = json!({
-                                "sessionRef": session_ref,
-                                "toolCallRef": tool_call_ref
-                            });
-                        }
-                        if let Some(idempotency_key) = request.payload.get("idempotencyKey") {
-                            receipt["idempotencyKey"] = idempotency_key.clone();
-                        }
+                        receipt["status"] =
+                            json!(self.commands.lock().expect("command table poisoned").complete(
+                                &command_id,
+                                CommandOutcome::Succeeded,
+                                now_ms()
+                            ));
                         self.response(
                             &request,
                             "invoke.response",
@@ -402,7 +435,14 @@ impl BridgeRequestDispatcher {
                             true,
                         )
                     }
-                    Err(error) => self.failure(&request, "invoke.response", error),
+                    Err(error) => {
+                        self.commands.lock().expect("command table poisoned").complete(
+                            &command_id,
+                            CommandOutcome::Failed,
+                            now_ms(),
+                        );
+                        self.failure(&request, "invoke.response", error)
+                    }
                 }
             }
             "policy.evaluate.request" => {
@@ -527,6 +567,57 @@ impl BridgeRequestDispatcher {
                     }
                     Err(error) => self.policy_failure(&request, "policy.finalize.response", error),
                 }
+            }
+            "cancel.request" => {
+                let cancellation_id = required_string(&request.payload, "cancellationId")?;
+                let disposition = self
+                    .commands
+                    .lock()
+                    .expect("command table poisoned")
+                    .cancel(&cancellation_id, now_ms());
+                self.success(
+                    &request,
+                    "cancel.response",
+                    json!({ "disposition": disposition }),
+                    true,
+                )
+            }
+            "status.request" => {
+                let command_id = optional_string(&request.payload, "commandId")?;
+                let record = {
+                    let table = self.commands.lock().expect("command table poisoned");
+                    match command_id {
+                        Some(command_id) => table.command(&command_id),
+                        None => table.command_by_idempotency(
+                            &required_string(&request.payload, "bindingId")?,
+                            &required_string(&request.payload, "idempotencyKey")?,
+                        ),
+                    }
+                    .cloned()
+                };
+                let Some(record) = record else {
+                    return self.failure_code(
+                        &request,
+                        "status.response",
+                        "INPUT_INVALID",
+                        "no admitted command matches this lookup",
+                        false,
+                    );
+                };
+                let mut receipt = record.receipt.clone();
+                receipt["status"] = json!(record.status);
+                receipt["issuedAt"] = json!(now_ms());
+                self.success(
+                    &request,
+                    "status.response",
+                    json!({
+                        "status": record.status,
+                        "statusRevision": format!("revision.{}", record.status_revision),
+                        "updatedAt": record.updated_at_ms,
+                        "receipt": receipt
+                    }),
+                    true,
+                )
             }
             _ => Err(TransportError::InvalidFrame),
         }
@@ -872,6 +963,171 @@ fn now_ms() -> u64 {
         .unwrap_or_default()
         .as_millis()
         .min(u64::MAX as u128) as u64
+}
+
+/// `commandStatus` wire values served by the command table.
+const COMMAND_ACCEPTED: &str = "accepted";
+const COMMAND_APPLIED_LOCAL: &str = "applied_local";
+const COMMAND_FAILED: &str = "failed";
+const COMMAND_CANCELLED: &str = "cancelled";
+/// How long an admitted command stays addressable by `cancel.request`/`status.request`.
+const COMMAND_RETENTION_MS: u64 = 300_000;
+/// Upper bound on retained commands; the oldest terminal record is evicted first.
+const MAX_COMMANDS: usize = 4096;
+
+/// Everything `cancel.request`/`status.request` may look up about one invocation.
+#[derive(Debug, Clone)]
+struct CommandAdmission {
+    cancellation_id: Option<String>,
+    binding_id: String,
+    idempotency_key: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CommandOutcome {
+    Succeeded,
+    Failed,
+}
+
+#[derive(Debug, Clone)]
+struct CommandRecord {
+    cancellation: Cancellation,
+    receipt: Value,
+    status: &'static str,
+    terminal: bool,
+    cancel_requested: bool,
+    status_revision: u64,
+    updated_at_ms: u64,
+    expires_at_ms: u64,
+}
+
+/// Bounded, Host-private view over admitted invocations. It never carries the
+/// invocation input, so a status lookup cannot leak a Plugin payload.
+#[derive(Debug, Default)]
+struct CommandTable {
+    counter: u64,
+    commands: BTreeMap<String, CommandRecord>,
+    by_cancellation: BTreeMap<String, String>,
+    by_idempotency: BTreeMap<(String, String), String>,
+}
+
+impl CommandTable {
+    fn admit(
+        &mut self,
+        admission: CommandAdmission,
+        receipt: Value,
+        cancellation: Cancellation,
+        now: u64,
+    ) -> String {
+        self.sweep(now);
+        self.counter = self.counter.saturating_add(1);
+        let command_id = format!("command.{}", self.counter);
+        if let Some(idempotency_key) = &admission.idempotency_key {
+            self.by_idempotency.insert(
+                (admission.binding_id.clone(), idempotency_key.clone()),
+                command_id.clone(),
+            );
+        }
+        if let Some(cancellation_id) = &admission.cancellation_id {
+            self.by_cancellation
+                .insert(cancellation_id.clone(), command_id.clone());
+        }
+        self.commands.insert(
+            command_id.clone(),
+            CommandRecord {
+                cancellation,
+                receipt,
+                status: COMMAND_ACCEPTED,
+                terminal: false,
+                cancel_requested: false,
+                status_revision: 1,
+                updated_at_ms: now,
+                expires_at_ms: now.saturating_add(COMMAND_RETENTION_MS),
+            },
+        );
+        command_id
+    }
+
+    fn set_receipt(&mut self, command_id: &str, receipt: Value) {
+        if let Some(record) = self.commands.get_mut(command_id) {
+            record.receipt = receipt;
+        }
+    }
+
+    /// Terminal transition. A granted cancellation always wins, so a Plugin that
+    /// ignores its cancellation flag cannot report success for a cancelled command.
+    fn complete(&mut self, command_id: &str, outcome: CommandOutcome, now: u64) -> &'static str {
+        let Some(record) = self.commands.get_mut(command_id) else {
+            return COMMAND_FAILED;
+        };
+        record.status = if record.cancel_requested {
+            COMMAND_CANCELLED
+        } else {
+            match outcome {
+                CommandOutcome::Succeeded => COMMAND_APPLIED_LOCAL,
+                CommandOutcome::Failed => COMMAND_FAILED,
+            }
+        };
+        record.terminal = true;
+        record.status_revision = record.status_revision.saturating_add(1);
+        record.updated_at_ms = now;
+        record.expires_at_ms = now.saturating_add(COMMAND_RETENTION_MS);
+        record.status
+    }
+
+    /// `cancel.response` disposition for one cancellation id.
+    fn cancel(&mut self, cancellation_id: &str, now: u64) -> &'static str {
+        self.sweep(now);
+        let Some(command_id) = self.by_cancellation.get(cancellation_id).cloned() else {
+            return "not_found";
+        };
+        let Some(record) = self.commands.get_mut(&command_id) else {
+            return "not_found";
+        };
+        if record.terminal {
+            return "already_terminal";
+        }
+        if record.cancel_requested {
+            return "accepted";
+        }
+        record.cancel_requested = true;
+        record.status_revision = record.status_revision.saturating_add(1);
+        record.updated_at_ms = now;
+        record.cancellation.cancel();
+        "accepted"
+    }
+
+    fn command(&self, command_id: &str) -> Option<&CommandRecord> {
+        self.commands.get(command_id)
+    }
+
+    fn command_by_idempotency(&self, binding_id: &str, key: &str) -> Option<&CommandRecord> {
+        self.by_idempotency
+            .get(&(binding_id.to_owned(), key.to_owned()))
+            .and_then(|command_id| self.commands.get(command_id))
+    }
+
+    fn sweep(&mut self, now: u64) {
+        self.commands
+            .retain(|_, record| record.expires_at_ms > now);
+        let live: BTreeSet<String> = self.commands.keys().cloned().collect();
+        self.by_cancellation.retain(|_, id| live.contains(id));
+        self.by_idempotency.retain(|_, id| live.contains(id));
+        while self.commands.len() >= MAX_COMMANDS {
+            let Some(expired) = self
+                .commands
+                .iter()
+                .filter(|(_, record)| record.terminal)
+                .min_by_key(|(_, record)| record.updated_at_ms)
+                .map(|(command_id, _)| command_id.clone())
+            else {
+                return;
+            };
+            self.commands.remove(&expired);
+            self.by_cancellation.retain(|_, id| id != &expired);
+            self.by_idempotency.retain(|_, id| id != &expired);
+        }
+    }
 }
 fn limits_wire() -> Value {
     json!({

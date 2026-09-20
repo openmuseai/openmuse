@@ -32,15 +32,31 @@
       name: '@muse/dsh-client-ui-resource-open'
       inject: [openResource]
 
+    # Muse host opener: replaces SessionControllerInternals.openPath/canOpenPath
+    # so a path clicked in the panel resolves inside the applied binding, gets a
+    # Host-minted opaque resourceRef and is presented through the UI consumer
+    # above. Registered after that consumer so it is normally the dispatcher;
+    # it falls back to `openResource` when the consumer is absent.
+    - id: muse-appflowy-opener
+      name: '@muse/dsh-appflowy/opener'
+      inject: [sessionController, sessions, museHost]
+
     - id: muse-tool-resource-present
       name: '@muse/dsh-tool-resource-present'
       inject: [openResource, tools]
-      config:
-        enabled: false
 
     - id: muse-context-broker
       name: '@muse/context-broker/dsh'
       inject: [museHost, systemPrompt]
+
+    - id: muse-client-ui-workspace-binding
+      name: '@muse/dsh-client-ui-workspace-binding'
+
+    # Resource-reference chip: claims a Host-side copy from the clipboard
+    # marker and turns it into a composer chip whose codec emits the fenced
+    # `<muse-resource-reference>` model block carrying the full metaData.
+    - id: muse-client-ui-resource-reference
+      name: '@muse/dsh-client-ui-resource-reference'
 
     # Web/Remote only: apply() no-ops on Desktop (no MUSE_DOCUMENT_CLOUD_URL).
     - id: muse-appflowy-parent-bridge

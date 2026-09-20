@@ -22,6 +22,24 @@
 4. resource discovery 必须同时满足时间和 event distance 两个 recent 条件。
 5. 本包不解析文件、不选择 Adapter、不保存 locator。
 
+## 已发布的 operation schema（单一事实来源）
+
+`schemas/v2-ops/` 是 `status`/`cancel` 三个文档的唯一来源，`src/wire.ts` 通过
+`import ... with { type: "json" }` 直接加载它们，不再内联在 TypeScript 中：
+
+| 文件 | 用途 |
+| --- | --- |
+| `presentation-operation-status-input.schema.json` | `status` 与 `cancel` 共用的输入（`requestRef`） |
+| `presentation-operation-status-output.schema.json` | `status` 输出（`state` + 终态 `receipt`） |
+| `presentation-operation-cancel-output.schema.json` | `cancel` 输出（`disposition` + 可选 `receipt`） |
+
+内嵌的 `receipt` 子 schema 保留自己的 `$id`，因此 `#/$defs/...` 在自身资源内解析，
+不需要外部 retriever。`request`/`receipt` 仍由 `@muse/contract-presentation` 提供。
+
+`fixtures/v2-ops/schema-digests.json` 固定全部六个 digest；Rust 侧
+`muse-presentation-contract` 通过 `include_str!` 引用同一文件，Host provider 的描述符测试
+断言声明的 digest 与之一致。抽取 JSON 未改变任何 digest（见 `tests/wire.test.ts`）。
+
 ## Ontology 预埋
 
 `ReservedPresentationExtensionPoint` 仅是类型级 namespace/payload 形状；没有 Cordis

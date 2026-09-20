@@ -3,7 +3,7 @@ import { Context } from "@deepseek-ai/cordis";
 import ToolRuntime from "@deepseek-ai/dsh-tools";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import type { Agent } from "@deepseek-ai/dsh-agent";
-import { CallId, createMessage, createToolResultMessage } from "@deepseek-ai/dsh-llm";
+import { ToolCallId, createMessage, createToolResultMessage } from "@deepseek-ai/dsh-llm";
 import { Session, SessionId } from "@deepseek-ai/dsh-session";
 import { describe, expect, it } from "vitest";
 import type { PresentationReceiptV2, PresentationRequestV2 } from "@muse/contract-presentation";
@@ -73,12 +73,21 @@ describe("present_resource Tool", () => {
     await ctx.fiber.dispose();
   });
 
+  it("publishes the tool when composed without config, as the Muse bundle does", async () => {
+    const ctx = new Context();
+    await ctx.plugin(SystemPrompt); await ctx.plugin(ToolRuntime);
+    new FakeOpenResource(ctx);
+    await ctx.plugin(createPresentResourcePlugin());
+    expect(ctx.tools.schemas().map(schema => schema.name)).toEqual([PRESENT_RESOURCE_TOOL]);
+    await ctx.fiber.dispose();
+  });
+
   it("presents only a recently discovered ref and keeps the model projection secret-free", async () => {
     const { ctx, provider, fiber } = await setup();
     const session = Session.create(SessionId("session.agent"));
     recordResourceDiscovery(session, { resourceRef: "resource.safe", source: "catalog" });
     const result = await ctx.tools.execute({
-      callId: CallId("call.present"), name: PRESENT_RESOURCE_TOOL,
+      callId: ToolCallId("call.present"), name: PRESENT_RESOURCE_TOOL,
       arguments: { resourceRef: "resource.safe", mode: "view", placement: "side-panel" },
       agent: fakeAgent(session), signal: new AbortController().signal
     });
@@ -97,7 +106,7 @@ describe("present_resource Tool", () => {
       message: createMessage({
         role: "assistant",
         content: [{
-          type: "tool-call", id: CallId("call.present"), name: PRESENT_RESOURCE_TOOL,
+          type: "tool-call", id: ToolCallId("call.present"), name: PRESENT_RESOURCE_TOOL,
           arguments: JSON.stringify({ resourceRef: "resource.safe", mode: "view", placement: "side-panel" })
         }],
         source: { kind: "model", provider: "mock", model: "mock" }
@@ -106,7 +115,7 @@ describe("present_resource Tool", () => {
     session.append("tool/result", {
       turn: 1, step: 1,
       message: createToolResultMessage({
-        callId: CallId("call.present"),
+        callId: ToolCallId("call.present"),
         content: [{ type: "text", text: JSON.stringify(result.value) }], isError: false
       })
     }, { surfaceOp: "append" });
@@ -123,7 +132,7 @@ describe("present_resource Tool", () => {
     const { ctx, provider } = await setup();
     const session = Session.create(SessionId("session.denied"));
     const result = await ctx.tools.execute({
-      callId: CallId("call.denied"), name: PRESENT_RESOURCE_TOOL,
+      callId: ToolCallId("call.denied"), name: PRESENT_RESOURCE_TOOL,
       arguments: { resourceRef: "resource.not-seen" },
       agent: fakeAgent(session), signal: new AbortController().signal
     });
@@ -139,13 +148,13 @@ describe("present_resource Tool", () => {
   it("rejects path-shaped input and requires an Agent-owned session", async () => {
     const { ctx } = await setup();
     const pathResult = await ctx.tools.execute({
-      callId: CallId("call.path"), name: PRESENT_RESOURCE_TOOL,
+      callId: ToolCallId("call.path"), name: PRESENT_RESOURCE_TOOL,
       arguments: { resourceRef: "/tmp/private.docx" },
       signal: new AbortController().signal
     });
     expect(pathResult).toMatchObject({ isError: true });
     const noAgent = await ctx.tools.execute({
-      callId: CallId("call.no-agent"), name: PRESENT_RESOURCE_TOOL,
+      callId: ToolCallId("call.no-agent"), name: PRESENT_RESOURCE_TOOL,
       arguments: { resourceRef: "resource.safe" },
       signal: new AbortController().signal
     });
@@ -158,7 +167,7 @@ describe("present_resource Tool", () => {
     const session = Session.create(SessionId("session.failure"));
     recordResourceDiscovery(session, { resourceRef: "resource.safe", source: "search" });
     const result = await ctx.tools.execute({
-      callId: CallId("call.failure"), name: PRESENT_RESOURCE_TOOL,
+      callId: ToolCallId("call.failure"), name: PRESENT_RESOURCE_TOOL,
       arguments: { resourceRef: "resource.safe" }, agent: fakeAgent(session),
       signal: new AbortController().signal
     });

@@ -1,0 +1,32 @@
+{
+  "name": "@muse/dsh-client-ui-workspace-binding",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH panel client plugin: Project Workspace binding chip and Mount switcher (PBU-01/PBU-02).",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/client-half.test.mjs"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "react": "^18.2.0"
+  }
+}

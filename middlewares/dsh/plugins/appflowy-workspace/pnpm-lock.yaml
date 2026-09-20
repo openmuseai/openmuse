@@ -21,6 +21,9 @@ importers:
       '@deepseek-ai/dsh-llm':
         specifier: link:../../../../vendors/deepseek-harness/packages/llm/llm
         version: link:../../../../vendors/deepseek-harness/packages/llm/llm
+      '@deepseek-ai/dsh-sandbox-policy':
+        specifier: link:../../../../vendors/deepseek-harness/packages/sandbox/sandbox-policy
+        version: link:../../../../vendors/deepseek-harness/packages/sandbox/sandbox-policy
       '@deepseek-ai/dsh-session':
         specifier: link:../../../../vendors/deepseek-harness/packages/core/session
         version: link:../../../../vendors/deepseek-harness/packages/core/session

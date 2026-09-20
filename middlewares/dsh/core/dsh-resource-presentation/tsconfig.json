@@ -15,7 +15,8 @@
     "declarationMap": true,
     "sourceMap": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "schemas/**/*.json"]
 }

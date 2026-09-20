@@ -16,6 +16,12 @@
 | `webview.ts` | WKWebView `@scope` URL 补丁 |
 | `approval.ts` | 部署方 HMAC |
 | `session.ts` | Web device token / document focus 内存（Desktop 不用） |
+| `open-intent.ts` | 唯一实现：解析 binding → Host 铸 ref → 终态回执（面板与 opener 共用；`planOpenIntent`/`presentationRequestOf`/`recordOpenDiscovery`） |
+| `locator.ts` | `muse.resource-locator@1` 客户端：`{mountRef, relativePath}` → 不透明 `resourceRef`；无 provider 时报 `HOST_LOCATOR_UNAVAILABLE` |
+| `opener.ts` | 接管 `sessionController.openPath/canOpenPath`：面板点击 → Muse 资源路径（patch 行 `muse-appflowy-opener`） |
+| `panel-routes.ts` | 绑定面板路由（binding/SSE/active/target.open），桌面与 Web 共用 |
+
+点击链路、失败码表与「patch 行不能改名覆盖既有行」的限制见 [README.md](README.md#panel-click--muse-open-chain-1) 与 [docs/web-workspace-ingress.md](docs/web-workspace-ingress.md) §16.2.2。
 
 业务已迁出：`@muse/plugin-appflowy-workspace`、`@muse/plugin-appflowy-markdown` 的 `host`/`cloud`。
 
