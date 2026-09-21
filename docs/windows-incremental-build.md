@@ -447,5 +447,41 @@ Save flutter cache: win-flutter-4128f6c3919dad6a…
 两个顺带实测：全量 Build 这次 2274 秒（run A 是 3780 秒），其中 `rust core` 1366 秒（A 是 2115 秒）；
 同一 `windows-latest` 不同批次机器本身就有 30% 级别差异，跨批次比时间要留余量。
 
+### 12.6 只改 Dart 的客户端改动会造出"codegen miss + rust 命中"（2026-09-21）
+
+run J（`8021742`，客户端只多了两个 Dart 文件）全量构建 19 分钟后失败：
+
+```
+lib/plugins/database/.../select_option_type_option_bloc.freezed.dart: error: Type 'SelectOptionPB' not found
+lib/plugins/ai_chat/.../ai_change_model_bottom_sheet.dart: error: Type 'AIModelPB' not found
+lib/workspace/.../view_title_bar.dart: error: The type 'dynamic' is not exhaustively matched ...
+```
+
+看起来像 Dart 源码退化，其实**一个字都没错**（同样的代码在 run H 里编译通过）。真正的机制：
+
+- `SelectOptionPB` / `AIModelPB` / `ViewPB` 只存在于
+  `appflowy_flutter/packages/appflowy_backend/lib/protobuf/**.pb.dart` —— **git 一个都不跟踪**
+  （`git grep` 0 命中，磁盘 84 个文件），由 **cargo 的 build script**
+  （`flowy_codegen::protobuf_file::dart_gen`）在 **rust core 步骤**里生成；
+- 但 rust 域的可复用标记只看 `dart_ffi.dll`，codegen 只数 `lib/` 下的生成文件（不含 `packages/`）；
+- 缓存清单里 **codegen 归档了 `packages/`**，所以过去要么两域都 miss（run A/H，rust 步骤会重建），
+  要么 codegen 命中（顺带把这棵树带回来）——**从没出现过 "codegen miss + rust 命中"**；
+- 而"只改 Dart"恰好就是这个组合：codegen 指纹含客户端树、rust 指纹不含 → codegen 重建、rust 跳过
+  → 没人生成那棵树 → Flutter 编译全线报错，那些 `dynamic 未穷尽匹配` 只是下游症状。
+
+修法（`9dd733d`）：rust 域的产物里加上这棵树（缓存缺它就不算可复用）、rust 缓存自带这棵树、
+产物缺失时先 touch 全部 11 个 `rust-lib/**/build.rs`（只动 mtime，产物字节不变）逼 cargo 重跑生成，
+跑完仍缺就直接抛错。本地验证：移走目录 → touch → 跑 CI 同款 `core` 步骤 → **84 个 `.pb.dart` 全部重建**
+（852 秒）。run K（`9dd733d`）在 CI 上打出 `Dart protobuf sources are absent; forcing the codegen
+build scripts to re-run`，`rust core` 1680 秒后 Flutter 编译干净，三个域正常写回。
+
+两条要记住的操作规则：
+
+1. **改了某个域的缓存路径清单，必须手动删掉该域的旧缓存条目**。key 只由指纹决定、不含路径清单，
+   所以语义变了但 key 不变的条目会被恢复、被新的标记检查拒绝，然后因为 `cache-hit == true`
+   让 `Save` 步骤永久跳过 —— 这次删的就是两个 `win-rust-*`（各 615 MB）。
+2. **生成物由谁写，就必须由谁校验**。"是生成物"不等于"由 codegen 步骤生成"：
+   `packages/**/protobuf` 与 `lib/generated` 分属两个步骤，只按 `lib/` 判断会漏。
+
 
 
