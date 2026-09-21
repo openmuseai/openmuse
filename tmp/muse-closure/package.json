@@ -261,6 +261,8 @@
     "@muse/contract-resource": "file:tarballs/muse/muse-contract-resource-1.0.0.tgz",
     "@muse/dsh-appflowy": "file:tarballs/muse/muse-dsh-appflowy-0.1.0.tgz",
     "@muse/dsh-client-ui-resource-open": "file:tarballs/muse/muse-dsh-client-ui-resource-open-0.1.0.tgz",
+    "@muse/dsh-client-ui-resource-reference": "file:tarballs/muse/muse-dsh-client-ui-resource-reference-0.1.0.tgz",
+    "@muse/dsh-client-ui-workspace-binding": "file:tarballs/muse/muse-dsh-client-ui-workspace-binding-0.1.0.tgz",
     "@muse/dsh-mobile-input": "file:tarballs/muse/muse-dsh-mobile-input-0.1.0.tgz",
     "@muse/dsh-mobile-surface": "file:tarballs/muse/muse-dsh-mobile-surface-0.1.0.tgz",
     "@muse/dsh-resource-presentation": "file:tarballs/muse/muse-dsh-resource-presentation-0.1.0.tgz",
@@ -276,7 +278,7 @@
     "@muse/plugin-kit": "file:tarballs/muse/muse-plugin-kit-0.1.0.tgz",
     "@muse/resource-host": "file:tarballs/muse/muse-resource-host-0.1.0.tgz",
     "dsh-model-capabilities": "file:tarballs/muse/dsh-model-capabilities-0.5.0.tgz",
-    "dshmarket": "file:tarballs/dshmarket-1.47.0.tgz"
+    "dshmarket": "file:tarballs/dshmarket-1.52.0.tgz"
   },
   "overrides": {
     "dshmarket": {
