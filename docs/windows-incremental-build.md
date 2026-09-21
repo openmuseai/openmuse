@@ -148,7 +148,8 @@ pwsh scripts/ci/domain-fingerprints.ps1 -Profile release -CargoProfile productio
 需要配套的修剪：缓存按 key 累积（同名 key 不会重复保存，但改一次输入就多一份），
 定期用
 `GET /repos/{o}/{r}/actions/caches` + `DELETE /repos/{o}/{r}/actions/caches/{id}`
-删掉 7 天内没命中的 `win-*` 条目（脚本 `scripts/ci/prune-caches.ps1`，在 Summary 步里跑，失败不影响构建）。
+删掉 7 天内没命中的 `win-*` 条目（脚本 `scripts/ci/prune-caches.ps1`，目前**还没接进 workflow**，
+要手动跑；见第 11 节的跨机器注意事项）。
 
 ## 5. 构建脚本要改什么
 
@@ -275,6 +276,14 @@ pwsh scripts/ci/build-windows.ps1 -Root . -SkipTests -ForceRebuild -DomainCacheD
 # 清理再也命中不了的缓存（先 -DryRun 看清单）
 pwsh scripts/ci/prune-caches.ps1 -DryRun
 ```
+
+**修剪只能在 runner 上做（或在工具链与 runner 一致的机器上）。** 指纹里含**本机工具链版本**
+（Flutter / MSVC / Rust），所以开发机算出的"当前 key"和 runner 的不是同一套：2026-09-21 在本机
+dry-run，脚本把 runner 刚存下的 `win-codegen-1c05cf39…` / `win-rust-000be1c3…` /
+`win-flutter-4128f6c3…` 全部列为待删，还打算删掉 `win-assets-014ed669…` —— 而后者正是 runner
+**当前在用**的 assets 缓存（run H 刚刚 restore 的就是它，只是本机指纹算出的是另一个值）。
+脚本现在有两道护栏：默认 `-MinAgeHours 6` 不碰新条目，并且不在 GitHub Actions 里跑时会打印警告；
+但 6 小时后这些"假过期"条目仍会被本机判死，所以跨机器修剪要显式 `-DryRun` 复核清单。
 
 CI 上的验收步骤（两个 run，输入完全不变）：
 

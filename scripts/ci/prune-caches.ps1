@@ -10,6 +10,14 @@ every run whose inputs changed leaves the previous entry behind. Such an entry
 can only be restored if exactly those inputs come back, which is rare and costs a
 rebuild rather than a failure.
 
+A fingerprint mixes the git trees of the inputs with the *versions of the local
+toolchain*, and the runner's toolchain is not the one on a developer box. Run this
+script outside CI and the "current" keys it computes are the developer box's, so
+the entries the runner just saved look stale and get deleted - 2026-09-21 came
+within one command of throwing away a fresh codegen/rust/flutter set that way.
+Two guards apply: entries younger than -MinAgeHours (default 6) are never deleted,
+and a warning is printed when the script is not running under GitHub Actions.
+
 By default this script deletes:
 
   * win-<domain>-<fingerprint> entries whose fingerprint is not the one this
@@ -32,6 +40,9 @@ param(
     [string] $Root = '',
     [string] $Token = '',
     [string] $CargoProfile = 'production-windows-x86',
+    # Never delete an entry newer than this. Protects the caches a run on another
+    # machine (the runner) just wrote, whose keys this machine cannot compute.
+    [int] $MinAgeHours = 6,
     # Also delete caches of unrelated prefixes (Flutter SDK, pub, macOS, ...).
     [switch] $All,
     [switch] $DryRun
@@ -90,13 +101,31 @@ Write-Host ("{0} caches, {1} MB in total" -f $caches.Count, [int]$totalMegabytes
 Write-Host 'keeping the current fingerprints:' -ForegroundColor DarkGray
 foreach ($key in ($keep | Sort-Object)) { Write-Host "  $key" -ForegroundColor DarkGray }
 
+if ($env:GITHUB_ACTIONS -ne 'true') {
+    Write-Host ''
+    Write-Host 'WARNING: not running under GitHub Actions. The fingerprints above come from the' -ForegroundColor Yellow
+    Write-Host '         toolchain installed on THIS machine, so caches written by the runner can' -ForegroundColor Yellow
+    Write-Host '         look stale here. Entries newer than -MinAgeHours are skipped; pass' -ForegroundColor Yellow
+    Write-Host '         -MinAgeHours 0 only when you know the toolchains match.' -ForegroundColor Yellow
+}
+
+$youngestAllowed = (Get-Date).ToUniversalTime().AddHours(-[Math]::Abs($MinAgeHours))
+
 $doomed = [System.Collections.Generic.List[object]]::new()
 foreach ($entry in $caches) {
     $key = "$($entry.key)"
     if ($keep.Contains($key)) { continue }
     $isDomain = $key -like 'win-*'
     $isLegacyRust = $key -like 'v0-rust-*'
-    if ($isDomain -or $isLegacyRust -or $All) { $doomed.Add($entry) }
+    if (-not ($isDomain -or $isLegacyRust -or $All)) { continue }
+    $created = [datetime]::MinValue
+    if ("$($entry.created_at)" -and [datetime]::TryParse("$($entry.created_at)", [ref]$created)) {
+        if ($created.ToUniversalTime() -gt $youngestAllowed) {
+            Write-Host ("  keeping {0}: created {1} (newer than {2}h)" -f $key, $created.ToUniversalTime().ToString('u'), $MinAgeHours) -ForegroundColor DarkGray
+            continue
+        }
+    }
+    $doomed.Add($entry)
 }
 
 $freedMegabytes = 0
