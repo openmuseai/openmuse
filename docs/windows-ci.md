@@ -215,6 +215,28 @@ cd ..\..\..
 git add tmp/muse-closure && git commit -m "chore(closure): refresh dshmarket tarball"
 ```
 
+**注意：不要把 `tarballs/muse/**` 的哈希写回 lock。** 上面第 2 步每次都把 `@muse` 包重新
+`npm pack` 一遍，所以这些 tarball 是**这次构建自己产出**的，不是外部输入；`package-lock.json`
+里为它们记的 `integrity` 只反映"上次打包那台机器"的字节，换一台 runner 必然对不上，closure
+步骤会直接失败：
+
+```
+npm error code EINTEGRITY
+npm error sha512-<lock 里记的> integrity checksum failed when using sha512:
+  wanted sha512-<lock 里记的> but got sha512-<runner 重打的>. (<N> bytes)
+```
+
+`897d53a` 已经把 `tarballs/muse/**` 这 24 条 `integrity` 从 lock 里删掉（保留注册表依赖的，
+以及 `--skip-pack` 原样复用的 `dsh`/`vendor` tarball 的 869 条 —— 那些是真正的输入，应该继续钉死）。
+删掉之后就没有可比对的哈希，`npm install` 接受本机重打的包。**再跑上面的命令时，检查
+`git diff tmp/muse-closure/package-lock.json` 里这些 `integrity` 有没有回来，回来就一并删掉再提交。**
+
+为什么不能靠"让本地包等于 runner 包"来解决：Windows 工作区是 CRLF（`core.autocrlf=true`）、
+runner 是 LF，看起来像行尾差异，但把打包内容统一成 LF 并**不能**复现 runner 的字节 —— runner
+那边的 `dist/` 是它自己构建的，另外 git 里本来就存成 CRLF 的文件在两边都是 CRLF。实测：统一成
+LF 后重打 24 个包，22 个仍与入库版本不同，且复现不出 runner 的哈希（见
+`docs/windows-incremental-build.md` 12.5）。
+
 ## 远程构建：把 GitHub Windows Runner 当远程编译机
 
 开发回路：
@@ -501,6 +523,7 @@ Remove-Item $probe -Force
 | `cargo make` 找不到 | bootstrap 会自动 `cargo install cargo-make --version 0.37.18`；已装其他 0.37.x 也能用，只提示不重装 |
 | 语法高亮 DLL 数量为 0 | `hx --grammar fetch/build` 需要网络；失败时只提示，构建继续（Helix 仍能开文件） |
 | closure 相关报错 | 默认复用入库 tarballs（`--skip-pack`）；harness（`vendors/deepseek-harness`）现在由 bootstrap 统一拉取**并安装依赖**，要重打 tarball 再开 `rebuild_closure` |
+| closure 步骤 `npm error code EINTEGRITY … wanted sha512-X but got sha512-Y (N bytes)` | lock 里钉了**本次构建自己产出**的 `tarballs/muse/**` 的哈希（见上文"可复现性说明"）。删掉 `tmp/muse-closure/package-lock.json` 里这些 `file:` 条目的 `integrity` 字段即可；注册表依赖与 `dsh`/`vendor` tarball 的条目要保留 |
 | `error C2338 … /await … <experimental/coroutine> … are deprecated by Microsoft` | VS 18 的 MSVC 14.51 把 C++/WinRT 的 `/await` 弃用从警告升级成错误。`build-windows.ps1` 的 `pack windows client` 会通过 `CXXFLAGS` 定义 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`；手工复现时要在第一次 configure **之前**把该变量设进环境（CMake 只在首次 configure 时读取它，之后改无效，需删掉 build 目录重配） |
 | `Generator Visual Studio 16 2019 could not find any instance of Visual Studio` | 机器上只有 VS 18（2026），而所用 Flutter 的 `cmakeGenerator` 不认识 18（3.27.4 上游只认 17，其余兜底 2019）。bootstrap 会自动给 SDK 补上并重编 tools 快照；本机遇到时同样在 `packages/flutter_tools/lib/src/windows/visual_studio.dart` 的 switch 里加 `18 => 'Visual Studio 18 2026',`，再删除 `bin/cache/flutter_tools.stamp` 让 Flutter 重编；或者换成已支持 VS 18 的 Flutter 版本。先用 `scripts/ci/diagnose-windows-vs.ps1 -CheckBuild` 确认是不是这一类问题 |
 | `Cannot find type [System.Net.Http.HttpClientHandler]` | Windows PowerShell 5.1 默认不加载 `System.Net.Http`。`lib/github.ps1` 现在会先 `Add-Type -AssemblyName System.Net.Http`；自己写脚本时同理 |

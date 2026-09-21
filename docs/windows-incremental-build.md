@@ -373,3 +373,52 @@ run C（重建 codegen）和 run D（四个域全部复用）是**同一个 comm
 注意 `dart_ffi.dll` 跨 run 本来就会不同（PE 头里有时间戳），所以有意义的比较是同一 commit 的
 C ↔ D，而不是跨 commit 比哈希。
 
+### 12.5 client 一换，四个域全 miss；以及 closure 里本来就有的一个坑（2026-09-21）
+
+run E（`b00b153`）是"client 子模块被另一个会话从 `ebd7e58` 推到 `96196f9`"之后的第一次构建。
+四个 `Restore` 全部 0–2 秒返回 `Cache not found`：
+
+```
+codegen   rebuild  70c8a5001d33f266
+assets    reuse    014ed669277edcc6      <- 只有 assets 命中（它的指纹不含 client 树）
+rust      rebuild  000be1c306970b01
+flutter   rebuild  ba0f6d3152112375
+```
+
+这是**设计要的行为**：`codegen`/`rust`/`flutter` 的指纹里含 `client=HEAD^{tree}`，客户端代码变了
+就必须重编。代价是 run E 走全量，52 分钟后**在 closure 步骤失败**（原因见下），因此四个域一个都没
+存下来 —— 一次失败的全量构建等于白烧 52 分钟，下一轮仍是全量。两条结论：
+
+- 增量只在"同一 client commit 的第二次及以后"生效；client 一变，第一轮必然全量。
+- 失败发生在 `Save` 之前时缓存不会前进，所以失败要尽快修掉，否则每轮都付全量的钱。
+
+**失败与增量改动无关**，是入库 closure 里本来就有的坑：`build-muse-closure.py --skip-pack` 每次都会
+把 `middlewares/dsh/**` 的 `@muse` 包重新 `npm pack`（它们必须带上本次源码改动，不能复用旧包），
+而 `package-lock.json` 里却记着这些 tarball 的 `integrity`。那份哈希是"上次在本机打包"的字节，
+runner 上重打必然不同 → `npm install` 判定损坏：
+
+```
+npm error code EINTEGRITY
+npm error sha512-G2AW1RVl... integrity checksum failed when using sha512:
+  wanted sha512-G2AW1RVl... but got sha512-9KW2h3f/me5... (56810 bytes)
+```
+
+走过的弯路值得记下来：第一反应是行尾（Windows 工作区 CRLF / runner LF），但**不是**。把待打包的
+文本统一成 LF 后重打 24 个包，22 个仍与入库版本不同，而且复现不出 runner 的哈希
+（`plugin-appflowy-workspace` 在 runner 上是 `9KW2…`，LF 化后本机打出 `WhYpwFAY…`）——说明 runner
+那边的 `dist/` 是它自己构建的，两边字节无法离线对齐；另外 git 里本就存成 CRLF 的文件在两边都是
+CRLF，统一 LF 反而制造了新差异。
+
+正确做法是**不把自产工件的哈希钉进 lock**：`897d53a` 删掉了 `tarballs/muse/**` 这 24 条
+`integrity`，保留注册表依赖与 `--skip-pack` 原样复用的 `dsh`/`vendor` tarball 的 869 条（那些是
+真输入）。机制用隔离探针验证过（等价 runner：全新 npm cache + 先删掉 `node_modules`）：
+
+| 场景 | 结果 |
+| --- | --- |
+| tarball 字节 ≠ lock 记录的哈希，lock 里有 `integrity` | `EINTEGRITY`，报错格式与 run E 完全一致 |
+| 同样的 tarball，lock 里没有 `integrity` | 安装成功 |
+
+run F（`897d53a`）验证这个修复。它仍是全量（run E 没存下缓存），成功后应当把四个域都存上，
+再下一轮才回到 10 分钟量级。
+
+
