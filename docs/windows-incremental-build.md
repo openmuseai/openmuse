@@ -418,7 +418,25 @@ CRLF，统一 LF 反而制造了新差异。
 | tarball 字节 ≠ lock 记录的哈希，lock 里有 `integrity` | `EINTEGRITY`，报错格式与 run E 完全一致 |
 | 同样的 tarball，lock 里没有 `integrity` | 安装成功 |
 
-run F（`897d53a`）验证这个修复。它仍是全量（run E 没存下缓存），成功后应当把四个域都存上，
-再下一轮才回到 10 分钟量级。
+run F（`897d53a`）和 run G（`4054162`）都在中途被取消，没跑到 closure 步骤。run H（`ee90d8e`，client
+期间又被另一个会话推进到 `5e3cbf3`）跑完：**45 分钟全绿**，closure 步骤 48.9 秒通过，三个域缓存写回
+（assets 本来就是命中，因此没有 Save）：
+
+```
+muse closure                              48.9s     <- 修复生效，不再 EINTEGRITY
+@muse packages                              98s
+pack windows client                      490.5s
+domains: reused=assets rebuilt=codegen,rust,flutter
+Save codegen cache: win-codegen-1c05cf39a35a9399…
+Save rust cache:    win-rust-000be1c306970b01…
+Save flutter cache: win-flutter-4128f6c3919dad6a…
+```
+
+所以整条链路是：run E 失败（closure）、run F/G 被人工取消、run H 才第一次把 codegen/rust/flutter
+三个域存上 —— **同一 commit、不改任何输入时，下一轮才会回到 10 分钟量级**。
+
+两个顺带实测：全量 Build 这次 2274 秒（run A 是 3780 秒），其中 `rust core` 1366 秒（A 是 2115 秒）；
+同一 `windows-latest` 不同批次机器本身就有 30% 级别差异，跨批次比时间要留余量。
+
 
 
