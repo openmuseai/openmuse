@@ -204,8 +204,17 @@ function Get-MuseDomainOutputs {
             )
         }
         'rust' {
+            # dart_ffi.dll is what the Rust step builds, but that step also writes
+            # the Dart protobuf sources the Flutter build imports: cargo build
+            # scripts (flowy_codegen::protobuf_file::dart_gen) generate them into
+            # appflowy_backend, and no generated Dart file is tracked in git. A
+            # rust cache carrying target/ without this tree must therefore not
+            # count as reusable, or the Flutter build fails on types such as
+            # SelectOptionPB that only exist there (run 35589741037).
             return @(
-                (Join-Path $client 'frontend\rust-lib\target\x86_64-pc-windows-msvc\release\dart_ffi.dll')
+                (Join-Path $client 'frontend\rust-lib\target\x86_64-pc-windows-msvc\release\dart_ffi.dll'),
+                (Join-Path $flutter 'packages\appflowy_backend\lib\protobuf\flowy-database2\select_option_entities.pb.dart'),
+                (Join-Path $flutter 'packages\appflowy_backend\lib\protobuf\flowy-ai\entities.pb.dart')
             )
         }
         'flutter' {

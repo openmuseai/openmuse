@@ -166,6 +166,12 @@ jobs:
       # what a domain caches changes what its entry means, so such a change must
       # also delete that domain's existing entry (scripts/ci/prune-caches.ps1
       # -All) - otherwise the save below collides with the stale key.
+      #
+      # The rust paths also carry the Dart protobuf tree under appflowy_backend,
+      # because cargo build scripts (not target/) generate it. That list changed
+      # on 2026-09-21, so the existing win-rust-* entry was deleted by hand before
+      # the next run: its key does not change, so it would otherwise be restored,
+      # rejected by the marker check, and then never saved again.
       - name: Restore codegen cache
         id: cache-codegen
         uses: actions/cache/restore@v4
@@ -193,6 +199,7 @@ jobs:
         with:
           path: |
             frontend/client/frontend/rust-lib/target/x86_64-pc-windows-msvc
+            frontend/client/frontend/appflowy_flutter/packages/appflowy_backend/lib/protobuf
             .muse-domain-cache/rust.json
           key: win-rust-${{ steps.domains.outputs.rust }}
 
@@ -249,6 +256,7 @@ jobs:
         with:
           path: |
             frontend/client/frontend/rust-lib/target/x86_64-pc-windows-msvc
+            frontend/client/frontend/appflowy_flutter/packages/appflowy_backend/lib/protobuf
             .muse-domain-cache/rust.json
           key: win-rust-${{ steps.domains.outputs.rust }}
 

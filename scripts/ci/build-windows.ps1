@@ -484,7 +484,29 @@ Invoke-Step 'rust core (cargo make)' {
     foreach ($target in $RustTargets) {
         Invoke-Native -Command 'rustup' -Arguments @('target', 'add', $target) -WorkingDirectory $toolchainDir | Out-Null
     }
+    # The Dart protobuf sources under appflowy_backend are written by this step's
+    # cargo build scripts (flowy_codegen::protobuf_file::dart_gen), yet they are
+    # tracked by neither git nor target/, and those build scripts declare no
+    # rerun-if-changed. A rust cache restored without them therefore leaves cargo
+    # convinced every codegen crate is fresh, the Dart tree never comes back, and
+    # Flutter then fails on types that only exist there such as SelectOptionPB -
+    # run 35589741037 hit exactly that combination (codegen missed because client
+    # Dart changed, rust was reused). Touching the scripts dirties their packages
+    # and only moves mtimes, so the artifacts stay byte-identical.
+    $dartProtobuf = Join-Path $FlutterDir 'packages\appflowy_backend\lib\protobuf'
+    $protobufProbe = Join-Path $dartProtobuf 'flowy-database2\select_option_entities.pb.dart'
+    if (-not (Test-Path -LiteralPath $protobufProbe)) {
+        Write-Host '    Dart protobuf sources are absent; forcing the codegen build scripts to re-run' -ForegroundColor Yellow
+        $codegenScripts = @(Get-ChildItem -LiteralPath (Join-Path $ClientDir 'frontend\rust-lib') -Recurse -Filter 'build.rs' -File -ErrorAction SilentlyContinue)
+        foreach ($codegenScript in $codegenScripts) {
+            [System.IO.File]::SetLastWriteTimeUtc($codegenScript.FullName, [DateTime]::UtcNow)
+        }
+        Write-Host ("    touched {0} build scripts" -f $codegenScripts.Count) -ForegroundColor DarkGray
+    }
     Invoke-Native -Command $Python -Arguments @($MuseStep, 'core', '--root', $Root, '--cargo-profile', $CargoProfile) | Out-Null
+    if (-not (Test-Path -LiteralPath $protobufProbe)) {
+        throw "the Rust step did not write the Dart protobuf sources under $dartProtobuf; Flutter cannot resolve types such as SelectOptionPB without them"
+    }
     if ($script:DomainCacheRoot) {
         # Symbols are the one part of target/ that nothing reads again, so they
         # never travel through the cache.
