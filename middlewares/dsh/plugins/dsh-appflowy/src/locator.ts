@@ -105,8 +105,19 @@ export interface LocatedResource {
 
 /** Invocation scope of one locate call. */
 export interface LocateSource {
-  /** Session scope hint; the panel opener may not know one. */
+  /**
+   * Session scope hint; the panel opener may not know one. The Host bridge
+   * refuses to mint a ref without a session or an agent, so a caller that
+   * knows one must pass it: the identity is what scopes the minted ref.
+   */
   readonly sessionId?: string;
+  /** Agent scope hint, used when no single session is addressable. */
+  readonly agentId?: string;
+  /** Turn and step boundaries of the invocation that asked; optional. */
+  readonly turn?: number;
+  readonly step?: number;
+  /** Tool call that asked, when the request came from a tool. */
+  readonly toolCallId?: string;
   readonly workspaceScopeRef?: string;
   readonly signal: AbortSignal;
 }
@@ -147,6 +158,10 @@ const scopeHint = (source: LocateSource) => ({
 
 const invocationSource = (source: LocateSource): DshInvocationSource => ({
   ...(source.sessionId === undefined ? {} : { sessionId: source.sessionId }),
+  ...(source.agentId === undefined ? {} : { agent: { id: source.agentId } }),
+  ...(source.turn === undefined ? {} : { turn: source.turn }),
+  ...(source.step === undefined ? {} : { step: source.step }),
+  ...(source.toolCallId === undefined ? {} : { toolCallId: source.toolCallId }),
   signal: source.signal
 });
 

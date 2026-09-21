@@ -185,10 +185,29 @@ export type OpenIntentOutcome =
   | { readonly ok: true; readonly plan: OpenIntentPlan }
   | OpenIntentRefusal;
 
+/**
+ * DSH-side invocation identity of one open request. The Host bridge projects
+ * this into an opaque `sessionRef`; a request that names neither a session nor
+ * an agent cannot be admitted, so a caller that knows one must supply it.
+ */
+export interface OpenIntentIdentity {
+  readonly sessionId?: string;
+  readonly agentId?: string;
+  readonly turn?: number;
+  readonly step?: number;
+  readonly toolCallId?: string;
+}
+
 /** What planning needs from its caller. */
 export interface OpenIntentDeps {
   /** Host ref-minting seam; absent means the intent fails visibly. */
   readonly locate?: () => HostResourceLocator | undefined;
+  /**
+   * Who asked. Without a session or an agent the ref-minting call is refused
+   * by the bridge (`DSH invocation source must identify a session or agent`),
+   * which the refusal maps to a readable reason code.
+   */
+  readonly identity?: OpenIntentIdentity;
   readonly signal?: AbortSignal;
   readonly intentRefFactory?: () => string;
 }
@@ -323,6 +342,11 @@ export const planOpenIntent = async (
       { mountRef: mount.mountRef, relativePath, disposition: access.disposition },
       {
         workspaceScopeRef: mount.dshWorkspaceId,
+        ...(deps.identity?.sessionId === undefined ? {} : { sessionId: deps.identity.sessionId }),
+        ...(deps.identity?.agentId === undefined ? {} : { agentId: deps.identity.agentId }),
+        ...(deps.identity?.turn === undefined ? {} : { turn: deps.identity.turn }),
+        ...(deps.identity?.step === undefined ? {} : { step: deps.identity.step }),
+        ...(deps.identity?.toolCallId === undefined ? {} : { toolCallId: deps.identity.toolCallId }),
         signal
       }
     );

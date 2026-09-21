@@ -109,8 +109,11 @@ export const registerWorkspacePanelRoutes = (
           writePanelJson(res, 400, { ok: false, error: "INVALID_JSON" });
           return;
         }
+        // The identity is needed to mint the ref, so read it before planning.
+        const sessionId = nonEmptyString(body.sessionId);
         const outcome = await planOpenIntent(body, {
           ...(servicesOf().locate === undefined ? {} : { locate: servicesOf().locate }),
+          ...(sessionId === undefined ? {} : { identity: { sessionId } }),
           signal: AbortSignal.timeout(TARGET_OPEN_TIMEOUT_MS)
         });
         if (!outcome.ok) {
@@ -143,7 +146,6 @@ export const registerWorkspacePanelRoutes = (
           });
           return;
         }
-        const sessionId = nonEmptyString(body.sessionId);
         if (sessionId === undefined) {
           writePanelJson(res, 200, {
             ok: true,

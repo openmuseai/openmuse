@@ -19,7 +19,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Session } from "@deepseek-ai/dsh-session";
 import type { PresentationReceiptV2, RequestedMode } from "@muse/contract-presentation";
-import { getAppliedWorkspaceBinding, isInsideDirectory } from "@muse/plugin-appflowy-workspace";
+import { getAppliedWorkspaceBinding, isInsideDirectory, mountRelativePath } from "@muse/plugin-appflowy-workspace";
 import { createHostResourceLocator, type HostResourceLocator } from "./locator.js";
 import {
   isOpenedReceipt,
@@ -153,10 +153,16 @@ export const openPathThroughMuse = async (
   deps: MusePathOpenerDeps,
   signal: AbortSignal
 ): Promise<void> => {
+  // Minting an opaque ref is refused without an invocation identity, so pick
+  // the session that owns this path before planning — not after.
+  const mountRootOfPath = getAppliedWorkspaceBinding()?.mounts
+    .find(mount => mountRelativePath(mount.dshWorkspacePath, path) !== undefined)?.dshWorkspacePath;
+  const sessionOfPath = selectOpenSession(deps.sessions, mountRootOfPath);
   const outcome = await planOpenIntent(
     { path, disposition: "view", entry: deps.entry ?? "deliverable" },
     {
       ...(deps.locate === undefined ? {} : { locate: () => deps.locate }),
+      ...(sessionOfPath === undefined ? {} : { identity: { sessionId: String(sessionOfPath.id) } }),
       signal
     }
   );
@@ -164,7 +170,7 @@ export const openPathThroughMuse = async (
   const plan = outcome.plan;
   const mountRoot = getAppliedWorkspaceBinding()?.mounts
     .find(mount => mount.mountRef === plan.mountRef)?.dshWorkspacePath;
-  const session = selectOpenSession(deps.sessions, mountRoot);
+  const session = sessionOfPath ?? selectOpenSession(deps.sessions, mountRoot);
   if (session === undefined) {
     throw museOpenError("NO_SESSION_SCOPE", "no live DSH Session is attached to this Project Workspace");
   }

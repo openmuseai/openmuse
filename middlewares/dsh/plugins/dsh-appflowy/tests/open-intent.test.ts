@@ -194,6 +194,39 @@ describe("panel open intent", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("forwards the invocation identity to the ref-minting call", async () => {
+    // The Host bridge refuses to mint without a session or agent, so a request
+    // that knows who asked must carry that identity into the locate call.
+    const { locator, calls } = locatorOf(() => "res.identity");
+    const outcome = await planOpenIntent(
+      { path: join(inner, "deliverables", "report.md") },
+      {
+        locate: () => locator,
+        identity: { sessionId: "session.one", turn: 3, step: 2, toolCallId: "call.one" }
+      }
+    );
+    expect(outcome.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.source).toMatchObject({
+      sessionId: "session.one",
+      turn: 3,
+      step: 2,
+      toolCallId: "call.one",
+      workspaceScopeRef: "workspace.mount:one"
+    });
+  });
+
+  it("forwards an agent identity when no session is addressable", async () => {
+    const { locator, calls } = locatorOf(() => "res.agent");
+    const outcome = await planOpenIntent(
+      { path: join(inner, "deliverables", "report.md") },
+      { locate: () => locator, identity: { agentId: "agent.one" } }
+    );
+    expect(outcome.ok).toBe(true);
+    expect(calls[0]?.source.agentId).toBe("agent.one");
+    expect(calls[0]?.source.sessionId).toBeUndefined();
+  });
+
   it("records discovery evidence for the presented resource", async () => {
     const { locator } = locatorOf(() => "res.01HZ8Q");
     const outcome = await planOpenIntent(
