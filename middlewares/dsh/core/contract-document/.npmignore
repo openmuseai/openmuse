@@ -1,0 +1,7 @@
+# `npm pack` never reads a parent directory's .gitignore, so the `target/`
+# rule in middlewares/.gitignore does not apply to this package. Without this
+# file a local `cargo test` (pnpm test:rust) sweeps the entire Rust build
+# directory into the published tarball: 12 KB -> 19 MB, carrying 53 MB of
+# debug artifacts to every consumer of the closure.
+rust/target/
+node_modules/
