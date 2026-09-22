@@ -181,8 +181,11 @@ function Sync-GitCheckout {
 function Install-FlutterPty {
     $directory = Join-Path $VendorsDir 'flutter_pty'
     $patched = Join-Path $directory 'src\flutter_pty_win.c'
+    $dartApi = Join-Path $directory 'lib\flutter_pty.dart'
     $alreadyPatched = (Test-Path -LiteralPath $patched) -and
-        (Select-String -LiteralPath $patched -Pattern 'MultiByteToWideChar' -Quiet)
+        (Select-String -LiteralPath $patched -Pattern 'MultiByteToWideChar' -Quiet) -and
+        (Test-Path -LiteralPath $dartApi) -and
+        (Select-String -LiteralPath $dartApi -Pattern 'startAsync' -Quiet)
     if (-not $Force -and $alreadyPatched) {
         Write-Step 'vendors/flutter_pty already patched'
         return
@@ -234,6 +237,10 @@ function Install-FlutterPty {
             $sourceText = ([System.IO.File]::ReadAllText($source)) -replace "`r`n", "`n"
             [System.IO.File]::WriteAllText($source, $sourceText, (New-Object System.Text.UTF8Encoding($false)))
         }
+        if (Test-Path -LiteralPath $dartApi) {
+            $dartApiText = ([System.IO.File]::ReadAllText($dartApi)) -replace "`r`n", "`n"
+            [System.IO.File]::WriteAllText($dartApi, $dartApiText, (New-Object System.Text.UTF8Encoding($false)))
+        }
         Invoke-Git -Arguments @(
             '-c', 'core.autocrlf=false', '-c', 'core.eol=lf',
             'apply', '-p1', '--whitespace=nowarn', $patchLf
@@ -246,7 +253,10 @@ function Install-FlutterPty {
     if (-not (Select-String -LiteralPath $patched -Pattern 'MultiByteToWideChar' -Quiet)) {
         throw 'the flutter_pty patch did not apply'
     }
-    Write-Note 'patched src/flutter_pty_win.c'
+    if (-not (Select-String -LiteralPath $dartApi -Pattern 'startAsync' -Quiet)) {
+        throw 'the flutter_pty async Dart API patch did not apply'
+    }
+    Write-Note 'patched flutter_pty Windows process creation and async Dart API'
 }
 
 function Install-IofficeStubs {

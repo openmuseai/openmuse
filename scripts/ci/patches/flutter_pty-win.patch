@@ -410,3 +410,410 @@ index b1f85bc..d7ee968 100644
  
      if (command != NULL)
      {
+--- a/lib/flutter_pty.dart
++++ b/lib/flutter_pty.dart
+@@ -38,6 +38,8 @@
+ ///
+ /// To create a Pty, use [Pty.start].
+ class Pty {
++  Pty._(this.executable, this.arguments);
++
+   final String executable;
+ 
+   final List<String> arguments;
+@@ -45,95 +47,107 @@
+   /// Spawns a process in a pseudo-terminal. The arguments have the same meaning
+   /// as in [Process.start].
+   /// [ackRead] indicates if the pty should wait for a call to [Pty.ackRead] before sending the next data.
+-  Pty.start(
+-    this.executable, {
+-    this.arguments = const [],
++  factory Pty.start(
++    String executable, {
++    List<String> arguments = const [],
+     String? workingDirectory,
+     Map<String, String>? environment,
+     int rows = 25,
+     int columns = 80,
+     bool ackRead = false,
+   }) {
+-    _ensureInitialized();
++    final pty = Pty._(executable, List.unmodifiable(arguments));
++    final result = _createNativePty(
++      pty._request(
++        workingDirectory: workingDirectory,
++        environment: environment,
++        rows: rows,
++        columns: columns,
++        ackRead: ackRead,
++      ),
++    );
++    pty._attach(result);
++    return pty;
++  }
+ 
+-    final effectiveEnv = <String, String>{};
+-
+-    effectiveEnv['TERM'] = 'xterm-256color';
+-    // Without this, tools like "vi" produce sequences that are not UTF-8 friendly
+-    effectiveEnv['LANG'] = 'en_US.UTF-8';
+-
+-    const envValuesToCopy = {
+-      'LOGNAME',
+-      'USER',
+-      'DISPLAY',
+-      'LC_TYPE',
+-      'HOME',
+-      'PATH'
+-    };
+-
+-    for (var entry in Platform.environment.entries) {
+-      if (envValuesToCopy.contains(entry.key)) {
+-        effectiveEnv[entry.key] = entry.value;
+-      }
++  /// Spawns a process without running native PTY/process creation on the UI
++  /// isolate. Native output is posted directly to this object's receive ports,
++  /// while the opaque handle is transferred back as a process-local address.
++  ///
++  /// This is particularly important on Windows, where CreatePseudoConsole and
++  /// CreateProcessW can take hundreds of milliseconds. The returned Future
++  /// completes only after the child has been created, so callers retain the
++  /// same readiness semantics as [Pty.start].
++  static Future<Pty> startAsync(
++    String executable, {
++    List<String> arguments = const [],
++    String? workingDirectory,
++    Map<String, String>? environment,
++    int rows = 25,
++    int columns = 80,
++    bool ackRead = false,
++  }) async {
++    final pty = Pty._(executable, List.unmodifiable(arguments));
++    try {
++      final request = pty._request(
++        workingDirectory: workingDirectory,
++        environment: environment,
++        rows: rows,
++        columns: columns,
++        ackRead: ackRead,
++      );
++      final result = await _ptyAsyncBroker.start(request);
++      pty._attach(result);
++      return pty;
++    } on Object {
++      pty._stdoutPort.close();
++      pty._exitPort.close();
++      rethrow;
+     }
++  }
+ 
+-    if (environment != null) {
+-      for (var entry in environment.entries) {
+-        effectiveEnv[entry.key] = entry.value;
+-      }
+-    }
++  /// Starts the long-lived native creation worker without creating a child.
++  /// Applications can call this during startup so the first user-initiated PTY
++  /// does not pay isolate and dynamic-library initialization latency.
++  static Future<void> prewarmAsync() => _ptyAsyncBroker.prewarm();
+ 
+-    // build argv
+-    final argv = calloc<Pointer<Utf8>>(arguments.length + 2);
+-    argv.elementAt(0).value = executable.toNativeUtf8();
+-    for (var i = 0; i < arguments.length; i++) {
+-      argv.elementAt(i + 1).value = arguments[i].toNativeUtf8();
+-    }
+-    argv.elementAt(arguments.length + 1).value = nullptr;
++  final _stdoutPort = ReceivePort();
+ 
+-    //build env
+-    final envp = calloc<Pointer<Utf8>>(effectiveEnv.length + 1);
+-    for (var i = 0; i < effectiveEnv.length; i++) {
+-      final entry = effectiveEnv.entries.elementAt(i);
+-      envp.elementAt(i).value = '${entry.key}=${entry.value}'.toNativeUtf8();
+-    }
+-    envp.elementAt(effectiveEnv.length).value = nullptr;
++  final _exitPort = ReceivePort();
+ 
+-    final options = calloc<PtyOptions>();
+-    options.ref.rows = rows;
+-    options.ref.cols = columns;
+-    options.ref.executable = executable.toNativeUtf8().cast();
+-    options.ref.arguments = argv.cast();
+-    options.ref.environment = envp.cast();
+-    options.ref.stdout_port = _stdoutPort.sendPort.nativePort;
+-    options.ref.exit_port = _exitPort.sendPort.nativePort;
+-    options.ref.ackRead = ackRead;
++  final _exitCodeCompleter = Completer<int>();
+ 
+-    if (workingDirectory != null) {
+-      options.ref.working_directory = workingDirectory.toNativeUtf8().cast();
+-    } else {
+-      options.ref.working_directory = nullptr;
+-    }
++  late final Pointer<PtyHandle> _handle;
+ 
+-    _handle = _bindings.pty_create(options);
++  _PtyStartRequest _request({
++    required String? workingDirectory,
++    required Map<String, String>? environment,
++    required int rows,
++    required int columns,
++    required bool ackRead,
++  }) =>
++      _PtyStartRequest(
++        executable: executable,
++        arguments: arguments,
++        workingDirectory: workingDirectory,
++        environment: environment == null ? null : Map.of(environment),
++        rows: rows,
++        columns: columns,
++        ackRead: ackRead,
++        stdoutPort: _stdoutPort.sendPort.nativePort,
++        exitPort: _exitPort.sendPort.nativePort,
++      );
+ 
+-    calloc.free(options);
+-
+-    if (_handle == nullptr) {
+-      throw StateError('Failed to create PTY: ${_getPtyError()}');
++  void _attach(_PtyStartResult result) {
++    if (result.handleAddress == 0) {
++      _stdoutPort.close();
++      _exitPort.close();
++      throw StateError('Failed to create PTY: ${result.error}');
+     }
+-
++    _handle = Pointer<PtyHandle>.fromAddress(result.handleAddress);
+     _exitPort.first.then(_onExitCode);
+   }
+ 
+-  final _stdoutPort = ReceivePort();
+-
+-  final _exitPort = ReceivePort();
+-
+-  final _exitCodeCompleter = Completer<int>();
+-
+-  late final Pointer<PtyHandle> _handle;
+-
+   /// The output stream from the pseudo-terminal. Note that pseudo-terminals
+   /// do not distinguish between stdout and stderr.
+   Stream<Uint8List> get output => _stdoutPort.cast();
+@@ -202,9 +216,217 @@
+     _stdoutPort.close();
+     _exitPort.close();
+     _exitCodeCompleter.complete(exitCode);
++  }
++}
++
++final class _PtyStartRequest {
++  const _PtyStartRequest({
++    required this.executable,
++    required this.arguments,
++    required this.workingDirectory,
++    required this.environment,
++    required this.rows,
++    required this.columns,
++    required this.ackRead,
++    required this.stdoutPort,
++    required this.exitPort,
++  });
++
++  final String executable;
++  final List<String> arguments;
++  final String? workingDirectory;
++  final Map<String, String>? environment;
++  final int rows;
++  final int columns;
++  final bool ackRead;
++  final int stdoutPort;
++  final int exitPort;
++}
++
++final class _PtyStartResult {
++  const _PtyStartResult(this.handleAddress, this.error);
++
++  final int handleAddress;
++  final String? error;
++}
++
++final class _PtyWorkerRequest {
++  const _PtyWorkerRequest(this.request, this.replyTo);
++
++  final _PtyStartRequest request;
++  final SendPort replyTo;
++}
++
++final class _PtyWorkerFailure {
++  const _PtyWorkerFailure(this.message);
++
++  final String message;
++}
++
++void _ptyWorkerMain(SendPort readyPort) {
++  final requests = ReceivePort();
++  readyPort.send(requests.sendPort);
++  requests.listen((message) {
++    if (message is _PtyWorkerInitialize) {
++      try {
++        _ensureInitialized();
++        message.replyTo.send(true);
++      } on Object catch (error) {
++        message.replyTo.send(_PtyWorkerFailure(error.toString()));
++      }
++      return;
++    }
++    if (message is! _PtyWorkerRequest) return;
++    try {
++      message.replyTo.send(_createNativePty(message.request));
++    } on Object catch (error) {
++      message.replyTo.send(_PtyWorkerFailure(error.toString()));
++    }
++  });
++}
++
++final _ptyAsyncBroker = _PtyAsyncBroker();
++
++final class _PtyAsyncBroker {
++  Future<SendPort>? _worker;
++
++  Future<void> prewarm() async {
++    await _workerPort();
+   }
++
++  Future<_PtyStartResult> start(_PtyStartRequest request) async {
++    final worker = await _workerPort();
++    final response = ReceivePort();
++    try {
++      worker.send(_PtyWorkerRequest(request, response.sendPort));
++      final result = await response.first;
++      if (result is _PtyStartResult) return result;
++      if (result is _PtyWorkerFailure) {
++        throw StateError(result.message);
++      }
++      throw StateError('PTY worker returned an invalid response');
++    } finally {
++      response.close();
++    }
++  }
++
++  Future<SendPort> _workerPort() {
++    return _worker ??= _spawnWorker().catchError((Object error) {
++      _worker = null;
++      throw error;
++    });
++  }
++
++  Future<SendPort> _spawnWorker() async {
++    final ready = ReceivePort();
++    try {
++      await Isolate.spawn(_ptyWorkerMain, ready.sendPort);
++      final worker = await ready.first;
++      if (worker is! SendPort) {
++        throw StateError('PTY worker failed to initialize');
++      }
++      // Force DynamicLibrary.open and Dart_InitializeApiDL on the worker now,
++      // rather than during the first file open. A no-op native call is not
++      // available, so initialization is completed by a dedicated message.
++      final initialized = ReceivePort();
++      worker.send(_PtyWorkerInitialize(initialized.sendPort));
++      final initResult = await initialized.first;
++      initialized.close();
++      if (initResult is _PtyWorkerFailure) {
++        throw StateError(initResult.message);
++      }
++      return worker;
++    } finally {
++      ready.close();
++    }
++  }
+ }
+ 
++final class _PtyWorkerInitialize {
++  const _PtyWorkerInitialize(this.replyTo);
++
++  final SendPort replyTo;
++}
++
++_PtyStartResult _createNativePty(_PtyStartRequest request) {
++  _ensureInitialized();
++
++  final effectiveEnv = <String, String>{
++    'TERM': 'xterm-256color',
++    // Without this, tools like vi produce non-UTF-8-friendly sequences.
++    'LANG': 'en_US.UTF-8',
++  };
++  const envValuesToCopy = {
++    'LOGNAME',
++    'USER',
++    'DISPLAY',
++    'LC_TYPE',
++    'HOME',
++    'PATH',
++  };
++  for (final entry in Platform.environment.entries) {
++    if (envValuesToCopy.contains(entry.key)) {
++      effectiveEnv[entry.key] = entry.value;
++    }
++  }
++  if (request.environment case final environment?) {
++    effectiveEnv.addAll(environment);
++  }
++
++  final argv = calloc<Pointer<Utf8>>(request.arguments.length + 2);
++  final argvValues = <Pointer<Utf8>>[
++    request.executable.toNativeUtf8(),
++    for (final argument in request.arguments) argument.toNativeUtf8(),
++  ];
++  final envp = calloc<Pointer<Utf8>>(effectiveEnv.length + 1);
++  final envValues = <Pointer<Utf8>>[
++    for (final entry in effectiveEnv.entries)
++      '${entry.key}=${entry.value}'.toNativeUtf8(),
++  ];
++  final executable = request.executable.toNativeUtf8();
++  final workingDirectory = request.workingDirectory?.toNativeUtf8();
++  final options = calloc<PtyOptions>();
++
++  try {
++    for (var index = 0; index < argvValues.length; index++) {
++      argv[index] = argvValues[index];
++    }
++    argv[argvValues.length] = nullptr;
++    for (var index = 0; index < envValues.length; index++) {
++      envp[index] = envValues[index];
++    }
++    envp[envValues.length] = nullptr;
++
++    options.ref.rows = request.rows;
++    options.ref.cols = request.columns;
++    options.ref.executable = executable.cast();
++    options.ref.arguments = argv.cast();
++    options.ref.environment = envp.cast();
++    options.ref.stdout_port = request.stdoutPort;
++    options.ref.exit_port = request.exitPort;
++    options.ref.ackRead = request.ackRead;
++    options.ref.working_directory = workingDirectory?.cast() ?? nullptr;
++
++    final handle = _bindings.pty_create(options);
++    return _PtyStartResult(
++      handle.address,
++      handle == nullptr ? _getPtyError() : null,
++    );
++  } finally {
++    calloc.free(options);
++    calloc.free(executable);
++    if (workingDirectory != null) calloc.free(workingDirectory);
++    for (final value in argvValues) {
++      calloc.free(value);
++    }
++    calloc.free(argv);
++    for (final value in envValues) {
++      calloc.free(value);
++    }
++    calloc.free(envp);
++  }
++}
++
+ String? _getPtyError() {
+   final error = _bindings.pty_error();
+ 
