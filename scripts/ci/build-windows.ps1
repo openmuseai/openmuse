@@ -15,7 +15,8 @@ or a developer machine) only prepares the toolchains and calls this script.
   6. closure      the packaged Node runtime (reuses tmp/muse-closure/tarballs)
   7. pack         flutter build windows + portable tree + zip + Inno Setup installer
   8. verify       scripts/verify-windows-portable.py
-  9. artifacts    dist/windows/* plus SHA256SUMS.txt and build-info.txt
+  9. performance  real PTY, Helix and Viewer first-interactive budget gates
+ 10. artifacts    dist/windows/* plus SHA256SUMS.txt and build-info.txt
 
 Every step can be skipped, which is what makes incremental local runs cheap:
   pwsh scripts/ci/build-windows.ps1 -SkipCodegen -SkipEngineAssets -SkipCoreBuild -SkipPackages
@@ -45,6 +46,10 @@ param(
     [switch] $SkipInstaller,
     [switch] $SkipVerify,
     [switch] $SkipTests,
+    [switch] $SkipPerformanceTests,
+    [int] $HelixTtfiP95Ms = 1500,
+    [int] $ViewerTtfiP95Ms = 500,
+    [int] $PerformanceIterations = 30,
     # Directory holding one <domain>.json marker per domain, restored and saved
     # by the workflow. When set, a domain whose fingerprint still matches and
     # whose outputs are present is not rebuilt. Relative paths resolve to -Root.
@@ -590,7 +595,31 @@ Invoke-Step 'verify portable build' {
     Invoke-Native -Command $Python -Arguments @($verify) -WorkingDirectory $ScriptsDir | Out-Null
 }
 
-# --- 9. artifacts ------------------------------------------------------------
+# --- 9. first-interactive performance gates ---------------------------------
+Invoke-Step 'first-interactive performance gates' {
+    # These are release acceptance gates, not the broad Dart/Rust unit suites.
+    # Keep them enabled when -SkipTests is used by the regular Windows workflow.
+    if ($SkipPerformanceTests) {
+        Write-Host '    skipped' -ForegroundColor DarkGray
+        return
+    }
+    $runner = Join-Path $FlutterDir 'tool\performance\run_first_interactive_tests.ps1'
+    if (-not (Test-Path -LiteralPath $runner)) {
+        throw "Performance gate runner was not found: $runner"
+    }
+    $pwsh = Join-Path $PSHOME 'pwsh.exe'
+    if (-not (Test-Path -LiteralPath $pwsh)) { $pwsh = 'pwsh' }
+    Invoke-Native -Command $pwsh -Arguments @(
+        '-NoProfile',
+        '-File', $runner,
+        '-Flutter', 'flutter',
+        '-HelixP95Ms', "$HelixTtfiP95Ms",
+        '-ViewerP95Ms', "$ViewerTtfiP95Ms",
+        '-Iterations', "$PerformanceIterations"
+    ) | Out-Null
+}
+
+# --- 10. artifacts -----------------------------------------------------------
 Invoke-Step 'artifacts' {
     if ($DryRun) {
         Write-Host "    [dry-run] would write SHA256SUMS.txt and build-info.txt under $OutDir" -ForegroundColor DarkGray
