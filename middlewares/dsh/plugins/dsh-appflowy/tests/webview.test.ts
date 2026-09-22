@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   encodeScopedPluginUrls,
   SCOPED_PLUGIN_URL_PATCH_SCRIPT,
+  WEBVIEW_COMPOSER_DOCK_PATCH_SCRIPT,
   WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT,
 } from "../src/webview.js";
 import { EMBEDDED_PATH_REWRITE_SCRIPT } from "../src/parent-bridge-runtime.js";
@@ -71,5 +72,21 @@ describe("WKWebView plugin URL encoding", () => {
     expect(body).toContain("[role=menu]");
     expect(body).toContain("[role=listbox]");
     expect(body).toContain("stopPropagation");
+  });
+
+  it("docks the composer seat as a flex footer so WKWebView cannot bury it", () => {
+    const html = encodeScopedPluginUrls("<head></head>");
+    expect(html).toContain(WEBVIEW_COMPOSER_DOCK_PATCH_SCRIPT);
+    const body = WEBVIEW_COMPOSER_DOCK_PATCH_SCRIPT.slice(
+      "<script>".length,
+      -"</script>".length,
+    );
+    expect(body).not.toContain("<");
+    expect(body.toLowerCase()).not.toContain("</script");
+    expect(body).toContain("[data-composer-seat]");
+    expect(body).toContain("[data-conversation-scroll]");
+    expect(body).toContain("appendChild(seat)");
+    expect(body).toContain("position=\"relative\"");
+    expect(body).toContain("MutationObserver");
   });
 });

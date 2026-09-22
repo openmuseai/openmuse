@@ -71,10 +71,59 @@ export const WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT =
   "ev.stopPropagation();},true);" +
   "})();</script>";
 
+/**
+ * WKWebView (and the Flutter clip around it) mishandles `position: sticky;
+ * bottom: 0` on the DSH composer seat: the input sinks under the panel floor
+ * and the stats strip / host chrome paint over it. Lift the seat out of the
+ * conversation scroller and dock it as a flex footer so the card stays above
+ * whatever sits below the panel. The script body must not contain a raw `<`.
+ */
+export const WEBVIEW_COMPOSER_DOCK_PATCH_SCRIPT =
+  "<script>(function(){" +
+  "function fill(){" +
+  "document.documentElement.style.height=\"100%\";" +
+  "if(document.body){document.body.style.height=\"100%\";document.body.style.margin=\"0\";}" +
+  "var root=document.querySelector(\"[data-phase=active]\");" +
+  "if(!root)return;" +
+  "root.style.height=\"100%\";" +
+  "root.style.minHeight=\"0\";" +
+  "root.style.display=\"flex\";" +
+  "root.style.flexDirection=\"column\";" +
+  "root.style.overflow=\"hidden\";" +
+  "}" +
+  "function dock(){" +
+  "fill();" +
+  "var seat=document.querySelector(\"[data-composer-seat]\");" +
+  "if(!seat)return;" +
+  "var scroll=seat.closest(\"[data-conversation-scroll]\");" +
+  "if(scroll&&scroll.parentElement){" +
+  "var body=scroll.parentElement;" +
+  "body.style.display=\"flex\";" +
+  "body.style.flexDirection=\"column\";" +
+  "body.style.minHeight=\"0\";" +
+  "body.style.flex=\"1\";" +
+  "body.style.overflow=\"hidden\";" +
+  "scroll.style.flex=\"1 1 0%\";" +
+  "scroll.style.minHeight=\"0\";" +
+  "scroll.style.overflowY=\"auto\";" +
+  "if(seat.parentElement!==body)body.appendChild(seat);" +
+  "}" +
+  "seat.style.position=\"relative\";" +
+  "seat.style.bottom=\"auto\";" +
+  "seat.style.flex=\"none\";" +
+  "seat.style.zIndex=\"8\";" +
+  "}" +
+  "if(window.__museComposerDock)return;" +
+  "window.__museComposerDock=1;" +
+  "dock();" +
+  "var obs=new MutationObserver(dock);" +
+  "obs.observe(document.documentElement,{childList:true,subtree:true});" +
+  "})();</script>";
+
 export const encodeScopedPluginUrls = (html: string): string => {
   const encoded = relativizeEmbeddedRootPaths(html.replaceAll("/plugins/@", "/plugins/%40"));
   const head = encoded.indexOf("<head>");
-  const injected = `${EMBEDDED_PATH_REWRITE_SCRIPT}${SCOPED_PLUGIN_URL_PATCH_SCRIPT}${WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT}`;
+  const injected = `${EMBEDDED_PATH_REWRITE_SCRIPT}${SCOPED_PLUGIN_URL_PATCH_SCRIPT}${WEBVIEW_FOCUS_FLAP_PATCH_SCRIPT}${WEBVIEW_COMPOSER_DOCK_PATCH_SCRIPT}`;
   if (head === -1) return `${injected}${encoded}`;
   return `${encoded.slice(0, head + 6)}${injected}${encoded.slice(head + 6)}`;
 };
