@@ -394,6 +394,12 @@ function Test-MuseDomainReusable {
         $flutter = Join-Path $Root 'frontend\client\frontend\appflowy_flutter'
         if (@(Get-GeneratedDartSources -FlutterDir $flutter).Count -eq 0) { return $false }
     }
+    if ($Domain -eq 'assets') {
+        $viewer = Join-Path $Root 'frontend\client\frontend\appflowy_flutter\assets\engines\open-file-viewer'
+        if (@(Get-ChildItem -LiteralPath $viewer -File -Filter 'lazy-*.js' -ErrorAction SilentlyContinue).Count -eq 0) {
+            return $false
+        }
+    }
     # The outputs are recomputed here rather than read from the marker: a marker
     # written before this list grew must not be able to vouch for the new
     # requirement (that is exactly how a cached codegen missed assets/translations).

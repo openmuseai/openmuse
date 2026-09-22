@@ -348,7 +348,7 @@ Invoke-Step 'engine assets (Helix + open-file-viewer)' {
         # half-running it: a partial run would drop the built grammar libraries.
         Write-Host '    [dry-run] would rebuild assets/engines/open-file-viewer' -ForegroundColor DarkGray
         Write-Host '              pnpm --dir vendors/open-file-viewer install --frozen-lockfile' -ForegroundColor DarkGray
-        Write-Host '              esbuild tool/open_file_viewer/muse_viewer.ts -> viewer.js (+ pdf.js assets)' -ForegroundColor DarkGray
+        Write-Host '              esbuild ESM splitting -> viewer.js + lazy-*.js (+ pdf.js assets)' -ForegroundColor DarkGray
         Write-Host '    [dry-run] would rebuild assets/engines/helix' -ForegroundColor DarkGray
         Write-Host '              cargo build --release -p helix-term --bin hx  (HELIX_DISABLE_AUTO_GRAMMAR_BUILD=1)' -ForegroundColor DarkGray
         Write-Host ("              copy languages.toml + runtime/{{themes,queries}}, hx --grammar fetch/build ({0} languages)" -f @($Selection -split ',').Count) -ForegroundColor DarkGray
@@ -370,10 +370,13 @@ Invoke-Step 'engine assets (Helix + open-file-viewer)' {
     }
     $esbuild = Join-Path $viewerVendor 'node_modules\.bin\esbuild.cmd'
     if (-not (Test-Path -LiteralPath $esbuild)) { $esbuild = 'esbuild' }
+    Get-ChildItem -LiteralPath $ViewerAssetDir -File -Filter 'lazy-*.js' -ErrorAction SilentlyContinue |
+        Remove-Item -Force
     Invoke-Native -Command $esbuild -Arguments @(
         (Join-Path $FlutterDir 'tool\open_file_viewer\muse_viewer.ts'),
-        '--bundle', '--format=iife', '--platform=browser', '--target=safari16',
-        "--outfile=$ViewerAssetDir\viewer.js"
+        '--bundle', '--format=esm', '--splitting', '--platform=browser', '--target=safari16',
+        '--entry-names=viewer', '--chunk-names=lazy-[name]-[hash]',
+        "--outdir=$ViewerAssetDir"
     ) -WorkingDirectory $viewerVendor | Out-Null
     Copy-Item -LiteralPath (Join-Path $FlutterDir 'tool\open_file_viewer\index.html') -Destination (Join-Path $ViewerAssetDir 'index.html') -Force
     Copy-Item -LiteralPath (Join-Path $FlutterDir 'tool\open_file_viewer\shell.css') -Destination (Join-Path $ViewerAssetDir 'shell.css') -Force
