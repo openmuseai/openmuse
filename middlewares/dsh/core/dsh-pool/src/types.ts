@@ -66,6 +66,18 @@ export interface SessionOpenResult {
   readonly nodeId: string;
 }
 
+export interface SessionProjection {
+  readonly sessionRef: string;
+  readonly workspaceRef: string;
+  readonly state: "starting" | "ready" | "idle" | "queued";
+  readonly instanceRef?: string;
+  readonly nodeId: string;
+  readonly createdAt: number;
+  readonly lastActiveAt: number;
+  readonly attachedDeviceCount: number;
+  readonly queuePosition?: number;
+}
+
 export interface PoolOptions {
   readonly readyQuota: number;
   readonly activeQuota: number;
@@ -88,9 +100,12 @@ export interface PoolOptions {
 export interface InstanceRecord {
   tenantKey: string;
   tenantHash: string;
+  accountRef: string;
+  workspaceRef: string;
   state: InstanceState;
   handle?: InstanceHandle;
   lastActiveAt: number;
+  createdAt: number;
   attachments: Set<string>;
   homeDir: string;
   port: number;

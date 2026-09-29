@@ -74,6 +74,36 @@ describe("instance pool", () => {
     expect(first.nodeId).toBe("local");
   });
 
+  it("projects only the requested account without infrastructure secrets", async () => {
+    let now = 1_000;
+    const pool = new InstancePool(
+      new FakeExecutor(),
+      await options({ now: () => now })
+    );
+    const first = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "desktop" });
+    now = 2_000;
+    await pool.open({ accountRef: "b", workspaceRef: "w2", deviceId: "other" });
+    now = 3_000;
+    await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "mobile" });
+
+    expect(pool.list("a")).toEqual([
+      expect.objectContaining({
+        sessionRef: first.sessionRef,
+        workspaceRef: "w1",
+        state: "ready",
+        createdAt: 1_000,
+        lastActiveAt: 3_000,
+        attachedDeviceCount: 2
+      })
+    ]);
+    expect(pool.list("b")).toHaveLength(1);
+    const encoded = JSON.stringify(pool.list("a"));
+    expect(encoded).not.toContain("homeDir");
+    expect(encoded).not.toContain("port");
+    expect(encoded).not.toContain("deviceId");
+    expect(encoded).not.toContain("launchToken");
+  });
+
   it("queues when ACTIVE quota is exhausted and resumes after close+tick", async () => {
     const executor = new FakeExecutor();
     const pool = new InstancePool(executor, await options({ readyQuota: 4, activeQuota: 1 }));
@@ -198,6 +228,25 @@ describe("control HTTP + proxy", () => {
       body: JSON.stringify({ accountRef: "a", workspaceRef: "w", deviceId: "d" })
     })).json() as { webUrl?: string };
     expect(opened.webUrl).toContain("/u/");
+
+    const listed = await (
+      await fetch(`http://127.0.0.1:${addr.port}/internal/session/list`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountRef: "a" })
+      })
+    ).json() as { items: Array<{ workspaceRef: string; sessionRef: string }> };
+    expect(listed.items).toEqual([
+      expect.objectContaining({ workspaceRef: "w" })
+    ]);
+    const otherAccount = await (
+      await fetch(`http://127.0.0.1:${addr.port}/internal/session/list`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountRef: "b" })
+      })
+    ).json() as { items: unknown[] };
+    expect(otherAccount.items).toEqual([]);
 
     const backend = createServer((req, res) => {
       expect(req.headers.cookie).toBeUndefined();

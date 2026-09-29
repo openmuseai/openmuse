@@ -41,6 +41,16 @@ export const createControlServer = (pool: InstancePool): ReturnType<typeof creat
           write(res, 200, await pool.open({ accountRef, workspaceRef, deviceId }));
           return;
         }
+        if (req.method === "POST" && path === "/internal/session/list") {
+          const body = await readJson(req);
+          const accountRef = String(body.accountRef ?? "");
+          if (!accountRef) {
+            write(res, 400, { ok: false, error: "INVALID_SESSION_LIST" });
+            return;
+          }
+          write(res, 200, { items: pool.list(accountRef) });
+          return;
+        }
         if (req.method === "POST" && path === "/internal/session/close") {
           const body = await readJson(req);
           write(res, 200, await pool.close(String(body.sessionRef ?? ""), String(body.deviceId ?? "")));

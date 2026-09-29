@@ -6,7 +6,8 @@ import type {
   InstanceSpec,
   PoolOptions,
   SessionOpenInput,
-  SessionOpenResult
+  SessionOpenResult,
+  SessionProjection
 } from "./types.js";
 import { sessionRefOf, tenantHashOf, tenantKeyOf, uidForTenant, webUrlOf } from "./tenant.js";
 
@@ -33,6 +34,45 @@ export class InstancePool {
 
   queueLength(): number {
     return this.waiters.length;
+  }
+
+  list(accountRef: string): readonly SessionProjection[] {
+    const running: SessionProjection[] = [...this.byKey.values()]
+      .filter(row => row.accountRef === accountRef)
+      .filter(
+        row =>
+          row.state === "starting" ||
+          row.state === "ready" ||
+          row.state === "idle"
+      )
+      .map(row => ({
+        sessionRef: sessionRefOf(row.tenantKey),
+        workspaceRef: row.workspaceRef,
+        state: row.state as "starting" | "ready" | "idle",
+        ...(row.handle?.instanceRef === undefined
+          ? {}
+          : { instanceRef: row.handle.instanceRef }),
+        nodeId: row.nodeId,
+        createdAt: row.createdAt,
+        lastActiveAt: row.lastActiveAt,
+        attachedDeviceCount: row.attachments.size
+      }));
+    const queued: SessionProjection[] = this.waiters
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.accountRef === accountRef)
+      .map(({ row, index }) => ({
+        sessionRef: sessionRefOf(row.tenantKey),
+        workspaceRef: row.workspaceRef,
+        state: "queued" as const,
+        nodeId: this.options.nodeId,
+        createdAt: row.enqueuedAt,
+        lastActiveAt: row.enqueuedAt,
+        attachedDeviceCount: 0,
+        queuePosition: index + 1
+      }));
+    return [...running, ...queued].sort(
+      (left, right) => right.lastActiveAt - left.lastActiveAt
+    );
   }
 
   status(): {
@@ -184,8 +224,11 @@ export class InstancePool {
     const record: InstanceRecord = {
       tenantKey,
       tenantHash,
+      accountRef: input.accountRef,
+      workspaceRef: input.workspaceRef,
       state: "starting",
       lastActiveAt: now,
+      createdAt: now,
       attachments: new Set([input.deviceId]),
       homeDir,
       port,
