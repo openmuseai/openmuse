@@ -115,9 +115,23 @@ describe("instance pool", () => {
     const again = await pool.open({ accountRef: "b", workspaceRef: "w2", deviceId: "d2" });
     expect(again.queuePosition).toBe(1);
     expect(pool.queueLength()).toBe(1);
-    await pool.close(hot.sessionRef, "d1");
+    await pool.close("a", hot.sessionRef, "d1");
     await pool.tick();
     expect(pool.queueLength()).toBe(0);
+  });
+
+  it("does not mutate a session through a different account", async () => {
+    let now = 1_000;
+    const executor = new FakeExecutor();
+    const pool = new InstancePool(executor, await options({ now: () => now }));
+    const open = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "d1" });
+
+    await pool.close("b", open.sessionRef, "d1");
+    now = 2_000;
+    await pool.heartbeat("b", open.sessionRef);
+
+    expect(pool.snapshot()[0]?.attachments).toEqual(new Set(["d1"]));
+    expect(pool.snapshot()[0]?.lastActiveAt).toBe(1_000);
   });
 
   it("suspends idle instances after TTL and resumes on the same home", async () => {
@@ -125,7 +139,7 @@ describe("instance pool", () => {
     const executor = new FakeExecutor();
     const pool = new InstancePool(executor, await options({ idleTtlMs: 50, now: () => now }));
     const open = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "d1" });
-    await pool.close(open.sessionRef, "d1");
+    await pool.close("a", open.sessionRef, "d1");
     now = 2_000;
     await pool.tick();
     const row = pool.snapshot()[0];
@@ -141,7 +155,7 @@ describe("instance pool", () => {
     const executor = new FakeExecutor();
     const pool = new InstancePool(executor, await options({ readyQuota: 1, activeQuota: 4 }));
     const first = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "d1" });
-    await pool.close(first.sessionRef, "d1");
+    await pool.close("a", first.sessionRef, "d1");
     const second = await pool.open({ accountRef: "b", workspaceRef: "w2", deviceId: "d2" });
     expect(second.instanceRef).toBeDefined();
     expect(pool.snapshot().filter(row => row.state === "suspended")).toHaveLength(1);

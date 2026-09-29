@@ -137,9 +137,13 @@ export class InstancePool {
     return this.open(input);
   }
 
-  async close(sessionRef: string, deviceId: string): Promise<{ ok: true }> {
+  async close(
+    accountRef: string,
+    sessionRef: string,
+    deviceId: string
+  ): Promise<{ ok: true }> {
     const row = [...this.byKey.values()].find(item => sessionRefOf(item.tenantKey) === sessionRef);
-    if (row === undefined) return { ok: true };
+    if (row === undefined || row.accountRef !== accountRef) return { ok: true };
     row.attachments.delete(deviceId);
     if (row.attachments.size === 0 && (row.state === "ready" || row.state === "idle")) {
       row.state = "idle";
@@ -148,9 +152,9 @@ export class InstancePool {
     return { ok: true };
   }
 
-  async heartbeat(sessionRef: string): Promise<{ ok: true }> {
+  async heartbeat(accountRef: string, sessionRef: string): Promise<{ ok: true }> {
     const row = [...this.byKey.values()].find(item => sessionRefOf(item.tenantKey) === sessionRef);
-    if (row !== undefined) row.lastActiveAt = this.now();
+    if (row !== undefined && row.accountRef === accountRef) row.lastActiveAt = this.now();
     return { ok: true };
   }
 
