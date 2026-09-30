@@ -16,7 +16,7 @@ const server = createServer((request, response) => {
         .filter(message => message?.role === "user")
         .map(message => String(message?.content ?? ""))
         .join("\n");
-      marker = /(?:CLOUD|DESKTOP)-[A-Z0-9-]+/u.exec(text)?.[0] ?? marker;
+      marker = [...text.matchAll(/(?:CLOUD|DESKTOP)-[A-Z0-9-]+/gu)].at(-1)?.[0] ?? marker;
     } catch {
       // Malformed provider requests still receive a deterministic response;
       // DSH owns request validation before this fixture boundary.
