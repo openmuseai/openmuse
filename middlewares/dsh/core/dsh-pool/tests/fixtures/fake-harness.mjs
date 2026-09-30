@@ -10,6 +10,15 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify({ ok: true, protocol: "muse.parent-bridge/v1" }));
     return;
   }
+  if (url === "/env") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      dshHome: process.env.DSH_HOME,
+      loopbackPort: process.env.DSH_LOOPBACK_PORT,
+      requireHostAuth: process.env.MUSE_REQUIRE_HOST_AUTH
+    }));
+    return;
+  }
   res.writeHead(200, { "content-type": "text/plain" });
   res.end("ok");
 });

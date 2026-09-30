@@ -38,5 +38,5 @@ llm-pi-ai:
         chatTemplateArgs: {}
 
 agent-default-model:
-  provider: opencode-custom
-  model: deepseek-v4.1-flash
+  provider: deepseek-official
+  model: deepseek-v4-flash

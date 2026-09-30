@@ -22,11 +22,20 @@ const probe = (port: number, path: string): Promise<boolean> =>
 export class LocalProcessExecutor implements Executor {
   readonly kind = "local" as const;
 
+  constructor(private readonly defaultCommand?: readonly string[]) {}
+
   async start(spec: InstanceSpec): Promise<InstanceHandle> {
-    const argv = spec.command ?? ["node", "-e", "process.stdin.resume()"];
+    const argv = spec.command ?? this.defaultCommand ?? ["node", "-e", "process.stdin.resume()"];
     const child = spawn(argv[0] ?? "node", argv.slice(1), {
       cwd: spec.cwd,
-      env: { ...process.env, ...spec.env, PORT: String(spec.port), DSH_LOOPBACK_PORT: String(spec.port) },
+      env: {
+        ...process.env,
+        ...spec.env,
+        DSH_HOME: spec.homeDir,
+        PORT: String(spec.port),
+        DSH_LOOPBACK_PORT: String(spec.port),
+        MUSE_REQUIRE_HOST_AUTH: "1"
+      },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let logs = "";
@@ -48,7 +57,16 @@ export class LocalProcessExecutor implements Executor {
       nodeId: "local",
       ...(pid === undefined ? {} : { pid })
     };
-    await this.waitReady(pending, 15_000);
+    try {
+      // A cold source-tree or packaged DSH boot can spend tens of seconds in
+      // runtime verification before opening its loopback listener. The pool's
+      // outer lifecycle already uses the same bounded three-minute budget.
+      await this.waitReady(pending, 180_000);
+    } catch (error) {
+      children.delete(instanceRef);
+      child.kill("SIGTERM");
+      throw error;
+    }
     return {
       ...pending,
       launchToken: extractLaunchToken(logs) ?? "local.dev"
@@ -81,6 +99,10 @@ export class LocalProcessExecutor implements Executor {
   async waitReady(handle: InstanceHandle, timeoutMs: number): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
+      const child = children.get(handle.instanceRef);
+      if (child !== undefined && child.exitCode !== null) {
+        throw new Error(`INSTANCE_EXITED:${child.exitCode}`);
+      }
       if (await probe(handle.port, "/muse/v1/parent-bridge/capabilities")) return;
       if (await probe(handle.port, "/")) return;
       await new Promise(resolve => setTimeout(resolve, 50));

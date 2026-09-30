@@ -472,4 +472,32 @@ describe("executors", () => {
     expect(handle.launchToken).toBe("launch-fixture");
     await executor.stop(handle);
   });
+
+  it("LocalProcessExecutor uses its configured runtime when the pool does not provide one", async () => {
+    const fixture = new URL("./fixtures/fake-harness.mjs", import.meta.url);
+    const executor = new LocalProcessExecutor([process.execPath, fixture.pathname]);
+    const home = await mkdtemp(join(tmpdir(), "muse-local-runtime-"));
+    const probe = createServer();
+    await new Promise<void>(resolve => probe.listen(0, "127.0.0.1", resolve));
+    const probeAddr = probe.address();
+    const port = probeAddr !== null && typeof probeAddr === "object" ? probeAddr.port : 0;
+    await new Promise<void>(resolve => probe.close(() => resolve()));
+    const handle = await executor.start({
+      tenantKey: "k",
+      tenantHash: "d".repeat(32),
+      homeDir: home,
+      port,
+      memoryMaxBytes: 64 * 1024 * 1024,
+      cpuWeight: 100,
+      env: {}
+    });
+    expect(handle.launchToken).toBe("launch-fixture");
+    const runtimeEnv = await fetch(`http://127.0.0.1:${port}/env`).then(response => response.json());
+    expect(runtimeEnv).toEqual({
+      dshHome: home,
+      loopbackPort: String(port),
+      requireHostAuth: "1"
+    });
+    await executor.stop(handle);
+  });
 });

@@ -11,15 +11,16 @@ const env = (name: string, fallback: string): string => process.env[name]?.trim(
 
 const executorOf = (): Executor => {
   const kind = env("MUSE_DSH_EXECUTOR", "local");
+  const runtimeBin = env("MUSE_DSH_RUNTIME_BIN", "/opt/muse-dsh/runtime/start-instance.sh");
+  const runtimeArgs = env("MUSE_DSH_RUNTIME_ARGS", "")
+    .split(" ")
+    .map(part => part.trim())
+    .filter(Boolean);
   if (kind === "systemd") {
-    const args = env("MUSE_DSH_RUNTIME_ARGS", "")
-      .split(" ")
-      .map(part => part.trim())
-      .filter(Boolean);
-    return new SystemdRunExecutor(env("MUSE_DSH_RUNTIME_BIN", "/opt/muse-dsh/runtime/start-instance.sh"), args);
+    return new SystemdRunExecutor(runtimeBin, runtimeArgs);
   }
   if (kind === "fake") return new FakeExecutor();
-  return new LocalProcessExecutor();
+  return new LocalProcessExecutor([runtimeBin, ...runtimeArgs]);
 };
 
 const instanceEnv: Record<string, string> = {};

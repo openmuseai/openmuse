@@ -142,6 +142,8 @@ muse_package_dirs() {
     plugins/appflowy-view-rename \
     plugins/dsh-resource-presentation-host \
     plugins/dsh-client-ui-resource-open \
+    plugins/dsh-client-ui-resource-reference \
+    plugins/dsh-client-ui-workspace-binding \
     plugins/dsh-tool-resource-present \
     plugins/appflowy-markdown \
     plugins/appflowy-workspace \
@@ -173,6 +175,8 @@ muse_link_dsh_packages() {
   ln -sfn "$pkg_root/plugins/appflowy-view-rename" "$dest/plugin-appflowy-view-rename"
   ln -sfn "$pkg_root/plugins/dsh-resource-presentation-host" "$dest/dsh-resource-presentation-host"
   ln -sfn "$pkg_root/plugins/dsh-client-ui-resource-open" "$dest/dsh-client-ui-resource-open"
+  ln -sfn "$pkg_root/plugins/dsh-client-ui-resource-reference" "$dest/dsh-client-ui-resource-reference"
+  ln -sfn "$pkg_root/plugins/dsh-client-ui-workspace-binding" "$dest/dsh-client-ui-workspace-binding"
   ln -sfn "$pkg_root/plugins/dsh-tool-resource-present" "$dest/dsh-tool-resource-present"
   ln -sfn "$pkg_root/plugins/dsh-mobile-surface" "$dest/dsh-mobile-surface"
   ln -sfn "$pkg_root/plugins/dsh-mobile-input" "$dest/dsh-mobile-input"
@@ -207,6 +211,8 @@ muse_copy_dsh_packages() {
       plugins/appflowy-view-rename) name="plugin-appflowy-view-rename" ;;
       plugins/dsh-resource-presentation-host) name="dsh-resource-presentation-host" ;;
       plugins/dsh-client-ui-resource-open) name="dsh-client-ui-resource-open" ;;
+      plugins/dsh-client-ui-resource-reference) name="dsh-client-ui-resource-reference" ;;
+      plugins/dsh-client-ui-workspace-binding) name="dsh-client-ui-workspace-binding" ;;
       plugins/dsh-tool-resource-present) name="dsh-tool-resource-present" ;;
       plugins/dsh-mobile-surface) name="dsh-mobile-surface" ;;
       plugins/dsh-mobile-input) name="dsh-mobile-input" ;;
