@@ -209,6 +209,10 @@ else
 fi
 /usr/libexec/PlistBuddy -c "Add :OpenMuseDistributionChannel string $distribution" "$app_path/Contents/Info.plist" || \
   /usr/libexec/PlistBuddy -c "Set :OpenMuseDistributionChannel $distribution" "$app_path/Contents/Info.plist"
+if [[ "$distribution" == app-store ]]; then
+  install -m 644 "$app_root/macos/Runner/PrivacyInfo.xcprivacy" \
+    "$app_path/Contents/Resources/PrivacyInfo.xcprivacy"
+fi
 
 if (( pdf_selected )); then
   pdf_native_assets="$app_path/Contents/Frameworks/App.framework/Resources/flutter_assets/packages/pdf_rebuild_flutter/assets/native"
