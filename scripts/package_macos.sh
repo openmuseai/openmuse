@@ -86,6 +86,15 @@ esac
 }
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+# Native builds, staging and the final app copy need several GiB of scratch
+# space. Fail before writing rather than exhausting the host's shared volume.
+python3 - "$repo_root" <<'PY'
+import shutil, sys
+free = shutil.disk_usage(sys.argv[1]).free
+required = 10 * 1024**3
+if free < required:
+    raise SystemExit(f'macOS packaging stopped: {free / 1024**3:.1f} GiB free; at least 10 GiB required. Free space before rebuilding.')
+PY
 app_root="$repo_root/app/openmuse_host"
 dist_root="$repo_root/dist"
 app_path="$app_root/build/macos/Build/Products/${product_dir}/OpenMuse.app"
