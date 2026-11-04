@@ -199,7 +199,17 @@ if [[ "$distribution" == app-store ]]; then
 fi
 if [[ -n "$build_name" ]]; then flutter_build_args+=("--build-name=$build_name"); fi
 if [[ -n "$build_number" ]]; then flutter_build_args+=("--build-number=$build_number"); fi
-flutter build macos "${flutter_build_args[@]}"
+if [[ "$distribution" == app-store ]]; then
+  # The bundled Notes kernel currently supports Apple Silicon. Do not ship an
+  # untested Intel slice that cannot load the native document engine.
+  flutter build macos --config-only "${flutter_build_args[@]}"
+  xcodebuild -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
+    -configuration Release -derivedDataPath "$app_root/build/macos" \
+    -destination 'generic/platform=macOS' ARCHS=arm64 EXCLUDED_ARCHS=x86_64 \
+    ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build
+else
+  flutter build macos "${flutter_build_args[@]}"
+fi
 /usr/libexec/PlistBuddy -c "Add :OpenMuseDistributionChannel string $distribution" "$app_path/Contents/Info.plist" || \
   /usr/libexec/PlistBuddy -c "Set :OpenMuseDistributionChannel $distribution" "$app_path/Contents/Info.plist"
 
