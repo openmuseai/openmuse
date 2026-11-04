@@ -2,6 +2,8 @@
 """Compile the Store's fixed native menu without optional workbench actions."""
 import argparse
 from pathlib import Path
+import plistlib
+import re
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -30,11 +32,13 @@ def main():
                 parent.remove(child)
     output = args.app / 'Contents/Resources/Base.lproj/MainMenu.nib'
     output.parent.mkdir(parents=True, exist_ok=True)
+    info = plistlib.loads((args.app / 'Contents/Info.plist').read_bytes())
+    module = re.sub(r'[^A-Za-z0-9_]', '_', info['CFBundleExecutable'])
     with tempfile.TemporaryDirectory(prefix='openmuse-store-menu-') as directory:
         xib = Path(directory) / 'MainMenu.xib'
         tree.write(xib, encoding='UTF-8', xml_declaration=True)
         subprocess.run(['xcrun', 'ibtool', '--compile', str(output), str(xib),
-                        '--module', 'Runner', '--minimum-deployment-target', '12.0'], check=True)
+                        '--module', module, '--minimum-deployment-target', '12.0'], check=True)
     print(f'Store native menu compiled; removed {len(removed)} menu/action object IDs.')
 
 

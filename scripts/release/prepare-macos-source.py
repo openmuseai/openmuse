@@ -18,6 +18,7 @@ import zipfile
 GENERATED = {'.git', '.dart_tool', 'node_modules', 'target', 'out', 'dist',
              '.build', '.cache', '__pycache__', 'Pods', '.symlinks', '.gradle',
              'ephemeral', 'tmp', '~', 'depot_tools', 'emsdk'}
+GENERATED |= {'evidence', 'rewrite-review'}
 BINARY = {'.dylib', '.so', '.a', '.o', '.dll', '.exe', '.apk', '.ipa', '.pkg',
           '.aar', '.xcframework'}
 SECRETS = re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|'
