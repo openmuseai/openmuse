@@ -31,7 +31,6 @@ class _OpenMuseStoreHomeState extends State<OpenMuseStoreHome> {
   @override
   void initState() {
     super.initState();
-    _menu.invokeMethod<void>('configureDistribution', 'app-store');
     _menu.setMethodCallHandler((call) async {
       if (call.method == 'settings') await _account();
       if (call.method == 'help') {
@@ -110,29 +109,6 @@ class _OpenMuseStoreHomeState extends State<OpenMuseStoreHome> {
           tooltip: 'Account',
           onPressed: _account,
           icon: const Icon(Icons.account_circle_outlined),
-        ),
-        IconButton(
-          tooltip: 'About and licenses',
-          onPressed: () => showAboutDialog(
-            context: context,
-            applicationName: 'OpenMuse Desktop',
-            applicationLegalese:
-                '© 2026 OpenMuse and contributors. OpenMuse is free software under the GNU AGPL version 3 or later, without warranty. You may modify and redistribute it under that license. Third-party components retain their own licenses.',
-            children: [
-              TextButton.icon(
-                onPressed: () => launchUrl(
-                  Uri.parse(
-                    'https://github.com/openmuseai/openmuse/releases/tag/macos-v1.0.0',
-                  ),
-                ),
-                icon: const Icon(Icons.code),
-                label: const Text(
-                  'Corresponding source and build instructions',
-                ),
-              ),
-            ],
-          ),
-          icon: const Icon(Icons.info_outline),
         ),
         IconButton(
           tooltip: 'Privacy policy',

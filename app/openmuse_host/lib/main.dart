@@ -24,7 +24,6 @@ import 'package:path_provider/path_provider.dart';
 
 import 'src/host/design_system.dart';
 import 'src/host/distribution_channel.dart';
-import 'src/host/store_legal.dart';
 import 'src/host/account_storage.dart';
 import 'src/host/account_deletion.dart';
 import 'src/host/endpoint_config.dart';
@@ -52,7 +51,6 @@ import 'src/host/scheduled_task_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (macAppStoreDistribution) registerStoreLicenses();
   // Paint immediately. Waiting on workspace/plugin boot before runApp leaves
   // Finder-launched windows blank while Dart is still in main().
   runApp(

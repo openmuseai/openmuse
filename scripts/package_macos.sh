@@ -215,6 +215,8 @@ fi
 if [[ "$distribution" == app-store ]]; then
   install -m 644 "$app_root/macos/Runner/PrivacyInfo.xcprivacy" \
     "$app_path/Contents/Resources/PrivacyInfo.xcprivacy"
+  python3 "$repo_root/scripts/release/stage-macos-store-menu.py" \
+    --client "$repo_root" --app "$app_path"
 fi
 
 if (( pdf_selected )); then
