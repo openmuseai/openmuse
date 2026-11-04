@@ -202,11 +202,8 @@ if [[ -n "$build_number" ]]; then flutter_build_args+=("--build-number=$build_nu
 if [[ "$distribution" == app-store ]]; then
   # The bundled Notes kernel currently supports Apple Silicon. Do not ship an
   # untested Intel slice that cannot load the native document engine.
-  flutter build macos --config-only "${flutter_build_args[@]}"
-  xcodebuild -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
-    -configuration Release -derivedDataPath "$app_root/build/macos" \
-    -destination 'generic/platform=macOS' ARCHS=arm64 EXCLUDED_ARCHS=x86_64 \
-    ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build
+  FLUTTER_XCODE_ARCHS=arm64 FLUTTER_XCODE_EXCLUDED_ARCHS=x86_64 \
+    flutter build macos "${flutter_build_args[@]}"
 else
   flutter build macos "${flutter_build_args[@]}"
 fi
