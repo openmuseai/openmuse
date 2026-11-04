@@ -186,6 +186,9 @@ if [[ "${OPENMUSE_CLEAN_BUILD:-1}" == "1" ]]; then
   flutter clean
 fi
 flutter pub get
+mkdir -p "$app_root/macos/Flutter/ephemeral"
+printf 'OPENMUSE_DISTRIBUTION_CHANNEL = %s\n' "$distribution" > \
+  "$app_root/macos/Flutter/ephemeral/OpenMuse-Distribution.xcconfig"
 flutter analyze
 if [[ "$skip_tests" -eq 0 ]]; then
   flutter test
