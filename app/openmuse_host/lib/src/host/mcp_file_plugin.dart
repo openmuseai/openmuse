@@ -584,6 +584,7 @@ final class _McpFileEditorState extends State<_McpFileEditor> {
             ),
         ],
         agentAvailable: widget.agentBroker != null,
+        modelContextAvailable: widget.resourceSession != null,
       ),
     };
   }
