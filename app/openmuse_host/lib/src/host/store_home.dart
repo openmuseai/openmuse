@@ -31,6 +31,7 @@ class _OpenMuseStoreHomeState extends State<OpenMuseStoreHome> {
   @override
   void initState() {
     super.initState();
+    _menu.invokeMethod<void>('configureDistribution', 'app-store');
     _menu.setMethodCallHandler((call) async {
       if (call.method == 'settings') await _account();
       if (call.method == 'help') {

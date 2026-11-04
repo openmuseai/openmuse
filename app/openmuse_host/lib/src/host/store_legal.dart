@@ -10,6 +10,7 @@ void registerStoreLicenses() {
     for (final entry in {
       'Node.js': ['Node.txt'],
       'SiYuan third-party components': ['SiYuan-third-party.md'],
+      'OpenMuse Slides third-party components': ['Slides-third-party.txt'],
       'OpenMuse Slides upstream': [
         'Slides-UPSTREAM-LICENSE.txt',
         'Slides-UPSTREAM-NOTICE.txt',

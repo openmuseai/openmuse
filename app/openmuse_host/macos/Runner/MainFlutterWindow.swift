@@ -61,7 +61,7 @@ class MainFlutterWindow: NSWindow {
     if windowFrame.width < 1100 || windowFrame.height < 650 {
       let visible = self.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
       let targetWidth = min(1280, visible?.width ?? 1280)
-      let targetHeight = min(760, visible?.height ?? 760)
+      let targetHeight = min(800, visible?.height ?? 800)
       self.setContentSize(NSSize(width: targetWidth, height: targetHeight))
       self.center()
     }
