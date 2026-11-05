@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='openmuse-store-dsh-test-') as home:
         elif isinstance(v,dict):
             name=v.get('name','')
             if isinstance(name,str) and '@deepseek-ai/dsh-' in name:
-                if any(x in name for x in ['dsh-plugin-manager','dsh-tool-bash','dsh-tool-pwsh','dsh-terminal','dsh-api-terminal','dsh-ptc-','dsh-workflow-ptc','dsh-tool-workflow','dsh-tool-cordis','dsh-cordis-host-runner','dsh-config-editor','dsh-hmr']):
+                if any(x in name for x in ['dsh-otel','dsh-session-telemetry-otel','dsh-host-product-telemetry-otel','dsh-client-product-analytics','dsh-plugin-manager','dsh-tool-bash','dsh-tool-pwsh','dsh-terminal','dsh-api-terminal','dsh-ptc-','dsh-workflow-ptc','dsh-tool-workflow','dsh-tool-cordis','dsh-cordis-host-runner','dsh-config-editor','dsh-hmr']):
                     assert v.get('disabled') is True, name
                     names.append(name)
             for child in v.values():walk(child)
