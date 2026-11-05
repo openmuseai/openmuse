@@ -9,6 +9,13 @@ import { provideCmdline } from '@deepseek-ai/dsh-cmdline';
 import { createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY }
   from '@deepseek-ai/dsh-launch-environment';
 
+// The pinned Node supports execve. Use its built-in internal module loader
+// instead of mapping the optional loader addon out of a writable cache.
+// execve preserves PID, stdio, parentage and the inherited macOS sandbox.
+if (!process.execArgv.includes('--expose-internals')) {
+  process.execve(process.execPath, [process.execPath, '--expose-internals', ...process.argv.slice(1)], process.env);
+}
+
 const anchor = fileURLToPath(new URL('./@deepseek-ai/dsh/package.json', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'openmuse-store-dsh-'));
 const forbidden = /@deepseek-ai\/dsh-(?:otel|session-telemetry-otel|host-product-telemetry-otel|client-product-analytics|plugin-manager|hmr|config-editor|tool-cordis|cordis-host-runner|tool-bash|tool-pwsh|terminal|api-terminal|ptc-|workflow-ptc|tool-workflow|host-open-in-app|client-ui-(?:cordis|plugin-manager|settings-plugins|sidebar-terminal|open-in-app))/;
