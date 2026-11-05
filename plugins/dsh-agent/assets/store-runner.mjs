@@ -4,8 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boot, initProfile, loadProfileDirectory, createRuntimeResolution,
-  PluginPackages, loadOverlayPatches } from '@deepseek-ai/dsh-app-boot';
+import { boot, initProfile, loadProfileDirectory, loadOverlayPatches } from '@deepseek-ai/dsh-app-boot';
 import { provideCmdline } from '@deepseek-ai/dsh-cmdline';
 import { createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY }
   from '@deepseek-ai/dsh-launch-environment';
@@ -17,7 +16,12 @@ function restrict(value) {
   if (Array.isArray(value)) return value.map(restrict);
   if (!value || typeof value !== 'object') return value;
   const result = Object.fromEntries(Object.entries(value).map(([k,v]) => [k,restrict(v)]));
-  if (typeof result.name === 'string' && forbidden.test(result.name)) result.disabled = true;
+  if (typeof result.name === 'string') {
+    if (forbidden.test(result.name)) result.disabled = true;
+    // Resolve the signed, closed package set here. No writable profile
+    // resolver or native Node loader interception is needed.
+    if (result.name.startsWith('@')) result.name = import.meta.resolve(result.name);
+  }
   return result;
 }
 let ctx;
@@ -43,12 +47,10 @@ try {
   if (process.env.OPENMUSE_STORE_DUMP === '1') {
     console.log(JSON.stringify(patches)); rmSync(scratch,{recursive:true,force:true});
   } else {
-    const resolution = await createRuntimeResolution({installAnchor:anchor, profile});
     const root = join(scratch,'cordis.yml'); writeFileSync(root,'[]\n');
     const listeners = new Set(); let ready = false;
     ctx = await boot('OpenMuse Store', root, patches, async host => {
       host.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{source:'process',values:process.env}]));
-      await host.plugin(PluginPackages,{resolution});
       // No profileContext: package management, HMR and configuration editing
       // cannot obtain a writable runtime composition.
       provideCmdline(host,{args:['--host','127.0.0.1','--port','0','--no-open'],exit:code=>void stop(code),

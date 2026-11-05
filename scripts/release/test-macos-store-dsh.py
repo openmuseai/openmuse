@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='openmuse-store-dsh-test-') as home:
             for i in v:walk(i)
         elif isinstance(v,dict):
             name=v.get('name','')
-            if isinstance(name,str) and name.startswith('@deepseek-ai/dsh-'):
+            if isinstance(name,str) and '@deepseek-ai/dsh-' in name:
                 if any(x in name for x in ['dsh-plugin-manager','dsh-tool-bash','dsh-tool-pwsh','dsh-terminal','dsh-api-terminal','dsh-ptc-','dsh-workflow-ptc','dsh-tool-workflow','dsh-tool-cordis','dsh-cordis-host-runner','dsh-config-editor','dsh-hmr']):
                     assert v.get('disabled') is True, name
                     names.append(name)
