@@ -44,7 +44,10 @@ final class DshSidecarSupervisor extends ChangeNotifier {
   String? get marketPatch => _bundledPatch('dshmarket/openmuse.patch.yml');
 
   List<String> get defaultPatchPaths => [
-    for (final path in [modelCapabilitiesPatch, marketPatch])
+    for (final path in [
+      modelCapabilitiesPatch,
+      if (!const bool.fromEnvironment('OPENMUSE_MAC_APP_STORE')) marketPatch,
+    ])
       if (path != null) path,
   ];
 
@@ -148,11 +151,26 @@ final class DshSidecarSupervisor extends ChangeNotifier {
           await Process.run('chmod', ['600', patch.path]);
         resourcePatches.add(patch.path);
       }
-      final command = dshWebCommand(
-        cli,
-        nodeExecutable: runtime.nodeExecutable,
-        patchPaths: [...defaultPatchPaths, ...resourcePatches],
-      );
+      final command = const bool.fromEnvironment('OPENMUSE_MAC_APP_STORE')
+          ? (
+              executable: runtime.nodeExecutable,
+              arguments: [
+                p.join(
+                  dshClosureRoot(cli)!,
+                  'node_modules',
+                  'openmuse-store-runner.mjs',
+                ),
+                for (final patch in [
+                  ...defaultPatchPaths,
+                  ...resourcePatches,
+                ]) ...['--patch', patch],
+              ],
+            )
+          : dshWebCommand(
+              cli,
+              nodeExecutable: runtime.nodeExecutable,
+              patchPaths: [...defaultPatchPaths, ...resourcePatches],
+            );
       final reportedEndpoint = Completer<Uri>();
       final launchEnvironment = dshLaunchEnvironment(
         environment,
