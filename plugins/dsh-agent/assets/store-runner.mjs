@@ -32,6 +32,9 @@ async function stop(code) {
     rmSync(scratch, {recursive:true, force:true}); process.exit(code);
   }
 }
+const parent = process.ppid;
+const parentWatch = setInterval(() => { if (process.ppid !== parent) void stop(0); }, 1000);
+parentWatch.unref();
 process.on('SIGTERM', () => void stop(0));
 process.on('SIGINT', () => void stop(0));
 try {
