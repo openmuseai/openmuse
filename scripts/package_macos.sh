@@ -401,7 +401,7 @@ if [[ "$distribution" == app-store ]]; then
   # Slides uses the bundled Node interpreter and its self-contained server.
   # Fixed DSH composition retains the desktop panel without package management.
   install -m 644 "$repo_root/plugins/dsh-agent/assets/store-runner.mjs" "$dsh_dest/node_modules/openmuse-store-runner.mjs"
-  rm -rf "$update_dest" "$dsh_dest/node_modules/pnpm" "$dsh_dest/node_modules/.bin/pnpm"
+  rm -rf "$update_dest" "$dsh_dest/node_modules/pnpm" "$dsh_dest/node_modules/.bin/pnpm" "$dsh_dest/node_modules/.bin/pnpx"
   codesign --force --sign - --entitlements "$app_root/macos/Runner/$entitlement_file" "$app_path"
 fi
 
