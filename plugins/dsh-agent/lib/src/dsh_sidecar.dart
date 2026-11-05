@@ -13,6 +13,25 @@ final class DshSidecarSupervisor extends ChangeNotifier {
     : environment = environment ?? Platform.environment;
 
   final Map<String, String> environment;
+  static const requiresAiSharingConsent = bool.fromEnvironment(
+    'OPENMUSE_MAC_APP_STORE',
+  );
+  bool aiSharingAllowed = !requiresAiSharingConsent;
+  void allowAiSharing() {
+    aiSharingAllowed = true;
+    notifyListeners();
+  }
+
+  Future<void> revokeAiSharing() async {
+    aiSharingAllowed = false;
+    await stop();
+    notifyListeners();
+  }
+
+  void requireAiSharing() {
+    if (!aiSharingAllowed) throw StateError('AI_SHARING_CONSENT_REQUIRED');
+  }
+
   final String bridgeToken = List<int>.generate(
     32,
     (_) => Random.secure().nextInt(256),
@@ -75,6 +94,7 @@ final class DshSidecarSupervisor extends ChangeNotifier {
   }
 
   Future<void> ensureStarted() async {
+    if (!aiSharingAllowed) return;
     if (state == DshSidecarState.ready) return;
     final inFlight = _starting;
     if (inFlight != null) return inFlight;
