@@ -33,7 +33,7 @@ async function stop(code) {
   }
 }
 const parent = process.ppid;
-const parentWatch = setInterval(() => { if (process.ppid !== parent) void stop(0); }, 1000);
+const parentWatch = setInterval(() => { if (process.ppid === 1 || process.ppid !== parent) void stop(0); }, 1000);
 parentWatch.unref();
 process.on('SIGTERM', () => void stop(0));
 process.on('SIGINT', () => void stop(0));
