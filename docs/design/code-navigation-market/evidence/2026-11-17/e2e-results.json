@@ -2,12 +2,13 @@
   "schema": 1,
   "date": "2026-11-17",
   "timezone": "Asia/Shanghai",
-  "overall": "core Desktop and OPPO market lifecycle and navigation passed; Desktop Keychain persistence verification blocked by Mac lock",
+  "overall": "Desktop and OPPO market lifecycle/navigation passed; Developer ID profile-backed normal Desktop restored Keychain session after quit/restart",
   "source": {
     "branch": "codex/code-navigation-market-e2e",
     "baseline": "093207c7",
     "pairedErrorFix": "ded2af5e",
-    "accountScopeTrace": "ef87de49"
+    "accountScopeTrace": "ef87de49",
+    "localSigningProfileGate": "9b101c02"
   },
   "catalog": {
     "scope": "application-signed curated snapshot",
@@ -20,7 +21,13 @@
     "normalDomesticReleaseInstalled": true,
     "nodeVersion": "22.22.2",
     "deepStrictSignatureVerified": true,
-    "keychainSessionPersistenceVerified": false
+    "keychainSessionPersistenceVerified": true,
+    "finalManagementRefreshVerified": true,
+    "developerIdProfileBacked": true,
+    "installedPathRestartVerified": true,
+    "mobileReconnectAfterRestartVerified": true,
+    "timestamped": false,
+    "notarized": false
   },
   "android": {
     "model": "OPPO PKM110",
@@ -44,7 +51,7 @@
     "javascriptDefinitionMethodReturnBoth": true,
     "treeSitterBoth": true,
     "mobileChineseFileLine120": true,
-    "desktopLine120RepeatedThisRound": false,
+    "desktopLine120RepeatedThisRound": true,
     "afterReinstallQueryOnAndroid": true,
     "ownedLanguageProcessesAfterDisable": 0
   },
@@ -54,9 +61,10 @@
     "resourceMediaType": 2,
     "viewer": 7,
     "newNativeToPairedDomainFailureHttp": 1,
-    "uniquePassingTotal": 68,
+    "uniquePassingTotal": 71,
     "finalFailures": 0,
-    "finalSkipped": 0
+    "finalSkipped": 0,
+    "localSigningPolicy": 3
   },
   "finalState": {
     "revision": 49,
@@ -82,9 +90,9 @@
     "normalAppsRetained": true
   },
   "pending": [
-    "Mac unlock for final Desktop refresh and Keychain signing/restart verification",
     "Large-workspace cold/hot P95 and RSS/CPU gates",
-    "Public market publishing via release pipeline"
+    "Public market publishing via release pipeline",
+    "Investigate unreproduced first profile-candidate post-login loading delay; subsequent candidate and installed-path restarts recovered normally"
   ],
   "privacy": {
     "credentialsInArtifacts": false,

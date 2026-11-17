@@ -7,7 +7,7 @@
 1. ad-hoc 应用没有有效的应用 Keychain 身份，现有 Data Protection Keychain 写入返回 `-34018`，密码登录可在内存成功，但退出后会话丢失。
 2. 仅添加 application/team identifier 后重新签名，即使 `codesign --verify --deep --strict` 通过，仍不代表系统允许启动。实际 AMFI 日志返回 `No matching profile found`，拒绝未获匹配 profile 授权的 restricted entitlements。不能把静态验签当成免登录验证通过。
 
-原正常版已恢复；没有切换到明文文件或传统 Keychain，没有撤销证书、清除账号数据或改变正常应用身份。
+已用经过真实启动/重启验证的 profile 签名正常版替换安装；没有切换到明文文件或传统 Keychain，没有撤销证书、清除账号数据或改变正常应用身份。
 
 ## 候选准备工具
 
@@ -28,7 +28,7 @@
 
 ## 验收步骤
 
-1. Apple 团队使用现有 App ID 和 Developer ID 证书生成匹配 profile；本轮最终生成页为 `OpenMuse Desktop Developer ID 2026`。在用户确认前不点击 Generate。
+1. Apple 团队使用现有 App ID 和 Developer ID 证书生成匹配 profile；本轮最终生成页为 `OpenMuse Desktop Developer ID 2026`。本轮已取得用户明确确认并完成生成。
 2. 用候选准备工具校验并签名，核对嵌入 profile 与签名团队。
 3. 在正常账号界面登录，确认日志出现 session persist finished，而不是 persistence failed。
 4. 正常退出后重新启动，界面应直接恢复同一账号及插件状态，不再次输入密码。
@@ -40,3 +40,7 @@
 `python3 scripts/release/test_sign_macos_local.py`：3 项通过，覆盖渠道/团队/证书/过期拒绝、私有 Keychain 授权、运行时设置保留和共享策略拒绝。真实现有 Mac App Store profile 的 CLI 调用也在输出创建前被拒绝，输入 executable 摘要未变化。
 
 依据：[Apple provisioning profiles 与 restricted entitlements](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)、[应用默认 Keychain 身份](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps)。最终结果见 [端到端验收记录](E2E-2026-11-17.zh-CN.md)。
+
+## 本轮实际结果
+
+已生成并下载匹配 Developer ID profile，候选 deep/strict 校验和实际系统启动通过。国内账号正常登录后退出，重启直接恢复已认证工作区；再替换正常安装位置并重新启动，同样无需输入凭据。OPPO 重连读取到同一宿主配置。实际证据见签名验收回执与端到端报告。首次候选登录后曾停留加载页，重启恢复，仍需单独复现诊断；未用该现象推断保存失败。profile、证书私钥及会话值不进入仓库。
