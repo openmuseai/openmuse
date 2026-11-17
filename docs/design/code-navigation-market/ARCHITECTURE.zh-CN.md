@@ -41,6 +41,8 @@ flowchart LR
 
 成功的 plan 返回身份/版本、installedVersion、enabled、configuration、revision、detected、instances 和 action。检测额外返回 `detection: {ok, elapsedMs, instancesAfter}`。错误使用稳定 code；UI 将依赖、配置冲突、缺少 SDK、超时等映射为可操作说明，不乐观显示成功。
 
+Host adapter 将内核管理失败转换为 `PairedPluginMarketFailure`。网关仅序列化白名单 code，并以 HTTP 409 返回同一 code/message；未知内核文本统一为 `MANAGEMENT_FAILED`，普通传输异常继续返回 502。无论管理成功还是失败，都先复核当前账号和 grant，再返回结果。这样依赖拒绝、旧 revision 等业务失败不会被误报成 Desktop 离线，也不会泄漏宿主路径或 subprocess 输出。
+
 ## Registry 与安装
 
 独立管理器位于 `plugins/code-navigation-manager`，没有 Flutter/DSH 依赖。运行时目录按可信 partition 的 SHA-256 隔离；state 包含 revision、插件 receipt/配置及 workspace 策略。写入使用临时文件 + 原子 rename，模式 0600；目录默认 0700。
