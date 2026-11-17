@@ -921,6 +921,7 @@ Future<Widget> bootOpenMuseHost({
   String? requestedSubject;
   void syncAccountStorage() {
     final snapshot = authenticationController.snapshot;
+    debugPrint('OpenMuse account scope: authentication=${snapshot.phase.name}');
     final subject = snapshot.isAuthenticated
         ? snapshot.identity?.subject
         : null;
@@ -944,9 +945,16 @@ Future<Widget> bootOpenMuseHost({
     readyAccount.value = null;
     scopeTransition = scopeTransition
         .then((_) async {
+          final elapsed = Stopwatch()..start();
+          void phase(String stage) => debugPrint(
+            'OpenMuse account scope: stage=$stage elapsedMs=${elapsed.elapsedMilliseconds}',
+          );
           if (requestedSubject != subject) return;
+          phase('begin');
           if (accountStorage.subject != subject) {
+            phase('dsh_stop');
             await dshSupervisor.stop();
+            phase('workspace_switch');
             settings.setAccountSubject(subject);
             final next = HostAccountStorage(
               supportPath: support.path,
@@ -957,6 +965,7 @@ Future<Widget> bootOpenMuseHost({
               versionStore: LocalVersionStore(Directory(next.versionsPath)),
               mountStore: WorkspaceMountStore(File(next.mountsPath)),
             );
+            phase('workspace_ready');
             dshSupervisor.environment['DSH_HOME'] = next.dshHome;
             accountStorage = next;
           }
@@ -966,7 +975,9 @@ Future<Widget> bootOpenMuseHost({
             executor: executeScheduledPrompt,
           );
           await scheduledTasks.restore();
+          phase('scheduled_tasks_ready');
           if (requestedSubject == subject) readyAccount.value = subject;
+          phase('ready');
         })
         .catchError((Object error) {
           debugPrint('Account workspace switch failed: $error');
