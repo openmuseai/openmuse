@@ -75,14 +75,16 @@ Future<Widget> bootOpenMuseHost({
 }) async {
   final deploymentBundle = installation ?? await loadDeploymentBundle();
   var runtimeConfig = deploymentBundle.snapshot;
-  void bootPhase(String phase) => debugPrint('OpenMuse boot: $phase');
+  final startupTrace = StartupTrace()..mark('desktop.boot.begin');
+  void bootPhase(String phase) =>
+      startupTrace.mark('desktop.boot.${phase.replaceAll(' ', '_')}');
   final supportOverride = kDebugMode
       ? Platform.environment['OPENMUSE_E2E_SUPPORT_DIR']
       : null;
   final support = supportOverride == null
       ? await getApplicationSupportDirectory()
       : Directory(supportOverride);
-  bootPhase('support ${support.path}');
+  bootPhase('support');
   await support.create(recursive: true);
   final localeStore = FileConfigStore(
     File(
@@ -142,6 +144,7 @@ Future<Widget> bootOpenMuseHost({
     subject: localAnonymousUserId,
   );
   final readyAccount = ValueNotifier<String?>(null);
+  final accountFailed = ValueNotifier(false);
   final settings = OpenMuseLocalSettings(
     file: File(p.join(support.path, 'OpenMuse', 'settings-v1.json')),
   );
@@ -943,12 +946,18 @@ Future<Widget> bootOpenMuseHost({
     if (subject == requestedSubject) return;
     requestedSubject = subject;
     readyAccount.value = null;
+    accountFailed.value = false;
     scopeTransition = scopeTransition
         .then((_) async {
           final elapsed = Stopwatch()..start();
-          void phase(String stage) => debugPrint(
-            'OpenMuse account scope: stage=$stage elapsedMs=${elapsed.elapsedMilliseconds}',
-          );
+          final trace = StartupTrace();
+          void phase(String stage) {
+            trace.mark('desktop.account.$stage');
+            debugPrint(
+              'OpenMuse account scope: stage=$stage elapsedMs=${elapsed.elapsedMilliseconds}',
+            );
+          }
+
           if (requestedSubject != subject) return;
           phase('begin');
           if (accountStorage.subject != subject) {
@@ -980,7 +989,9 @@ Future<Widget> bootOpenMuseHost({
           phase('ready');
         })
         .catchError((Object error) {
-          debugPrint('Account workspace switch failed: $error');
+          if (requestedSubject == subject) accountFailed.value = true;
+          StartupTrace().mark('desktop.account.failed', ok: false);
+          debugPrint('Account workspace switch failed: ${error.runtimeType}');
         });
   }
 
@@ -1459,6 +1470,7 @@ Future<Widget> bootOpenMuseHost({
       }
     }
   };
+  startupTrace.mark('desktop.boot.composed');
   return OpenMuseRuntimeHost(
     runtime: runtime,
     child: OpenMuseHostApp(
@@ -1473,6 +1485,11 @@ Future<Widget> bootOpenMuseHost({
       mutationGuards: SurfaceMutationGuards(),
       authentication: authenticationPlugin,
       readyAccount: readyAccount,
+      accountFailed: accountFailed,
+      retryAccount: () {
+        requestedSubject = null;
+        syncAccountStorage();
+      },
       resources: resourceCenter,
     ),
   );

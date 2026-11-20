@@ -237,10 +237,11 @@ final class GoTrueAuthenticationController extends ChangeNotifier
 
   @override
   Future<void> restore() async {
+    final trace = StartupTrace()..mark('auth.restore.begin');
     _recoverySession = null;
     _setSnapshot(const OpenMuseAuthenticationSnapshot.restoring());
     try {
-      final restored = await _store.read();
+      final restored = await trace.measure('auth.keychain_read', _store.read);
       if (restored == null) {
         _session = null;
         _anonymous = false;
@@ -256,7 +257,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       _anonymous = false;
       _session = restored;
       final usable = await _usableSession();
-      await _bootstrap(usable);
+      await trace.measure('auth.restore_bootstrap', () => _bootstrap(usable));
       _publishAuthenticated(usable);
     } on AuthFailure catch (error) {
       if (error.kind == AuthFailureKind.sessionExpired ||
@@ -279,6 +280,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       _publishFailure(
         const AuthFailure(AuthFailureKind.sessionStorage, '登录状态暂时无法读取，请稍后重试。'),
       );
+    } finally {
+      trace.mark('auth.restore.end', ok: _snapshot.failureCode == null);
     }
   }
 
@@ -296,8 +299,11 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       ),
     );
     try {
-      final session = await _provider.signInWithPassword(email, password);
-      _authLog('password sign-in accepted user=${session.user.id}');
+      final session = await StartupTrace().measure(
+        'auth.password',
+        () => _provider.signInWithPassword(email, password),
+      );
+      _authLog('password sign-in accepted');
       _setSnapshot(
         const OpenMuseAuthenticationSnapshot(
           phase: OpenMuseAuthenticationPhase.bootstrapping,
@@ -495,11 +501,14 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Future<void> _finishSignIn(GoTrueSession session) async {
     _anonymous = false;
     _authLog('bootstrap started');
-    await _bootstrap(session);
+    await StartupTrace().measure('auth.bootstrap', () => _bootstrap(session));
     _authLog('bootstrap finished');
     try {
       _authLog('session persist started');
-      await _persistWithRetry(session);
+      await StartupTrace().measure(
+        'auth.persist',
+        () => _persistWithRetry(session),
+      );
       _authLog('session persist finished');
     } catch (error, stackTrace) {
       // Keychain entitlement or ACL failures must not discard a session that
