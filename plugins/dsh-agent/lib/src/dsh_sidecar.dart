@@ -10,10 +10,13 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 enum DshSidecarState { stopped, configurationRequired, starting, ready, failed }
 
 final class DshSidecarSupervisor extends ChangeNotifier {
-  DshSidecarSupervisor({Map<String, String>? environment})
+  DshSidecarSupervisor({Map<String, String>? environment, this.canStart})
     : environment = environment ?? Platform.environment;
 
   final Map<String, String> environment;
+
+  /// The host owns account readiness; the plugin stays usable in other hosts.
+  final bool Function()? canStart;
   static const requiresAiSharingConsent = bool.fromEnvironment(
     'OPENMUSE_MAC_APP_STORE',
   );
@@ -96,6 +99,10 @@ final class DshSidecarSupervisor extends ChangeNotifier {
 
   Future<void> ensureStarted() async {
     if (!aiSharingAllowed) return;
+    if (canStart?.call() == false) {
+      StartupTrace().mark('desktop.dsh.deferred');
+      return;
+    }
     if (state == DshSidecarState.ready) return;
     final inFlight = _starting;
     if (inFlight != null) return inFlight;

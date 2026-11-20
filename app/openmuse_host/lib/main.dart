@@ -885,6 +885,7 @@ Future<Widget> bootOpenMuseHost({
   await cliBroker.start();
   bootPhase('cli broker started');
   final dshSupervisor = DshSidecarSupervisor(
+    canStart: () => readyAccount.value != null,
     environment: {
       ...Platform.environment,
       'DSH_HOME': accountStorage.dshHome,
