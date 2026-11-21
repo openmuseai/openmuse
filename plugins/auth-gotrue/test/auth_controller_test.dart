@@ -18,6 +18,132 @@ void main() {
     user: const GoTrueUser(id: 'user-1', email: 'muse@example.com'),
   );
 
+  test(
+    'saved session opens locally before slow bootstrap and survives network failure',
+    () async {
+      final bootstrap = _DelayedBootstrapper();
+      final store = _RecordingStore(initial: session());
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(),
+        store: store,
+        bootstrapper: bootstrap,
+        clock: () => now,
+      );
+      addTearDown(controller.dispose);
+      await controller.restore().timeout(const Duration(milliseconds: 100));
+      expect(controller.snapshot.isAuthenticated, true);
+      expect(store.writes, 0);
+      bootstrap.first.completeError(
+        const AuthFailure(AuthFailureKind.network, 'offline'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.snapshot.isAuthenticated, true);
+      expect(store.value, isNotNull);
+    },
+  );
+
+  test(
+    'late bootstrap rejection clears only its current saved session',
+    () async {
+      final bootstrap = _DelayedBootstrapper();
+      final store = _RecordingStore(initial: session());
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(),
+        store: store,
+        bootstrapper: bootstrap,
+        clock: () => now,
+      );
+      addTearDown(controller.dispose);
+      await controller.restore();
+      bootstrap.first.completeError(const AuthFailure.sessionExpired());
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.snapshot.isAuthenticated, false);
+      expect(store.value, isNull);
+    },
+  );
+
+  test(
+    'late old bootstrap cannot invalidate a newly signed-in account',
+    () async {
+      final next = GoTrueSession(
+        accessToken: 'next-access',
+        refreshToken: 'next-refresh',
+        expiresAt: now.add(const Duration(hours: 1)),
+        user: const GoTrueUser(id: 'user-2', email: 'next@example.com'),
+      );
+      final bootstrap = _DelayedBootstrapper();
+      final store = _RecordingStore(initial: session());
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(signInResult: next),
+        store: store,
+        bootstrapper: bootstrap,
+        clock: () => now,
+      );
+      addTearDown(controller.dispose);
+      await controller.restore();
+      await controller.signInWithPassword('next@example.com', 'secret');
+      bootstrap.first.completeError(const AuthFailure.sessionExpired());
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.snapshot.identity?.subject, 'user-2');
+      expect(store.value, same(next));
+    },
+  );
+
+  test(
+    'first password sign-in still waits for bootstrap before saving',
+    () async {
+      final bootstrap = _DelayedBootstrapper();
+      final store = _RecordingStore();
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(signInResult: session()),
+        store: store,
+        bootstrapper: bootstrap,
+        clock: () => now,
+      );
+      addTearDown(controller.dispose);
+      final signing = controller.signInWithPassword(
+        'muse@example.com',
+        'secret',
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.snapshot.isAuthenticated, false);
+      expect(store.writes, 0);
+      bootstrap.first.complete();
+      await signing;
+      expect(controller.snapshot.isAuthenticated, true);
+      expect(store.writes, 1);
+    },
+  );
+
+  test(
+    'queued invalid-session deletion cannot erase a subsequent login',
+    () async {
+      final next = session(access: 'new-access', refresh: 'new-refresh');
+      final bootstrap = _DelayedBootstrapper();
+      final store = _BlockedDeleteStore(session());
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(signInResult: next),
+        store: store,
+        bootstrapper: bootstrap,
+        clock: () => now,
+      );
+      addTearDown(controller.dispose);
+      await controller.restore();
+      bootstrap.first.completeError(const AuthFailure.sessionExpired());
+      await Future<void>.delayed(Duration.zero);
+      final signing = controller.signInWithPassword(
+        'muse@example.com',
+        'secret',
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(store.writes, 0);
+      store.deletion.complete();
+      await signing;
+      expect(store.value, same(next));
+      expect(controller.snapshot.isAuthenticated, true);
+    },
+  );
+
   test('anonymous mode opens a local session without a cloud token', () async {
     final provider = _FakeProvider();
     final store = _RecordingStore();
@@ -320,19 +446,22 @@ void main() {
     expect(await controller.accessToken(), 'access-one');
   });
 
-  test('Mobile requires a verified durable session before sign-in succeeds', () async {
-    final controller = GoTrueAuthenticationController(
-      provider: _FakeProvider(signInResult: session()),
-      store: _ThrowingWriteStore(),
-      clock: () => now,
-      requirePersistedSession: true,
-    );
+  test(
+    'Mobile requires a verified durable session before sign-in succeeds',
+    () async {
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(signInResult: session()),
+        store: _ThrowingWriteStore(),
+        clock: () => now,
+        requirePersistedSession: true,
+      );
 
-    await controller.signInWithPassword('muse@example.com', 'secret');
+      await controller.signInWithPassword('muse@example.com', 'secret');
 
-    expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.failure);
-    expect(controller.snapshot.failureCode, 'session_storage');
-  });
+      expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.failure);
+      expect(controller.snapshot.failureCode, 'session_storage');
+    },
+  );
 
   test(
     'signup waits for email verification before creating a session',
@@ -567,4 +696,32 @@ final class _FakeProvider implements GoTrueAuthProvider {
   @override
   Future<GoTrueSettings> settings() async =>
       const GoTrueSettings(emailEnabled: true, providers: {});
+}
+
+final class _DelayedBootstrapper implements CloudAccountBootstrapper {
+  final first = Completer<void>();
+  int calls = 0;
+  @override
+  Future<void> bootstrap(GoTrueSession session) =>
+      ++calls == 1 ? first.future : Future<void>.value();
+}
+
+final class _BlockedDeleteStore implements AuthSessionStore {
+  _BlockedDeleteStore(this.value);
+  GoTrueSession? value;
+  int writes = 0;
+  final deletion = Completer<void>();
+  @override
+  Future<GoTrueSession?> read() async => value;
+  @override
+  Future<void> write(GoTrueSession session) async {
+    writes++;
+    value = session;
+  }
+
+  @override
+  Future<void> delete() async {
+    await deletion.future;
+    value = null;
+  }
 }
