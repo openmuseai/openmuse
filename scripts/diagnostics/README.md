@@ -31,7 +31,8 @@ python3 scripts/diagnostics/capture-android-startup.py \
 ```
 
 The Android package is the normal `com.openmuseai.mobile`. Warm mode verifies
-the PID is unchanged; ActivityManager may call this `UNKNOWN` rather than
+the PID is unchanged; it selects user 0's installed package UID and excludes
+OEM root-owned preloads with the same process name. ActivityManager may call this `UNKNOWN` rather than
 `HOT` because it only brings the existing activity forward. The logcat result
 contains all retained events for that PID, so compare successive warm captures
 by their new lifecycle flow IDs rather than counting cumulative events again.

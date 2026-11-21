@@ -53,10 +53,21 @@ def main():
             raise RuntimeError('ADB command failed; inspect the device connection')
         return result.stdout
 
+    package = adb('shell', 'cmd', 'package', 'list', 'packages',
+                  '--user', '0', '-U', PACKAGE)
+    match = re.search(r'^package:' + re.escape(PACKAGE) + r' uid:(\d+)$',
+                      package, re.MULTILINE)
+    if match is None:
+        parser.error('Install the normal app for user 0 before measuring')
+    app_uid = match.group(1)
+
     def pid():
-        result = subprocess.run(base + ['shell', 'pidof', PACKAGE],
-                                capture_output=True, text=True, timeout=5)
-        return result.stdout.strip()
+        # Some OEMs retain a root-owned preload with the same process name.
+        # Measure the installed app UID, never that preload or another user.
+        rows = adb('shell', 'ps', '-A', '-o', 'UID,PID,NAME').splitlines()
+        matches = [parts[1] for row in rows if len(parts := row.split()) == 3
+                   and parts[0] == app_uid and parts[2] == PACKAGE]
+        return matches[0] if len(matches) == 1 else ''
 
     previous = pid()
     if args.mode == 'cold':
