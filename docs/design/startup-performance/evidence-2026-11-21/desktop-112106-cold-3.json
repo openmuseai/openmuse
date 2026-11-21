@@ -1,0 +1,608 @@
+[
+  {
+    "flow": "1",
+    "stage": "desktop.boot.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 0,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 203.653
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.support",
+    "elapsedMs": 0,
+    "processElapsedMs": 0,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 203.754
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.updates",
+    "elapsedMs": 1837,
+    "processElapsedMs": 1837,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 2041.113
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.layout_loaded",
+    "elapsedMs": 2957,
+    "processElapsedMs": 2957,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3161.135
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.mounts_loaded",
+    "elapsedMs": 2958,
+    "processElapsedMs": 2958,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3161.432
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.resource_agent_started",
+    "elapsedMs": 2958,
+    "processElapsedMs": 2958,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3161.791
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.cli_broker_started",
+    "elapsedMs": 2980,
+    "processElapsedMs": 2980,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3183.504
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.reading_installed_plugins",
+    "elapsedMs": 2980,
+    "processElapsedMs": 2980,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3183.676
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.composed",
+    "elapsedMs": 3067,
+    "processElapsedMs": 3067,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3271.089
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 3067,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3271.146
+  },
+  {
+    "flow": "2",
+    "stage": "auth.keychain_read.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 3067,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3271.159
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "98a5faa75d41f58b",
+    "stage": "desktop.relay_token",
+    "phase": "start",
+    "elapsedUs": 17,
+    "tsUs": 1795263003227954,
+    "kind": "connection",
+    "observedMs": 3271.17
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "98a5faa75d41f58b",
+    "stage": "desktop.relay_token",
+    "phase": "end",
+    "elapsedUs": 56,
+    "tsUs": 1795263003227992,
+    "ok": true,
+    "kind": "connection",
+    "observedMs": 3271.221
+  },
+  {
+    "flow": "2",
+    "stage": "auth.keychain_read.end",
+    "elapsedMs": 8,
+    "processElapsedMs": 3076,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3279.723
+  },
+  {
+    "v": 1,
+    "traceId": "4d2892582eaeaaca75172b267f1fe3d3",
+    "spanId": "7ef9ccb4b0776eba",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 7,
+    "tsUs": 1795263003237129,
+    "kind": "connection",
+    "observedMs": 3280.366
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore_bootstrap.begin",
+    "elapsedMs": 9,
+    "processElapsedMs": 3077,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3280.397
+  },
+  {
+    "flow": "3",
+    "stage": "auth.cloud_verify.open.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 3077,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3280.411
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore.end",
+    "elapsedMs": 9,
+    "processElapsedMs": 3077,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3280.423
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.account.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 3077,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3280.444
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.account.dsh_stop",
+    "elapsedMs": 0,
+    "processElapsedMs": 3077,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3280.457
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.account.workspace_switch",
+    "elapsedMs": 0,
+    "processElapsedMs": 3077,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3280.474
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.account.workspace_ready",
+    "elapsedMs": 27,
+    "processElapsedMs": 3104,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3307.905
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.account.scheduled_tasks_ready",
+    "elapsedMs": 27,
+    "processElapsedMs": 3104,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3320.277
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.account.ready",
+    "elapsedMs": 27,
+    "processElapsedMs": 3104,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3320.456
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.dsh.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 3177,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3380.924
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.dsh.process_spawned",
+    "elapsedMs": 15,
+    "processElapsedMs": 3193,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3396.357
+  },
+  {
+    "flow": "3",
+    "stage": "auth.cloud_verify.open.end",
+    "elapsedMs": 123,
+    "processElapsedMs": 3200,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3407.941
+  },
+  {
+    "flow": "3",
+    "stage": "auth.cloud_verify.headers.begin",
+    "elapsedMs": 123,
+    "processElapsedMs": 3200,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 3407.978
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.dsh.endpoint_reported",
+    "elapsedMs": 990,
+    "processElapsedMs": 4168,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 4371.805
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.dsh.http_ready",
+    "elapsedMs": 1017,
+    "processElapsedMs": 4194,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 4398.253
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "5d128e3179828286",
+    "stage": "desktop.relay_token",
+    "phase": "start",
+    "elapsedUs": 25,
+    "tsUs": 1795263005230170,
+    "kind": "connection",
+    "observedMs": 5273.395
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "5d128e3179828286",
+    "stage": "desktop.relay_token",
+    "phase": "end",
+    "elapsedUs": 110,
+    "tsUs": 1795263005230255,
+    "ok": true,
+    "kind": "connection",
+    "observedMs": 5273.445
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "e37fa2bc42a76845",
+    "stage": "desktop.relay_attach",
+    "phase": "start",
+    "elapsedUs": 1,
+    "tsUs": 1795263005230266,
+    "kind": "connection",
+    "observedMs": 5273.468
+  },
+  {
+    "flow": "6",
+    "stage": "auth.http.open.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 14924,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 15128.425
+  },
+  {
+    "flow": "7",
+    "stage": "desktop.lifecycle.inactive",
+    "elapsedMs": 0,
+    "processElapsedMs": 18921,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 19125.601
+  },
+  {
+    "flow": "8",
+    "stage": "desktop.lifecycle.hidden",
+    "elapsedMs": 0,
+    "processElapsedMs": 18927,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 19131.314
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "e37fa2bc42a76845",
+    "stage": "desktop.relay_attach",
+    "phase": "end",
+    "elapsedUs": 15001241,
+    "tsUs": 1795263020231957,
+    "ok": false,
+    "kind": "connection",
+    "observedMs": 20274.755
+  },
+  {
+    "flow": "6",
+    "stage": "auth.http.open.end",
+    "elapsedMs": 5888,
+    "processElapsedMs": 20813,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 21016.635
+  },
+  {
+    "flow": "6",
+    "stage": "auth.http.headers.begin",
+    "elapsedMs": 5888,
+    "processElapsedMs": 20813,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 21016.799
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "027b92d77b6bcea3",
+    "stage": "desktop.relay_token",
+    "phase": "start",
+    "elapsedUs": 34,
+    "tsUs": 1795263021400760,
+    "kind": "connection",
+    "observedMs": 21443.578
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "027b92d77b6bcea3",
+    "stage": "desktop.relay_token",
+    "phase": "end",
+    "elapsedUs": 114,
+    "tsUs": 1795263021400840,
+    "ok": true,
+    "kind": "connection",
+    "observedMs": 21443.72
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "3d261b1b531a40c3",
+    "stage": "desktop.relay_attach",
+    "phase": "start",
+    "elapsedUs": 2,
+    "tsUs": 1795263021400865,
+    "kind": "connection",
+    "observedMs": 21443.748
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore_bootstrap.end",
+    "elapsedMs": 20011,
+    "processElapsedMs": 23079,
+    "ok": false,
+    "kind": "startup",
+    "observedMs": 23282.943
+  },
+  {
+    "flow": "3",
+    "stage": "auth.cloud_verify.headers.end",
+    "elapsedMs": 20002,
+    "processElapsedMs": 23079,
+    "ok": false,
+    "kind": "startup",
+    "observedMs": 23282.992
+  },
+  {
+    "flow": "9",
+    "stage": "desktop.lifecycle.inactive",
+    "elapsedMs": 0,
+    "processElapsedMs": 25406,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 25610.186
+  },
+  {
+    "v": 1,
+    "traceId": "4d2892582eaeaaca75172b267f1fe3d3",
+    "spanId": "7ef9ccb4b0776eba",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 26849286,
+    "tsUs": 1795263030087215,
+    "ok": false,
+    "kind": "connection",
+    "observedMs": 30129.701
+  },
+  {
+    "v": 1,
+    "traceId": "4d2892582eaeaaca75172b267f1fe3d3",
+    "spanId": "64000b6736b49b0b",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 16,
+    "tsUs": 1795263031242841,
+    "kind": "connection",
+    "observedMs": 31285.281
+  },
+  {
+    "flow": "10",
+    "stage": "desktop.lifecycle.resumed",
+    "elapsedMs": 0,
+    "processElapsedMs": 32836,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 33039.481
+  },
+  {
+    "flow": "10",
+    "stage": "desktop.resume.frame",
+    "elapsedMs": 16,
+    "processElapsedMs": 32852,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 33056.206
+  },
+  {
+    "flow": "11",
+    "stage": "desktop.lifecycle.inactive",
+    "elapsedMs": 0,
+    "processElapsedMs": 32874,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 33078.217
+  },
+  {
+    "flow": "12",
+    "stage": "desktop.lifecycle.hidden",
+    "elapsedMs": 0,
+    "processElapsedMs": 32874,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 33078.265
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "3d261b1b531a40c3",
+    "stage": "desktop.relay_attach",
+    "phase": "end",
+    "elapsedUs": 12033682,
+    "tsUs": 1795263033434906,
+    "ok": false,
+    "kind": "connection",
+    "observedMs": 33477.281
+  },
+  {
+    "flow": "6",
+    "stage": "auth.http.headers.end",
+    "elapsedMs": 20002,
+    "processElapsedMs": 34927,
+    "ok": false,
+    "kind": "startup",
+    "observedMs": 35130.279
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "ca3edac32782dcfd",
+    "stage": "desktop.relay_token",
+    "phase": "start",
+    "elapsedUs": 26,
+    "tsUs": 1795263035913318,
+    "kind": "connection",
+    "observedMs": 35955.612
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "ca3edac32782dcfd",
+    "stage": "desktop.relay_token",
+    "phase": "end",
+    "elapsedUs": 69,
+    "tsUs": 1795263035913360,
+    "ok": true,
+    "kind": "connection",
+    "observedMs": 35955.662
+  },
+  {
+    "v": 1,
+    "traceId": "920c4b01b61eede68fa3315210b0d5ad",
+    "spanId": "3bb83b530f0849eb",
+    "stage": "desktop.relay_attach",
+    "phase": "start",
+    "elapsedUs": 1,
+    "tsUs": 1795263035913368,
+    "kind": "connection",
+    "observedMs": 35955.674
+  },
+  {
+    "flow": "13",
+    "stage": "desktop.lifecycle.inactive",
+    "elapsedMs": 0,
+    "processElapsedMs": 43418,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 43622.242
+  },
+  {
+    "flow": "14",
+    "stage": "desktop.lifecycle.resumed",
+    "elapsedMs": 0,
+    "processElapsedMs": 43419,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 43622.292
+  },
+  {
+    "flow": "14",
+    "stage": "desktop.resume.frame",
+    "elapsedMs": 10,
+    "processElapsedMs": 43429,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 43632.385
+  },
+  {
+    "flow": "15",
+    "stage": "auth.http.open.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 43629,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 43832.939
+  },
+  {
+    "flow": "15",
+    "stage": "auth.http.open.end",
+    "elapsedMs": 578,
+    "processElapsedMs": 44208,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 44411.393
+  },
+  {
+    "flow": "15",
+    "stage": "auth.http.headers.begin",
+    "elapsedMs": 578,
+    "processElapsedMs": 44208,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 44411.459
+  },
+  {
+    "flow": "19",
+    "stage": "desktop.resume.frame",
+    "elapsedMs": 3,
+    "processElapsedMs": 65085,
+    "ok": true,
+    "kind": "startup",
+    "observedMs": 65289.226
+  }
+]

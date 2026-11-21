@@ -1,0 +1,226 @@
+[
+  {
+    "kind": "startup",
+    "flow": "1",
+    "stage": "mobile.boot.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 0,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "1",
+    "stage": "mobile.boot.composed",
+    "elapsedMs": 2134,
+    "processElapsedMs": 2134,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "2",
+    "stage": "auth.restore.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 2191,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "2",
+    "stage": "auth.keychain_read.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 2191,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "2",
+    "stage": "auth.keychain_read.end",
+    "elapsedMs": 3,
+    "processElapsedMs": 2194,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "2",
+    "stage": "auth.restore_bootstrap.begin",
+    "elapsedMs": 3,
+    "processElapsedMs": 2194,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "2",
+    "stage": "auth.restore_bootstrap.end",
+    "elapsedMs": 20145,
+    "processElapsedMs": 22337,
+    "ok": false
+  },
+  {
+    "kind": "startup",
+    "flow": "2",
+    "stage": "auth.restore.end",
+    "elapsedMs": 20147,
+    "processElapsedMs": 22338,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "bffec4f36d94040c",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 172,
+    "tsUs": 1795260969436403
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "bffec4f36d94040c",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 16892228,
+    "tsUs": 1795260986328463,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "b1e569d9f95956fc",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 99,
+    "tsUs": 1795260987360418
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "b1e569d9f95956fc",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 18835947,
+    "tsUs": 1795261006196267,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "1f1b6753c5c7e68a",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 68,
+    "tsUs": 1795261008491422
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "1f1b6753c5c7e68a",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 31860325,
+    "tsUs": 1795261040351684,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "c407a83cdbb21e67",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 107,
+    "tsUs": 1795261045115894
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "c407a83cdbb21e67",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 28724283,
+    "tsUs": 1795261073840042,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "17804ef73db340d7",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 96,
+    "tsUs": 1795261078095685
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "17804ef73db340d7",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 33432839,
+    "tsUs": 1795261111528430,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "4955422bbfe053a1",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 105,
+    "tsUs": 1795261119533440
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "4955422bbfe053a1",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 16443143,
+    "tsUs": 1795261135976479,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "13d3a903a9bf854038caac19de7a5331",
+    "spanId": "a6ebb0568ce33174",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 99,
+    "tsUs": 1795261143981425
+  },
+  {
+    "kind": "startup",
+    "flow": "3",
+    "stage": "mobile.lifecycle.inactive",
+    "elapsedMs": 0,
+    "processElapsedMs": 222473,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "4",
+    "stage": "mobile.lifecycle.hidden",
+    "elapsedMs": 0,
+    "processElapsedMs": 223014,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "5",
+    "stage": "mobile.lifecycle.paused",
+    "elapsedMs": 0,
+    "processElapsedMs": 223014,
+    "ok": true
+  }
+]

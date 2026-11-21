@@ -1,0 +1,111 @@
+[
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "d6b4eede61740d218db8321eb5245ba5",
+    "spanId": "7c24d89df6722227",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 32682050,
+    "tsUs": 1795264456323391,
+    "ok": false
+  },
+  {
+    "kind": "startup",
+    "flow": "11",
+    "stage": "auth.http.headers.end",
+    "elapsedMs": 18791,
+    "processElapsedMs": 371245,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "11",
+    "stage": "auth.http.body.begin",
+    "elapsedMs": 18791,
+    "processElapsedMs": 371245,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "11",
+    "stage": "auth.http.body.end",
+    "elapsedMs": 18791,
+    "processElapsedMs": 371245,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "d6b4eede61740d218db8321eb5245ba5",
+    "spanId": "c27ab8460d6e0148",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 30,
+    "tsUs": 1795264464326085
+  },
+  {
+    "kind": "startup",
+    "flow": "12",
+    "stage": "auth.http.open.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 390421,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "12",
+    "stage": "auth.http.open.end",
+    "elapsedMs": 325,
+    "processElapsedMs": 390747,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "12",
+    "stage": "auth.http.headers.begin",
+    "elapsedMs": 326,
+    "processElapsedMs": 390747,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "d6b4eede61740d218db8321eb5245ba5",
+    "spanId": "c27ab8460d6e0148",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 29964827,
+    "tsUs": 1795264494290883,
+    "ok": false
+  },
+  {
+    "kind": "startup",
+    "flow": "12",
+    "stage": "auth.http.headers.end",
+    "elapsedMs": 20003,
+    "processElapsedMs": 410424,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "d6b4eede61740d218db8321eb5245ba5",
+    "spanId": "6cc569747ba87f79",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 38,
+    "tsUs": 1795264502293419
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "d6b4eede61740d218db8321eb5245ba5",
+    "spanId": "6cc569747ba87f79",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 16269507,
+    "tsUs": 1795264518562889,
+    "ok": false
+  }
+]

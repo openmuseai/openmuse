@@ -1,0 +1,178 @@
+{
+  "mode": "cold",
+  "pid": 6523,
+  "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 343\nWaitTime: 354\nComplete\n",
+  "observedStartCallMs": 446.038,
+  "settleSeconds": 4,
+  "events": [
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 0,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.composed",
+      "elapsedMs": 435,
+      "processElapsedMs": 435,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 468,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 468,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.end",
+      "elapsedMs": 3,
+      "processElapsedMs": 471,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore_bootstrap.begin",
+      "elapsedMs": 3,
+      "processElapsedMs": 471,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore_bootstrap.end",
+      "elapsedMs": 288,
+      "processElapsedMs": 756,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.end",
+      "elapsedMs": 289,
+      "processElapsedMs": 757,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "119eeeff920ab4f2",
+      "stage": "control.register",
+      "phase": "start",
+      "elapsedUs": 81,
+      "tsUs": 1795259913215234
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "119eeeff920ab4f2",
+      "stage": "control.register",
+      "phase": "end",
+      "elapsedUs": 314745,
+      "tsUs": 1795259913529900,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "aa450781c2601b58",
+      "stage": "control.list",
+      "phase": "start",
+      "elapsedUs": 15,
+      "tsUs": 1795259913530145
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "aa450781c2601b58",
+      "stage": "control.list",
+      "phase": "end",
+      "elapsedUs": 226792,
+      "tsUs": 1795259913756923,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "95bb46323c2b7fd3",
+      "stage": "control.events_connect",
+      "phase": "start",
+      "elapsedUs": 12,
+      "tsUs": 1795259913757333
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "95bb46323c2b7fd3",
+      "stage": "control.events_connect",
+      "phase": "end",
+      "elapsedUs": 297928,
+      "tsUs": 1795259914055254,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "8763e412fa63995d",
+      "stage": "control.list",
+      "phase": "start",
+      "elapsedUs": 52,
+      "tsUs": 1795259914057951
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "8763e412fa63995d",
+      "stage": "control.list",
+      "phase": "end",
+      "elapsedUs": 198138,
+      "tsUs": 1795259914256039,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "62ecb0e83488a033",
+      "stage": "control.list",
+      "phase": "start",
+      "elapsedUs": 65,
+      "tsUs": 1795259915221171
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "605effcd8958471e112e565d126828b2",
+      "spanId": "62ecb0e83488a033",
+      "stage": "control.list",
+      "phase": "end",
+      "elapsedUs": 222539,
+      "tsUs": 1795259915443649,
+      "ok": true
+    }
+  ]
+}

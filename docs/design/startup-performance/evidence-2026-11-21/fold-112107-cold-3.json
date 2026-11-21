@@ -1,0 +1,89 @@
+{
+  "mode": "cold",
+  "pid": 11871,
+  "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 350\nWaitTime: 357\nComplete\n",
+  "observedStartCallMs": 427.591,
+  "settleSeconds": 8.0,
+  "events": [
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 0,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.composed",
+      "elapsedMs": 3491,
+      "processElapsedMs": 3491,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 3566,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 3566,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.end",
+      "elapsedMs": 4,
+      "processElapsedMs": 3571,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore_bootstrap.begin",
+      "elapsedMs": 4,
+      "processElapsedMs": 3571,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "3",
+      "stage": "auth.cloud_verify.open.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 3571,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.end",
+      "elapsedMs": 4,
+      "processElapsedMs": 3571,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "3",
+      "stage": "auth.cloud_verify.open.end",
+      "elapsedMs": 594,
+      "processElapsedMs": 4165,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "3",
+      "stage": "auth.cloud_verify.headers.begin",
+      "elapsedMs": 594,
+      "processElapsedMs": 4165,
+      "ok": true
+    }
+  ]
+}

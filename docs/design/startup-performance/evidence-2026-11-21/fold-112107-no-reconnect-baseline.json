@@ -1,0 +1,118 @@
+[
+  {
+    "kind": "startup",
+    "flow": "15",
+    "stage": "auth.http.open.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 86223,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "15",
+    "stage": "auth.http.open.end",
+    "elapsedMs": 121,
+    "processElapsedMs": 86344,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "15",
+    "stage": "auth.http.headers.begin",
+    "elapsedMs": 121,
+    "processElapsedMs": 86344,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "ecffcb93613a561e",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 29969599,
+    "tsUs": 1795264783257161,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "dce5fd7903e7bb80",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 31,
+    "tsUs": 1795264787808555
+  },
+  {
+    "kind": "startup",
+    "flow": "15",
+    "stage": "auth.http.headers.end",
+    "elapsedMs": 20003,
+    "processElapsedMs": 106226,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "dce5fd7903e7bb80",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 16350522,
+    "tsUs": 1795264804159047,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "15749bf16dcc93f1",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 29,
+    "tsUs": 1795264805649511
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "15749bf16dcc93f1",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 15301344,
+    "tsUs": 1795264820950827,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "b8083db7dd2211e8",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 39,
+    "tsUs": 1795264828952643
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "b8083db7dd2211e8",
+    "stage": "control.register",
+    "phase": "end",
+    "elapsedUs": 22919487,
+    "tsUs": 1795264851872093,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "1a2d27e8528627c5938f5fe0898e0cdc",
+    "spanId": "f14a4db61b7b6205",
+    "stage": "control.register",
+    "phase": "start",
+    "elapsedUs": 27,
+    "tsUs": 1795264859874603
+  }
+]

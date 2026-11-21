@@ -1,0 +1,157 @@
+{
+  "mode": "cold",
+  "pid": 6251,
+  "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 406\nWaitTime: 430\nComplete\n",
+  "observedStartCallMs": 514.024,
+  "settleSeconds": 4,
+  "events": [
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 0,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.composed",
+      "elapsedMs": 487,
+      "processElapsedMs": 487,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 526,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 526,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.end",
+      "elapsedMs": 4,
+      "processElapsedMs": 530,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore_bootstrap.begin",
+      "elapsedMs": 4,
+      "processElapsedMs": 531,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore_bootstrap.end",
+      "elapsedMs": 353,
+      "processElapsedMs": 880,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.end",
+      "elapsedMs": 354,
+      "processElapsedMs": 880,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "f0a2ea2d4b7781da",
+      "stage": "control.register",
+      "phase": "start",
+      "elapsedUs": 83,
+      "tsUs": 1795259905633666
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "f0a2ea2d4b7781da",
+      "stage": "control.register",
+      "phase": "end",
+      "elapsedUs": 540864,
+      "tsUs": 1795259906174452,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "584efe7ec9587135",
+      "stage": "control.list",
+      "phase": "start",
+      "elapsedUs": 74,
+      "tsUs": 1795259906175350
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "584efe7ec9587135",
+      "stage": "control.list",
+      "phase": "end",
+      "elapsedUs": 239680,
+      "tsUs": 1795259906414957,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "b0ae2791b20d4c8d",
+      "stage": "control.events_connect",
+      "phase": "start",
+      "elapsedUs": 24,
+      "tsUs": 1795259906415612
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "b0ae2791b20d4c8d",
+      "stage": "control.events_connect",
+      "phase": "end",
+      "elapsedUs": 506508,
+      "tsUs": 1795259906922099,
+      "ok": true
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "70184f0867a11d83",
+      "stage": "control.list",
+      "phase": "start",
+      "elapsedUs": 58,
+      "tsUs": 1795259906926510
+    },
+    {
+      "kind": "connection",
+      "v": 1,
+      "traceId": "b09538c29a5fbe756431c60f9a686fd0",
+      "spanId": "70184f0867a11d83",
+      "stage": "control.list",
+      "phase": "end",
+      "elapsedUs": 210222,
+      "tsUs": 1795259907136679,
+      "ok": true
+    }
+  ]
+}

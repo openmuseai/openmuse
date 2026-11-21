@@ -1,0 +1,234 @@
+[
+  {
+    "flow": "1",
+    "stage": "desktop.boot.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 0,
+    "ok": true,
+    "observedMs": 311.197
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.support",
+    "elapsedMs": 1,
+    "processElapsedMs": 1,
+    "ok": true,
+    "observedMs": 312.211
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.updates",
+    "elapsedMs": 2008,
+    "processElapsedMs": 2008,
+    "ok": true,
+    "observedMs": 2319.547
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.layout_loaded",
+    "elapsedMs": 4130,
+    "processElapsedMs": 4130,
+    "ok": true,
+    "observedMs": 4441.242
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.mounts_loaded",
+    "elapsedMs": 4131,
+    "processElapsedMs": 4131,
+    "ok": true,
+    "observedMs": 4442.025
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.resource_agent_started",
+    "elapsedMs": 4131,
+    "processElapsedMs": 4131,
+    "ok": true,
+    "observedMs": 4442.701
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.cli_broker_started",
+    "elapsedMs": 4141,
+    "processElapsedMs": 4141,
+    "ok": true,
+    "observedMs": 4452.574
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.reading_installed_plugins",
+    "elapsedMs": 4142,
+    "processElapsedMs": 4142,
+    "ok": true,
+    "observedMs": 4453.836
+  },
+  {
+    "flow": "1",
+    "stage": "desktop.boot.composed",
+    "elapsedMs": 4231,
+    "processElapsedMs": 4231,
+    "ok": true,
+    "observedMs": 4542.343
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 4231,
+    "ok": true,
+    "observedMs": 4542.382
+  },
+  {
+    "flow": "2",
+    "stage": "auth.keychain_read.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 4231,
+    "ok": true,
+    "observedMs": 4542.393
+  },
+  {
+    "flow": "2",
+    "stage": "auth.keychain_read.end",
+    "elapsedMs": 10,
+    "processElapsedMs": 4241,
+    "ok": true,
+    "observedMs": 4552.547
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore_bootstrap.begin",
+    "elapsedMs": 10,
+    "processElapsedMs": 4241,
+    "ok": true,
+    "observedMs": 4552.594
+  },
+  {
+    "flow": "3",
+    "stage": "desktop.dsh.deferred",
+    "elapsedMs": 0,
+    "processElapsedMs": 4277,
+    "ok": true,
+    "observedMs": 4588.942
+  },
+  {
+    "flow": "4",
+    "stage": "desktop.lifecycle.inactive",
+    "elapsedMs": 0,
+    "processElapsedMs": 13657,
+    "ok": true,
+    "observedMs": 13968.754
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore_bootstrap.end",
+    "elapsedMs": 20117,
+    "processElapsedMs": 24349,
+    "ok": false,
+    "observedMs": 24660.045
+  },
+  {
+    "flow": "2",
+    "stage": "auth.restore.end",
+    "elapsedMs": 20117,
+    "processElapsedMs": 24349,
+    "ok": true,
+    "observedMs": 24660.191
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.account.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 24349,
+    "ok": true,
+    "observedMs": 24660.224
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.account.dsh_stop",
+    "elapsedMs": 0,
+    "processElapsedMs": 24349,
+    "ok": true,
+    "observedMs": 24660.236
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.account.workspace_switch",
+    "elapsedMs": 0,
+    "processElapsedMs": 24349,
+    "ok": true,
+    "observedMs": 24660.244
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.account.workspace_ready",
+    "elapsedMs": 36,
+    "processElapsedMs": 24385,
+    "ok": true,
+    "observedMs": 24696.731
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.account.scheduled_tasks_ready",
+    "elapsedMs": 36,
+    "processElapsedMs": 24385,
+    "ok": true,
+    "observedMs": 24696.827
+  },
+  {
+    "flow": "5",
+    "stage": "desktop.account.ready",
+    "elapsedMs": 36,
+    "processElapsedMs": 24385,
+    "ok": true,
+    "observedMs": 24696.859
+  },
+  {
+    "flow": "6",
+    "stage": "desktop.dsh.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 24428,
+    "ok": true,
+    "observedMs": 24739.328
+  },
+  {
+    "flow": "6",
+    "stage": "desktop.dsh.process_spawned",
+    "elapsedMs": 16,
+    "processElapsedMs": 24445,
+    "ok": true,
+    "observedMs": 24756.131
+  },
+  {
+    "flow": "6",
+    "stage": "desktop.dsh.endpoint_reported",
+    "elapsedMs": 1611,
+    "processElapsedMs": 26039,
+    "ok": true,
+    "observedMs": 26350.652
+  },
+  {
+    "flow": "6",
+    "stage": "desktop.dsh.http_ready",
+    "elapsedMs": 1641,
+    "processElapsedMs": 26069,
+    "ok": true,
+    "observedMs": 26380.712
+  },
+  {
+    "flow": "7",
+    "stage": "desktop.lifecycle.resumed",
+    "elapsedMs": 0,
+    "processElapsedMs": 116571,
+    "ok": true,
+    "observedMs": 116882.739
+  },
+  {
+    "flow": "7",
+    "stage": "desktop.resume.frame",
+    "elapsedMs": 19,
+    "processElapsedMs": 116590,
+    "ok": true,
+    "observedMs": 116901.594
+  }
+]

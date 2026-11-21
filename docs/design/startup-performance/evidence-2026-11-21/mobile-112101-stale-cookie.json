@@ -1,0 +1,350 @@
+[
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f8f2dd4477f1892c",
+    "stage": "pair.connect",
+    "phase": "start",
+    "elapsedUs": 67,
+    "tsUs": 1795258878532827
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "08fd3b48a6e7c4f4",
+    "stage": "pair.account_open",
+    "phase": "start",
+    "elapsedUs": 100,
+    "tsUs": 1795258878533360
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "08fd3b48a6e7c4f4",
+    "stage": "pair.account_open",
+    "phase": "connected",
+    "elapsedUs": 182418,
+    "tsUs": 1795258878715679
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "08fd3b48a6e7c4f4",
+    "stage": "pair.account_open",
+    "phase": "headers",
+    "elapsedUs": 642357,
+    "tsUs": 1795258879175620,
+    "status": 200
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "08fd3b48a6e7c4f4",
+    "stage": "pair.account_open",
+    "phase": "body",
+    "elapsedUs": 643236,
+    "tsUs": 1795258879176496,
+    "bytes": 603
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "08fd3b48a6e7c4f4",
+    "stage": "pair.account_open",
+    "phase": "end",
+    "elapsedUs": 644082,
+    "tsUs": 1795258879177342,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f8f2dd4477f1892c",
+    "stage": "pair.connect",
+    "phase": "end",
+    "elapsedUs": 644994,
+    "tsUs": 1795258879177754,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "a392e0ac3de526f5",
+    "stage": "mobile.prewarm",
+    "phase": "start",
+    "elapsedUs": 91,
+    "tsUs": 1795258879179985
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "97c4fb121ee9c5e3",
+    "stage": "dsh.bootstrap",
+    "phase": "start",
+    "elapsedUs": 73,
+    "tsUs": 1795258879180516
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "97c4fb121ee9c5e3",
+    "stage": "dsh.bootstrap",
+    "phase": "end",
+    "elapsedUs": 585596,
+    "tsUs": 1795258879766043,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "05d0d2ad0ba593d3",
+    "stage": "http.hello",
+    "phase": "start",
+    "elapsedUs": 125,
+    "tsUs": 1795258879766752
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "05d0d2ad0ba593d3",
+    "stage": "http.hello",
+    "phase": "connected",
+    "elapsedUs": 174995,
+    "tsUs": 1795258879941623
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "05d0d2ad0ba593d3",
+    "stage": "http.hello",
+    "phase": "headers",
+    "elapsedUs": 369254,
+    "tsUs": 1795258880135881,
+    "status": 200
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "05d0d2ad0ba593d3",
+    "stage": "http.hello",
+    "phase": "body",
+    "elapsedUs": 402863,
+    "tsUs": 1795258880169489,
+    "bytes": 18744
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "05d0d2ad0ba593d3",
+    "stage": "http.hello",
+    "phase": "decoded",
+    "elapsedUs": 405267,
+    "tsUs": 1795258880171891
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "05d0d2ad0ba593d3",
+    "stage": "http.hello",
+    "phase": "end",
+    "elapsedUs": 405467,
+    "tsUs": 1795258880172090,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5008720ca39d820f",
+    "stage": "http.negotiate",
+    "phase": "start",
+    "elapsedUs": 67,
+    "tsUs": 1795258880172481
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5008720ca39d820f",
+    "stage": "http.negotiate",
+    "phase": "connected",
+    "elapsedUs": 1475,
+    "tsUs": 1795258880173889
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5008720ca39d820f",
+    "stage": "http.negotiate",
+    "phase": "headers",
+    "elapsedUs": 176587,
+    "tsUs": 1795258880349002,
+    "status": 200
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5008720ca39d820f",
+    "stage": "http.negotiate",
+    "phase": "body",
+    "elapsedUs": 177017,
+    "tsUs": 1795258880349431,
+    "bytes": 2016
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5008720ca39d820f",
+    "stage": "http.negotiate",
+    "phase": "decoded",
+    "elapsedUs": 177259,
+    "tsUs": 1795258880349672
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5008720ca39d820f",
+    "stage": "http.negotiate",
+    "phase": "end",
+    "elapsedUs": 177306,
+    "tsUs": 1795258880349719,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "a392e0ac3de526f5",
+    "stage": "mobile.prewarm",
+    "phase": "end",
+    "elapsedUs": 1170008,
+    "tsUs": 1795258880349900,
+    "ok": true
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f51e65bf2e4bec4c",
+    "stage": "http.workspaces",
+    "phase": "start",
+    "elapsedUs": 21,
+    "tsUs": 1795258985448767
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5c88ce518f53e5c6",
+    "stage": "http.sessions",
+    "phase": "start",
+    "elapsedUs": 11,
+    "tsUs": 1795258985449024
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f51e65bf2e4bec4c",
+    "stage": "http.workspaces",
+    "phase": "connected",
+    "elapsedUs": 267654,
+    "tsUs": 1795258985716400
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5c88ce518f53e5c6",
+    "stage": "http.sessions",
+    "phase": "connected",
+    "elapsedUs": 294430,
+    "tsUs": 1795258985743445
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f51e65bf2e4bec4c",
+    "stage": "http.workspaces",
+    "phase": "headers",
+    "elapsedUs": 376560,
+    "tsUs": 1795258985825306,
+    "status": 401
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f51e65bf2e4bec4c",
+    "stage": "http.workspaces",
+    "phase": "body",
+    "elapsedUs": 376766,
+    "tsUs": 1795258985825511,
+    "bytes": 80
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "f51e65bf2e4bec4c",
+    "stage": "http.workspaces",
+    "phase": "end",
+    "elapsedUs": 376880,
+    "tsUs": 1795258985825625,
+    "ok": false
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5c88ce518f53e5c6",
+    "stage": "http.sessions",
+    "phase": "headers",
+    "elapsedUs": 407952,
+    "tsUs": 1795258985856969,
+    "status": 401
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5c88ce518f53e5c6",
+    "stage": "http.sessions",
+    "phase": "body",
+    "elapsedUs": 408244,
+    "tsUs": 1795258985857258,
+    "bytes": 80
+  },
+  {
+    "kind": "connection",
+    "v": 1,
+    "traceId": "22a817e0d7d283723d81991e85cb7566",
+    "spanId": "5c88ce518f53e5c6",
+    "stage": "http.sessions",
+    "phase": "end",
+    "elapsedUs": 408433,
+    "tsUs": 1795258985857447,
+    "ok": false
+  }
+]
