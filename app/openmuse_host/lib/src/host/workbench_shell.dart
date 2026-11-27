@@ -80,6 +80,7 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
   bool _hasOpenedTerminal = false;
   bool _marketPageOpen = false;
   bool _resourceAgentRequested = false;
+  bool _resourceHomeVisible = false;
 
   bool get _terminalAvailable =>
       widget.settings.pluginValues('com.openmuse.cli')['enabled'] != false &&
@@ -129,14 +130,27 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
     super.dispose();
   }
 
-  bool _openResourceDocument(OpenMuseResource resource) {
+  bool _openResourceDocument(OpenMuseResource resource, String? editorId) {
     final center = widget.resources;
     final name = resource.displayName.toLowerCase();
+    final viewer =
+        (editorId ?? widget.settings.defaultEditorFor(resource.extension)) ==
+        'viewer.text';
     if (center == null ||
         !resource.uri.isScheme('file') ||
-        !(name.endsWith('.sydoc') ||
-            name.endsWith('.sy.zip') ||
-            name.endsWith('.sy'))) {
+        !(viewer ||
+            editorId == null &&
+                (name.endsWith('.sydoc') ||
+                    name.endsWith('.sy.zip') ||
+                    name.endsWith('.sy')))) {
+      return false;
+    }
+    if (viewer &&
+        !widget.workspace.mounts.any(
+          (mount) => resource.uri.toFilePath().startsWith(
+            '${mount.path}${Platform.pathSeparator}',
+          ),
+        )) {
       return false;
     }
     unawaited(() async {
@@ -148,7 +162,15 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
           throw const ResourceFailure('SOURCE_UNAVAILABLE');
         }
         if (mounted) {
-          await openResourcePage(context, center.controller, reference);
+          await openResourcePage(
+            context,
+            center.controller,
+            reference,
+            readOnly: viewer,
+            preferredHandlerKey: viewer
+                ? 'com.openmuse.open-file-viewer/viewer.preview'
+                : null,
+          );
         }
       } catch (error) {
         if (mounted) showResourceError(context, error);
@@ -173,7 +195,10 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
       SurfaceMutationKind.close,
     );
     if (!mounted) return;
-    setState(() => _resourceAgentRequested = !canFocusResource);
+    setState(() {
+      _resourceHomeVisible = false;
+      _resourceAgentRequested = !canFocusResource;
+    });
     final session = request.session;
     final reference = ResourceReference(
       identity: session.record.identity,
@@ -479,25 +504,9 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
                         key: const ValueKey('desktop-resource-center'),
                         icon: const Icon(Icons.home_outlined, size: 18),
                         label: Text(stringsOf(context).resourcecenterHome()),
-                        onPressed: () async {
-                          final center = widget.resources!;
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              settings: const RouteSettings(
-                                name: openMuseResourceRouteName,
-                              ),
-                              builder: (_) => Scaffold(
-                                appBar: AppBar(
-                                  title: Text(
-                                    stringsOf(context).resourcecenterHome(),
-                                  ),
-                                ),
-                                body: ResourceCenterView(
-                                  controller: center.controller,
-                                ),
-                              ),
-                            ),
-                          );
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          setState(() => _resourceHomeVisible = true);
                         },
                       ),
                     ],
@@ -524,6 +533,38 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
                           registry: widget.registry,
                           workspace: widget.workspace,
                           settings: widget.settings,
+                          resourceHome:
+                              _resourceHomeVisible &&
+                                  binding.surfaceRef ==
+                                      'host.editorGroup:${LocalWorkspaceController.primaryEditorGroupId}'
+                              ? Column(
+                                  key: const ValueKey(
+                                    'desktop-resource-home-panel',
+                                  ),
+                                  children: [
+                                    Row(
+                                      children: [
+                                        BackButton(
+                                          onPressed: () => setState(
+                                            () => _resourceHomeVisible = false,
+                                          ),
+                                        ),
+                                        Text(
+                                          stringsOf(
+                                            context,
+                                          ).resourcecenterHome(),
+                                        ),
+                                      ],
+                                    ),
+                                    Expanded(
+                                      child: ResourceCenterView(
+                                        controller:
+                                            widget.resources!.controller,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : null,
                           terminalController: _terminalController,
                           terminalVisible: _terminalVisible,
                           onCloseTerminal: () =>
@@ -776,30 +817,14 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
         if (((compact || !widget.workspace.sidebarVisible) &&
                 entry.value.surfaceRef == 'host.workspaceExplorer') ||
             ((!widget.settings.assistantVisible ||
-                    (widget.workspace.activeTab?.resourceSession != null &&
+                    (!_resourceHomeVisible &&
+                        widget.workspace.activeTab?.resourceSession != null &&
                         !_resourceAgentRequested)) &&
                 entry.value.surfaceRef == 'plugin.panel:dsh.agent') ||
             entry.value.surfaceRef == 'plugin.panel:cloud.workspace')
           entry.key,
     };
-    if (_view == _HostView.agent &&
-        !_editorHasDocument() &&
-        !_terminalVisible &&
-        !_hasOpenedTerminal) {
-      for (final entry in snapshot.bindings.entries) {
-        if (entry.value.surfaceRef.startsWith('host.editorGroup:')) {
-          hidden.add(entry.key);
-        }
-      }
-    }
     return hidden;
-  }
-
-  bool _editorHasDocument() {
-    for (final group in widget.workspace.editorGroups) {
-      if (widget.workspace.tabsFor(group.id).isNotEmpty) return true;
-    }
-    return false;
   }
 
   void _openLocalSettings(BuildContext context) {
@@ -964,10 +989,10 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
         child: Text(
           _hostText(
             context,
-            'Agent 视图：左侧是工作区，中间是 Agent，右侧是编辑和预览。没有打开文件时，右侧窗口不会出现。\n\n'
+            'Agent 视图：左侧是工作区，中间是 Agent，右侧是编辑、预览和资源首页。未打开文件时仍保留三栏。\n\n'
                 'IDE 视图：中间固定为编辑和预览，Agent 在右侧。\n\n'
                 '调整窗口：拖动窗格之间的分界线可以改变宽度。点击窗格右上角的菜单可以向右切分、向下切分，或与左侧、右侧、上方、下方的窗格交换位置。也可以关闭窗格，或重置为当前视图的默认布局。',
-            'Agent view puts the workspace on the left, the Agent in the middle, and the editor on the right. The editor stays hidden until a file is open.\n\n'
+            'Agent view puts the workspace on the left, the Agent in the middle, and editors, previews and Home on the right. All three columns remain visible before a file is open.\n\n'
                 'IDE view keeps the editor in the middle and the Agent on the right.\n\n'
                 'Drag a divider to resize. The pane menu can split right or down, swap with a neighbor, close a pane, or reset the current view.',
           ),
@@ -1095,6 +1120,7 @@ final class _BoundSurface extends StatelessWidget {
     this.onShowUpdate,
     required this.onFocus,
     this.paneMenu,
+    this.resourceHome,
   });
 
   final SurfaceBinding binding;
@@ -1112,6 +1138,7 @@ final class _BoundSurface extends StatelessWidget {
   final VoidCallback? onShowUpdate;
   final VoidCallback onFocus;
   final Widget? paneMenu;
+  final Widget? resourceHome;
 
   @override
   Widget build(BuildContext context) => Listener(
@@ -1136,12 +1163,21 @@ final class _BoundSurface extends StatelessWidget {
     }
     const editorPrefix = 'host.editorGroup:';
     if (binding.surfaceRef.startsWith(editorPrefix)) {
-      final editor = _EditorArea(
-        registry: registry,
-        workspace: workspace,
-        settings: settings,
-        groupId: binding.surfaceRef.substring(editorPrefix.length),
-        paneMenu: paneMenu,
+      final editor = Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(
+            offstage: resourceHome != null,
+            child: _EditorArea(
+              registry: registry,
+              workspace: workspace,
+              settings: settings,
+              groupId: binding.surfaceRef.substring(editorPrefix.length),
+              paneMenu: paneMenu,
+            ),
+          ),
+          ?resourceHome,
+        ],
       );
       if (binding.surfaceRef !=
               'host.editorGroup:${LocalWorkspaceController.primaryEditorGroupId}' ||

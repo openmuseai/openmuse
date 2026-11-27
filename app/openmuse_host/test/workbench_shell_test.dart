@@ -542,8 +542,24 @@ void main() {
   );
 
   testWidgets(
-    'Home hides the native DSH overlay until the resource route closes',
+    'Desktop Home stays in the content column and retains the workbench and editor',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final panel = _StatefulPanelPlugin();
+      registry.install(panel);
+      await registry.activate(panel.descriptor.id);
+      final layout = WorkbenchLayoutController(createDefaultWorkbenchLayout());
+      layout.bind(
+        'dsh',
+        SurfaceBinding(
+          bindingId: 'test.agent',
+          surfaceRef: 'plugin.panel:test.panel',
+          instanceRef: 'test.agent',
+          mobility: SurfaceMobility.snapshotRestore,
+        ),
+      );
+      addTearDown(layout.dispose);
       late NativeResourceCenter center;
       await tester.runAsync(() async {
         center = await NativeResourceCenter.open(
@@ -564,16 +580,40 @@ void main() {
           registry: registry,
           workspace: workspace,
           resources: resources,
+          layoutController: layout,
         ),
       );
       await tester.pumpAndSettle();
       expect(DshNativeOverlay.obscured, isFalse);
+      // The empty editor column remains present in the Desktop default view.
+      expect(find.text('从工作区开始'), findsOneWidget);
+      workspace.openResource(
+        OpenMuseResource(
+          uri: Uri.file('${root.path}/README.md'),
+          displayName: 'README.md',
+        ),
+      );
+      await tester.pumpAndSettle();
+      final selected = workspace.activeTab;
       await tester.tap(find.byKey(const ValueKey('desktop-resource-center')));
       await tester.pumpAndSettle();
       expect(find.byType(ResourceCenterView), findsOneWidget);
-      expect(DshNativeOverlay.obscured, isTrue);
+      expect(DshNativeOverlay.obscured, isFalse);
+      final home = tester.getRect(find.byType(ResourceCenterView));
+      final agent = tester.getRect(find.byKey(const Key('surface-probe')));
+      final navigation = tester.getRect(find.text('搜索').first);
+      expect(navigation.right, lessThanOrEqualTo(agent.left));
+      expect(agent.right, lessThanOrEqualTo(home.left));
+      expect(home.width, lessThan(1400 / 2));
+      expect(workspace.activeTab, same(selected));
+      expect(panel.created, 1);
+      expect(panel.disposed, 0);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      expect(find.byType(ResourceCenterView), findsNothing);
+      expect(workspace.activeTab, same(selected));
+      expect(panel.created, 1);
+      expect(panel.disposed, 0);
       expect(DshNativeOverlay.obscured, isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
     },
