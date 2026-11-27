@@ -7,6 +7,7 @@ import 'package:openmuse_workbench_layout/openmuse_workbench_layout.dart';
 
 import '../office_routes.dart';
 import 'dsh_pane.dart';
+import 'responsive_workbench.dart';
 import 'web_layout_storage.dart';
 import 'workspace_tree.dart';
 
@@ -336,6 +337,10 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
   void _openFile(WorkspaceMirrorNode node) => setState(() {
     if (!_tabs.any((tab) => tab.nodeRef == node.nodeRef)) _tabs.add(node);
     _selectedFile = node;
+    final editor = _layout.snapshot.bindings.entries.where(
+      (entry) => entry.value.surfaceRef.startsWith('host.editorGroup:'),
+    ).firstOrNull;
+    if (editor != null) _layout.focus(editor.key);
   });
 
   void _closeTab(String id) => setState(() {
@@ -615,7 +620,7 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
             toolbarHeight: 48,
             actions: widget.workspaceActions,
           ),
-    body: WorkbenchCanvas(
+    body: ResponsiveWebWorkbench(
       controller: _layout,
       hiddenPaneIds: _sidebarVisible ? const {} : const {'workspace'},
       onSizeChanged: (size) => _lastSize = size,
