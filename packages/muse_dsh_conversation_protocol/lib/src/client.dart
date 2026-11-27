@@ -43,6 +43,7 @@ final class DshNativeGatewayClient {
   final HttpClient _client;
   final Map<String, Cookie> _cookies = {};
   bool _bootstrapped = false;
+  bool _closed = false;
 
   Future<DshGatewayHello>? _initialization;
 
@@ -54,7 +55,7 @@ final class DshNativeGatewayClient {
 
   Future<DshGatewayHello> _initialize() async {
     _validateOrigin();
-    await _bootstrap();
+    await _bootstrapWithRetry();
     final value = await _jsonRequest('GET', '/openmuse-native/v1/hello');
     return DshGatewayHello.fromJson(value);
   }
@@ -349,7 +350,33 @@ final class DshNativeGatewayClient {
     }
   }
 
-  void close() => _client.close(force: true);
+  void close() {
+    _closed = true;
+    _client.close(force: true);
+  }
+
+  // Only the read-only bootstrap GET is retried. Authorization failures and
+  // message/tool operations retain their original failure semantics.
+  Future<void> _bootstrapWithRetry() async {
+    for (var attempt = 0; ; attempt++) {
+      if (_closed) throw StateError('DSH client closed');
+      try {
+        await _bootstrap();
+        return;
+      } on DshNativeGatewayException catch (error) {
+        if (_closed ||
+            attempt >= 2 ||
+            !{502, 503, 504}.contains(error.statusCode))
+          rethrow;
+        await trace.measure(
+          'dsh.bootstrap_retry_wait',
+          (_) => Future<void>.delayed(
+            Duration(milliseconds: 250 * (1 << attempt)),
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _bootstrap() async {
     if (_bootstrapped || bootstrapPath.isEmpty) return;
