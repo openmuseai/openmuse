@@ -9,7 +9,7 @@ export const inject = [];
 
 const MAX_BODY = 64 * 1024;
 const NATIVE_API_VERSION = 1;
-const DSH_VERSION = '0.2.0-rc.2';
+const DSH_VERSION = '0.2.2-rc.5';
 const require = createRequire(import.meta.url);
 const NATIVE_SLOTS = new Set([
   'conversation.chat.node',

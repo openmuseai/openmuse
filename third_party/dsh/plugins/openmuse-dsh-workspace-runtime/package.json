@@ -1,6 +1,6 @@
 {
   "name": "@openmuse/dsh-workspace-runtime",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Remote execution-world providers for DeepSeek Harness",
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -26,9 +26,9 @@
     "test": "node --test test/provider.test.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.0.4",
-    "@deepseek-ai/dsh-fs": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-sandbox": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-subprocess": "0.2.0-rc.2"
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-fs": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-subprocess": "0.2.2-rc.5"
   }
 }

@@ -40,7 +40,8 @@ final class DshGatewayHello {
   });
 
   static const supportedProtocolVersion = 1;
-  static const supportedDshVersion = '0.2.0-rc.2';
+  static const supportedDshVersion = '0.2.2-rc.5';
+  static const supportedDshVersions = {'0.2.0-rc.2', supportedDshVersion};
 
   final int protocolVersion;
   final String dshVersion;
@@ -54,7 +55,7 @@ final class DshGatewayHello {
 
   bool get contractSupported =>
       protocolVersion == supportedProtocolVersion &&
-      dshVersion == supportedDshVersion;
+      supportedDshVersions.contains(dshVersion);
 
   factory DshGatewayHello.fromJson(JsonMap json) => DshGatewayHello(
     protocolVersion: _integer(json, 'protocolVersion'),

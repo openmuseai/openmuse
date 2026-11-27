@@ -68,7 +68,7 @@ test('native hello reports plugin compatibility and pinned DSH contract', async 
   await route.handler(request('/openmuse-native/v1/hello'), res);
   const body = JSON.parse(res.chunks.join(''));
   assert.equal(res.status, 200);
-  assert.equal(body.dshVersion, '0.2.0-rc.2');
+  assert.equal(body.dshVersion, '0.2.2-rc.5');
   assert.equal(body.compatibility.fallbackRequired, false);
   assert.equal(body.compatibility.reason, null);
   assert.equal(body.compatibility.requiresNegotiation, true);
