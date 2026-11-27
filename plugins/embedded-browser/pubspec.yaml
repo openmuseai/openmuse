@@ -1,0 +1,13 @@
+name: openmuse_embedded_browser_plugin
+description: Native browser plugin adapter and UI for Desktop and Mobile.
+version: 0.2.0
+publish_to: none
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  muse_embedded_browser:
+    path: ../../../Muse-Plugin-Ecosystem/plugins/browser/flutter
+  openmuse_plugin_sdk:
+    path: ../../packages/openmuse_plugin_sdk

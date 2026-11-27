@@ -1,0 +1,1 @@
+export 'package:openmuse_embedded_browser_plugin/openmuse_embedded_browser_plugin.dart';
