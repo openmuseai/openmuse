@@ -17,7 +17,7 @@ final class LegacyPluginNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = stringsOf(context);
     final store = this.store;
-    if (store == null || store.allowDownloadedPlugins) return child;
+    if (store == null) return child;
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {

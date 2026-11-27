@@ -1,3 +1,4 @@
+import 'host/web_plugin_distribution.dart';
 import 'host/bundled_mcp_packages.dart';
 import 'legacy_plugin_notice.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
@@ -190,16 +191,14 @@ Future<Widget> bootOpenMuseMobile(
   final speechPlugin = OpenMuseSpeechInputPlugin(
     localModel: SherpaZipformerConfig.zh14m(speechModelDirectory),
   );
-  final mobileMarketStore = MobilePluginStore(
-    Directory(
-      '${(await getApplicationSupportDirectory()).path}/mobile-plugins',
-    ),
+  final webDistribution = MobileWebPluginDistribution(
+    directory: Directory('${(await getApplicationSupportDirectory()).path}/mobile-plugins'),
     allowInstall: () => runtime.presentation.isEnabled(AppFeature.pluginMarket),
-    allowDownloadedPlugins: false,
   );
+  final mobileMarketStore = webDistribution.store;
   await mobileMarketStore.restore();
-  const marketSource = BundledMobileMarketSource(officialRelease: true);
-  // Store builds use the fixed, reviewed application composition.
+  final marketSource = webDistribution.source;
+  // Native/MCP composition stays pinned; Web packages use their signed policy.
   final launchPolicy = mcpReviewPolicy(
     debugBuild: kDebugMode,
     packagesJson: const String.fromEnvironment(
