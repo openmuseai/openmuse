@@ -1,5 +1,6 @@
 import 'package:crypto/crypto.dart';
 import 'src/host/version_capability.dart';
+import 'src/host/embedded_browser_plugin.dart';
 import 'dart:async';
 import 'package:openmuse_mcp_app_runtime/openmuse_mcp_app_runtime.dart';
 import 'src/host/layout/plugin_panel.dart';
@@ -480,10 +481,19 @@ Future<Widget> bootOpenMuseHost({
       }
     }
   };
-  final terminalMcp = McpTerminalService(
-    onRevoke: mcpApps.closeCaller,
+  final embeddedBrowser = Platform.isMacOS ? OpenMuseEmbeddedBrowserPlugin() : null;
+  final browserGrants = <String>{};
+  late final McpTerminalService terminalMcp;
+  terminalMcp = McpTerminalService(
+    toolResultNames: {for (final tool in embeddedBrowser?.contributedTools ?? <Map<String, Object?>>[]) tool['name'] as String},
+    onRevoke: (caller) async {
+      browserGrants.remove(caller);
+      await embeddedBrowser?.disposeToolCaller(caller);
+      await mcpApps.closeCaller(caller);
+    },
     scope: () => accountStorage.subject,
     tools: [
+      ...?embeddedBrowser?.contributedTools,
       ...McpAppsEnvironment.workspaceTools,
       ...McpCapabilityGateway.tools.where(
         (t) => {
@@ -495,6 +505,16 @@ Future<Widget> bootOpenMuseHost({
       ),
     ],
     call: (caller, root, name, args) async {
+      if (embeddedBrowser != null && embeddedBrowser.contributedTools.any((t) => t['name'] == name)) {
+        if (!browserGrants.contains(caller)) {
+          if (!await mcpApps.approve('允许浏览器任务', '此会话可在 Muse 内打开网页并操作。页面快照和截图会返回调用方，可能发送给已配置的模型服务。')) {
+            throw StateError('BROWSER_PERMISSION_DENIED');
+          }
+          if (!terminalMcp.isCallerActive(caller)) throw StateError('BROWSER_CALLER_REVOKED');
+          browserGrants.add(caller);
+        }
+        return embeddedBrowser.callContributedTool(caller, name, args);
+      }
       switch (name) {
         case 'host_describe':
           return mcpApps.identity;
@@ -1006,6 +1026,7 @@ Future<Widget> bootOpenMuseHost({
           await previous?.close();
           if (epoch != resourceEpoch) return;
           final center = await NativeResourceCenter.open(
+            mountedCodeNavigation: navigationMarket.navigateMounted,
             seedWelcomeResources: true,
             scope: scope,
             deviceRef: desktopDeviceId,
@@ -1201,14 +1222,34 @@ Future<Widget> bootOpenMuseHost({
       app.callHostTool = provider.call;
     }
   }
+  // Generic Home directory capability, scoped by the installed App's grant.
+  for (final app in remoteApps) {
+    final capabilities = app.definition['hostCapabilities'] as List? ?? const [];
+    if (!capabilities.contains('directories.read')) continue;
+    final directories = HostDirectoryCapability(
+      hub: () => resourceCenter.value?.hub,
+      sourceKeys: (app.definition['hostDirectorySources'] as List? ?? const []).cast<String>().toSet(),
+      bindings: [for (final b in app.definition['hostRepositoryBindings'] as List? ?? const [])
+        HostRepositoryBinding(sourceKey: b['sourceKey'] as String,
+          nodeRef: b['nodeRef'] as String, repositoryId: b['repositoryId'] as String)],
+      authorized: () => readyAccount.value != null &&
+        app.definition['owner'] == sha256.convert(utf8.encode(readyAccount.value!)).toString(),
+    );
+    final previous = app.callHostTool;
+    app.hostTools = [...app.hostTools, ...directories.tools];
+    app.callHostTool = (name, args) => HostDirectoryCapability.names.contains(name)
+      ? directories.call(name, args) : previous!(name, args);
+  }
   final appRouter = RemoteMcpAppsRouter(remoteApps);
   pairedGateway.mcpApps = (request) async {
     if(request.accountRef!=readyAccount.value){throw StateError('APP_ACCOUNT_SCOPE_REVOKED');}
     final body=request.body;
-    if(body['method']=='apps/list')return {'apps':[
+    if(body['method']=='apps/list') {
+      return {'apps':[
       for(final app in remoteApps){'id':app.id,'title':app.title,'version':app.descriptor.version,
         'uiResourceUri':app.uiUri,'uiSha256':app.definition['uiSha256'],'html':app.html}
     ]};
+    }
     final app=remoteApps.singleWhere((app)=>app.id==body['appId']);
     final params=Map<String,Object?>.from(body['params'] as Map? ?? {});
     if(body['method']=='data/read')return app.readDataResource(params['uri'] as String);
@@ -1240,10 +1281,13 @@ Future<Widget> bootOpenMuseHost({
     };
   }
   readyAccount.addListener(() {
+    browserGrants.clear();
+    if (embeddedBrowser != null) unawaited(embeddedBrowser.deactivate());
     for (final app in remoteApps) {
       unawaited(app.closeSession());
     }
   });
+  if (embeddedBrowser != null) registry.install(embeddedBrowser);
   registry.install(authenticationPlugin);
   registry.install(cloudWorkspacePlugin);
   if (!macAppStoreDistribution) registry.install(pairedDesktopPlugin);

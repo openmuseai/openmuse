@@ -10,6 +10,7 @@ import file_picker
 import file_selector_macos
 import flutter_secure_storage_macos
 import flutter_timezone
+import muse_embedded_browser
 import openmuse_dsh_plugin
 import openmuse_file_viewer
 import openmuse_native_text_gate
@@ -26,6 +27,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   FileSelectorPlugin.register(with: registry.registrar(forPlugin: "FileSelectorPlugin"))
   FlutterSecureStoragePlugin.register(with: registry.registrar(forPlugin: "FlutterSecureStoragePlugin"))
   FlutterTimezonePlugin.register(with: registry.registrar(forPlugin: "FlutterTimezonePlugin"))
+  MuseEmbeddedBrowserPlugin.register(with: registry.registrar(forPlugin: "MuseEmbeddedBrowserPlugin"))
   OpenMuseDshWebViewPlugin.register(with: registry.registrar(forPlugin: "OpenMuseDshWebViewPlugin"))
   OpenMuseFileViewerPlugin.register(with: registry.registrar(forPlugin: "OpenMuseFileViewerPlugin"))
   OpenMuseNativeTextPlugin.register(with: registry.registrar(forPlugin: "OpenMuseNativeTextPlugin"))

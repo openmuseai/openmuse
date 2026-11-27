@@ -735,10 +735,24 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  muse_embedded_browser:
+    dependency: "direct main"
+    description:
+      path: "../../../Muse-Plugin-Ecosystem/plugins/browser/flutter"
+      relative: true
+    source: path
+    version: "0.2.0"
   muse_image_source:
     dependency: transitive
     description:
       path: "../../packages/muse_image_source"
+      relative: true
+    source: path
+    version: "0.1.0"
+  muse_original_sync:
+    dependency: transitive
+    description:
+      path: "../../packages/muse_original_sync"
       relative: true
     source: path
     version: "0.1.0"
@@ -909,6 +923,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  openmuse_embedded_browser_plugin:
+    dependency: "direct main"
+    description:
+      path: "../../plugins/embedded-browser"
+      relative: true
+    source: path
+    version: "0.2.0"
   openmuse_file_viewer:
     dependency: transitive
     description:
@@ -941,6 +962,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/openmuse_i18n"
+      relative: true
+    source: path
+    version: "0.1.0"
+  openmuse_local_mcp:
+    dependency: "direct main"
+    description:
+      path: "../../packages/openmuse_local_mcp"
       relative: true
     source: path
     version: "0.1.0"
@@ -1008,7 +1036,7 @@ packages:
     source: path
     version: "0.1.0"
   openmuse_resource_center:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       path: "../../packages/openmuse_resource_center"
       relative: true

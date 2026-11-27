@@ -7,6 +7,12 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  openmuse_local_mcp:
+    path: ../../packages/openmuse_local_mcp
+  openmuse_embedded_browser_plugin:
+    path: ../../plugins/embedded-browser
+  muse_embedded_browser:
+    path: ../../../Muse-Plugin-Ecosystem/plugins/browser/flutter
   openmuse_mcp_app_runtime:
     path: ../../packages/openmuse_mcp_app_runtime
   http: 1.6.0
@@ -80,6 +86,8 @@ dependencies:
   mcp_dart: ^2.4.3
 
 dev_dependencies:
+  openmuse_resource_center:
+    path: ../../packages/openmuse_resource_center
   muse_attachment_source:
     path: ../../packages/muse_attachment_source
   openmuse_smart_document_plugins:
