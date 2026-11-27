@@ -327,6 +327,14 @@ class _ResolvedEmbedState extends State<_ResolvedEmbed> {
           scopes: lineage,
           child: ResourceEditorSessionScope(
             session: session!,
+            recoveryBuilder: (context, next) =>
+                (choice!.plugin as OpenMuseResourceEmbedContributor)
+                    .buildResourceEmbed(
+                      context,
+                      next,
+                      widget.target,
+                      widget.policy,
+                    ),
             child: Builder(
               builder: (context) =>
                   (choice!.plugin as OpenMuseResourceEmbedContributor)

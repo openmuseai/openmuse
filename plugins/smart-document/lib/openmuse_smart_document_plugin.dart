@@ -55,7 +55,9 @@ final class OpenMuseSmartDocumentPlugin
         OpenMuseResourceCreatorContributor,
         OpenMuseResourceEmbedContributor,
         OpenMuseResourceEmbedValidator,
-        OpenMuseResourceContextContributor {
+        OpenMuseResourceContextContributor,
+        ResourceEditorChromeContributor,
+        OpenMuseResourceRecoveryContributor {
   OpenMuseSmartDocumentPlugin({
     DocumentCore? core,
     this.providerFactory,
@@ -74,6 +76,13 @@ final class OpenMuseSmartDocumentPlugin
   }) : _coreOverride = core,
        _storeFactory = storeFactory ?? _defaultStore;
   final DocumentCore? _coreOverride;
+
+  @override
+  bool useIntegratedResourceChrome(
+    BuildContext context,
+    String handlerId,
+    ResourceEditorSession session,
+  ) => !session.opened.fromSnapshot && MediaQuery.sizeOf(context).width < 700;
   final SmartDocumentContentObserverFactory? contentObserverFactory;
   final _contentObserverStops = <ResourceSessionScope, VoidCallback>{};
   DocumentCore? _core;
@@ -640,10 +649,13 @@ final class _SmartDocumentResourceViewState
   SmartDocumentResourceCheckpoint? checkpoint;
   SmartDocumentPresentation? presentation;
   bool usesPrimary = false;
+  bool _recoveryHinted = false;
   DocumentSelectionBookmark? _selectionBookmark;
   Listenable? _selectionChanges;
   Future<void>? _restoringPlacement;
   late final Future<void> Function() _placementCallback = _restorePlacement;
+  final _navigation = DocumentViewNavigation();
+  late final Future<bool> Function() _navigationBack = _navigation.consumeBack;
 
   bool _focusWithinView() {
     var inside = false;
@@ -679,6 +691,14 @@ final class _SmartDocumentResourceViewState
     }
   }
 
+  void _acceptPlacement(Object? state) {
+    final owner = controller;
+    if (!mounted || owner == null || !owner.canRead) return;
+    _selectionBookmark = state is DocumentSelectionBookmark
+        ? owner.handoffSelectionBookmark(state, presentation: presentation)
+        : null;
+  }
+
   Future<void> _restorePlacement() => _restoringPlacement ??=
       _restoreLocalPlacement().whenComplete(() => _restoringPlacement = null);
 
@@ -708,6 +728,7 @@ final class _SmartDocumentResourceViewState
   void initState() {
     super.initState();
     widget.session.addListener(_displayChanged);
+    widget.session.onNavigationBack = _navigationBack;
     unawaited(_start());
   }
 
@@ -720,7 +741,10 @@ final class _SmartDocumentResourceViewState
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.session, widget.session)) {
       oldWidget.session.removeListener(_displayChanged);
+      if (identical(oldWidget.session.onNavigationBack, _navigationBack))
+        oldWidget.session.onNavigationBack = null;
       widget.session.addListener(_displayChanged);
+      widget.session.onNavigationBack = _navigationBack;
     }
     presentation?.setEditingPolicy(widget.policy?.allowEditing ?? true);
   }
@@ -763,6 +787,7 @@ final class _SmartDocumentResourceViewState
       }
       lease = acquired;
       controller = acquired.controller;
+      controller!.addListener(_sourceConnectionChanged);
       usesPrimary =
           widget.target == null &&
           acquired.allowEditing &&
@@ -782,10 +807,19 @@ final class _SmartDocumentResourceViewState
           (presentation?.editor ?? controller!.editor).selectionNotifier;
       _selectionChanges!.addListener(_rememberSelection);
       widget.session.onPlacementRestored = _placementCallback;
-      _rememberSelection();
+      widget.session.capturePresentationState = () => _selectionBookmark;
+      widget.session.acceptPresentationState = _acceptPlacement;
+      final restored = widget.session.initialPresentationState;
+      if (restored != null)
+        _acceptPlacement(restored);
+      else
+        _rememberSelection();
       checkpoint = acquired.checkpoint..addListener(_changed);
+      widget.session.reportPresentationReady();
+      _sourceConnectionChanged();
       setState(() {});
     } on Object catch (error, stack) {
+      widget.session.reportPresentationFailure();
       assert(() {
         debugPrint(
           'SmartDocument open failed: ${error.runtimeType}'
@@ -801,6 +835,24 @@ final class _SmartDocumentResourceViewState
       controller = null;
       if (mounted) setState(() => failure = error);
     }
+  }
+
+  void _sourceConnectionChanged() {
+    final owner = controller;
+    if (_recoveryHinted ||
+        !widget.session.opened.sourceOffline ||
+        owner == null ||
+        !owner.canRead ||
+        owner.failure != null ||
+        owner.syncState != DocumentSyncState.accepted)
+      return;
+    _recoveryHinted = true;
+    // A successful original exchange is only a reconnect hint. The resource
+    // owner must perform a fresh strict read before any authority transfer.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.session.isPresentationActive)
+        unawaited(widget.session.recoverOriginalSource());
+    });
   }
 
   void _changed() {
@@ -828,6 +880,11 @@ final class _SmartDocumentResourceViewState
   @override
   void dispose() {
     widget.session.removeListener(_displayChanged);
+    if (identical(widget.session.onNavigationBack, _navigationBack))
+      widget.session.onNavigationBack = null;
+    widget.session.capturePresentationState = null;
+    widget.session.acceptPresentationState = null;
+    controller?.removeListener(_sourceConnectionChanged);
     _selectionChanges?.removeListener(_rememberSelection);
     _selectionBookmark = null;
     if (identical(widget.session.onPlacementRestored, _placementCallback))
@@ -853,6 +910,7 @@ final class _SmartDocumentResourceViewState
             ? const CircularProgressIndicator()
             : const Text('智能文档无法打开，请检查内容与编辑能力。'),
       );
+    final pageNavigation = ResourceEditorPageNavigation.maybeOf(context);
     return Column(
       children: [
         if (failure != null)
@@ -875,6 +933,11 @@ final class _SmartDocumentResourceViewState
             controller: controller!,
             presentation: presentation,
             title: widget.session.record.name,
+            navigation: _navigation,
+            hostManagesNavigation: pageNavigation != null,
+            onClose: pageNavigation?.integratedChrome == true
+                ? pageNavigation!.closeResource
+                : null,
             headerActions:
                 widget.plugin.headerActions?.call(context, widget.session) ??
                 const [],

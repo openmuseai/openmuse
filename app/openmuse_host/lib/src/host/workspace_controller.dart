@@ -80,17 +80,19 @@ enum ResourceCloseDecision { keepEditing, discard, preservePrivate }
 
 final class WorkspaceResourceSession {
   WorkspaceResourceSession({
-    required this.session,
+    required ResourceEditorSession session,
     required this.builder,
     required this.confirmClose,
     this.chooseClose,
     this.onRecoveryFailed,
     this.supportsSharedPresentations = false,
-  });
+  }) : _initialSession = session;
   static int _nextPresentation = 0;
   final String presentationId = 'resource-presentation:${_nextPresentation++}';
   final bool supportsSharedPresentations;
-  final ResourceEditorSession session;
+  final ResourceEditorSession _initialSession;
+  ResourceEditorSession get session => _initialSession.currentPresentation;
+  Listenable get changes => _initialSession;
   final WidgetBuilder builder;
   final Future<bool> Function() confirmClose;
   final Future<ResourceCloseDecision> Function()? chooseClose;
@@ -240,12 +242,14 @@ final class LocalVersionStore {
       return;
     }
     final decoded = jsonDecode(await file.readAsString());
-    if (decoded is! Map<String, dynamic>)
+    if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid version index');
+    }
     final parsed = <String, List<LocalVersionSnapshot>>{};
     for (final entry in decoded.entries) {
-      if (entry.value is! List)
+      if (entry.value is! List) {
         throw const FormatException('Invalid version index');
+      }
       parsed[entry.key] = (entry.value as List).map((value) {
         final snapshot = LocalVersionSnapshot.fromJson(
           Map<String, Object?>.from(value as Map),
@@ -270,8 +274,9 @@ final class LocalVersionStore {
         final id = sha256.convert(bytes).toString();
         final snapshots = _index.putIfAbsent(path, () => []);
         // A -> B -> A is three history events but only two content blobs.
-        if (snapshots.isNotEmpty && snapshots.first.id == id)
+        if (snapshots.isNotEmpty && snapshots.first.id == id) {
           return snapshots.first;
+        }
         await Directory(p.join(root.path, 'blobs')).create(recursive: true);
         final blob = File(p.join(root.path, 'blobs', id));
         if (!await blob.exists()) await blob.writeAsBytes(bytes, flush: true);
@@ -301,14 +306,16 @@ final class LocalVersionStore {
   }
 
   Future<List<int>> readBytes(LocalVersionSnapshot snapshot) async {
-    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(snapshot.id))
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(snapshot.id)) {
       throw StateError('VERSION_ID_INVALID');
+    }
     final bytes = await File(
       p.join(root.path, 'blobs', snapshot.id),
     ).readAsBytes();
     if (bytes.length != snapshot.byteLength ||
-        sha256.convert(bytes).toString() != snapshot.id)
+        sha256.convert(bytes).toString() != snapshot.id) {
       throw StateError('VERSION_INTEGRITY_FAILED');
+    }
     return bytes;
   }
 
@@ -495,14 +502,14 @@ final class LocalWorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool Function(OpenMuseResource)? interceptResourceOpen;
+  bool Function(OpenMuseResource, String? editorId)? interceptResourceOpen;
 
   void openResource(
     OpenMuseResource resource, {
     String? editorId,
     String? groupId,
   }) {
-    if (editorId == null && interceptResourceOpen?.call(resource) == true) {
+    if (interceptResourceOpen?.call(resource, editorId) == true) {
       return;
     }
     final group = _requireEditorGroup(groupId ?? _focusedEditorGroupId);
@@ -583,10 +590,10 @@ final class LocalWorkspaceController extends ChangeNotifier {
     )..resourceSession = binding;
     group._tabs.add(tab);
     group._activeTab = tab;
-    binding.session.addListener(notifyListeners);
+    binding.changes.addListener(notifyListeners);
     unawaited(
       binding.closed.future.then(
-        (_) => binding.session.removeListener(notifyListeners),
+        (_) => binding.changes.removeListener(notifyListeners),
       ),
     );
     notifyListeners();
@@ -969,11 +976,13 @@ final class LocalWorkspaceController extends ChangeNotifier {
   Future<LocalVersionSnapshot> captureVersion(OpenMuseResource resource) async {
     final store = _versionStore;
     await flushBeforeDiskRead?.call(resource);
-    if (!identical(store, _versionStore))
+    if (!identical(store, _versionStore)) {
       throw StateError('VERSION_ACCOUNT_REVOKED');
+    }
     final snapshot = await store.capture(resource);
-    if (!identical(store, _versionStore))
+    if (!identical(store, _versionStore)) {
       throw StateError('VERSION_ACCOUNT_REVOKED');
+    }
     notifyListeners();
     return snapshot;
   }
@@ -1232,7 +1241,7 @@ final class LocalWorkspaceController extends ChangeNotifier {
     for (final group in _editorGroups.values) {
       for (final tab in group._tabs) {
         final binding = tab.resourceSession;
-        binding?.session.removeListener(notifyListeners);
+        binding?.changes.removeListener(notifyListeners);
         binding?.finish();
       }
     }

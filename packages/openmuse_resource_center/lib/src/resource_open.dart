@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'controller.dart';
@@ -290,12 +291,86 @@ Future<bool> openResourcePage(
     );
     session.initialLine = initialLine;
     session.initialColumn = initialColumn;
+    final tracksCode =
+        selected.plugin.descriptor.id == 'com.openmuse.open-file-viewer' &&
+        const {
+          'dart',
+          'ts',
+          'tsx',
+          'js',
+          'jsx',
+          'mjs',
+          'cjs',
+        }.contains(record.name.split('.').last.toLowerCase());
+    final random = Random.secure();
+    final documentSession = tracksCode
+        ? List.generate(
+            24,
+            (_) => random.nextInt(256),
+          ).map((n) => n.toRadixString(16).padLeft(2, '0')).join()
+        : null;
+    Future<void>? retaining;
+    bool retained = false;
+    Future<void> retainCode() async {
+      if (!tracksCode || retained) return;
+      if (retaining case final pending?) return pending;
+      final pending = controller.hub
+          .codeNavigation(
+            session.opened.reference,
+            ResourceCodeRequest(
+              ResourceCodeOperation.openDocument,
+              version: record.version,
+              documentSession: documentSession,
+            ),
+            controller.hub.access('resource-code-navigation'),
+          )
+          .then((_) {
+            retained = true;
+          });
+      retaining = pending;
+      try {
+        await pending;
+      } finally {
+        retaining = null;
+      }
+    }
+
+    if (tracksCode) {
+      unawaited(retainCode().catchError((Object _) {}));
+      unawaited(
+        session.released.then((_) async {
+          try {
+            await retaining;
+            if (retained)
+              await controller.hub.codeNavigation(
+                session.opened.reference,
+                ResourceCodeRequest(
+                  ResourceCodeOperation.closeDocument,
+                  documentSession: documentSession,
+                ),
+                controller.hub.access('resource-code-navigation'),
+              );
+          } on Object catch (error) {
+            debugPrint('Code preview release failed: $error');
+          }
+        }),
+      );
+    }
     session.navigateCode = (request) async {
+      if (!session.isPresentationActive)
+        throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
+      await retainCode();
       if (!session.isPresentationActive)
         throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
       return controller.hub.codeNavigation(
         session.opened.reference,
-        request,
+        ResourceCodeRequest(
+          request.operation,
+          version: request.version,
+          line: request.line,
+          character: request.character,
+          documentSession: documentSession,
+        ),
         controller.hub.access('resource-code-navigation'),
       );
     };
@@ -492,8 +567,57 @@ final class _ResourceEditorPage extends StatefulWidget {
 final class _ResourceEditorPageState extends State<_ResourceEditorPage> {
   ResourceCenterController get controller => widget.controller;
   ResourceHandlerChoice get choice => widget.choice;
-  ResourceEditorSession get session => widget.session;
+  ResourceEditorSession get session => widget.session.currentPresentation;
   bool handlingPop = false;
+  Future<void> _requestExit({required bool back}) async {
+    if (handlingPop || !mounted) return;
+    handlingPop = true;
+    try {
+      final requested = session;
+      if (back && await requested.onNavigationBack?.call() == true) return;
+      if (!mounted || !identical(requested, session)) return;
+      final s = ResourceCenterStrings(context);
+      if (await session.prepareToClose() && await session.finalizeToClose()) {
+        if (context.mounted) Navigator.pop(context);
+        return;
+      }
+      if (!context.mounted) return;
+      if (!session.dirty) {
+        showResourceError(
+          context,
+          const ResourceFailure('RESOURCE_CLOSE_FAILED'),
+        );
+        return;
+      }
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(s.unsaved),
+          actions: [
+            TextButton(
+              key: const ValueKey('resource-keep-editing'),
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(s.keepEditing),
+            ),
+            TextButton(
+              key: const ValueKey('resource-discard'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(s.discard),
+            ),
+          ],
+        ),
+      );
+      if (discard == true && context.mounted) {
+        session.discardChangesForClose();
+        Navigator.pop(context);
+      }
+    } on Object catch (error) {
+      if (mounted) showResourceError(context, error);
+    } finally {
+      handlingPop = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ResourceLinkRouting(
     open: (uri) async {
@@ -511,132 +635,134 @@ final class _ResourceEditorPageState extends State<_ResourceEditorPage> {
       await openResourceLocator(context, controller, locator);
     },
     child: ListenableBuilder(
-      listenable: session,
+      listenable: widget.session,
       builder: (context, _) {
         final s = ResourceCenterStrings(context), record = session.record;
-        return PopScope(
-          canPop:
-              !session.dirty &&
-              (session.flushPendingChanges == null || session.closePrepared),
-          onPopInvokedWithResult: (popped, result) async {
-            if (popped || handlingPop) return;
-            handlingPop = true;
-            try {
-              if (session.flushPendingChanges != null &&
-                  !session.closePrepared) {
-                if (await session.prepareToClose()) {
-                  if (context.mounted) Navigator.pop(context);
-                  return;
-                }
-              }
-              if (!context.mounted || !session.dirty) return;
-              final discard = await showDialog<bool>(
-                context: context,
-                builder: (dialog) => AlertDialog(
-                  title: Text(s.unsaved),
-                  actions: [
-                    TextButton(
-                      key: const ValueKey('resource-keep-editing'),
-                      onPressed: () => Navigator.pop(dialog, false),
-                      child: Text(s.keepEditing),
-                    ),
-                    TextButton(
-                      key: const ValueKey('resource-discard'),
-                      onPressed: () => Navigator.pop(dialog, true),
-                      child: Text(s.discard),
-                    ),
-                  ],
-                ),
-              );
-              if (discard == true && context.mounted) {
-                session.discardChangesForClose();
-                Navigator.pop(context);
-              }
-            } finally {
-              handlingPop = false;
-            }
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              toolbarHeight: 80,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    record.name,
-                    key: const ValueKey('resource-editor-title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    session.allowEditing
-                        ? record.sourceLabel
-                        : '${record.sourceLabel} · ${s.readOnly}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                if (session.opened.fromSnapshot)
-                  IconButton(
-                    tooltip: s.openOriginal,
-                    icon: const Icon(Icons.source_outlined),
-                    onPressed: () => openResourcePage(
-                      context,
-                      controller,
-                      ResourceReference(
-                        identity: session.opened.reference.identity,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            body: Column(
-              children: [
-                if (session.opened.fromSnapshot)
-                  Material(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.history, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              session.opened.sourceOffline
-                                  ? s.offlineCopy
-                                  : s.conversationVersion,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                Expanded(
-                  child: ResourceEditorSessionScope(
-                    session: session,
-                    child: choice.contributor.buildResourceEditor(
+        return FutureBuilder<bool>(
+          future: session.presentationReady,
+          builder: (context, ready) {
+            final integrated =
+                ready.data == true &&
+                choice.contributor is ResourceEditorChromeContributor &&
+                (choice.contributor as ResourceEditorChromeContributor)
+                    .useIntegratedResourceChrome(
                       context,
                       choice.spec.id,
                       session,
+                    );
+            return ResourceEditorPageNavigation(
+              integratedChrome: integrated,
+              closeResource: () => _requestExit(back: false),
+              child: PopScope(
+                canPop: session.closeFinalized,
+                onPopInvokedWithResult: (popped, result) {
+                  if (!popped) unawaited(_requestExit(back: true));
+                },
+                child: Scaffold(
+                  appBar: integrated
+                      ? null
+                      : AppBar(
+                          toolbarHeight: 56,
+                          title: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                record.name,
+                                key: const ValueKey('resource-editor-title'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                session.allowEditing
+                                    ? record.sourceLabel
+                                    : '${record.sourceLabel} · ${s.readOnly}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                          actions: [
+                            if (choice.contributor
+                                case final ResourceEditorMenuContributor menu)
+                              ResourceEditorMoreMenu(
+                                session: session,
+                                actions: menu.resourceEditorMenuActions(
+                                  session,
+                                ),
+                              ),
+                            if (session.opened.fromSnapshot)
+                              IconButton(
+                                tooltip: s.openOriginal,
+                                icon: const Icon(Icons.source_outlined),
+                                onPressed: () => openResourcePage(
+                                  context,
+                                  controller,
+                                  ResourceReference(
+                                    identity: session.opened.reference.identity,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                  // This full-page Host owns system insets for both its
+                  // recovery chrome and the integrated contributor. Consuming
+                  // them here also prevents a nested editor SafeArea gap.
+                  body: SafeArea(
+                    top: integrated,
+                    bottom: true,
+                    child: Column(
+                      children: [
+                        if (session.opened.fromSnapshot)
+                          Material(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.history, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      session.opened.sourceOffline
+                                          ? s.offlineCopy
+                                          : s.conversationVersion,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        Expanded(
+                          child: ResourceEditorSessionScope(
+                            session: widget.session,
+                            child: choice.contributor.buildResourceEditor(
+                              context,
+                              choice.spec.id,
+                              widget.session,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     ),

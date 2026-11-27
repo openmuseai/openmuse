@@ -10,12 +10,12 @@ DocumentStore createSmartDocumentStore(
   String? nativeRoot,
 }) => _ApplicationStore(namespace, key, nativeRoot);
 
-final class _ApplicationStore implements DocumentStore {
+final class _ApplicationStore implements RemovableDocumentStore {
   _ApplicationStore(this.namespace, this.key, this.nativeRoot);
   final String namespace, key;
   final String? nativeRoot;
-  Future<DocumentStore>? _store;
-  Future<DocumentStore> _open() => _store ??= () async {
+  Future<RemovableDocumentStore>? _store;
+  Future<RemovableDocumentStore> _open() => _store ??= () async {
     final root = nativeRoot ?? (await getApplicationSupportDirectory()).path;
     return FileDocumentStore(File('$root/openmuse/$namespace/$key.json'));
   }();
@@ -24,4 +24,6 @@ final class _ApplicationStore implements DocumentStore {
   @override
   Future<void> write(Map<String, dynamic> value) async =>
       (await _open()).write(value);
+  @override
+  Future<void> remove() async => (await _open()).remove();
 }
