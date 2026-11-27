@@ -4,6 +4,8 @@ enum ResourceCodeOperation {
   status,
   enable,
   disable,
+  openDocument,
+  closeDocument,
   definition,
   references,
   implementation,
@@ -16,24 +18,32 @@ final class ResourceCodeRequest {
     this.version,
     this.line = 0,
     this.character = 0,
+    this.documentSession,
   }) {
     if (line < 0 ||
         character < 0 ||
         line > 1000000 ||
         character > 1000000 ||
         operation.index >= ResourceCodeOperation.definition.index &&
-            version == null) {
+            version == null ||
+        documentSession != null &&
+            !RegExp(r'^[a-zA-Z0-9_-]{16,128}$').hasMatch(documentSession!) ||
+        (operation == ResourceCodeOperation.openDocument ||
+                operation == ResourceCodeOperation.closeDocument) &&
+            documentSession == null) {
       throw const ResourceFailure('INVALID_QUERY');
     }
   }
   final ResourceCodeOperation operation;
   final ResourceVersion? version;
   final int line, character;
+  final String? documentSession;
   Map<String, Object?> toJson() => {
     'operation': operation.name,
     if (version != null) 'version': version!.toJson(),
     'line': line,
     'character': character,
+    if (documentSession != null) 'documentSession': documentSession,
   };
   factory ResourceCodeRequest.fromJson(Object? value) {
     final m = resourceObject(value, {
@@ -41,6 +51,7 @@ final class ResourceCodeRequest {
       'version',
       'line',
       'character',
+      'documentSession',
     });
     final op = ResourceCodeOperation.values
         .where((x) => x.name == m['operation'])
@@ -53,6 +64,7 @@ final class ResourceCodeRequest {
           : ResourceVersion.fromJson(m['version']),
       line: m['line'] as int? ?? 0,
       character: m['character'] as int? ?? 0,
+      documentSession: m['documentSession'] as String?,
     );
   }
 }

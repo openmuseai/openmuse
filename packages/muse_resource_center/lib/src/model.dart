@@ -386,12 +386,17 @@ final class ResourcePage {
 }
 
 final class ResourceContent {
-  ResourceContent(this.record, List<int> bytes)
+  ResourceContent(this.record, List<int> bytes, {this.sourceOffline = false})
     : bytes = List.unmodifiable(bytes) {
+    if (sourceOffline && !record.readOnly)
+      throw const ResourceFailure('READ_ONLY');
     if (resourceDigest(bytes) != record.version.digest)
       throw const ResourceFailure('DIGEST_MISMATCH');
   }
   final ResourceRecord record;
+
+  /// Runtime admission provenance; never serialized as resource authority.
+  final bool sourceOffline;
   final List<int> bytes;
 }
 
@@ -400,9 +405,17 @@ final class OpenedResource {
     required this.reference,
     required this.content,
     this.fromSnapshot = false,
-    this.sourceOffline = false,
-  });
+    bool sourceOffline = false,
+    bool? versionPinned,
+  }) : _sourceOffline = sourceOffline,
+       _versionPinned = versionPinned;
   final ResourceReference reference;
   final ResourceContent content;
-  final bool fromSnapshot, sourceOffline;
+  final bool fromSnapshot, _sourceOffline;
+  final bool? _versionPinned;
+  bool get sourceOffline => _sourceOffline || content.sourceOffline;
+
+  /// Opening intent, distinct from the content version observed by the Hub.
+  /// Callers constructing a versioned opening directly remain pinned by default.
+  bool get versionPinned => _versionPinned ?? reference.pinned;
 }
