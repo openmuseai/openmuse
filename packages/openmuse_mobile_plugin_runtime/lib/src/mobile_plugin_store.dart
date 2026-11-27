@@ -2,12 +2,29 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart' as signatures;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'mobile_widget_catalog.dart';
+
+enum MobilePluginDownloadPolicy { development, bundledOnly, signedWebOnly }
+
+/// Retained signed bytes, never a caller's assertion that verification passed.
+final class MobileCatalogProof {
+  const MobileCatalogProof(this.payload, this.signature);
+  final String payload, signature;
+  Map<String, Object?> toJson() => {'payload': payload, 'signature': signature};
+  static MobileCatalogProof? fromJson(Object? value) =>
+      value is Map && value['payload'] is String && value['signature'] is String
+      ? MobileCatalogProof(
+          value['payload'] as String,
+          value['signature'] as String,
+        )
+      : null;
+}
 
 /// A market entry points to a complete, immutable JSON artifact.
 @immutable
@@ -26,6 +43,7 @@ final class MobileMarketEntry {
     this.media = const [],
     this.runtime,
     this.permissions,
+    this.catalogProof,
   });
 
   final String id;
@@ -43,6 +61,25 @@ final class MobileMarketEntry {
   /// Signed catalog hint for presenting an artifact before installation.
   final String? runtime;
   final List<String>? permissions;
+  final MobileCatalogProof? catalogProof;
+
+  MobileMarketEntry withCatalogProof(MobileCatalogProof proof) =>
+      MobileMarketEntry(
+        id: id,
+        name: name,
+        version: version,
+        description: description,
+        author: author,
+        platforms: platforms,
+        bundle: bundle,
+        sha256: sha256,
+        source: source,
+        categories: categories,
+        media: media,
+        runtime: runtime,
+        permissions: permissions,
+        catalogProof: proof,
+      );
 
   factory MobileMarketEntry.fromJson(Map<String, Object?> json) =>
       MobileMarketEntry(
@@ -242,17 +279,32 @@ final class MobilePluginStore extends ChangeNotifier {
   MobilePluginStore(
     this.directory, {
     this.allowInstall,
-    this.allowDownloadedPlugins = true,
-  });
+    bool? allowDownloadedPlugins,
+    MobilePluginDownloadPolicy? downloadPolicy,
+    List<int> trustedWebPublicKey = const [],
+  }) : downloadPolicy =
+           downloadPolicy ??
+           (allowDownloadedPlugins == false
+               ? MobilePluginDownloadPolicy.bundledOnly
+               : MobilePluginDownloadPolicy.development),
+       trustedWebPublicKey = List.unmodifiable(trustedWebPublicKey);
   final bool Function()? allowInstall;
 
   /// A release can supply all executable plugins in its application binary.
   /// Old downloaded artifacts remain on disk but are not restored or executed.
-  final bool allowDownloadedPlugins;
+  final MobilePluginDownloadPolicy downloadPolicy;
+  final List<int> trustedWebPublicKey;
+  bool get allowDownloadedPlugins =>
+      downloadPolicy != MobilePluginDownloadPolicy.bundledOnly;
+  bool get allowsQuickJsDownloads =>
+      downloadPolicy == MobilePluginDownloadPolicy.development;
   final Directory directory;
   final Map<String, MobilePluginBundle> _installed = {};
   final Map<String, String> _digests = {};
   final Set<String> _disabled = {};
+  final _proofs = <String, MobileCatalogProof>{};
+  final _retainedRecords = <String, Object?>{};
+  final _previous = <String, Map<String, Object?>>{};
 
   final Set<String> _quarantined = {};
 
@@ -271,6 +323,9 @@ final class MobilePluginStore extends ChangeNotifier {
     _installed.clear();
     _digests.clear();
     _disabled.clear();
+    _proofs.clear();
+    _retainedRecords.clear();
+    _previous.clear();
     _quarantined.clear();
     _hasUnreadableLegacyState = false;
     if (!allowDownloadedPlugins) {
@@ -283,11 +338,41 @@ final class MobilePluginStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    final decoded = jsonDecode(await state.readAsString()) as Map;
+    if (await state.length() > 1024 * 1024) {
+      await _inventoryLegacyPlugins();
+      notifyListeners();
+      return;
+    }
+    Map decoded;
+    try {
+      decoded = jsonDecode(await state.readAsString()) as Map;
+    } on Object {
+      await _inventoryLegacyPlugins();
+      notifyListeners();
+      return;
+    }
+    if ((decoded['installed'] != null && decoded['installed'] is! Map) ||
+        (decoded['disabled'] != null &&
+            (decoded['disabled'] is! List ||
+                (decoded['disabled'] as List).any((id) => id is! String)))) {
+      await _inventoryLegacyPlugins();
+      notifyListeners();
+      return;
+    }
     _disabled.addAll((decoded['disabled'] as List? ?? []).cast<String>());
     final records = Map<String, Object?>.from(
       decoded['installed'] as Map? ?? {},
     );
+    _retainedRecords.addAll(records);
+    if (decoded['previous'] case final Map previous) {
+      for (final e in previous.entries) {
+        if (e.key is String && e.value is Map) {
+          _previous[e.key as String] = Map<String, Object?>.from(
+            e.value as Map,
+          );
+        }
+      }
+    }
     for (final record in records.entries) {
       final recordValue = record.value;
       if (!_safeId(record.key) || recordValue is! Map) continue;
@@ -302,19 +387,82 @@ final class MobilePluginStore extends ChangeNotifier {
       if (!await file.exists()) continue;
       try {
         final bytes = await file.readAsBytes();
+        if (bytes.length > 1024 * 1024) continue;
         if (sha256.convert(bytes).toString() != digest) continue;
         final bundle = MobilePluginBundle.fromJson(
           Map<String, Object?>.from(jsonDecode(utf8.decode(bytes)) as Map),
         );
         if (bundle.id == record.key && bundle.version == version) {
+          final proof = MobileCatalogProof.fromJson(
+            recordValue['catalogProof'],
+          );
+          await _checkDownload(bundle, digest, proof, restoring: true);
           _installed[record.key] = bundle;
           _digests[record.key] = digest;
+          if (proof != null) _proofs[record.key] = proof;
+          _retainedRecords.remove(record.key);
         }
       } catch (_) {
         // A damaged artifact is unavailable rather than executable.
       }
     }
+    _quarantined.addAll(_retainedRecords.keys.where(_safeId));
     notifyListeners();
+  }
+
+  Future<void> _checkDownload(
+    MobilePluginBundle bundle,
+    String digest,
+    MobileCatalogProof? proof, {
+    bool restoring = false,
+  }) async {
+    if (downloadPolicy == MobilePluginDownloadPolicy.development) return;
+    if (downloadPolicy == MobilePluginDownloadPolicy.bundledOnly ||
+        !bundle.isWebView) {
+      throw StateError('Plugin runtime is not allowed by this release');
+    }
+    if (proof == null ||
+        trustedWebPublicKey.length != 32 ||
+        proof.payload.length > 2 * 1024 * 1024 ||
+        proof.signature.length > 128) {
+      throw const FormatException(
+        'Web plugin requires a trusted signed catalog',
+      );
+    }
+    final payload = base64Decode(proof.payload);
+    final valid = await signatures.Ed25519().verify(
+      payload,
+      signature: signatures.Signature(
+        base64Decode(proof.signature),
+        publicKey: signatures.SimplePublicKey(
+          trustedWebPublicKey,
+          type: signatures.KeyPairType.ed25519,
+        ),
+      ),
+    );
+    if (!valid)
+      throw const FormatException('Web plugin catalog signature invalid');
+    final catalog = jsonDecode(utf8.decode(payload));
+    if (catalog is! Map ||
+        catalog['schema'] != 'openmuse-mobile-market/v1' ||
+        catalog['plugins'] is! List ||
+        catalog['sequence'] is! int ||
+        (catalog['sequence'] as int) < 0 ||
+        (!restoring &&
+            !DateTime.parse(
+              catalog['expiresAt'] as String,
+            ).isAfter(DateTime.now().toUtc()))) {
+      throw const FormatException('Web plugin catalog is invalid or expired');
+    }
+    final matches = (catalog['plugins'] as List).whereType<Map>().where(
+      (e) =>
+          e['id'] == bundle.id &&
+          e['version'] == bundle.version &&
+          e['sha256'] == digest &&
+          e['runtime'] == 'webview',
+    );
+    if (matches.length != 1)
+      throw const FormatException('Web plugin absent from signed catalog');
   }
 
   // Inventory metadata only: old formats and artifacts are not parsed, moved,
@@ -371,6 +519,7 @@ final class MobilePluginStore extends ChangeNotifier {
     final bundle = MobilePluginBundle.fromJson(
       Map<String, Object?>.from(jsonDecode(utf8.decode(bytes)) as Map),
     );
+    await _checkDownload(bundle, entry.sha256, entry.catalogProof);
     if (bundle.id != entry.id || bundle.version != entry.version) {
       throw const FormatException('plugin bundle identity mismatch');
     }
@@ -419,12 +568,53 @@ final class MobilePluginStore extends ChangeNotifier {
     );
     await destination.parent.create(recursive: true);
     final temporary = File('${destination.path}.tmp');
+    if (await destination.exists() &&
+        sha256.convert(await destination.readAsBytes()).toString() !=
+            entry.sha256) {
+      throw const FormatException('A plugin version is immutable');
+    }
     await temporary.writeAsBytes(bytes, flush: true);
     await temporary.rename(destination.path);
+    final previous = _installed[entry.id];
+    final previousDigest = _digests[entry.id];
+    final previousProof = _proofs[entry.id];
+    final wasDisabled = _disabled.contains(entry.id);
+    final previousVersion = _previous[entry.id];
+    if (previous != null && previous.version != bundle.version) {
+      _previous[entry.id] = {
+        'version': previous.version,
+        'sha256': previousDigest,
+        if (previousProof != null) 'catalogProof': previousProof.toJson(),
+      };
+    }
     _installed[entry.id] = bundle;
     _digests[entry.id] = entry.sha256;
+    if (entry.catalogProof case final proof?) _proofs[entry.id] = proof;
     _disabled.remove(entry.id);
-    await _save();
+    try {
+      await _save();
+    } on Object {
+      if (previous == null)
+        _installed.remove(entry.id);
+      else
+        _installed[entry.id] = previous;
+      if (previousDigest == null)
+        _digests.remove(entry.id);
+      else
+        _digests[entry.id] = previousDigest;
+      if (previousProof == null)
+        _proofs.remove(entry.id);
+      else
+        _proofs[entry.id] = previousProof;
+      if (previousVersion == null)
+        _previous.remove(entry.id);
+      else
+        _previous[entry.id] = previousVersion;
+      if (wasDisabled) _disabled.add(entry.id);
+      rethrow;
+    }
+    _retainedRecords.remove(entry.id);
+    _quarantined.remove(entry.id);
     notifyListeners();
   }
 
@@ -436,6 +626,57 @@ final class MobilePluginStore extends ChangeNotifier {
       _disabled.add(id);
     }
     await _save();
+    notifyListeners();
+  }
+
+  /// Restore only a previously installed, still trusted artifact. The signed
+  /// catalog sequence never moves backwards; this changes a local selection.
+  Future<void> rollback(String id) async {
+    final record = _previous[id];
+    if (!_safeId(id) || record == null || !isInstalled(id)) {
+      throw StateError('No previous plugin version');
+    }
+    final version = record['version'];
+    final digest = record['sha256'];
+    if (version is! String ||
+        !RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version) ||
+        digest is! String) {
+      throw const FormatException('Invalid previous plugin version');
+    }
+    final file = File(path.join(directory.path, id, '$version.json'));
+    if (await file.length() > 1024 * 1024)
+      throw const FormatException('Plugin budget exceeded');
+    final bytes = await file.readAsBytes();
+    if (sha256.convert(bytes).toString() != digest)
+      throw const FormatException('Previous plugin digest mismatch');
+    final bundle = MobilePluginBundle.fromJson(
+      Map<String, Object?>.from(jsonDecode(utf8.decode(bytes)) as Map),
+    );
+    final proof = MobileCatalogProof.fromJson(record['catalogProof']);
+    if (bundle.id != id || bundle.version != version)
+      throw const FormatException('Previous plugin identity mismatch');
+    await _checkDownload(bundle, digest, proof, restoring: true);
+    final current = _installed[id]!, currentDigest = _digests[id];
+    final currentProof = _proofs[id];
+    _installed[id] = bundle;
+    _digests[id] = digest;
+    if (proof == null)
+      _proofs.remove(id);
+    else
+      _proofs[id] = proof;
+    _previous.remove(id);
+    try {
+      await _save();
+    } on Object {
+      _installed[id] = current;
+      _digests[id] = currentDigest!;
+      if (currentProof == null)
+        _proofs.remove(id);
+      else
+        _proofs[id] = currentProof;
+      _previous[id] = record;
+      rethrow;
+    }
     notifyListeners();
   }
 
@@ -460,16 +701,24 @@ final class MobilePluginStore extends ChangeNotifier {
   Future<void> _save() async {
     final state = File(path.join(directory.path, 'state.json'));
     final temporary = File('${state.path}.tmp');
-    await temporary.writeAsString(
-      jsonEncode({
-        'installed': {
-          for (final e in _installed.entries)
-            e.key: {'version': e.value.version, 'sha256': _digests[e.key]},
-        },
-        'disabled': _disabled.toList()..sort(),
-      }),
-      flush: true,
-    );
+    final encoded = jsonEncode({
+      'installed': {
+        ..._retainedRecords,
+        for (final e in _installed.entries)
+          e.key: {
+            'version': e.value.version,
+            'sha256': _digests[e.key],
+            if (_proofs[e.key] case final proof?)
+              'catalogProof': proof.toJson(),
+          },
+      },
+      'previous': _previous,
+      'disabled': _disabled.toList()..sort(),
+    });
+    if (utf8.encode(encoded).length > 1024 * 1024) {
+      throw const FormatException('Plugin state budget exceeded');
+    }
+    await temporary.writeAsString(encoded, flush: true);
     await temporary.rename(state.path);
   }
 

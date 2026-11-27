@@ -125,7 +125,13 @@ final class SignedHttpMobileMarketSource implements MobileMarketSource {
       await temporary.rename(persisted.path);
     }
     _lastSequence = sequence;
-    return entries;
+    final proof = MobileCatalogProof(
+      envelope['payload'] as String,
+      envelope['signature'] as String,
+    );
+    return entries
+        .map((entry) => entry.withCatalogProof(proof))
+        .toList(growable: false);
   }
 
   @override
