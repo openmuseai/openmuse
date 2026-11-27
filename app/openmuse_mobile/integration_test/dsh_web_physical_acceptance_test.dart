@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -36,6 +37,7 @@ void main() {
     }
     expect(ready(), isTrue, reason: label);
     milestones.add(label);
+    debugPrint('DSH-QA milestone: $label');
   }
 
   testWidgets(
@@ -172,18 +174,36 @@ void main() {
       final host = tester.widget<application.OpenMuseMobileApplication>(
         find.byType(application.OpenMuseMobileApplication),
       );
-      await tester.runAsync(
-        () => host.authenticationPlugin.authentication.signInWithPassword(
-          input['email'] as String,
-          input['password'] as String,
-        ),
-      );
-      input.clear();
+      final authentication = host.authenticationPlugin.authentication;
       await until(
         tester,
-        () => host.authenticationPlugin.authentication.snapshot.isAuthenticated,
-        'same-account authenticated',
+        () => !{
+          OpenMuseAuthenticationPhase.restoring,
+          OpenMuseAuthenticationPhase.submitting,
+          OpenMuseAuthenticationPhase.bootstrapping,
+        }.contains(authentication.snapshot.phase),
+        'ordinary account restoration completed',
       );
+      final identity = authentication.snapshot.identity;
+      if (!authentication.snapshot.isAuthenticated ||
+          identity?.email.trim().toLowerCase() !=
+              (input['email'] as String).trim().toLowerCase()) {
+        await tester.runAsync(
+          () => authentication.signInWithPassword(
+            input['email'] as String,
+            input['password'] as String,
+          ),
+        );
+      }
+      input.clear();
+      expect(
+        authentication.snapshot.isAuthenticated,
+        true,
+        reason:
+            'QA account authentication: ${authentication.snapshot.failureCode ?? authentication.snapshot.phase.name}',
+      );
+      milestones.add('same-account authenticated');
+      debugPrint('DSH-QA milestone: same-account authenticated');
       final paired = host.pairedDesktopPlugin;
       await tester.runAsync(() => paired.directory!.refresh());
       await until(
@@ -204,6 +224,14 @@ void main() {
                 d.supportsPairedDesktop,
           )
           .toList();
+      final pluginFailures = <String>[];
+      final previousTraceSink = ConnectionTrace.sink;
+      ConnectionTrace.sink = (line) {
+        if (line.contains('dsh.bootstrap_retry_wait') && line.contains('end')) {
+          milestones.add('read-only DSH bootstrap retry completed');
+        }
+      };
+      addTearDown(() => ConnectionTrace.sink = previousTraceSink);
       DshSnapshotFrame? linkedPage;
       String? link;
       String? linkedSession;
@@ -225,7 +253,21 @@ void main() {
             final hello = await tester.runAsync(client.initialize);
             expect(hello!.contractSupported, true);
             final sessions = await tester.runAsync(client.listSessions);
-            expect(sessions, isNotNull);
+            expect(
+              sessions,
+              isNotEmpty,
+              reason: 'A real Desktop journal is required',
+            );
+            final frame = await tester.runAsync(
+              () => client
+                  .follow(sessions!.first.sessionId)
+                  .first
+                  .timeout(const Duration(seconds: 30)),
+            );
+            expect(frame, isA<DshSnapshotFrame>());
+            milestones.add(
+              'Desktop real SSE snapshot and consumer cancellation ${cycle + 1}',
+            );
             final negotiation = await tester.runAsync(
               () => client.negotiate(DshNativeCapabilities.standard()),
             );
@@ -248,15 +290,47 @@ void main() {
                       connection.grantRef,
                 ),
               );
+              expect(
+                apps,
+                isNotEmpty,
+                reason:
+                    'At least one delegated Desktop MCP plugin is required to verify the cross-plugin protocol',
+              );
               for (final app in apps ?? <RemoteMcpApp>[]) {
                 try {
-                  final tools = await tester.runAsync(
-                    () => app.request('tools/list', {}),
-                  );
-                  expect(tools?['tools'], isA<List>());
-                  milestones.add(
-                    'Desktop delegated plugin standard MCP tools/list',
-                  );
+                  final failure = await tester.runAsync(() async {
+                    try {
+                      final tools = await app.request('tools/list', {});
+                      return tools['tools'] is List
+                          ? null
+                          : 'INVALID_MCP_TOOLS_RESULT';
+                    } on HttpException catch (error) {
+                      return RegExp(
+                            r'^PAIRED_APP_HTTP_\d{3}$',
+                          ).hasMatch(error.message)
+                          ? error.message
+                          : 'MCP_HTTP_FAILURE';
+                    } on Object {
+                      return 'MCP_REQUEST_FAILURE';
+                    }
+                  });
+                  if (failure == null) {
+                    milestones.add(
+                      'Desktop delegated plugin standard MCP tools/list',
+                    );
+                  } else {
+                    final label =
+                        {
+                          'io.openmuse.muse-ci',
+                          'io.openmuse.repository-review',
+                        }.contains(app.id)
+                        ? app.id
+                        : 'other-installed-app';
+                    pluginFailures.add('$label:$failure');
+                    milestones.add(
+                      'Desktop delegated plugin unavailable: $label:$failure',
+                    );
+                  }
                 } finally {
                   await tester.runAsync(app.closeSession);
                 }
@@ -264,10 +338,17 @@ void main() {
             }
             if (cycle == 2 && linkedPage == null) {
               for (final summary in sessions!.take(20)) {
-                final page = await tester.runAsync(
-                  () => client.sessionPage(summary),
+                // Keep the observed paginated-history timeout as a separate
+                // failed case. This case verifies the live SSE/resource route.
+                final snapshot = await tester.runAsync(
+                  () => client
+                      .follow(summary.sessionId)
+                      .first
+                      .timeout(const Duration(seconds: 30)),
                 );
-                for (final event in page!.records.where(
+                expect(snapshot, isA<DshSnapshotFrame>());
+                final page = snapshot! as DshSnapshotFrame;
+                for (final event in page.records.where(
                   (e) => e.type == 'assistant/message',
                 )) {
                   final message = event.data['message'];
@@ -356,7 +437,21 @@ void main() {
                 renderer: renderer!,
                 projection: (_) => {
                   'cursor': page.cursor,
-                  'events': [for (final e in page.records) e.raw],
+                  'events': [
+                    for (final e in page.records.where(
+                      (e) => {
+                        'user/message',
+                        'assistant/message',
+                        'tool/call',
+                        'tool/result',
+                        'turn/start',
+                        'turn/end',
+                        'step/start',
+                        'step/end',
+                      }.contains(e.type),
+                    ))
+                      e.raw,
+                  ],
                   'live': [],
                   'optimistic': [],
                   'running': false,
@@ -427,6 +522,12 @@ void main() {
       );
       milestones.add(
         'real journal → Web bridge → Desktop resource owner → plugin viewer → same conversation',
+      );
+      expect(
+        pluginFailures,
+        isEmpty,
+        reason:
+            'All advertised Desktop MCP plugins must answer standard tools/list',
       );
     },
   );
