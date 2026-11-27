@@ -156,6 +156,40 @@ void main() {
     expect(await Future.wait(callers), everyElement('shared-access'));
     expect(provider.refreshCalls, 1);
   });
+  test(
+    'refresh notification can synchronously request a token without recursive refresh',
+    () async {
+      final completer = Completer<GoTrueSession>();
+      final provider = _FakeProvider(
+        signInResult: session(lifetime: const Duration(minutes: 1)),
+        refreshFuture: completer.future,
+      );
+      final controller = GoTrueAuthenticationController(
+        provider: provider,
+        store: _RecordingStore(),
+        clock: () => now,
+      );
+      addTearDown(controller.dispose);
+      await controller.signInWithPassword('muse@example.com', 'secret');
+      Future<String?>? fromListener;
+      var refreshingNotifications = 0;
+      controller.addListener(() {
+        if (controller.snapshot.phase ==
+            OpenMuseAuthenticationPhase.refreshing) {
+          refreshingNotifications++;
+          fromListener = controller.accessToken();
+        }
+      });
+      final first = controller.accessToken();
+      await Future<void>.delayed(Duration.zero);
+      expect(refreshingNotifications, 1);
+      expect(provider.refreshCalls, 1);
+      completer.complete(session(access: 'access-two', refresh: 'refresh-two'));
+      expect(await first, 'access-two');
+      expect(await fromListener, 'access-two');
+      expect(provider.refreshCalls, 1);
+    },
+  );
 
   test(
     'refresh keeps the rotated token when secure storage rejects a write',
@@ -320,19 +354,22 @@ void main() {
     expect(await controller.accessToken(), 'access-one');
   });
 
-  test('Mobile requires a verified durable session before sign-in succeeds', () async {
-    final controller = GoTrueAuthenticationController(
-      provider: _FakeProvider(signInResult: session()),
-      store: _ThrowingWriteStore(),
-      clock: () => now,
-      requirePersistedSession: true,
-    );
+  test(
+    'Mobile requires a verified durable session before sign-in succeeds',
+    () async {
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(signInResult: session()),
+        store: _ThrowingWriteStore(),
+        clock: () => now,
+        requirePersistedSession: true,
+      );
 
-    await controller.signInWithPassword('muse@example.com', 'secret');
+      await controller.signInWithPassword('muse@example.com', 'secret');
 
-    expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.failure);
-    expect(controller.snapshot.failureCode, 'session_storage');
-  });
+      expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.failure);
+      expect(controller.snapshot.failureCode, 'session_storage');
+    },
+  );
 
   test(
     'signup waits for email verification before creating a session',

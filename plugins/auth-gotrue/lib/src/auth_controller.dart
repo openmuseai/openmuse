@@ -452,18 +452,10 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     if (session == null) {
       return Future<GoTrueSession>.error(const AuthFailure.sessionExpired());
     }
-    _setSnapshot(
-      OpenMuseAuthenticationSnapshot(
-        phase: OpenMuseAuthenticationPhase.refreshing,
-        identity: OpenMuseAuthenticatedIdentity(
-          subject: session.user.id,
-          email: session.user.email,
-        ),
-      ),
-    );
     late final Future<GoTrueSession> tracked;
-    tracked = _provider
-        .refresh(session.refreshToken)
+    // Reserve the shared future before notifying listeners. A listener may
+    // synchronously request a token to reload its workspace catalog.
+    tracked = Future<GoTrueSession>(() => _provider.refresh(session.refreshToken))
         .then((next) async {
           _session = next;
           _publishAuthenticated(next);
@@ -489,6 +481,15 @@ final class GoTrueAuthenticationController extends ChangeNotifier
           if (identical(_refreshInFlight, tracked)) _refreshInFlight = null;
         });
     _refreshInFlight = tracked;
+    _setSnapshot(
+      OpenMuseAuthenticationSnapshot(
+        phase: OpenMuseAuthenticationPhase.refreshing,
+        identity: OpenMuseAuthenticatedIdentity(
+          subject: session.user.id,
+          email: session.user.email,
+        ),
+      ),
+    );
     return tracked;
   }
 
