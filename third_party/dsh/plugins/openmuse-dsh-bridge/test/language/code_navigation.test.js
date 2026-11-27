@@ -49,9 +49,38 @@ test('real Dart owner adapter: opt-in, cross-file function/method, version fence
   const definition = await call('definition', { digest: content.digest, line: 2, character: 10 });
   assert.equal(definition.matches[0].label, '定义.dart');
   assert.equal(definition.matches[0].selectionRange.start.line, 0);
+  // A real mounted workspace query must work with the same manager/runtime as
+  // session links, regardless of which source performed the first query.
+  const mounted = await codeNavigation(ctx, { ...request, root, path: join(root, 'main.dart'), operation: 'definition', digest: content.digest, line: 2, character: 10 }, undefined, true);
+  assert.equal(mounted.matches[0].label, '定义.dart');
+  assert.ok(!JSON.stringify(mounted).includes(root));
+  await assert.rejects(codeNavigation(ctx, { ...request, root: join(root, 'config'), path: join(root, 'main.dart'), operation: 'status' }, undefined, true), /DENIED/);
   const method = await call('definition', { digest: content.digest, line: 3, character: 19 });
   assert.equal(method.matches[0].label, '定义.dart');
   assert.equal(method.matches[0].selectionRange.start.line, 2);
+  const repository = await realpath(new URL('../../../../../../', import.meta.url));
+  const source = join(repository, 'packages/muse_resource_center/lib/src/code_navigation.dart');
+  const sourceBytes = await readFile(source), lines = sourceBytes.toString('utf8').split('\n');
+  const sourceLine = lines.findIndex(line => line.includes('final ResourceVersion? version;'));
+  assert.ok(sourceLine >= 0);
+  const actual = { partition, generation: 1, root: repository, path: source };
+  await codeNavigation(ctx, { ...actual, operation: 'enable' }, undefined, true);
+  const { createHash } = await import('node:crypto');
+  const actualResult = await codeNavigation(ctx, { ...actual, operation: 'definition',
+    digest: createHash('sha256').update(sourceBytes).digest('hex'), line: sourceLine,
+    character: lines[sourceLine].indexOf('ResourceVersion') + 2 }, undefined, true);
+  assert.equal(actualResult.matches[0].label, 'packages/muse_resource_center/lib/src/model.dart');
+  t.diagnostic(`real repository definition: ${actualResult.matches[0].label}:${actualResult.matches[0].selectionRange.start.line + 1}`);
+  const presentation = 'desktop-presentation-1234', mobile = 'mobile-presentation-12345';
+  for (const documentSession of [presentation, mobile]) await codeNavigation(ctx, { ...actual, operation: 'openDocument', documentSession }, undefined, true);
+  const beforeClose = (await codeNavigation(ctx, { ...actual, operation: 'status' }, undefined, true)).instances;
+  await codeNavigation(ctx, { ...actual, operation: 'closeDocument', documentSession: presentation }, undefined, true);
+  assert.equal((await codeNavigation(ctx, { ...actual, operation: 'status' }, undefined, true)).instances, beforeClose);
+  await codeNavigation(ctx, { ...actual, operation: 'closeDocument', documentSession: mobile }, undefined, true);
+  assert.equal((await codeNavigation(ctx, { ...actual, operation: 'status' }, undefined, true)).instances, beforeClose - 1);
+  await assert.rejects(codeNavigation(ctx, { ...actual, operation: 'definition', documentSession: mobile,
+    digest: createHash('sha256').update(sourceBytes).digest('hex'), line: sourceLine, character: 10 }, undefined, true), /DOCUMENT_CLOSED/);
+
   await assert.rejects(call('definition', { digest: '0'.repeat(64), line: 2, character: 10 }), /VERSION_MISMATCH/);
   const disabled = await call('disable');
   assert.equal(disabled.enabled, false); assert.equal(disabled.instances, 0);

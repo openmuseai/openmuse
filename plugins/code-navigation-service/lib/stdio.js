@@ -41,10 +41,14 @@ export function normalizeLocations(value) {
     if (!item || typeof item !== 'object') fail('MALFORMED_RESPONSE');
     const uri = item.targetUri ?? item.uri;
     if (typeof uri !== 'string' || uri.length > 8192) fail('MALFORMED_RESPONSE');
-    const range = validRange(item.targetRange ?? item.range);
+    let range = validRange(item.targetRange ?? item.range);
     const selectionRange = validRange(item.targetSelectionRange ?? range);
     const compare = (a, b) => a.line - b.line || a.character - b.character;
-    if (compare(selectionRange.start, range.start) < 0 || compare(selectionRange.end, range.end) > 0) fail('MALFORMED_RESPONSE');
+    // TS LS 6.1 may use a variable's initializer for targetRange while its
+    // selection points at the preceding declared name. Preserve that exact
+    // selection and expand the preview range; both ranges remain validated.
+    range = { start: compare(selectionRange.start, range.start) < 0 ? selectionRange.start : range.start,
+      end: compare(selectionRange.end, range.end) > 0 ? selectionRange.end : range.end };
     return { uri, range, selectionRange };
   });
 }
@@ -147,7 +151,7 @@ class StdioBackend {
       } };
       return { locations: normalizeLocations(value) };
     } finally {
-      if (!this.#dead && !signal.aborted) await this.#connection.sendNotification('textDocument/didClose', { textDocument: { uri: document.uri } });
+      if (!this.#dead) await this.#connection.sendNotification('textDocument/didClose', { textDocument: { uri: document.uri } });
     }
   }
   async stop() {

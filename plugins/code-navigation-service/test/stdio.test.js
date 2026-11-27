@@ -33,3 +33,11 @@ for (const mode of ['normal', 'worker', 'hang', 'utf8']) {
 test('malformed ranges are rejected before owner target lookup', () => {
   assert.throws(() => normalizeLocations({ uri: 'file:///x', range: { start: { line: 1, character: 0 }, end: { line: 0, character: 0 } } }), { code: 'MALFORMED_RESPONSE' });
 });
+test('TypeScript variable initializer range encloses the declared-name selection', () => {
+  const start = { line: 6, character: 13 }, end = { line: 6, character: 17 };
+  const [location] = normalizeLocations({ targetUri: 'file:///workspace/service.js',
+    targetRange: { start: { line: 6, character: 20 }, end: { line: 6, character: 66 } },
+    targetSelectionRange: { start, end } });
+  assert.deepEqual(location.selectionRange, { start, end });
+  assert.deepEqual(location.range, { start, end: { line: 6, character: 66 } });
+});

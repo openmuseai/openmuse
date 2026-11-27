@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, readFile, stat, realpath, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { resolveSessionFiles, readSessionFile } from '../../lib/resource_files.js';
 import { codeNavigation, manageNavigationPlugins } from '../../lib/code_navigation.js';
@@ -40,9 +41,20 @@ test('real TypeScript owner adapter: opt-in, cross-file function/method, version
   const call = (operation, extra = {}) => codeNavigation(ctx, { ...request, operation, ...extra });
   assert.equal((await call('status')).enabled, false);
   assert.equal((await call('status')).instances, 0);
+  const repository = await realpath(new URL('../../../../../../', import.meta.url));
+  const source = join(repository, 'plugins/code-navigation-service/lib/stdio.js');
+  const sourceBytes = await readFile(source), lines = sourceBytes.toString('utf8').split('\n');
+  const line = lines.findIndex(value => value.includes("if (!range) fail("));
+  const actual = { partition, generation: 1, root: repository, path: source };
+  await codeNavigation(ctx, { ...actual, operation: 'enable' }, undefined, true);
+  const actualResult = await codeNavigation(ctx, { ...actual, operation: 'definition',
+    digest: createHash('sha256').update(sourceBytes).digest('hex'), line,
+    character: lines[line].indexOf('fail') + 2 }, undefined, true);
+  assert.equal(actualResult.matches[0].label, 'plugins/code-navigation-service/lib/service.js');
+  t.diagnostic(`real repository JS definition: ${actualResult.matches[0].label}:${actualResult.matches[0].selectionRange.start.line + 1}`);
   await assert.rejects(call('definition', { digest: content.digest, line: 1, character: 17 }), /DISABLED/);
   assert.equal((await call('enable')).enabled, true);
-  assert.equal((await call('status')).instances, 0);
+  assert.equal((await call('status')).instances, 1, 'enabling another workspace reuses the existing repository instance count');
   const definition = await call('definition', { digest: content.digest, line: 1, character: 17 });
   assert.equal(definition.matches[0].label, '定义.ts');
   assert.equal(definition.matches[0].selectionRange.start.line, 0);
@@ -51,5 +63,7 @@ test('real TypeScript owner adapter: opt-in, cross-file function/method, version
   assert.equal(method.matches[0].selectionRange.start.line, 2);
   await assert.rejects(call('definition', { digest: '0'.repeat(64), line: 1, character: 17 }), /VERSION_MISMATCH/);
   const disabled = await call('disable');
-  assert.equal(disabled.enabled, false); assert.equal(disabled.instances, 0);
+  assert.equal(disabled.enabled, false); assert.equal(disabled.instances, 1);
+  const otherDisabled = await codeNavigation(ctx, { ...actual, operation: 'disable' }, undefined, true);
+  assert.equal(otherDisabled.instances, 0, 'manual stop only releases the selected workspace');
 });

@@ -8,7 +8,7 @@ export const SERVICE = 'com.openmuse.code-navigation';
 export const DART = 'com.openmuse.code-navigation.dart';
 export const TYPESCRIPT = 'com.openmuse.code-navigation.typescript';
 export const catalog = Object.freeze([
-  { id: SERVICE, name: '代码导航服务', version: '0.1.1', dependencies: [], description: '按需启动语言服务；默认关闭，空闲自动释放。' },
+  { id: SERVICE, name: '代码导航服务', version: '0.1.4', dependencies: [], description: '按需启动语言服务；关闭最后一个代码预览或手动停止时释放。' },
   { id: DART, name: 'Dart 语言扩展', version: '0.1.0', dependencies: [SERVICE], description: '连接这台宿主已有的 Dart SDK，支持定义、引用和实现。' },
   { id: TYPESCRIPT, name: 'TypeScript / JavaScript 扩展', version: '0.1.0', dependencies: [SERVICE], description: '内含固定 TypeScript 5.9.3 与语言服务 6.1.0，离线安装。' },
 ].map(x => Object.freeze({ ...x, ecosystem: 'code-navigation', package: x.id, categories: ['编程'], target: 'resource-host', restartRequired: false })));
@@ -16,15 +16,16 @@ const fail = code => { throw Object.assign(new Error(code), { code }); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const object = x => x != null && typeof x === 'object' && !Array.isArray(x);
 const clone = x => JSON.parse(JSON.stringify(x));
-const defaults = id => id === SERVICE ? { idleSeconds: 300, maxInstances: 2 } : { sdkPath: '', initializationOptions: {}, configuration: {} };
+const defaults = id => id === SERVICE ? { maxInstances: 2 } : { sdkPath: '', initializationOptions: {}, configuration: {} };
 
 function configFor(id, input) {
   if (!object(input) || Buffer.byteLength(JSON.stringify(input)) > 49152) fail('INVALID_CONFIGURATION');
-  const allowed = id === SERVICE ? ['idleSeconds', 'maxInstances'] : ['sdkPath', 'initializationOptions', 'configuration'];
+  const allowed = id === SERVICE ? ['maxInstances', 'idleSeconds'] : ['sdkPath', 'initializationOptions', 'configuration'];
   if (Object.keys(input).some(k => !allowed.includes(k))) fail('INVALID_CONFIGURATION');
   const value = { ...defaults(id), ...input };
   if (id === SERVICE) {
-    if (!Number.isInteger(value.idleSeconds) || value.idleSeconds < 30 || value.idleSeconds > 3600 || !Number.isInteger(value.maxInstances) || value.maxInstances < 1 || value.maxInstances > 4) fail('INVALID_CONFIGURATION');
+    delete value.idleSeconds; // Migrate existing receipts; idle time no longer controls LS lifetime.
+    if (!Number.isInteger(value.maxInstances) || value.maxInstances < 1 || value.maxInstances > 4) fail('INVALID_CONFIGURATION');
   } else {
     if (typeof value.sdkPath !== 'string' || value.sdkPath.length > 4096 || /[\r\n\0]/.test(value.sdkPath) || value.sdkPath && !isAbsolute(value.sdkPath)) fail('INVALID_CONFIGURATION');
     if (!object(value.initializationOptions) || !object(value.configuration)) fail('INVALID_CONFIGURATION');
@@ -42,6 +43,7 @@ export class NavigationPluginManager {
   #profileCache;
   #state;
   #loaded;
+  #documents = new Map();
   #probes = new Set();
   #probeServices = new Set();
   constructor({ directory, artifactsRoot, partition }) {
@@ -71,7 +73,7 @@ export class NavigationPluginManager {
     await this.#loaded; await this.#tail.catch(() => {});
     const entry = this.#entry(id), installed = this.#state.plugins[id];
     return { ...entry, installedVersion: installed?.version ?? null, enabled: installed?.enabled === true,
-      configuration: clone(installed?.configuration ?? defaults(id)), revision: this.#state.revision,
+      configuration: configFor(id, installed?.configuration ?? defaults(id)), revision: this.#state.revision,
       detected: installed?.detected === true, instances: this.instances,
       action: !installed ? 'install' : installed.enabled ? 'already-installed' : 'enable' };
   }
@@ -122,10 +124,11 @@ export class NavigationPluginManager {
       if (!['install', 'configure', 'enable', 'disable', 'uninstall'].includes(operation)) fail('INVALID_OPERATION');
       const state = clone(this.#state), installed = state.plugins[id];
       if (operation === 'install') {
-        if (installed) return;
+        if (installed?.version === this.#entry(id).version) return;
         if (this.#entry(id).dependencies.some(dep => !state.plugins[dep])) fail('DEPENDENCY_REQUIRED');
         const source = join(this.artifactsRoot, id);
         await this.#verify(id, source);
+        if (installed) await this.#stop();
         await mkdir(join(this.directory, 'plugins'), { recursive: true, mode: 0o700 });
         const temp = join(this.directory, 'plugins', `${id}-${randomUUID()}.tmp`);
         const destination = join(this.directory, 'plugins', id);
@@ -135,7 +138,8 @@ export class NavigationPluginManager {
           await rm(destination, { recursive: true, force: true });
           await rename(temp, destination);
         } finally { await rm(temp, { recursive: true, force: true }); }
-        state.plugins[id] = { version: this.#entry(id).version, enabled: false, configuration: defaults(id), detected: id === SERVICE };
+        state.plugins[id] = { version: this.#entry(id).version, enabled: false,
+          configuration: installed?.configuration ?? defaults(id), detected: id === SERVICE };
       } else {
         if (!installed) fail('PLUGIN_NOT_INSTALLED');
         if (operation === 'configure') {
@@ -173,7 +177,8 @@ export class NavigationPluginManager {
       if (id === DART) {
         if (!config.sdkPath || !['dart', 'dart.exe'].includes(basename(config.sdkPath))) continue;
         const command = await realpath(config.sdkPath);
-        profiles.dart = { command, args: ['language-server', '--protocol=lsp'], extensions: ['.dart'], languageId: 'dart', initializationOptions: config.initializationOptions, configuration: config.configuration };
+        profiles.dart = { command, args: ['language-server', '--protocol=lsp'], extensions: ['.dart'], languageId: 'dart',
+          initializationOptions: { onlyAnalyzeProjectsWithOpenFiles: true, ...config.initializationOptions }, configuration: config.configuration };
       }
       if (id === TYPESCRIPT) {
         const init = { ...config.initializationOptions, disableAutomaticTypingAcquisition: true, tsserver: { useSyntaxServer: 'never', path: join(root, 'node_modules/typescript/lib/tsserver.js') } };
@@ -199,13 +204,41 @@ export class NavigationPluginManager {
       this.#creating = (async () => {
       const modules = await this.#modules(), profiles = await this.profiles();
       const config = this.#state.plugins[SERVICE].configuration;
-      this.#runtime = new modules.CodeNavigationService({ owner, backendFactory: modules.stdioBackendFactory(profiles), limits: { idleMs: config.idleSeconds * 1000, maxInstances: config.maxInstances } });
+      this.#runtime = new modules.CodeNavigationService({ owner, backendFactory: modules.stdioBackendFactory(profiles), limits: { maxInstances: config.maxInstances } });
       this.#runtime.enable();
       return this.#runtime;
       })();
       try { return await this.#creating; } finally { this.#creating = undefined; }
     }
     return this.#runtime;
+  }
+  async openDocument(root, session, path) {
+    return this.#exclusive(() => {
+      let documents = this.#documents.get(root);
+      if (!documents) { if (this.#documents.size >= 128) fail('BUSY'); documents = new Map(); this.#documents.set(root, documents); }
+      if (documents.has(session) && documents.get(session) !== path) fail('DENIED');
+      if (!documents.has(session) && documents.size >= 1024) fail('BUSY');
+      documents.set(session, path);
+    });
+  }
+  documentOpen(root, session, path) { return this.#documents.get(root)?.get(session) === path; }
+  async closeDocumentSession(session) {
+    for (const [root, documents] of this.#documents) {
+      if (documents.has(session)) return this.closeDocument(root, session, documents.get(session));
+    }
+  }
+  async closeDocument(root, session, path) {
+    return this.#exclusive(async () => {
+      const documents = this.#documents.get(root);
+      if (!documents?.has(session)) return;
+      if (documents.get(session) !== path) fail('DENIED');
+      if (documents.size === 1) {
+        if (this.#creating) await this.#creating.catch(() => {});
+        await this.#runtime?.stopWorkspace(sha(root));
+      }
+      documents.delete(session);
+      if (!documents.size) this.#documents.delete(root);
+    });
   }
   get revision() { return this.#state?.revision ?? -1; }
   get instances() { return (this.#runtime?.status.instances ?? 0) + [...this.#probeServices].reduce((sum, service) => sum + service.status.instances, 0); }
@@ -214,7 +247,11 @@ export class NavigationPluginManager {
     return this.#exclusive(async () => {
       const next = clone(this.#state);
       if (enabled) { if (!next.plugins[SERVICE]?.enabled) fail('SERVICE_DISABLED'); next.workspaces[sha(root)] = true; }
-      else { delete next.workspaces[sha(root)]; await this.#stop(); }
+      else {
+        if (this.#creating) await this.#creating.catch(() => {});
+        await this.#runtime?.stopWorkspace(sha(root));
+        delete next.workspaces[sha(root)];
+      }
       next.revision++; await this.#save(next);
     });
   }

@@ -67,17 +67,16 @@ test('global request admission is bounded', async t => {
   await assert.rejects(f.service.query(f.input), isCode('BUSY'));
   release.resolve(); await running;
 });
-test('timeout resets an unresponsive backend and allows the next request', async t => {
+test('query timeout keeps the initialized LS and allows the next request', async t => {
   let first = true;
   const f = await setup(t, { startupTimeoutMs: 30, queryTimeoutMs: 30 }, { query: () => {
     if (first) { first = false; return new Promise(() => {}); }
   } });
   f.service.enable();
   await assert.rejects(f.service.query(f.input), isCode('TIMEOUT'));
-  await f.service.stopAll();
-  assert.equal(f.metrics.stops, 1);
+  assert.equal(f.metrics.stops, 0);
   await f.service.query(f.input);
-  assert.equal(f.metrics.starts, 2);
+  assert.equal(f.metrics.starts, 1);
 });
 test('disable during startup fences results and releases the reserved process', async t => {
   const entered = deferred();
@@ -87,17 +86,19 @@ test('disable during startup fences results and releases the reserved process', 
   await entered.promise; await f.service.disable(); await result;
   assert.equal(f.service.status.instances, 0); assert.equal(f.metrics.stops, 1);
 });
-test('revocation after query denies results and resets the instance', async t => {
+test('revocation after query denies results without an idle lifetime policy', async t => {
   let f;
   f = await setup(t, {}, { query: () => f.owner.revoke() }); f.service.enable();
   await assert.rejects(f.service.query(f.input), isCode('DENIED'));
-  assert.equal(f.service.status.instances, 0);
+  assert.equal(f.service.status.instances, 1);
 });
-test('idle processes are reclaimed without disabling service', async t => {
-  const f = await setup(t, { idleMs: 15 }); f.service.enable();
+test('quiet processes remain until explicitly stopped', async t => {
+  const f = await setup(t); f.service.enable();
   await f.service.query(f.input); await sleep(45);
-  assert.equal(f.service.status.instances, 0); assert.equal(f.service.status.enabled, true);
-  assert.equal(f.metrics.stops, 1);
+  assert.equal(f.service.status.instances, 1); assert.equal(f.service.status.enabled, true);
+  assert.equal(f.metrics.stops, 0);
+  await f.service.stopWorkspace("workspace");
+  assert.equal(f.service.status.instances, 0);
 });
 test('caller cancellation is forwarded and prevents stale display', async t => {
   const entered = deferred();
@@ -116,7 +117,7 @@ test('failed stop remains visible, blocks false success, and can be retried', as
   assert.equal(f.service.status.instances, 1);
   failStop = false; await f.service.disable(); assert.equal(f.service.status.instances, 0);
 });
-test('busy instance cannot be evicted; idle one is evicted at the hard cap', async t => {
+test('capacity never evicts a workspace even between queries', async t => {
   const entered = deferred(), release = deferred();
   let block = true;
   const f = await setup(t, { maxInstances: 1 }, { query: () => {
@@ -127,8 +128,8 @@ test('busy instance cannot be evicted; idle one is evicted at the hard cap', asy
   f.service.enable(); const running = f.service.query(f.input); await entered.promise;
   await assert.rejects(f.service.query({ ...f.input, workspace: 'other' }), isCode('BUSY'));
   release.resolve(); await running; block = false;
-  await f.service.query({ ...f.input, workspace: 'other' });
-  assert.equal(f.metrics.starts, 2); assert.equal(f.metrics.stops, 1);
+  await assert.rejects(f.service.query({ ...f.input, workspace: 'other' }), isCode('BUSY'));
+  assert.equal(f.metrics.starts, 1); assert.equal(f.metrics.stops, 0);
   assert.equal(f.service.status.instances, 1);
 });
 test('generation partitions do not share a language process', async t => {
@@ -167,4 +168,16 @@ test('queued cancellation returns before running query and retains bounded admis
   assert.equal(f.metrics.queries, 1);
   await assert.rejects(f.service.query(f.input), isCode('BUSY'));
   release.resolve(); await running;
+});
+
+test('startup request timeout leaves initialization running until manual stop', async t => {
+  const ready = deferred();
+  const f = await setup(t, { startupTimeoutMs: 20 }, { start: () => ready.promise });
+  f.service.enable();
+  await assert.rejects(f.service.query(f.input), isCode('TIMEOUT'));
+  assert.equal(f.metrics.stops, 0);
+  assert.equal(f.service.status.instances, 1);
+  ready.resolve();
+  await f.service.query(f.input);
+  assert.equal(f.metrics.starts, 1);
 });

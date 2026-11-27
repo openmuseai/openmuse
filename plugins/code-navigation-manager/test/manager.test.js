@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile, writeFile, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -52,6 +53,27 @@ test('tampered or extra artifact files fail closed', async t => {
   await assert.rejects(manager.manage('install', SERVICE), /ARTIFACT_INVALID/);
   assert.equal((await manager.plan(SERVICE)).installedVersion, null);
 });
+test('explicit update replaces an older artifact, preserves configuration and closes runtime', async t => {
+  const { manager, directory } = await fixture(t);
+  await manager.manage('install', SERVICE);
+  let plan = await manager.plan(SERVICE);
+  await manager.manage('configure', SERVICE, { expectedRevision: plan.revision, values: { idleSeconds: 120, maxInstances: 1 } });
+  await manager.manage('install', DART);
+  const statePath = join(manager.directory, 'state.json');
+  const old = JSON.parse(await readFile(statePath, 'utf8'));
+  old.plugins[SERVICE].version = '0.1.1';
+  await writeFile(statePath, JSON.stringify(old));
+  const restored = new NavigationPluginManager({ directory, artifactsRoot, partition: 'account:a' });
+  t.after(() => restored.stop());
+  const updated = await restored.manage('install', SERVICE);
+  assert.equal(updated.installedVersion, updated.version);
+  assert.equal(updated.enabled, false);
+  assert.deepEqual(updated.configuration, { maxInstances: 1 });
+  assert.ok((await restored.plan(DART)).installedVersion, 'language dependency stays installed');
+  await restored.manage('enable', SERVICE);
+  const runtime = await restored.runtime({});
+  assert.equal(runtime.status.instances, 0);
+});
 test('failed shutdown preserves the enabled receipt and can be retried', async t => {
   const { manager } = await fixture(t);
   await manager.manage('install', SERVICE);
@@ -80,9 +102,40 @@ for (const identity of [DART, TYPESCRIPT]) test(`real language install/configure
   await manager.manage('enable', identity);
   assert.equal(manager.instances, 0);
   assert.ok(Object.keys(await manager.profiles()).length);
+  if (identity === DART) assert.equal((await manager.profiles()).dart.initializationOptions.onlyAnalyzeProjectsWithOpenFiles, true);
   await manager.manage('disable', identity);
   assert.equal(manager.instances, 0);
   assert.deepEqual(await manager.profiles(), {});
   await manager.manage('uninstall', identity);
   await manager.manage('uninstall', SERVICE);
+});
+
+test('last code presentation closes only its workspace; failed stop stays retryable', async t => {
+  const { manager } = await fixture(t);
+  await manager.manage('install', SERVICE); await manager.manage('enable', SERVICE);
+  const a = '/workspace/a', b = '/workspace/b';
+  await manager.enableWorkspace(a, true); await manager.enableWorkspace(b, true);
+  await manager.openDocument(a, 'desktop', 'main.dart');
+  await manager.openDocument(a, 'mobile', 'main.dart');
+  await manager.openDocument(b, 'other', 'other.dart');
+  await assert.rejects(manager.openDocument(a, 'desktop', 'another.dart'), /DENIED/);
+  const runtime = await manager.runtime({
+    authorizeAndRead: async input => ({partition: 'account', workspaceKey: createHash('sha256').update(input.root).digest('hex'),
+      profile: 'dart', rootUri: 'file://' + input.root, uri: 'file://' + input.root + '/main.dart',
+      languageId: 'dart', version: 'v1', text: 'target();'}),
+    assertCurrent: async () => {}, resolveLocation: async x => x,
+  });
+  runtime.backendFactory = () => ({start: async () => {}, query: async () => ({locations: []}), stop: async () => {}});
+  const query = root => runtime.query({root, version: 'v1', operation: 'definition', position: {line: 0, character: 1}});
+  await query(a); await query(b); assert.equal(manager.instances, 2);
+  await manager.closeDocument(a, 'desktop', 'main.dart');
+  assert.equal(manager.instances, 2, 'another device still has this file open');
+  const stop = runtime.stopWorkspace.bind(runtime);
+  runtime.stopWorkspace = async () => {throw new Error('STOP_FAILED');};
+  await assert.rejects(manager.closeDocument(a, 'mobile', 'main.dart'), /STOP_FAILED/);
+  assert.equal(manager.documentOpen(a, 'mobile', 'main.dart'), true);
+  runtime.stopWorkspace = stop;
+  await manager.closeDocument(a, 'mobile', 'main.dart'); assert.equal(manager.instances, 1);
+  assert.equal(await manager.workspaceEnabled(a), true, 'closing files does not revoke workspace opt-in');
+  await manager.closeDocument(b, 'other', 'other.dart'); assert.equal(manager.instances, 0);
 });

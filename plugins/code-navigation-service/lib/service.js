@@ -7,7 +7,7 @@ export class NavigationError extends Error {
 export const fail = (code) => { throw new NavigationError(code); };
 const operations = new Set(['definition', 'references', 'implementation', 'hover']);
 const defaults = Object.freeze({
-  maxInstances: 2, maxPending: 8, idleMs: 300_000,
+  maxInstances: 2, maxPending: 8,
   queryTimeoutMs: 5_000, startupTimeoutMs: 15_000,
   maxDocumentBytes: 1_048_576, maxResults: 100,
 });
@@ -67,7 +67,7 @@ export class CodeNavigationService {
   }
   async #stop(entry) {
     if (entry.stopping) return entry.stopping;
-    clearTimeout(entry.timer);
+    entry.lifecycle.abort(new NavigationError('DOCUMENT_CLOSED'));
     entry.stopping = (async () => {
       await entry.backend?.stop();
       if (this.#entries.get(entry.key) === entry) this.#entries.delete(entry.key);
@@ -77,12 +77,13 @@ export class CodeNavigationService {
       throw error;
     }
   }
-  #idle(entry) {
-    if (entry.users || entry.stopping || this.#entries.get(entry.key) !== entry) return;
-    entry.timer = setTimeout(() => {
-      this.#stop(entry).catch(() => this.#emit({ stage: 'stop', status: 'STOP_FAILED' }));
-    }, this.limits.idleMs);
-    entry.timer.unref?.();
+  async stopWorkspace(workspaceKey) {
+    for (const request of this.#requests) {
+      if (request.workspaceKey === workspaceKey) request.abort(new NavigationError('DOCUMENT_CLOSED'));
+    }
+    const results = await Promise.allSettled([...this.#entries.values()]
+      .filter(entry => entry.workspaceKey === workspaceKey).map(entry => this.#stop(entry)));
+    if (results.some(result => result.status === 'rejected')) fail('STOP_FAILED');
   }
   #emit(event) {
     try { this.trace({ v: 1, ...event }); } catch { /* Diagnostics cannot break navigation. */ }
@@ -120,27 +121,22 @@ export class CodeNavigationService {
       for (const key of ['partition', 'workspaceKey', 'profile', 'rootUri', 'uri', 'languageId']) {
         if (typeof document[key] !== 'string' || !document[key]) fail('INVALID_DOCUMENT');
       }
+      controller.workspaceKey = document.workspaceKey;
       const key = JSON.stringify([document.partition, document.workspaceKey, document.profile]);
       entry = this.#entries.get(key);
       if (entry?.stopping) fail('STOPPING');
       if (!entry) {
-        if (this.#entries.size >= this.limits.maxInstances) {
-          const idle = [...this.#entries.values()].find(e => !e.users && !e.stopping);
-          if (!idle) fail('BUSY');
-          await this.#stop(idle);
-          checkAbort(controller.signal);
-          // Another asynchronous admission may have acquired the released slot.
-          if (this.#entries.size >= this.limits.maxInstances) fail('BUSY');
-        }
+        // A quiet workspace with open files still owns its LS. Capacity cannot
+        // evict it; the user can close its last code preview or stop it manually.
+        if (this.#entries.size >= this.limits.maxInstances) fail('BUSY');
         if (epoch !== this.#epoch) fail('DISABLED');
         if (this.#entries.has(key)) fail('BUSY');
         // Factory only creates a handle. start() is the sole process-spawn path.
-        entry = { key, backend: this.backendFactory(document), tail: Promise.resolve(), users: 0, ready: false };
+        entry = { key, lifecycle: new AbortController(), workspaceKey: document.workspaceKey, backend: this.backendFactory(document), tail: Promise.resolve(), users: 0, ready: false };
         this.#entries.set(key, entry);
       }
       cold = !entry.ready;
       arm(cold ? this.limits.startupTimeoutMs : this.limits.queryTimeoutMs);
-      clearTimeout(entry.timer);
       entry.users++;
       const queued = performance.now();
       const work = entry.tail.then(async () => {
@@ -150,8 +146,11 @@ export class CodeNavigationService {
         try {
           if (!entry.ready) {
             const begin = performance.now();
-            await abortable(entry.backend.start(document, controller.signal), controller.signal);
-            entry.ready = true;
+            entry.starting ??= Promise.resolve()
+              .then(() => entry.backend.start(document, entry.lifecycle.signal))
+              .then(() => { entry.ready = true; })
+              .catch(async error => { await this.#stop(entry); throw error; });
+            await abortable(entry.starting, controller.signal);
             this.#emit({ traceId, stage: 'initialize', elapsedMs: performance.now() - begin });
           }
           await abortable(this.owner.assertCurrent(document, access, controller.signal), controller.signal);
@@ -170,12 +169,13 @@ export class CodeNavigationService {
           checkAbort(controller.signal);
           return { kind: 'locations', matches, truncated: result.locations.length > this.limits.maxResults, basis: 'semantic' };
         } catch (error) {
-          // Reset transports on faults/cancellation; do not leave a blocked queue.
-          await this.#stop(entry);
+          // A request timeout/cancellation is not a process lifetime policy.
+          // An incomplete startup or broken transport must still be cleaned up.
+          if (['CONNECTION_CLOSED', 'PROCESS_EXITED', 'MALFORMED_RESPONSE'].includes(error.code)) await this.#stop(entry);
           throw error;
         }
       });
-      task = work.finally(() => { entry.users--; this.#idle(entry); });
+      task = work.finally(() => { entry.users--; });
       entry.tail = task.catch(() => {});
       // Queued cancellation returns immediately, but keeps its admission slot
       // until the bounded queue drains; repeated cancellations cannot grow it.

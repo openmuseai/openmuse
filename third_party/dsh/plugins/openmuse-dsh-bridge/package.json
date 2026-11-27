@@ -1,6 +1,6 @@
 {
   "name": "openmuse-dsh-bridge",
-  "version": "0.1.27",
+  "version": "0.1.33",
   "type": "module",
   "license": "AGPL-3.0-only",
   "main": "lib/index.js",
@@ -37,6 +37,6 @@
     }
   },
   "dependencies": {
-    "@openmuse/code-navigation-manager": "0.1.2"
+    "@openmuse/code-navigation-manager": "0.1.7"
   }
 }

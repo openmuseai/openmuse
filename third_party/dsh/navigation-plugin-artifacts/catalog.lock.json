@@ -1,11 +1,11 @@
 {
   "com.openmuse.code-navigation": {
-    "version": "0.1.1",
+    "version": "0.1.4",
     "files": {
-      "README.zh-CN.md": "3fa8681228f962b762cd429abdf6b99f404efce6ffda4d102b180e32606a9cbb",
+      "README.zh-CN.md": "cca7ba381565384e86b331961077f82642bde06c2650908d35f1d4f83f56a155",
       "THIRD_PARTY_NOTICES.txt": "ccfb6d1ccee8fce66ddfab73e87455471d6457051659e24d79cd0b5651c5bc7a",
-      "lib/service.js": "10d17942ff676dc3d06e884c579cf0772d7f10b6cb9cd5a532d7b788e40531ec",
-      "lib/stdio.js": "445b953ce136c52e07eaf950c957f6d5e226b2e61ce662d8686a9ffa159cb6fe",
+      "lib/service.js": "5d356c9f618bbfed283715012a621e78846ee02902e57e6a326fdea6eaaa8c6d",
+      "lib/stdio.js": "ee45396851316f65a255f17eb9bc736e808cb267ec5f04b986523a8d587c8c88",
       "node_modules/vscode-jsonrpc/License.txt": "ec9ee83580841e8eb687aca9867f221503809ba6426c7f876ede17d91b9fcfd0",
       "node_modules/vscode-jsonrpc/README.md": "9b5b0275c492c1a45d9b199b666c9bb1499a69b2f480a2b6d22bdd710f5ae0f8",
       "node_modules/vscode-jsonrpc/browser.d.ts": "99170b7257d895bb2594d7db9c255a4b0029a1363fe5e89849fda830b5c997ce",
@@ -54,11 +54,11 @@
       "node_modules/vscode-jsonrpc/package.json": "fcb874d0cc15f35c7b3c3a7de902c64b52c75c594a96ff62eff90a58d482430c",
       "node_modules/vscode-jsonrpc/thirdpartynotices.txt": "a89123562fe364dc8e969e85614eb6c1f8452afe131d6e42bd1314bb2d092b04",
       "node_modules/vscode-jsonrpc/typings/thenable.d.ts": "65b9243c80068ec9696b1fbdd23c9acf80d51df02f97b2d7a0514312b0a9fe7d",
-      "package.json": "66b215785f66b76ec306cddcf130deba587d26948e30de520ffa5fad03e9634f",
-      "plugin.json": "60aabad047e98fc456649c90327eef3895ce914f69960b10b22a20096063c3eb"
+      "package.json": "d6638bbfeba1273c02f44dacf3405121a296820b9a7742ca4b196612ee95c607",
+      "plugin.json": "ded5d34e51e308e989b8b2e6a7954e8addaea2f000f15909dee23c4773e4cedf"
     },
-    "archive": "com.openmuse.code-navigation-0.1.1.tgz",
-    "archiveSha256": "352bc593c5ca0d81618d3a2363bce129a7ecf3e2b37388c02445fd61df797afe"
+    "archive": "com.openmuse.code-navigation-0.1.4.tgz",
+    "archiveSha256": "db1b1eb647ca74b1a0b8020a37fcb7114e7a0c901069a57b096819b1bcd3171e"
   },
   "com.openmuse.code-navigation.dart": {
     "version": "0.1.0",

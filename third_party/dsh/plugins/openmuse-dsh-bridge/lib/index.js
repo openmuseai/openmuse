@@ -450,6 +450,11 @@ async function handleNative(ctx, interactions, req, res, url) {
     try { return reply(res, 200, await manageNavigationPlugins(ctx, await bodyOf(req))); }
     catch (error) { return reply(res, 400, { error: error.resourceCode ?? error.code ?? 'MANAGEMENT_FAILED' }); }
   }
+  if (req.method === 'POST' && path === '/openmuse-native/v1/code-navigation/mounted') {
+    const abort = new AbortController(); res.on('close', () => abort.abort());
+    try { return reply(res, 200, await codeNavigation(ctx, await bodyOf(req), abort.signal, true)); }
+    catch (error) { return reply(res, 400, { error: error.resourceCode ?? error.code ?? 'NAVIGATION_UNAVAILABLE' }); }
+  }
   if (req.method === 'POST' && ['/openmuse-native/v1/session/files/resolve', '/openmuse-native/v1/session/files/read', '/openmuse-native/v1/session/files/navigation'].includes(path)) {
     const abort = new AbortController(); res.on('close', () => abort.abort());
     try {
