@@ -73,13 +73,21 @@ class _WorkspaceInvitationsDialogState
     builder: (context, _) => Dialog(
       key: const ValueKey('cloud-invitations.dialog'),
       insetPadding: const EdgeInsets.all(16),
-      child: SizedBox(
-        width: 600,
-        height: math.max(
-          0,
-          math.min(560, MediaQuery.sizeOf(context).height - 32),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 600,
+          maxHeight: math.max(
+            0,
+            math.min(
+              560,
+              MediaQuery.sizeOf(context).height -
+                  MediaQuery.viewInsetsOf(context).vertical -
+                  32,
+            ),
+          ),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
@@ -133,9 +141,10 @@ class _WorkspaceInvitationsDialogState
                   ),
                 }, key: const ValueKey('cloud-invitations.failure')),
               ),
-            Expanded(
+            Flexible(
               child: c.invitations.isEmpty
-                  ? Center(
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Text(
                         c.busy
                             ? tr('正在读取邀请…', 'Loading invitations…')
@@ -146,6 +155,7 @@ class _WorkspaceInvitationsDialogState
                       ),
                     )
                   : ListView.separated(
+                      shrinkWrap: true,
                       itemCount: c.invitations.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, index) {

@@ -350,18 +350,21 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
       child: Dialog(
         key: const ValueKey('cloud-access.dialog'),
         insetPadding: const EdgeInsets.all(16),
-        child: SizedBox(
-          width: 720,
-          height: math.max(
-            0.0,
-            math.min(
-              560.0,
-              MediaQuery.sizeOf(context).height -
-                  MediaQuery.viewInsetsOf(context).vertical -
-                  32,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 720,
+            maxHeight: math.max(
+              0.0,
+              math.min(
+                560.0,
+                MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).vertical -
+                    32,
+              ),
             ),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
@@ -390,9 +393,10 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                   key: ValueKey('cloud-access.busy'),
                   minHeight: 2,
                 ),
-              Expanded(
+              Flexible(
                 child: CustomScrollView(
                   key: const ValueKey('cloud-access.contents'),
+                  shrinkWrap: true,
                   slivers: [
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
