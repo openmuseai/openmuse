@@ -20,6 +20,12 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   recordDeviceResult(binding);
+  // A completed device suite must leave the retained application interactive.
+  unawaited(
+    binding.allTestsPassed.future.then((_) {
+      binding.shouldPropagateDevicePointerEvents = true;
+    }),
+  );
   final milestones = <String>[];
   binding.reportData = {'milestones': milestones};
   Future<void> until(
