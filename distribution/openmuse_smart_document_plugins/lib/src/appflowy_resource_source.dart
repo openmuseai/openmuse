@@ -106,12 +106,26 @@ final class _CloudResourceProvider
     try {
       return await action();
     } on CloudServiceException catch (error) {
-      if (error.code == CloudServiceErrorCode.unauthorized) {
+      if ((error.code == CloudServiceErrorCode.unauthorized ||
+          {404, 410}.contains(error.httpStatus))) {
+        throw const ResourceFailure('DENIED');
+      }
+      rethrow;
+    } on SmartDocumentFailure catch (error) {
+      if ({
+        'FORBIDDEN',
+        'UNAUTHORIZED',
+        'OBJECT_DELETED',
+      }.contains(error.code)) {
         throw const ResourceFailure('DENIED');
       }
       rethrow;
     } on db.AppFlowyTransportFailure catch (error) {
-      if ({'FORBIDDEN', 'UNAUTHORIZED'}.contains(error.code)) {
+      if ({
+        'FORBIDDEN',
+        'UNAUTHORIZED',
+        'OBJECT_DELETED',
+      }.contains(error.code)) {
         throw const ResourceFailure('DENIED');
       }
       rethrow;
@@ -196,14 +210,8 @@ final class _CloudResourceProvider
     ResourceAccess access,
   ) async {
     _check(resourceRef, access, ResourceOperation.describe);
-    final page = await _resolvePage(
+    return (await _readResource(
       resourceRef,
-      access,
-      operation: ResourceOperation.describe,
-    );
-    if (page == null) throw const ResourceFailure('DENIED');
-    return (await _readPage(
-      page,
       access,
       operation: ResourceOperation.describe,
     )).record;
@@ -217,9 +225,7 @@ final class _CloudResourceProvider
   ) async {
     _check(resourceRef, access, ResourceOperation.read);
     if (version != null) throw const ResourceFailure('VERSION_UNAVAILABLE');
-    final page = await _resolvePage(resourceRef, access);
-    if (page == null) throw const ResourceFailure('DENIED');
-    return _readPage(page, access);
+    return _readResource(resourceRef, access);
   }
 
   Future<ResourceContent> readRequested(
@@ -230,12 +236,127 @@ final class _CloudResourceProvider
     if (requested.workspaceId != source.workspace || !_accepts(requested)) {
       throw const ResourceFailure('RESOURCE_MISMATCH');
     }
-    _check(resource, access, ResourceOperation.read);
-    final page = await _resolvePage(resource, access);
-    if (page == null || page.viewId != requested.viewId) {
-      throw const ResourceFailure('DENIED');
+    return _readResource(resource, access, requestedView: requested.viewId);
+  }
+
+  bool _deniedRead(Object error) =>
+      (error is ResourceFailure &&
+          {'DENIED', 'OBJECT_DELETED'}.contains(error.code)) ||
+      (error is CloudServiceException &&
+          (error.code == CloudServiceErrorCode.unauthorized ||
+              {404, 410}.contains(error.httpStatus))) ||
+      (error is SmartDocumentFailure &&
+          {
+            'FORBIDDEN',
+            'UNAUTHORIZED',
+            'OBJECT_DELETED',
+          }.contains(error.code)) ||
+      (error is db.AppFlowyTransportFailure &&
+          {'FORBIDDEN', 'UNAUTHORIZED', 'OBJECT_DELETED'}.contains(error.code));
+
+  bool _transientRead(Object error) =>
+      error is SocketException ||
+      error is HttpException ||
+      error is TimeoutException ||
+      error is http.ClientException ||
+      (error is CloudServiceException &&
+          error.code == CloudServiceErrorCode.unavailable &&
+          {500, 502, 503, 504}.contains(error.httpStatus)) ||
+      (error is SmartDocumentFailure &&
+          {
+            'CLOUD_HTTP_500',
+            'CLOUD_HTTP_502',
+            'CLOUD_HTTP_503',
+            'CLOUD_HTTP_504',
+          }.contains(error.code));
+
+  Future<ResourceContent> _readResource(
+    String resource,
+    ResourceAccess access, {
+    ResourceOperation operation = ResourceOperation.read,
+    String? requestedView,
+  }) async {
+    _check(resource, access, operation);
+    final key = source.mount == 'pages'
+        ? workspace._projectionKey(source.identity(resource))
+        : null;
+    final cache = workspace._documentReadProjections;
+    final epoch = key == null ? null : await cache.beginRead(key);
+    try {
+      final page = await _resolvePage(resource, access, operation: operation);
+      _check(resource, access, operation);
+      if (page == null ||
+          (requestedView != null && page.viewId != requestedView)) {
+        throw const ResourceFailure('DENIED');
+      }
+      final content = await _readPage(page, access, operation: operation);
+      if (key != null) {
+        try {
+          await cache.remember(
+            key,
+            CloudDocumentReadProjection(
+              name: content.record.name,
+              ancestors: page.ancestors,
+              seed: content.bytes,
+            ),
+            readEpoch: epoch!,
+            isCurrent: () => available,
+          );
+        } on Object {
+          // Optional local metadata storage cannot invalidate a successful live read.
+        }
+      }
+      _check(resource, access, operation);
+      if (key != null && cache.currentEpoch(key) != epoch!.epoch) {
+        throw const ResourceFailure('DENIED');
+      }
+      return content;
+    } catch (error) {
+      if (key != null && _deniedRead(error)) {
+        workspace._bindings.remove(source.identity(resource));
+        try {
+          await cache.invalidate(key);
+        } on Object {
+          /* Keep the original denial. */
+        }
+      } else if (key != null &&
+          access.allowOfflineReplica &&
+          _transientRead(error)) {
+        _check(resource, access, operation);
+        CloudDocumentReadProjection? cached;
+        try {
+          cached = await cache.load(key, isCurrent: () => available);
+        } on Object {
+          /* No cached admission on storage failure. */
+        }
+        _check(resource, access, operation);
+        if (cached != null &&
+            (requestedView == null || requestedView == resource)) {
+          final snapshot = OpenMuseSmartDocumentPlugin.decode(cached.seed);
+          if (snapshot['objectId'] != resource)
+            throw const ResourceFailure('RESOURCE_MISMATCH');
+          final page = AppFlowyDocumentPage(
+            workspaceId: source.workspace,
+            viewId: resource,
+            name: cached.name,
+            ancestors: cached.ancestors,
+          );
+          final binding = _Binding(
+            workspace.authentication,
+            workspace.service,
+            page,
+            source.scope,
+            bridge.center.editorLifetime,
+          );
+          binding.check();
+          final record = _record(page, cached.seed, readOnly: true);
+          workspace._bindings[record.identity] = binding;
+          // Keep the live identity/store; this is not an immutable snapshot owner.
+          return ResourceContent(record, cached.seed, sourceOffline: true);
+        }
+      }
+      rethrow;
     }
-    return _readPage(page, access);
   }
 
   Future<ResourceContent> _readPage(
@@ -274,7 +395,7 @@ final class _CloudResourceProvider
       try {
         final state = await provider.readState(page.viewId);
         binding.check();
-        if (state == null) throw const ResourceFailure('SOURCE_UNAVAILABLE');
+        if (state == null) throw const ResourceFailure('DENIED');
         final core = await loadDocumentCore();
         binding.check();
         final opened = core.call({
@@ -327,11 +448,16 @@ final class _CloudResourceProvider
     return ResourceContent(record, bytes);
   }
 
-  ResourceRecord _record(AppFlowyWorkspacePage page, List<int> bytes) {
+  ResourceRecord _record(
+    AppFlowyWorkspacePage page,
+    List<int> bytes, {
+    bool readOnly = false,
+  }) {
     final resource = _id(page), digest = resourceDigest(bytes);
     final revision = 'device-checkpoint-$digest';
     return ResourceRecord(
       identity: source.identity(resource),
+      readOnly: readOnly,
       version: ResourceVersion(revision: revision, digest: digest),
       descriptor: MuseResourceDescriptorV1(
         resourceRef: resource,

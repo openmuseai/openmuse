@@ -43,7 +43,7 @@ List<OpenMusePlugin> createNativeSmartDocumentPlugins({
   document = OpenMuseSmartDocumentPlugin(
     core: documentCore,
     storeFactory: documentStoreFactory,
-    contentObserverFactory: cloudDocuments?.databases.observeDocumentContent,
+    contentObserverFactory: cloudDocuments?.observeDocumentContent,
     imagePicker: imagePicker,
     networkImageReader:
         networkImageReader ?? createDocumentNetworkImageReader(),

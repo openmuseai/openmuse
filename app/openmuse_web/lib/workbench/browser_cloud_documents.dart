@@ -1,4 +1,3 @@
-import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_resource_center/openmuse_resource_center.dart';
 import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart';
@@ -76,12 +75,7 @@ final class BrowserCloudDocuments {
   }
 
   Future<void> openDocument(String workspaceId, String viewId) async {
-    final page = await cloud.service.documentPageForReference(
-      workspaceId,
-      viewId,
-    );
-    if (page == null) throw const ResourceFailure('SOURCE_UNAVAILABLE');
-    await documents.openDocument(page);
+    await documents.openDocumentReference(workspaceId, viewId);
   }
 
   Future<void> close() async {

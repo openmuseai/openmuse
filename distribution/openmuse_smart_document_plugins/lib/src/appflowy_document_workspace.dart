@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'row_body_metadata_observer.dart';
+import 'cloud_document_read_projection.dart';
 import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -135,6 +136,67 @@ final class AppFlowyDocumentWorkspace {
   }
 
   final _bindings = <ResourceIdentity, _Binding>{};
+  late final _documentReadProjections = CloudDocumentReadProjectionCache(
+    read: (key) => createSmartDocumentStore(
+      'cloud-document-read-projections',
+      key,
+      nativeRoot: checkpointRoot?.path,
+    ).read(),
+    write: (key, value) => createSmartDocumentStore(
+      'cloud-document-read-projections',
+      key,
+      nativeRoot: checkpointRoot?.path,
+    ).write(value),
+    remove: (key) async {
+      final store = createSmartDocumentStore(
+        'cloud-document-read-projections',
+        key,
+        nativeRoot: checkpointRoot?.path,
+      );
+      if (store is! RemovableDocumentStore) {
+        throw StateError('Projection storage cannot retire records');
+      }
+      await store.remove();
+    },
+  );
+  CloudDocumentProjectionKey _projectionKey(ResourceIdentity identity) =>
+      CloudDocumentProjectionKey(
+        account: identity.scope,
+        origin: Uri.parse(service.baseUri.origin),
+        workspace: identity.workspace,
+        document: identity.resource,
+      );
+
+  VoidCallback? observeDocumentContent(
+    ResourceEditorSession session,
+    SmartDocumentController controller,
+  ) {
+    final releaseMetadata = databases.observeDocumentContent(
+      session,
+      controller,
+    );
+    if (session.opened.fromSnapshot ||
+        _bound(session.record)?.page is! AppFlowyDocumentPage) {
+      return releaseMetadata;
+    }
+    final key = _projectionKey(session.record.identity);
+    void changed() {
+      if (!controller.canRead) {
+        // Original controller read denial invalidates future device recovery.
+        unawaited(
+          _documentReadProjections.invalidate(key).catchError((Object _) {}),
+        );
+      }
+    }
+
+    controller.addListener(changed);
+    changed();
+    return () {
+      if (!controller.isDisposed) controller.removeListener(changed);
+      releaseMetadata?.call();
+    };
+  }
+
   late final sourceId =
       'appflowy-${sha256.convert(utf8.encode(service.baseUri.origin)).toString().substring(0, 24)}';
 
@@ -279,6 +341,22 @@ final class AppFlowyDocumentWorkspace {
 
   Future<void> openDocument(AppFlowyDocumentPage page) => _openPage(page);
 
+  /// Open a configured Cloud document identity through its authenticated provider.
+  /// The provider owns original catalog/content reads and readonly recovery.
+  Future<void> openDocumentReference(String workspaceId, String viewId) async {
+    final bridge = _referenceSource;
+    if (bridge == null || !bridge.available) {
+      throw const ResourceFailure('DENIED');
+    }
+    final provider = bridge.ensureSource(workspaceId, 'pages');
+    final content = await provider.read(
+      viewId,
+      null,
+      bridge.center.hub.access('cloud-page', allowOfflineReplica: true),
+    );
+    await _presentContent(content);
+  }
+
   Future<void> _openPage(AppFlowyWorkspacePage page) async {
     final bridge = _referenceSource;
     if (bridge == null || !bridge.available) {
@@ -291,8 +369,17 @@ final class AppFlowyDocumentWorkspace {
     );
     final content = await provider.readRequested(
       page,
-      center.hub.access('cloud-page'),
+      center.hub.access('cloud-page', allowOfflineReplica: true),
     );
+    await _presentContent(content);
+  }
+
+  Future<void> _presentContent(ResourceContent content) async {
+    final bridge = _referenceSource;
+    if (bridge == null || !bridge.available) {
+      throw const ResourceFailure('DENIED');
+    }
+    final center = bridge.center;
     final choice = defaultResourceHandler(
       await center.handlers(content.record),
     );
