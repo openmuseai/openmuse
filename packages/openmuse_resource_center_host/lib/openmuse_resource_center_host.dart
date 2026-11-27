@@ -11,6 +11,7 @@ import 'package:muse_resource_center_io/muse_resource_center_io.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_resource_center/openmuse_resource_center.dart';
 
+export 'src/directory_capability.dart';
 export 'package:muse_resource_center_io/muse_resource_center_io.dart';
 export 'package:openmuse_resource_center/openmuse_resource_center.dart';
 
@@ -40,6 +41,7 @@ final class NativeResourceCenter {
   final _sharesByPeer = <String, Map<String, ResourceRecord>>{};
   String? _peerRef;
   final _mounts = <String, FileTreeResourceProvider>{};
+  MountedCodeNavigation? _mountedCodeNavigation;
   final _pluginSources = <String, List<ResourceProvider>>{};
   void _syncPluginSources() {
     if (_closed) return;
@@ -98,6 +100,7 @@ final class NativeResourceCenter {
     String documentsLabel = 'Documents',
     Directory? storageRoot,
     ResourceStateStore? historyStore,
+    MountedCodeNavigation? mountedCodeNavigation,
     Future<bool> Function(ResourceRecord)? canOpenLegacy,
     Future<bool> Function(ResourceRecord, List<int>)? openLegacy,
   }) async {
@@ -152,6 +155,7 @@ final class NativeResourceCenter {
       snapshots,
       registry,
     );
+    value._mountedCodeNavigation = mountedCodeNavigation;
     value.controller = ResourceCenterController(
       hub: hub,
       registry: registry,
@@ -440,6 +444,7 @@ final class NativeResourceCenter {
             workspaceLabel: workspaceLabel,
             mountLabel: e.value,
             generation: () => hub.generation,
+            navigateCode: _mountedCodeNavigation,
           );
         } on FileSystemException {
           // A saved mount may be disconnected, removed or inaccessible. It

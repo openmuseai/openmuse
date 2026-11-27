@@ -8,7 +8,7 @@ void main() {
     (tester) async {
       final calls = <(String, Map<String, Object?>)>[];
       var revision = 4, enabled = false, detected = false;
-      Map<String, Object?> config = {'idleSeconds': 300, 'maxInstances': 2};
+      Map<String, Object?> config = {'maxInstances': 2};
       await tester.pumpWidget(
         MaterialApp(
           home: CodeNavigationSettingsPage(
@@ -39,10 +39,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('已安装 · 已关闭'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).first, '60');
+      await tester.enterText(find.byType(TextField).first, '3');
       await tester.tap(find.text('保存配置'));
       await tester.pumpAndSettle();
-      expect(config['idleSeconds'], 60);
+      expect(config, {'maxInstances': 3});
+      expect(find.textContaining('空闲释放（秒'), findsNothing);
       await tester.tap(find.text('检测配置'));
       await tester.pumpAndSettle();
       expect(find.text('检测通过 · 临时语言进程已释放'), findsOneWidget);
@@ -77,7 +78,7 @@ void main() {
             return {
               'installedVersion': '0.1.1',
               'revision': 3,
-              'configuration': {'idleSeconds': 300, 'maxInstances': 2},
+              'configuration': {'maxInstances': 2},
               'detected': true,
               'enabled': true,
               'instances': 1,

@@ -43,7 +43,10 @@ Future<List<ViewerSyntaxRange>> _parse((String, String) input) async {
   final session = TreeSitterSession(language: language);
   try {
     final captures = session.parse(source).captures;
-    if (captures.length > 20000) return [];
+    // Input length is bounded before parsing. Ordinary workspace files can
+    // produce tens of thousands of overlapping captures; discarding them all
+    // made valid files silently lose every color. The sweep below processes
+    // them off the UI isolate and has at most source.length + 1 boundaries.
     final events = <int, ({List<int> start, List<int> end})>{};
     for (var i = 0; i < captures.length; i++) {
       final c = captures[i];

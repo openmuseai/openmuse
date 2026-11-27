@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -15,6 +16,29 @@ export 'src/syntax.dart'
         highlightViewerCode,
         ViewerSyntaxRange,
         viewerSyntaxColor;
+
+Future<void> showViewerCodeNavigation(
+  BuildContext context, {
+  required CodeNavigationCallback navigateCode,
+  Future<bool> Function(ResourceCodeTarget target)? openCodeTarget,
+  int line = 0,
+  int character = 0,
+  String symbol = '代码导航',
+}) async {
+  final target = await showModalBottomSheet<ResourceCodeTarget>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => CodeNavigationSheet(
+      callback: navigateCode,
+      line: line,
+      character: character,
+      symbol: symbol,
+    ),
+  );
+  if (target != null && context.mounted) await openCodeTarget?.call(target);
+}
 
 final class OpenMuseFileViewerBody extends StatefulWidget {
   const OpenMuseFileViewerBody({
@@ -149,7 +173,7 @@ final class _OpenMuseFileViewerBodyState extends State<OpenMuseFileViewerBody> {
   );
 }
 
-final class OpenMuseMarkdownBody extends StatelessWidget {
+final class OpenMuseMarkdownBody extends StatefulWidget {
   const OpenMuseMarkdownBody({
     super.key,
     required this.contents,
@@ -159,14 +183,33 @@ final class OpenMuseMarkdownBody extends StatelessWidget {
   final Future<void> Function(String target)? onOpenLink;
 
   @override
-  Widget build(BuildContext context) => Markdown(
-    data: contents,
-    selectable: true,
-    padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-    imageBuilder: (_, _, alt) => Text(alt ?? '[图片]'),
-    onTapLink: (_, href, _) async {
-      if (href != null && onOpenLink != null) await onOpenLink!(href);
-    },
+  State<OpenMuseMarkdownBody> createState() => _OpenMuseMarkdownBodyState();
+}
+
+final class _OpenMuseMarkdownBodyState extends State<OpenMuseMarkdownBody> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+    controller: _scroll,
+    thumbVisibility: true,
+    trackVisibility: true,
+    interactive: true,
+    child: Markdown(
+      controller: _scroll,
+      data: widget.contents,
+      selectable: true,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      imageBuilder: (_, _, alt) => Text(alt ?? '[图片]'),
+      onTapLink: (_, href, _) async {
+        if (href != null) await widget.onOpenLink?.call(href);
+      },
+    ),
   );
 }
 
@@ -192,14 +235,11 @@ final class _OpenMuseCodeBodyState extends State<OpenMuseCodeBody> {
     widget.contents,
     widget.language,
   );
-  late final _scroll = ScrollController(
-    initialScrollOffset:
-        ((widget.initialLine ?? 1) - 1).clamp(
-          0,
-          widget.contents.split('\n').length - 1,
-        ) *
-        22.0,
-  );
+  ScrollController? _scroll;
+  final _horizontal = ScrollController();
+  String? _measuredContents;
+  TextScaler? _measuredScaler;
+  double _measuredWidth = 0;
   @override
   void didUpdateWidget(covariant OpenMuseCodeBody oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -211,7 +251,8 @@ final class _OpenMuseCodeBodyState extends State<OpenMuseCodeBody> {
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _scroll?.dispose();
+    _horizontal.dispose();
     super.dispose();
   }
 
@@ -227,112 +268,141 @@ final class _OpenMuseCodeBodyState extends State<OpenMuseCodeBody> {
       );
       final rawLines = widget.contents.split('\n');
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final width =
-          rawLines.fold<int>(0, (n, s) => s.length > n ? s.length : n) *
-              14.0 *
-              scale +
-          76;
-      return Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (widget.navigateCode != null)
-                  TextButton.icon(
-                    onPressed: () => _navigate(0, 0, '代码导航'),
-                    icon: const Icon(Icons.code, size: 18),
-                    label: const Text('代码导航'),
-                  ),
-                Text(
-                  snapshot.data != null && snapshot.data!.isNotEmpty
-                      ? 'Tree-sitter · ${widget.language}'
-                      : widget.language,
-                  key: ValueKey(
-                    snapshot.data != null && snapshot.data!.isNotEmpty
-                        ? 'file-viewer-highlight-ready'
-                        : 'file-viewer-highlight-pending',
-                  ),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, bounds) => SingleChildScrollView(
+      // Use the same scaled extent as the list. Android accessibility font
+      // settings otherwise place a distant definition many lines below the top.
+      final scroll = _scroll ??= ScrollController(
+        initialScrollOffset:
+            ((widget.initialLine ?? 1) - 1).clamp(0, rawLines.length - 1) *
+            22 *
+            scale,
+      );
+      final scaler = MediaQuery.textScalerOf(context);
+      if (_measuredContents != widget.contents || _measuredScaler != scaler) {
+        final painter = TextPainter(
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        );
+        double widest = 0;
+        for (final raw in rawLines) {
+          if (raw.length * 14 * scale <= widest) continue;
+          painter.text = TextSpan(
+            text: raw,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
+          );
+          painter.layout();
+          if (painter.width > widest) widest = painter.width;
+        }
+        painter.dispose();
+        _measuredContents = widget.contents;
+        _measuredScaler = scaler;
+        _measuredWidth = widest + 80;
+      }
+      final width = _measuredWidth;
+      return LayoutBuilder(
+        key: const ValueKey('file-viewer-code-viewport'),
+        builder: (context, bounds) => ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: Scrollbar(
+            key: const ValueKey('file-viewer-vertical-scrollbar'),
+            controller: scroll,
+            thumbVisibility: true,
+            trackVisibility: true,
+            interactive: true,
+            scrollbarOrientation: ScrollbarOrientation.right,
+            notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+            child: Scrollbar(
+              key: const ValueKey('file-viewer-horizontal-scrollbar'),
+              controller: _horizontal,
+              thumbVisibility: true,
+              trackVisibility: true,
+              interactive: true,
+              scrollbarOrientation: ScrollbarOrientation.bottom,
+              notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+              child: SingleChildScrollView(
+                controller: _horizontal,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
                   width: width < bounds.maxWidth ? bounds.maxWidth : width,
                   height: bounds.maxHeight,
                   child: SelectionArea(
-                    child: ListView.builder(
-                      key: const ValueKey('file-viewer-code-lines'),
-                      controller: _scroll,
-                      itemExtent: 22 * scale,
-                      itemCount: lines.length,
-                      itemBuilder: (context, i) => ColoredBox(
-                        color: i + 1 == widget.initialLine
-                            ? theme.colorScheme.primaryContainer
-                            : theme.colorScheme.surface,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 52,
-                              child: Text(
-                                '${i + 1}',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  fontSize: 12,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      supportedDevices: const {
+                        PointerDeviceKind.touch,
+                        PointerDeviceKind.stylus,
+                        PointerDeviceKind.invertedStylus,
+                      },
+                      onHorizontalDragUpdate: _panCode,
+                      child: ListView.builder(
+                        key: const ValueKey('file-viewer-code-lines'),
+                        controller: scroll,
+                        primary: false,
+                        padding: const EdgeInsets.only(bottom: 12),
+                        itemExtent: 22 * scale,
+                        itemCount: lines.length,
+                        itemBuilder: (context, i) => ColoredBox(
+                          color: i + 1 == widget.initialLine
+                              ? theme.colorScheme.primaryContainer
+                              : theme.colorScheme.surface,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 52,
+                                child: Text(
+                                  '${i + 1}',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _CodeTapText(
-                                spans: lines[i],
-                                onTap: widget.navigateCode == null
-                                    ? null
-                                    : (column) {
-                                        final raw = rawLines[i];
-                                        if (column >= raw.length ||
-                                            raw[column].trim().isEmpty)
-                                          return;
-                                        var a = column, b = column;
-                                        bool part(int index) =>
-                                            index >= 0 &&
-                                            index < raw.length &&
-                                            RegExp(
-                                              r'[a-zA-Z0-9_$\u0080-\uffff]',
-                                            ).hasMatch(raw[index]);
-                                        while (part(a - 1)) {
-                                          a--;
-                                        }
-                                        while (part(b)) {
-                                          b++;
-                                        }
-                                        if (b > a)
-                                          _navigate(
-                                            i,
-                                            column,
-                                            raw.substring(a, b),
-                                          );
-                                      },
-                                key: ValueKey('file-viewer-code-line-${i + 1}'),
-                                style: TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 14,
-                                  height: 22 / 14,
-                                  color: theme.colorScheme.onSurface,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _CodeTapText(
+                                  spans: lines[i],
+                                  onTap: widget.navigateCode == null
+                                      ? null
+                                      : (column) {
+                                          final raw = rawLines[i];
+                                          if (column >= raw.length ||
+                                              raw[column].trim().isEmpty)
+                                            return;
+                                          var a = column, b = column;
+                                          bool part(int index) =>
+                                              index >= 0 &&
+                                              index < raw.length &&
+                                              RegExp(
+                                                r'[a-zA-Z0-9_$\u0080-\uffff]',
+                                              ).hasMatch(raw[index]);
+                                          while (part(a - 1)) {
+                                            a--;
+                                          }
+                                          while (part(b)) {
+                                            b++;
+                                          }
+                                          if (b > a)
+                                            _navigate(
+                                              i,
+                                              column,
+                                              raw.substring(a, b),
+                                            );
+                                        },
+                                  key: ValueKey(
+                                    'file-viewer-code-line-${i + 1}',
+                                  ),
+                                  style: TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 14,
+                                    height: 22 / 14,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -341,27 +411,32 @@ final class _OpenMuseCodeBodyState extends State<OpenMuseCodeBody> {
               ),
             ),
           ),
-        ],
+        ),
       );
     },
   );
 
+  void _panCode(DragUpdateDetails details) {
+    if (!_horizontal.hasClients) return;
+    final position = _horizontal.position;
+    _horizontal.jumpTo(
+      (position.pixels - details.delta.dx)
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble(),
+    );
+  }
+
   Future<void> _navigate(int line, int character, String symbol) async {
     final callback = widget.navigateCode;
     if (callback == null) return;
-    final target = await showModalBottomSheet<ResourceCodeTarget>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => CodeNavigationSheet(
-        callback: callback,
-        line: line,
-        character: character,
-        symbol: symbol,
-      ),
+    await showViewerCodeNavigation(
+      context,
+      navigateCode: callback,
+      openCodeTarget: widget.openCodeTarget,
+      line: line,
+      character: character,
+      symbol: symbol,
     );
-    if (target != null && mounted) await widget.openCodeTarget?.call(target);
   }
 }
 
@@ -432,93 +507,14 @@ final class _CodeTapTextState extends State<_CodeTapText> {
   );
 }
 
-final class OpenMuseTextBody extends StatefulWidget {
+final class OpenMuseTextBody extends StatelessWidget {
   const OpenMuseTextBody({super.key, required this.contents, this.initialLine});
   final String contents;
   final int? initialLine;
   @override
-  State<OpenMuseTextBody> createState() => _OpenMuseTextBodyState();
-}
-
-final class _OpenMuseTextBodyState extends State<OpenMuseTextBody> {
-  late final lines = widget.contents.split('\n');
-  late final scroll = ScrollController(
-    initialScrollOffset:
-        (((widget.initialLine ?? 1) - 1).clamp(0, lines.length - 1) * 22)
-            .toDouble(),
+  Widget build(BuildContext context) => OpenMuseCodeBody(
+    contents: contents,
+    language: 'text',
+    initialLine: initialLine,
   );
-  @override
-  void dispose() {
-    scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.initialLine == null)
-      return ColoredBox(
-        color: const Color(0xfff1f2f5),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: SelectableText(
-            widget.contents,
-            style: const TextStyle(
-              fontFamily: 'monospace',
-              color: Color(0xff202124),
-            ),
-          ),
-        ),
-      );
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width:
-              lines.fold<int>(0, (n, s) => s.length > n ? s.length : n) * 9.0 +
-                      72 <
-                  constraints.maxWidth
-              ? constraints.maxWidth
-              : lines.fold<int>(0, (n, s) => s.length > n ? s.length : n) *
-                        9.0 +
-                    72,
-          height: constraints.maxHeight,
-          child: ListView.builder(
-            controller: scroll,
-            itemExtent: 22,
-            itemCount: lines.length,
-            itemBuilder: (context, i) => ColoredBox(
-              color: i + 1 == widget.initialLine
-                  ? Theme.of(context).colorScheme.primaryContainer
-                  : Theme.of(context).colorScheme.surface,
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 52,
-                    child: Text(
-                      '${i + 1}',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SelectableText(
-                      lines[i],
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

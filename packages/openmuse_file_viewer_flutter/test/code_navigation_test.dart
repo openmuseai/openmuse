@@ -100,23 +100,37 @@ void main() {
       final calls = <ResourceCodeOperation>[];
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: OpenMuseCodeBody(
-              contents: 'void main() {}',
-              language: 'dart',
-              navigateCode: (operation, line, character) async {
-                calls.add(operation);
-                if (operation == ResourceCodeOperation.enable) enabled = true;
-                if (operation == ResourceCodeOperation.disable) enabled = false;
-                return ResourceCodeResult(enabled: enabled);
-              },
+          home: Builder(
+            builder: (context) => Scaffold(
+              appBar: AppBar(
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.more_horiz),
+                    onPressed: () => showViewerCodeNavigation(
+                      context,
+                      navigateCode: (operation, line, character) async {
+                        calls.add(operation);
+                        if (operation == ResourceCodeOperation.enable)
+                          enabled = true;
+                        if (operation == ResourceCodeOperation.disable)
+                          enabled = false;
+                        return ResourceCodeResult(enabled: enabled);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              body: OpenMuseCodeBody(
+                contents: 'void main() {}',
+                language: 'dart',
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(calls, isEmpty);
-      await tester.tap(find.text('代码导航'));
+      await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pumpAndSettle();
       expect(calls, [ResourceCodeOperation.status]);
       await tester.tap(find.text('为此工作区启用代码导航'));

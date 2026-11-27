@@ -1,20 +1,36 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:mime/mime.dart';
 import 'package:muse_resource_center/muse_resource_center.dart';
 import 'local_provider.dart';
+
+/// Host-only bridge. Paths are selected by this provider after authorization;
+/// they are never fields in the public resource RPC.
+typedef MountedCodeNavigation =
+    Future<Map<String, Object?>> Function({
+      required String scope,
+      required int generation,
+      required String root,
+      required String path,
+      required ResourceCodeRequest request,
+    });
 
 /// Explicit Host-mounted filesystem adapter. Opaque references are persisted in
 /// private storage, never derived from public paths. External files remain
 /// read-only until a platform supplies a transactional writer. Exact old bytes
 /// are not invented when another process changes the file.
 final class FileTreeResourceProvider
-    implements ResourceProvider, ResourceRelativeLocatorProvider {
+    implements
+        ResourceProvider,
+        ResourceRelativeLocatorProvider,
+        ResourceCodeNavigationProvider {
   FileTreeResourceProvider._(
     this.root,
     this.index,
     this._state,
     this.source,
     this.generation,
+    this.navigateCode,
   );
   final Directory root;
   final ResourceStateStore index;
@@ -22,6 +38,8 @@ final class FileTreeResourceProvider
   @override
   final ResourceSource source;
   final int Function() generation;
+  final MountedCodeNavigation? navigateCode;
+  final _codeDocuments = <String, ({String path, String resource})>{};
   Future<void> _writes = Future.value();
   @override
   bool available = true;
@@ -35,6 +53,7 @@ final class FileTreeResourceProvider
     required String workspaceLabel,
     required String mountLabel,
     required int Function() generation,
+    MountedCodeNavigation? navigateCode,
   }) async {
     final canonical = Directory(await root.resolveSymbolicLinks());
     var state = await index.read();
@@ -67,6 +86,7 @@ final class FileTreeResourceProvider
         exactVersions: false,
       ),
       generation,
+      navigateCode,
     );
     await value._save();
     return value;
@@ -126,6 +146,120 @@ final class FileTreeResourceProvider
     if (resolved != root.path && !resolved.startsWith('${root.path}/'))
       throw const ResourceFailure('DENIED');
     return resolved;
+  }
+
+  @override
+  Future<ResourceCodeResult> codeNavigation(
+    ResourceReference base,
+    ResourceCodeRequest request,
+    ResourceAccess access,
+  ) async {
+    if (base.identity.scope != source.scope ||
+        base.identity.sourceKey != source.key ||
+        base.retained != null) {
+      throw const ResourceFailure('DENIED');
+    }
+    _check(base.identity.resource, access, ResourceOperation.read);
+    final callback = navigateCode;
+    if (callback == null) throw const ResourceFailure('NAVIGATION_UNAVAILABLE');
+    if (request.operation == ResourceCodeOperation.closeDocument) {
+      final document = _codeDocuments[request.documentSession];
+      if (document == null) return const ResourceCodeResult(enabled: false);
+      if (document.resource != base.identity.resource) {
+        throw const ResourceFailure('DENIED');
+      }
+      final result = await callback(
+        scope: source.scope,
+        generation: generation(),
+        root: root.path,
+        path: document.path,
+        request: request,
+      );
+      _codeDocuments.remove(request.documentSession);
+      return ResourceCodeResult.fromJson(result);
+    }
+    final parts = _parts(base.identity.resource);
+    final path = await _path(parts);
+    if (parts.isEmpty) throw const ResourceFailure('INVALID_QUERY');
+    final content = await _read(
+      base.identity.resource,
+      access,
+      request.version,
+    );
+    if (request.operation == ResourceCodeOperation.openDocument &&
+        !_codeDocuments.containsKey(request.documentSession) &&
+        _codeDocuments.length >= 1024) {
+      throw const ResourceFailure('BUSY');
+    }
+    final value = await callback(
+      scope: source.scope,
+      generation: generation(),
+      root: root.path,
+      path: path,
+      request: request,
+    );
+    try {
+      _check(base.identity.resource, access, ResourceOperation.read);
+      // A changed source or grant must not publish a late language result.
+      await _read(base.identity.resource, access, content.record.version);
+    } on Object {
+      if (request.operation == ResourceCodeOperation.openDocument) {
+        try {
+          await callback(
+            scope: source.scope,
+            generation: generation(),
+            root: root.path,
+            path: path,
+            request: ResourceCodeRequest(
+              ResourceCodeOperation.closeDocument,
+              documentSession: request.documentSession,
+            ),
+          );
+        } on Object {
+          /* Account teardown also stops its runtime. */
+        }
+      }
+      rethrow;
+    }
+    if (request.operation == ResourceCodeOperation.openDocument) {
+      _codeDocuments[request.documentSession!] = (
+        path: path,
+        resource: base.identity.resource,
+      );
+    }
+    final matches = <ResourceCodeTarget>[];
+    for (final item in value['matches'] as List? ?? const []) {
+      final label = item['label'] as String;
+      final targetParts = label.split('/').map(checkedName).toList();
+      await _path(targetParts);
+      final ref = _ref(targetParts);
+      final target = await _read(ref, access, null);
+      if (target.record.version.digest != item['digest']) {
+        throw const ResourceFailure('VERSION_MISMATCH');
+      }
+      final range = item['selectionRange'] as Map;
+      final start = range['start'] as Map, end = range['end'] as Map;
+      matches.add(
+        ResourceCodeTarget(
+          reference: target.record.reference(pin: true),
+          label: label,
+          line: start['line'] as int,
+          character: start['character'] as int,
+          endLine: end['line'] as int,
+          endCharacter: end['character'] as int,
+        ),
+      );
+    }
+    await _save();
+    _check(base.identity.resource, access, ResourceOperation.read);
+    return ResourceCodeResult(
+      enabled: value['enabled'] == true,
+      configured: value['configured'] == true,
+      instances: value['instances'] as int? ?? 0,
+      matches: matches,
+      truncated: value['truncated'] == true,
+      hover: value['hover'] as String?,
+    );
   }
 
   @override
@@ -262,9 +396,19 @@ final class FileTreeResourceProvider
         actual = ResourceVersion(revision: 'sha256-$digest', digest: digest);
     if (version != null && version != actual)
       throw const ResourceFailure('VERSION_UNAVAILABLE');
-    final mime =
+    var mime =
         lookupMimeType(parts.last, headerBytes: bytes.take(64).toList()) ??
         'application/octet-stream';
+    if (parts.last.toLowerCase().endsWith('.ts') && mime.startsWith('video/')) {
+      try {
+        final text = utf8.decode(bytes);
+        if (!RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f]').hasMatch(text)) {
+          mime = 'text/typescript';
+        }
+      } on FormatException {
+        // Binary MPEG transport streams retain their detected media type.
+      }
+    }
     final record = ResourceRecord(
       identity: source.identity(ref),
       version: actual,

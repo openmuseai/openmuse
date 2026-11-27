@@ -13,6 +13,7 @@ final class OpenMuseFileViewerPlugin
     implements
         OpenMusePlugin,
         OpenMuseEditorBannerContributor,
+        ResourceEditorMenuContributor,
         OpenMuseResourceHandlerContributor {
   OpenMusePluginContext? _host;
   @override
@@ -33,8 +34,7 @@ final class OpenMuseFileViewerPlugin
       OpenMuseEditorContribution(
         id: 'viewer.markdown',
         mediaTypes: {'text/markdown'},
-        extensions: {
-          'omreview','md', 'markdown', 'mdown'},
+        extensions: {'md', 'markdown', 'mdown'},
         priority: 20,
       ),
       OpenMuseEditorContribution(
@@ -50,6 +50,7 @@ final class OpenMuseFileViewerPlugin
           'application/toml',
         },
         extensions: {
+          'omreview',
           'txt',
           'log',
           'json',
@@ -178,18 +179,26 @@ final class OpenMuseFileViewerPlugin
       intent == ResourceOpenIntent.view &&
       resourceHandlers.single.accepts(record);
   @override
-  Widget buildResourceEditor(
-    BuildContext context,
-    String handlerId,
+  List<ResourceEditorMenuAction> resourceEditorMenuActions(
     ResourceEditorSession session,
-  ) => OpenMuseFileViewerBody(
-    key: ValueKey((session.record.identity, session.record.version)),
-    resourceName: session.record.name,
-    mediaType: session.record.mediaType,
-    initialLine: session.initialLine,
-    navigateCode: session.navigateCode == null
-        ? null
-        : (operation, line, character) => session.navigateCode!(
+  ) => [
+    if (session.navigateCode != null &&
+        const {
+          'dart',
+          'ts',
+          'tsx',
+          'js',
+          'jsx',
+          'mjs',
+          'cjs',
+        }.contains(session.record.name.split('.').last.toLowerCase()))
+      ResourceEditorMenuAction(
+        id: 'remote-ls',
+        title: '开启远程 LS',
+        icon: Icons.code,
+        invoke: (context) => showViewerCodeNavigation(
+          context,
+          navigateCode: (operation, line, character) => session.navigateCode!(
             ResourceCodeRequest(
               operation,
               version: session.record.version,
@@ -197,12 +206,60 @@ final class OpenMuseFileViewerPlugin
               character: character,
             ),
           ),
-    openCodeTarget: session.openCodeTarget,
-    onOpenLink: (target) async {
-      await session.openResourceLink?.call(target);
-    },
-    readBytes: () async => Uint8List.fromList(session.bytes),
-  );
+          openCodeTarget: session.openCodeTarget,
+        ),
+      ),
+  ];
+
+  @override
+  Widget buildResourceEditor(
+    BuildContext context,
+    String handlerId,
+    ResourceEditorSession session,
+  ) {
+    final body = OpenMuseFileViewerBody(
+      key: ValueKey((session.record.identity, session.record.version)),
+      resourceName: session.record.name,
+      mediaType: session.record.mediaType,
+      initialLine: session.initialLine,
+      navigateCode: session.navigateCode == null
+          ? null
+          : (operation, line, character) => session.navigateCode!(
+              ResourceCodeRequest(
+                operation,
+                version: session.record.version,
+                line: line,
+                character: character,
+              ),
+            ),
+      openCodeTarget: session.openCodeTarget,
+      onOpenLink: (target) async {
+        await session.openResourceLink?.call(target);
+      },
+      readBytes: () async => Uint8List.fromList(session.bytes),
+    );
+    final mobile = {
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }.contains(Theme.of(context).platform);
+    final nativeToolbar =
+        ModalRoute.of(context)?.settings.name == openMuseResourceRouteName;
+    return mobile || nativeToolbar
+        ? body
+        : Stack(
+            children: [
+              Positioned.fill(child: body),
+              Positioned(
+                top: 0,
+                right: 12,
+                child: ResourceEditorMoreMenu(
+                  session: session,
+                  actions: resourceEditorMenuActions(session),
+                ),
+              ),
+            ],
+          );
+  }
 
   bool canPreviewText(OpenMuseResource resource) =>
       descriptor.editors[0].accepts(resource) ||

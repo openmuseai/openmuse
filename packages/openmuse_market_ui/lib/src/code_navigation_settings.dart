@@ -30,7 +30,7 @@ class _CodeNavigationSettingsPageState
   final sdk = TextEditingController(),
       initialization = TextEditingController(),
       configuration = TextEditingController();
-  final idle = TextEditingController(), instances = TextEditingController();
+  final instances = TextEditingController();
   Map<String, Object?>? plan;
   bool busy = false;
   String? error, message;
@@ -44,7 +44,7 @@ class _CodeNavigationSettingsPageState
 
   @override
   void dispose() {
-    for (final x in [sdk, initialization, configuration, idle, instances]) {
+    for (final x in [sdk, initialization, configuration, instances]) {
       x.dispose();
     }
     super.dispose();
@@ -60,7 +60,6 @@ class _CodeNavigationSettingsPageState
     configuration.text = const JsonEncoder.withIndent(
       '  ',
     ).convert(config['configuration'] ?? {});
-    idle.text = '${config['idleSeconds'] ?? 300}';
     instances.text = '${config['maxInstances'] ?? 2}';
   }
 
@@ -106,11 +105,7 @@ class _CodeNavigationSettingsPageState
   }
 
   Map<String, Object?> _values() {
-    if (isService)
-      return {
-        'idleSeconds': int.parse(idle.text),
-        'maxInstances': int.parse(instances.text),
-      };
+    if (isService) return {'maxInstances': int.parse(instances.text)};
     final init = jsonDecode(initialization.text),
         config = jsonDecode(configuration.text);
     if (init is! Map || config is! Map) throw const FormatException('object');
@@ -188,6 +183,24 @@ class _CodeNavigationSettingsPageState
               ),
               const SizedBox(height: 8),
               const Text('代码在资源所属宿主解析。安装、配置和启用不会启动常驻语言进程。'),
+              const ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text('配置与 workspace 跳转指引'),
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      '1. Desktop 与手机登录同一账号；手机先连接资源所属 Desktop，在其插件区操作。语言服务运行在 Desktop，手机不安装 SDK。\n'
+                      '2. 安装并启用「代码导航服务」，再安装所需语言扩展。Dart 填写 Desktop 上 dart-sdk/bin/dart 的绝对路径；TS/JS 使用插件附带的服务。保存配置 → 检测配置 → 启用插件。保存会关闭插件，需重新检测和启用。\n'
+                      '3. 在 Desktop 挂载真实项目目录。Flutter/Dart 项目先获取依赖，TS/JS 项目使用实际 tsconfig/jsconfig 和项目依赖。手机从资源中心打开该 Desktop 的工作区目录。\n'
+                      '4. Desktop 文件树右键源码 → 打开方式 → Open File Viewer。点击「代码导航」→「为此工作区启用代码导航」，再点函数、类型或方法名 → 定义 → 点击目标。返回源码会保留视口。手机右上角「…」可管理远程 LS、查看版本和文件协作信息。\n'
+                      '5. 有高亮但无跳转：检查服务和语言扩展都已启用、SDK 检测通过、该工作区已开启，并确认语言为 Dart 或 TS/JS（含 TSX/JSX）。高亮由 Tree-sitter 独立提供。\n'
+                      '6. 目标必须位于当前挂载目录内；外部 SDK/依赖目标不会越过目录授权。文件变化后重新打开；宿主离线先恢复连接。未找到目标时确认点击的是符号调用且项目依赖已就绪。\n'
+                      '7. 不按空闲时间自动关闭 LS；关闭工作区最后一个代码预览时释放实例。「关闭并释放」关闭该工作区并释放实例；此页关闭总服务会停止全部语言实例。',
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               if (busy) const LinearProgressIndicator(),
               if (error != null)
@@ -235,8 +248,18 @@ class _CodeNavigationSettingsPageState
                     child: const Text('安装插件'),
                   ),
                 ] else ...[
+                  if (plan!['installedVersion'] != plan!['version'])
+                    FilledButton(
+                      onPressed: busy ? null : () => _act('install'),
+                      child: Text(
+                        '更新插件 ${plan!['installedVersion']} → ${plan!['version']}',
+                      ),
+                    ),
                   if (isService) ...[
-                    _field('空闲释放（秒，30–3600）', idle),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: Text('语言服务不按空闲时间停止；手动关闭，或工作区最后一个代码预览关闭时释放。'),
+                    ),
                     _field('最多实例（1–4）', instances),
                   ] else ...[
                     if (isDart)

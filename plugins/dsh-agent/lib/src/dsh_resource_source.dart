@@ -138,15 +138,22 @@ final class DshResourceSource
     await _loaded;
     _bridgeRefs.remove(ref);
     final value = await _request('navigation', {
-      'ref': await _bridgeRef(ref),
+      'ref': request.operation == ResourceCodeOperation.closeDocument
+          ? ''
+          : await _bridgeRef(ref),
       'partition': source.scope,
       'generation': context.generation(),
       'operation': request.operation.name,
       'digest': request.version?.digest,
       'line': request.line,
       'character': request.character,
+      if (request.documentSession != null)
+        'documentSession': request.documentSession,
     });
     _check(ref, access);
+    if (request.operation == ResourceCodeOperation.closeDocument) {
+      return ResourceCodeResult.fromJson(value);
+    }
     final sessionId = _entries[ref]!['sessionId'] as String;
     final matches = <ResourceCodeTarget>[];
     for (final item in value['matches'] as List? ?? []) {

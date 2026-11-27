@@ -65,10 +65,17 @@ final class _CodeNavigationSheetState extends State<CodeNavigationSheet> {
         setState(
           () => _error = switch (error is ResourceFailure ? error.code : '') {
             'VERSION_MISMATCH' || 'VERSION_UNAVAILABLE' => '文件已变化，请重新打开后查询。',
-            'LANGUAGE_UNCONFIGURED' => '当前宿主尚未配置此语言的导航服务。',
+            'LANGUAGE_UNCONFIGURED' ||
+            'SERVICE_DISABLED' => '请在插件中心启用代码导航服务及对应语言扩展，再为此工作区启用导航。',
+            'NAVIGATION_UNAVAILABLE' =>
+              '此资源来源尚未接入代码导航。请更新资源所属 Desktop，并从已挂载的 workspace 打开源码。',
+            'UNSUPPORTED_EXECUTION_WORLD' =>
+              '此工作区不在语言服务所在的本地执行环境。请使用资源宿主上的本地 workspace。',
+            'DOCUMENT_TOO_LARGE' => '源码超过 1 MiB 导航上限，可继续阅读和查看高亮。',
             'DISABLED' => '代码导航已关闭。',
             'TIMEOUT' => '查询超时，可重试；源码仍可继续阅读。',
-            'BUSY' || 'STOPPING' => '语言服务繁忙，请稍后重试。',
+            'BUSY' || 'STOPPING' => '语言服务已达实例上限或正在停止，请关闭其他工作区的代码预览，或手动停止后重试。',
+            'DOCUMENT_CLOSED' => '代码预览已关闭，请重新打开文件。',
             'DENIED' => '无权访问此资源或目标。',
             'UNSUPPORTED_OPERATION' => '当前语言服务不支持此操作。',
             _ => '代码导航不可用，请检查资源宿主连接。',
@@ -96,9 +103,14 @@ final class _CodeNavigationSheetState extends State<CodeNavigationSheet> {
           if (_error != null)
             Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
           if (_result case final result?) ...[
-            if (!result.configured) const Text('当前宿主尚未配置此语言的导航服务。'),
+            if (!result.configured)
+              const Text(
+                '尚未启用此语言。到插件中心安装并启用「代码导航服务」和「Dart 语言扩展」或「TypeScript / JavaScript 扩展」；Dart 还需保存 Desktop SDK 路径并检测。当前支持 Dart、TS/JS（含 TSX/JSX），其他语言仅提供高亮。手机请在已连接 Desktop 的插件区配置。',
+              ),
             if (!result.enabled) ...[
-              const Text('此工作区的代码导航尚未开启。启用后在资源宿主按需运行语言服务，空闲后按宿主配置自动释放；代码高亮不受影响。'),
+              const Text(
+                '此工作区的代码导航尚未开启。启用后在资源宿主按需运行语言服务，关闭最后一个代码预览时释放；代码高亮不受影响。',
+              ),
               FilledButton(
                 onPressed: _busy || !result.configured
                     ? null
