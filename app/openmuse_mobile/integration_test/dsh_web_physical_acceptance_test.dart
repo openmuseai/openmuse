@@ -147,6 +147,8 @@ void main() {
         'private QA login input available',
       );
       final input = jsonDecode(await file.readAsString()) as Map;
+      final preferredSessionId = input['preferredSessionId'] as String?;
+      final preferredTarget = input['preferredTarget'] as String?;
       await file.delete();
       await tester.runAsync(() => application.main());
       await tester.pump();
@@ -337,7 +339,17 @@ void main() {
               }
             }
             if (cycle == 2 && linkedPage == null) {
-              for (final summary in sessions!.take(20)) {
+              final resourceSessions = sessions!
+                  .where(
+                    (summary) =>
+                        preferredSessionId == null ||
+                        summary.sessionId == preferredSessionId,
+                  )
+                  .take(20);
+              if (preferredSessionId != null && resourceSessions.isNotEmpty) {
+                milestones.add('existing Desktop resource journal selected');
+              }
+              for (final summary in resourceSessions) {
                 // Keep the observed paginated-history timeout as a separate
                 // failed case. This case verifies the live SSE/resource route.
                 final snapshot = await tester.runAsync(
@@ -363,6 +375,10 @@ void main() {
                     ).allMatches(block['text'] as String);
                     for (final match in matches) {
                       final target = match.group(1)!;
+                      if (preferredTarget != null &&
+                          target != preferredTarget) {
+                        continue;
+                      }
                       final uri = Uri.tryParse(target);
                       if (uri != null &&
                           (!uri.hasScheme ||
@@ -399,6 +415,12 @@ void main() {
           break;
         }
       }
+      expect(
+        link,
+        isNotNull,
+        reason:
+            'A real Desktop conversation containing the requested resource link is required',
+      );
       await until(
         tester,
         () => find.byType(WorkBuddyShell).evaluate().isNotEmpty,
