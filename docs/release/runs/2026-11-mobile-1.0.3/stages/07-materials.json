@@ -2,7 +2,7 @@
   "id": "07-materials",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "All16 current bilingual iPhone/iPad screenshots captured and uploaded. November30 privacy policy deployed on CN,US and main domains; notes saved. Actual AI recipient/service-account privacy applicability and mainland review validation remain open.",
+  "summary": "16 bilingual phone/iPad screenshots, review notes and localized privacy URLs saved. Chinese OpenMuse / English Office Harness saved; filing name and provider ownership checks resolved. Apple accepted112507 resubmission. Mainland AIGC declaration remains pending verification; other channel materials retain existing open items.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-draft.json",
@@ -16,7 +16,11 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/appstore-preflight-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-name-alignment-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json"
   ],
   "exceptions": [
     "Candidate screenshots, review account and remaining vivo fields pending"
@@ -30,10 +34,14 @@
     "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
     "execution-index.json": "ccc1a1d8c699d8894eb1971518b391bd04567cff23b002d1943f6ef874b625b7",
     "automated-checks.json": "ad863e324875b10e223cd6ba5a1a98513c76c5b9f66701298e50e24673f88648",
-    "apple-upload-112507.json": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+    "apple-upload-112507.json": "341a7d32660dbbaba6c03368630102c20a648fbf54062a85b5d50dfcfcc8ae05",
     "ios-appstore-build-112507.json": "3ec8a04b7c081c843cef5455b4ab31630b556654ed9968fd30b250bf85e37c8f",
     "deployment-cn.json": "885d7d94e4931ffa83e3f2e187cc306d59fe82b8a1f95770c7431beb044f453d",
     "deployment-us.json": "f3de0c05adb89bb628bf191e4b55d9479eae61d0e492efd90c337cd00ce19ebc",
-    "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225"
+    "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225",
+    "appstore-preflight-112507.json": "fb63874656ca9b379b4df7712ec241aa6fc462c863cb26162aac12499c95baab",
+    "filing-name-alignment-112507.json": "e8232c58e6d590f1b0357cea00548db8ac8fdd6dd4c55d17a51438f5e9351f5b",
+    "apple-review-submission-112507.json": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
+    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19"
   }
 }

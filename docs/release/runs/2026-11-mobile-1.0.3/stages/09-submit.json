@@ -1,8 +1,23 @@
 {
   "id": "09-submit",
-  "status": "pending",
-  "owner": "",
-  "summary": "",
-  "evidence": [],
-  "exceptions": []
+  "status": "partial",
+  "owner": "Codex / Muse-CI",
+  "summary": "App Store1.0.3(112507) successfully resubmitted; submission and item both show waiting for review. Missing Chinese privacy URL and filing name mismatch fixed; provider ownership confirmed through the dedicated App Info confirmation link. Android channels retain prior drafts, so the overall multi-channel submit stage remains partial.",
+  "evidence": [
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/appstore-preflight-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-name-alignment-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json"
+  ],
+  "exceptions": [
+    "Other Android channels have not been newly submitted; retain existing channel-specific blockers."
+  ],
+  "evidenceDigests": {
+    "apple-upload-112507.json": "341a7d32660dbbaba6c03368630102c20a648fbf54062a85b5d50dfcfcc8ae05",
+    "appstore-preflight-112507.json": "fb63874656ca9b379b4df7712ec241aa6fc462c863cb26162aac12499c95baab",
+    "filing-name-alignment-112507.json": "e8232c58e6d590f1b0357cea00548db8ac8fdd6dd4c55d17a51438f5e9351f5b",
+    "apple-review-submission-112507.json": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
+    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19"
+  }
 }

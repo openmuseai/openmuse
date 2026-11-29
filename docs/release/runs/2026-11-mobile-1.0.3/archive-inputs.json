@@ -165,7 +165,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/release.json",
       "target": "release.json",
-      "sha256": "b86ad7d943935e4803da6d3184a46eef1145ab47c11f73ca9b3d14f26e9d9638",
+      "sha256": "b11117f3a64697bfad27ff2f0ae96aa38ddcc267572fb67f347d373d7b67b605",
       "reviewedForSecrets": true
     },
     {
@@ -183,7 +183,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/03-privacy.json",
       "target": "stages/03-privacy.json",
-      "sha256": "b99814bf575874401e6c7aa4cbf2b4b60c1f7bd8e46edf7efaa950e4d9aebdd3",
+      "sha256": "94e2d3645e4244fb58fb051df2b8989b77f8673176b909c26942d2bf116c2f24",
       "reviewedForSecrets": true
     },
     {
@@ -207,25 +207,25 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/07-materials.json",
       "target": "stages/07-materials.json",
-      "sha256": "78b03edf5239550d651b17dc0fd2dad2fca9012ebe0cc7b4638c5215d18ba5fa",
+      "sha256": "b1276a9b3caa65bf37bcce17e2f46dc40ced4fbf3b5b8102a03b8de7e39f95c2",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/08-upload.json",
       "target": "stages/08-upload.json",
-      "sha256": "6ea7a73e5f3a18478b4fe094df08149a6445340402f19ec177c27bfe0c28cc30",
+      "sha256": "e71818320ed5b1f8f58a1d666c4adba20d1471abe5a91c29e8bd6a7541025cf8",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/09-submit.json",
       "target": "stages/09-submit.json",
-      "sha256": "ccdf2a0b06510728c8d16739b7482819dfd91f2507e681c609b0f4df591a9f1c",
+      "sha256": "d9a2245ef3c94f6fe4742c08442f8565da1d77a6846e3e4dc17b259ab04b238b",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/10-review.json",
       "target": "stages/10-review.json",
-      "sha256": "fde0ed299315bdd9d06644918e9d04692340523b3c9cdd4c4fe46ebe299d956c",
+      "sha256": "4dffe656da65ee7155b2062f339f2ede051a3ae3cdde6ffd5b727928f060f294",
       "reviewedForSecrets": true
     },
     {
@@ -921,7 +921,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
       "target": "evidence/apple-upload-112507.json",
-      "sha256": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+      "sha256": "341a7d32660dbbaba6c03368630102c20a648fbf54062a85b5d50dfcfcc8ae05",
       "reviewedForSecrets": true
     },
     {
@@ -1480,6 +1480,42 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json",
       "target": "evidence/public-privacy-20261130/provider-evidence.json",
       "sha256": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/appstore-preflight-112507.json",
+      "target": "evidence/appstore-preflight-112507.json",
+      "sha256": "fb63874656ca9b379b4df7712ec241aa6fc462c863cb26162aac12499c95baab",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-name-alignment-112507.json",
+      "target": "evidence/filing-name-alignment-112507.json",
+      "sha256": "e8232c58e6d590f1b0357cea00548db8ac8fdd6dd4c55d17a51438f5e9351f5b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
+      "target": "evidence/apple-review-submission-112507.json",
+      "sha256": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json",
+      "target": "evidence/filing-console-verification-20261105.json",
+      "sha256": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/112507-appstore-resubmission.html",
+      "target": "materials/112507-appstore-resubmission.html",
+      "sha256": "739c3889e4215b60d4e1622733748b484f1a353cd21cfa92b44387eb1ab59287",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/muse-ci-sync-pending-112507.json",
+      "target": "evidence/muse-ci-sync-pending-112507.json",
+      "sha256": "5b7858255720e189feeb663adbd1b0ecdb182846539be4b4f9687b4b5b6104ea",
       "reviewedForSecrets": true
     }
   ]

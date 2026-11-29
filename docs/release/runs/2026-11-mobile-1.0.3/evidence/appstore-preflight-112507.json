@@ -1,0 +1,45 @@
+{
+  "observedOn": "2026-11-30",
+  "appId": "6827192902",
+  "build": 112507,
+  "version": "1.0.3",
+  "attemptedAction": "Update Review, before actual review submission",
+  "firstValidationErrors": [
+    "App 名称与 ICP 备案号相关联的中国工信部记录不符。",
+    "你必须在“App 隐私”页面输入隐私政策网址 (URL)。"
+  ],
+  "correction": {
+    "englishPrivacyUrlAlreadyPresent": true,
+    "chinesePrivacyUrlWasBlank": true,
+    "chinesePrivacyUrlSaved": "https://cn.openmuseai.com/zh/privacy/",
+    "chinesePrivacyChoicesUrlSaved": "https://cn.openmuseai.com/zh/account-deletion/",
+    "publicPrivacyAndDeletionUrlsHttp200": true,
+    "chineseStoreNameSaved": "OpenMuse",
+    "englishStoreNamePreserved": "Office Harness",
+    "providerConfirmationEntry": "App 信息 → 确认信息 → App 合规 → 确认 ICP 备案号信息"
+  },
+  "secondValidationErrors": [
+    "App 名称与 ICP 备案号相关联的中国工信部记录不符。"
+  ],
+  "enteredIcpNumber": "粤ICP备2024331713号-5A",
+  "icpNumberStatusInCompliance": "valid",
+  "aigcDeclarationStatusInCompliance": "pending verification",
+  "officialMiiTAppName": "OpenMuse: owner-confirmed and supported by archived authenticated filing-provider console record; no new independent MIIT public lookup",
+  "cnUsAvailabilityPreserved": true,
+  "reviewSubmitted": true,
+  "published": false,
+  "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information",
+  "applicableRule": "Simplified Chinese app information must match the MIIT filing; primary language is used if Simplified Chinese localization is absent.",
+  "localizedStoreNames": {
+    "zh-Hans": "OpenMuse",
+    "en-US": "Office Harness"
+  },
+  "thirdValidationErrors": [
+    "你的提供商名称与 ICP 备案号关联的名称不符。若要继续，请前往 App 合规 确认你为此 App 的所有者。"
+  ],
+  "nameMismatchResolved": true,
+  "providerOwnershipConfirmed": true,
+  "finalValidationErrors": [],
+  "finalResult": "Update Review accepted; resubmitted item is waiting for review",
+  "submissionUrl": "https://appstoreconnect.apple.com/apps/6827192902/distribution/reviewsubmissions/details/feef7887-1297-4f62-afd1-ed77242ec0f5"
+}

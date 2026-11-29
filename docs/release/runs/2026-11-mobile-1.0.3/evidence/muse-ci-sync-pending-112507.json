@@ -1,0 +1,51 @@
+{
+  "recordedAt": "2026-11-29T18:32:42.967341+00:00",
+  "workflowId": "caefd37668c815627bf6914430fbae09",
+  "appliedToNativeDocuments": false,
+  "versionState": "in_progress",
+  "reason": "Configured local Muse-CI API unavailable; Docker dependency commands hung; no shared backend restart performed",
+  "marker": "APPSTORE-RESUBMITTED112507-20261130",
+  "targets": [
+    {
+      "projectId": "5648d571158be1c2a19cb854cd2874ae",
+      "documentId": "5a822183-f71b-4118-8232-3c94b08bca82"
+    },
+    {
+      "projectId": "5648d571158be1c2a19cb854cd2874ae",
+      "documentId": "b9e3610b-f9f1-49b5-9b68-a7381ee89f22"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "d0595137-6f2a-4804-8ed6-9268dbde18e1"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "38a5c4d0-e0b6-4e80-a77c-6bf467bfbb9e"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "f5a7b842-8100-458f-a8f6-94e2ece37b43"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "94aa739c-4590-462d-87ad-2a54a8e0d561"
+    },
+    {
+      "projectId": "00bc5d3a128f55efcf4dade7d7076a33",
+      "documentId": "166ef0d9-f07f-483a-8d52-5551cf0cae2a"
+    }
+  ],
+  "appendParagraphs": [
+    "APPSTORE-RESUBMITTED112507-20261130：Apple已接受1.0.3（112507）重新提审。提交ID feef7887-1297-4f62-afd1-ed77242ec0f5；提交和项目状态均为等待审核。不是审核通过或正式上架。",
+    "用户确认备案名称为OpenMuse，并明确允许国内使用该名称。已保存简体中文OpenMuse与英语（美国）Office Harness。Apple App信息中的“确认信息”链接触发了专用“确认ICP备案号信息”弹窗；已根据既有备案控制台记录与Apple商务中文主体信息确认Dongguan Chengxuan Electronic Science & Technology Co., Ltd为备案提供商或其附属主体。备案号粤ICP备2024331713号-5A未更改；中国大陆与美国仍是仅有的2个可用发行国家/地区，已在价格与销售范围页独立核对。",
+    "校验历史保留：首次名称不符+简中隐私URL缺项；补充简中隐私/删除URL后只剩名称；保存OpenMuse后出现提供商名称核验；从App信息的确认信息入口完成归属确认后Update Review通过，并点击重新提交至App审核，最终独立读取等待审核状态。未删除重建有效备案，也未取消大陆发行。AIGC声明最后观察为待验证，仍与App审核结果分开跟踪。",
+    "固定正式来源Client4cd36eb70e761a47859326525d8dbc14dda8ee11、Ecosystemcdb4f130d525a92be10eed794c3c6bbcd2f80f46、markdownd9b82009c743439d13033c1ec6f4e5709db038fe、genOffice30186977bbd901dca4de039d907e1ddc05de119d。IPA SHA256 236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f；构建ID be4ea6fb-1949-4175-834f-c7eb1b155ab8。Transporter90725为2027年4月未来SDK提醒，上传处理已完成。候选tag ios-1.0.3-112507-rc.1已推送到3个改动仓库，固定源码，不代表稳定发布。",
+    "验证证据：正式构建125项移动测试与分析、智能文档46项与分析、AI控制层5项本地HTTP测试通过；112506选定13项iPhone功能、112507选定13项手机/iPad模拟器用例通过。真实触控输入、撤销重做、保存与独立冷启动重开已留证。16张本版双语手机/iPad截图均已上传，审核说明保存并重载核对。模拟器Debug结果不折算为正式IPA真机/TestFlight安装或真实任务结果通知送达；2台Desktop离线导致该项仍未验收。",
+    "公开政策：CN、US和主站的6个中英隐私URL均200且哈希匹配，简中商店政策URL缺项已修复。仅部署法律文档路径，没有部署网站其他功能。网站本地HEAD d19aec8，用户明确先不推送，继续不推送、不创建网站MR。保留任意模型接入，豆包材料不推定覆盖所有接收方或海外授权；实际下游协议适用性仍待核实。",
+    "版本保持进行中：ClientMR8、EcosystemMR1、markdownMR2仍草稿；稳定tag、源冻结、合并及远程全量CI未冒充通过。Android112504的华为、小米、OPPO、vivo沿用既有草稿，本轮没有四渠道新提审或上架。09-submit因Android未完成整体保持partial，10-review登记Apple等待审核。",
+    "同步运维：本轮原生Muse-CI服务127.0.0.1:4180离线，PG连接终止后API退出，配置依赖的Docker CLI也持续无响应。恢复/finish尝试未完成，已停止本轮挂起的只读探测和finish子进程，未重启共享Docker后端、未重置流程或覆盖旧文档。当前记录为待同步载荷，不冒充原生文档已更新。恢复后先读取固定文档最新修订，再追加此真实回执并同步原归档和物料总表。"
+  ],
+  "visual": "docs/release/runs/2026-11-mobile-1.0.3/materials/112507-appstore-resubmission.html",
+  "visualSha256": "739c3889e4215b60d4e1622733748b484f1a353cd21cfa92b44387eb1ab59287",
+  "recovery": "Read current revisions; put visual asset per project; append missing marker/body/asset and fixed child report reference; publish; archive_sync; version_materials_sync; finish existing workflow. Preserve all history."
+}

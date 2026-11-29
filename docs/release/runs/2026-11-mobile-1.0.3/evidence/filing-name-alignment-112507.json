@@ -1,0 +1,28 @@
+{
+  "purpose": "Verified localized store names and existing filing ownership confirmation; no government name-change filing performed",
+  "operator": "东莞市成宣电子科技有限公司",
+  "existingRegisteredName": "OpenMuse",
+  "appFilingNumber": "粤ICP备2024331713号-5A",
+  "packageAndBundleId": "com.openmuseai.mobile",
+  "version": "1.0.3",
+  "build": 112507,
+  "appleAppId": "6827192902",
+  "distributionCertificateSha1": "12c7ff3a2a764f0442a08b9fe77ec056b81841f6",
+  "chinaPrivacyUrl": "https://cn.openmuseai.com/zh/privacy/",
+  "chinaAccountDeletionUrl": "https://cn.openmuseai.com/zh/account-deletion/",
+  "constraints": [
+    "Maintain mainland China and United States availability",
+    "Chinese metadata uses OpenMuse; English metadata uses Office Harness",
+    "No false claim that Doubao materials cover all providers or overseas rights",
+    "Review submission acceptance is not approval or listing"
+  ],
+  "registeredNameEvidence": "Owner confirmation plus archived 2026-11-05 authenticated filing-provider console record",
+  "localizedStoreNames": {
+    "zh-Hans": "OpenMuse",
+    "en-US": "Office Harness"
+  },
+  "appleNameCheckPassed": true,
+  "appleProviderOwnershipConfirmed": true,
+  "governmentNameChangePerformed": false,
+  "nextStep": "Await Apple review and separate mainland AIGC declaration verification"
+}

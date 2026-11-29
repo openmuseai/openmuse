@@ -1,0 +1,43 @@
+{
+  "observedAt": "2026-11-29T18:31:42.421684+00:00",
+  "channel": "App Store Connect",
+  "appId": "6827192902",
+  "version": "1.0.3",
+  "build": 112507,
+  "appStoreBuildId": "be4ea6fb-1949-4175-834f-c7eb1b155ab8",
+  "submissionId": "feef7887-1297-4f62-afd1-ed77242ec0f5",
+  "submissionUrl": "https://appstoreconnect.apple.com/apps/6827192902/distribution/reviewsubmissions/details/feef7887-1297-4f62-afd1-ed77242ec0f5",
+  "action": "重新提交至 App 审核",
+  "observedSubmissionStatus": "等待审核",
+  "observedItem": "1.0.3 (112507)",
+  "observedItemStatus": "等待审核",
+  "reviewSubmitted": true,
+  "reviewApproved": false,
+  "published": false,
+  "localizedStoreNames": {
+    "zh-Hans": "OpenMuse",
+    "en-US": "Office Harness"
+  },
+  "availabilityVerifiedCountries": [
+    "中国大陆",
+    "美国"
+  ],
+  "availabilityVerification": "Pricing and Availability / 2 available / China mainland and United States",
+  "icpNumber": "粤ICP备2024331713号-5A",
+  "ownershipConfirmation": {
+    "entry": "App 信息 → 确认信息 → App 合规 → 确认 ICP 备案号信息",
+    "provider": "Dongguan Chengxuan Electronic Science & Technology Co., Ltd",
+    "chineseLegalNameInBusinessCompliance": "东莞市成宣电子科技有限公司",
+    "statement": "我确认该英文主体是以此 ICP 备案号注册的提供商或附属于此提供商。",
+    "confirmed": true,
+    "icpNumberChanged": false,
+    "support": "Existing 2026-11-05 authenticated filing-console record and Apple Business Chinese legal name agree; owner reconfirmed registered app name OpenMuse."
+  },
+  "aigcDeclarationLastObserved": "待验证; separate from review submission acceptance",
+  "verificationMethod": "Authenticated native Chrome UI; actual submission and item states verified after action",
+  "limitations": [
+    "Waiting for review is not approval or listing.",
+    "Metadata names are localized by language; country availability is a separate setting.",
+    "Other Android channels retain their existing draft status."
+  ]
+}

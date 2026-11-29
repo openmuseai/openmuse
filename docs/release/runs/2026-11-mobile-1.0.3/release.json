@@ -370,22 +370,38 @@
       "pendingCandidateBuild": 112504
     },
     "ios-cn": {
-      "status": "112507 delivered; Apple backend processing. 16 current bilingual phone/iPad screenshots and revised notes saved. Draft build112505 remains until112507 selectable; no resubmission.",
-      "build": 112505,
+      "status": "1.0.3(112507) resubmitted and waiting for Apple review; Chinese OpenMuse / English Office Harness; both China mainland and United States verified available",
+      "build": 112507,
       "releaseMode": "automatic after approval",
-      "reviewSubmitted": false,
+      "reviewSubmitted": true,
       "reviewApproved": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
-      "pendingCandidateBuild": 112507
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
+      "pendingCandidateBuild": 112507,
+      "appStoreBuildId": "be4ea6fb-1949-4175-834f-c7eb1b155ab8",
+      "published": false,
+      "reviewStatus": "waiting for review",
+      "submissionUrl": "https://appstoreconnect.apple.com/apps/6827192902/distribution/reviewsubmissions/details/feef7887-1297-4f62-afd1-ed77242ec0f5",
+      "localizedStoreNames": {
+        "zh-Hans": "OpenMuse",
+        "en-US": "Office Harness"
+      }
     },
     "ios-us": {
-      "status": "112507 delivered; Apple backend processing. 16 current bilingual phone/iPad screenshots and revised notes saved. Draft build112505 remains until112507 selectable; no resubmission.",
-      "build": 112505,
+      "status": "1.0.3(112507) resubmitted and waiting for Apple review; Chinese OpenMuse / English Office Harness; both China mainland and United States verified available",
+      "build": 112507,
       "releaseMode": "automatic after approval",
-      "reviewSubmitted": false,
+      "reviewSubmitted": true,
       "reviewApproved": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
-      "pendingCandidateBuild": 112507
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
+      "pendingCandidateBuild": 112507,
+      "appStoreBuildId": "be4ea6fb-1949-4175-834f-c7eb1b155ab8",
+      "published": false,
+      "reviewStatus": "waiting for review",
+      "submissionUrl": "https://appstoreconnect.apple.com/apps/6827192902/distribution/reviewsubmissions/details/feef7887-1297-4f62-afd1-ed77242ec0f5",
+      "localizedStoreNames": {
+        "zh-Hans": "OpenMuse",
+        "en-US": "Office Harness"
+      }
     }
   },
   "scope": {
@@ -423,7 +439,7 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112505-history.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112506-history.json"
   ],
-  "updatedAt": "2026-11-29T18:02:31.965698+00:00",
+  "updatedAt": "2026-11-29T18:31:42.421684+00:00",
   "channelPlans": [
     {
       "id": "huawei",
@@ -488,8 +504,10 @@
       "packageSha256": "236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f",
       "functionalAcceptance": "selected simulator cases passed; signed-IPA physical installation and real task delivery unverified",
       "storeUploaded": true,
-      "storeProcessing": "processing in ASC; Transporter delivered",
-      "markdown": "d9b82009c743439d13033c1ec6f4e5709db038fe"
+      "storeProcessing": "complete",
+      "markdown": "d9b82009c743439d13033c1ec6f4e5709db038fe",
+      "appStoreBuildId": "be4ea6fb-1949-4175-834f-c7eb1b155ab8",
+      "associatedWithVersion": true
     }
   },
   "updatedOn": "2026-11-30",

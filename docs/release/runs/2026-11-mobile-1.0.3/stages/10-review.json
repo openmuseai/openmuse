@@ -1,8 +1,17 @@
 {
   "id": "10-review",
-  "status": "pending",
-  "owner": "",
-  "summary": "",
-  "evidence": [],
-  "exceptions": []
+  "status": "in_progress",
+  "owner": "Codex / Muse-CI",
+  "summary": "Apple1.0.3(112507) submission and item show waiting for review. No approval or listing yet. China mainland AIGC filing declaration last observed pending verification; Android channels not newly submitted.",
+  "evidence": [
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json"
+  ],
+  "exceptions": [
+    "Apple review outcome and mainland AIGC verification are pending."
+  ],
+  "evidenceDigests": {
+    "apple-review-submission-112507.json": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
+    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19"
+  }
 }

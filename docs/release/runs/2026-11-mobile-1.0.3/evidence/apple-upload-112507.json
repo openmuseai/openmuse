@@ -11,8 +11,8 @@
     "sdk": "iOS26.5",
     "futureRequirement": "iOS27/Xcode27 from April2027"
   },
-  "appStoreProcessing": "processing as last observed in TestFlight upload table",
-  "versionDraftAssociatedBuild": 112505,
+  "appStoreProcessing": "complete;112507 selectable and visible in OpenMuseIOS group with1 tester",
+  "versionDraftAssociatedBuild": 112507,
   "reviewNotesUpdated": true,
   "storeScreens": {
     "EnglishPhone": 4,
@@ -22,7 +22,20 @@
     "sameBuild": 112507,
     "kind": "unmodified Debug simulator captures; matching source composition"
   },
-  "reviewSubmitted": false,
+  "reviewSubmitted": true,
   "reviewApproved": false,
-  "published": false
+  "published": false,
+  "appStoreBuildId": "be4ea6fb-1949-4175-834f-c7eb1b155ab8",
+  "versionBuildAndNotesVerifiedAfterReload": true,
+  "localizedPrivacyUrls": {
+    "en-US": "https://us.openmuseai.com/en/privacy/",
+    "zh-Hans": "https://cn.openmuseai.com/zh/privacy/"
+  },
+  "submissionPreflight": "passed after Chinese privacy URL, localized name and provider ownership confirmation; actual resubmission accepted",
+  "reviewStatus": "waiting for review",
+  "submissionUrl": "https://appstoreconnect.apple.com/apps/6827192902/distribution/reviewsubmissions/details/feef7887-1297-4f62-afd1-ed77242ec0f5",
+  "localizedStoreNames": {
+    "zh-Hans": "OpenMuse",
+    "en-US": "Office Harness"
+  }
 }
