@@ -1,0 +1,10 @@
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test25ChooseChineseAndMainland]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test25ChooseChineseAndMainland]' passed (10.876 seconds).
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test26MainlandExplicitConsentAndChineseDocument]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test26MainlandExplicitConsentAndChineseDocument]' passed (13.813 seconds).
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test27MainlandNotificationAuthorizationAllowed]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test27MainlandNotificationAuthorizationAllowed]' passed (6.870 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 31.558 (31.562) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 31.558 (31.563) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 31.558 (31.563) seconds
+** TEST SUCCEEDED **

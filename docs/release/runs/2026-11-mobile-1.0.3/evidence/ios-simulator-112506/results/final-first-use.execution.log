@@ -1,0 +1,10 @@
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test01SelectUSAndInspectConsent]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test01SelectUSAndInspectConsent]' passed (6.117 seconds).
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test02ConsentRefusalRestartAndContinue]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test02ConsentRefusalRestartAndContinue]' passed (10.595 seconds).
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test04InspectTaskComposer]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test04InspectTaskComposer]' passed (1.597 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 18.309 (18.311) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 18.309 (18.311) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 18.309 (18.312) seconds
+** TEST SUCCEEDED **

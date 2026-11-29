@@ -1,0 +1,8 @@
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test28MainlandSpeechModelDownload]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test28MainlandSpeechModelDownload]' passed (95.291 seconds).
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test29CandidateNativeMicrophoneRefusal]' started.
+Test Case '-[OfficeHarnessAcceptanceUITests.SimulatorReviewUITests test29CandidateNativeMicrophoneRefusal]' passed (10.110 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 105.402 (105.403) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 105.402 (105.404) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 105.402 (105.404) seconds
+** TEST SUCCEEDED **
