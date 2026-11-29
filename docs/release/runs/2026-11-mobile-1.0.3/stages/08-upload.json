@@ -2,7 +2,7 @@
   "id": "08-upload",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "2026-11-29: native Chrome verified Android112504 uploaded and parsed on vivo861413, newly created OPPO38194095 and Xiaomi2882303761520620049. Descriptions, permissions and original copyright materials saved; Doubao proof/cooperation uploaded to vivo. Huawei login expired. Missing AI assessment/label/stamped materials, OTPs, current screenshots/review access and vivo category persistence prevent completed submission. No review receipt; previous uploads remain historical. Apple112503 historical processing remains separate; no final freeze or formal release.",
+  "summary": "Four Android channels parsed112504 and saved drafts/four same-build screenshots; OPPO/Xiaomi/vivo clean document image saved, Huawei replacement pending. App Store CN+US selected, automatic after approval; rejected version still associates1.0.0(16). iOS112505 signed IPA verified, not uploaded. Zero new review submissions/listings. Mac locked; AI materials, public policy deployment, OTP/reviewer access, vivo field persistence and final regressions remain.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112502.json",
@@ -11,7 +11,10 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-prd-progress-20261129.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-submission-preparation-20261129.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-native-browser-20261129.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-channel-uploads-112504-20261129.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-channel-uploads-112504-20261129.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json"
   ],
   "exceptions": [
     "Upstream prerequisites, current screenshots/review account, final source freeze and core regression not complete"
@@ -23,6 +26,9 @@
     "native-prd-progress-20261129.json": "7ce7bc493dc9f0e1860a52a12d2dc4522bd169c25bd2989b6fdb505108091457",
     "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
     "domestic-native-browser-20261129.json": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c",
-    "domestic-channel-uploads-112504-20261129.json": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9"
+    "domestic-channel-uploads-112504-20261129.json": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9",
+    "apple-review-20261127.json": "5d695f367e203258030dfe9eac5badf9b1449db86d88c36ea81a4bd77b558634",
+    "four-channel-progress-112504-20261129.json": "2549823f75bc59c152f415f98ddb8d1484e8513d99c02d39e069570596df8611",
+    "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b"
   }
 }

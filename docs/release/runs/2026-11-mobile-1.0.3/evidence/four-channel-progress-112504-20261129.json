@@ -1,0 +1,71 @@
+{
+  "schema": "openmuse.four-channel-progress/1",
+  "checkedOn": "2026-11-29",
+  "candidateVersion": "1.0.3",
+  "candidateBuild": 112504,
+  "candidateSha256": "d815b488061f6f064c1a38681a0f1722dae6cd5a6adc86ae565df87749583201",
+  "huawei": {
+    "appId": "119679855",
+    "versionId": "2077170593156867392",
+    "uploadParsed": true,
+    "package": "com.openmuseai.mobile",
+    "version": "1.0.3",
+    "build": 112504,
+    "size": "253.05 MB",
+    "uploadTimeAsDisplayed": "2026-11-29 15:33:05",
+    "state": "准备提交",
+    "versionDraftSave": "保存成功。",
+    "electronicCopyrightUploaded": true,
+    "fourCurrentScreenshotsUploaded": true,
+    "newDescriptionAndWhatsNewSaved": true,
+    "consentFixReviewNoteSaved": true,
+    "existingReviewAccountPreserved": true,
+    "reviewSubmitted": false,
+    "loginLaterExpiredAgain": true,
+    "cleanDocumentScreenshotReplacementPending": true
+  },
+  "xiaomi": {
+    "appId": "2882303761520620049",
+    "uploadParsedBuild": 112504,
+    "currentScreenshotsUploaded": 4,
+    "screenshotPreviewCount": "1 / 4",
+    "draftSaveClicked": true,
+    "reviewSubmitted": false,
+    "documentScreenshotReplacedWithCleanStatusBar": true,
+    "draftSaveReceipt": "Save success observed after screenshot replacement"
+  },
+  "oppo": {
+    "appId": "38194095",
+    "uploadParsedBuild": 112504,
+    "currentScreenshotsUploaded": 4,
+    "documentScreenshotReplacedWithCleanStatusBar": true,
+    "draftSaveReceipt": "草稿保存成功。",
+    "reviewSubmitted": false
+  },
+  "vivo": {
+    "appId": "106172424",
+    "uploadParsedBuild": 112504,
+    "oldThreeScreenshotsRemoved": true,
+    "currentScreenshotsUploaded": 4,
+    "saveClicked": true,
+    "AIQualification": "provides AI synthesis service",
+    "doubaoFilingAndCooperationFilesEachUploaded": 1,
+    "categoryAndReleaseTimePersistence": "save-success then reset on reload; unresolved",
+    "reviewSubmitted": false,
+    "documentScreenshotReplacedWithCleanStatusBar": true,
+    "draftSaveReceipt": "Save success observed after screenshot replacement"
+  },
+  "uploadsVerified": 4,
+  "reviewSubmissions": 0,
+  "formalRelease": false,
+  "remaining": [
+    "AI safety/label/stamped materials or documented platform applicability confirmation",
+    "OPPO email/phone and Xiaomi phone OTP",
+    "Dedicated reviewer access where needed",
+    "Public privacy policy alignment",
+    "Final validation/freeze and production notification loop",
+    "vivo publish field persistence"
+  ],
+  "privacy": "No raw reviewer credentials, contacts or private agreements stored in this evidence",
+  "workstation": "Mac locked at continuation; browser actions blocked until manual unlock"
+}

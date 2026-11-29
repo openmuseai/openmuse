@@ -213,7 +213,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/08-upload.json",
       "target": "stages/08-upload.json",
-      "sha256": "cf6996984cc968797d92c61ba548d56dea1df8eb1e1d883d47040b08d02edb77",
+      "sha256": "910e7ced80096faba93ea5e5d9466214c30075c42c65bb524f860ec5c6bb4447",
       "reviewedForSecrets": true
     },
     {
@@ -802,6 +802,72 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-channel-uploads-112504-20261129.json",
       "target": "evidence/domestic-channel-uploads-112504-20261129.json",
       "sha256": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
+      "target": "evidence/apple-review-20261127.json",
+      "sha256": "5d695f367e203258030dfe9eac5badf9b1449db86d88c36ea81a4bd77b558634",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json",
+      "target": "evidence/four-channel-progress-112504-20261129.json",
+      "sha256": "2549823f75bc59c152f415f98ddb8d1484e8513d99c02d39e069570596df8611",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/store-screenshots-112504/provenance.json",
+      "target": "evidence/store-screenshots-112504/provenance.json",
+      "sha256": "b7bb9e0abdb90adaa389da0343a62d9ee156fe8e53ae9871bc22e40bc6c06783",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/store-screenshots-112504/02-smart-document-112504.png",
+      "target": "evidence/store-screenshots-112504/02-smart-document-112504.png",
+      "sha256": "b55c7b53a2fa64593585b9c220379c4cc151db9bdd564d29c7e2967f054bbc3f",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/store-screenshots-112504/04-apps-112504.png",
+      "target": "evidence/store-screenshots-112504/04-apps-112504.png",
+      "sha256": "8016248b9b6218b4fa11699575acff8c1a44a08b14a96c5e32226018d9a33b32",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/store-screenshots-112504/01-home-112504.png",
+      "target": "evidence/store-screenshots-112504/01-home-112504.png",
+      "sha256": "cc66919e5191c92be9deba6c184830b53ff3da2ce9327d3e172ce1ae7c2e9330",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/store-screenshots-112504/03-slides-112504.png",
+      "target": "evidence/store-screenshots-112504/03-slides-112504.png",
+      "sha256": "39b18c2434a69b5d4992feef51f47734e0498097a509cde42f4a15621fe2b018",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json",
+      "target": "evidence/ios-appstore-build-112505.json",
+      "sha256": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-signature-report.txt",
+      "target": "evidence/ios-appstore-112505-signature-report.txt",
+      "sha256": "77729eda2992a2b6af094e11eb5246965e3936d0aedd98d0e2ff8043f4089896",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-runtime-input-report.json",
+      "target": "evidence/ios-appstore-112505-runtime-input-report.json",
+      "sha256": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-completed-build-pins-20261129.json",
+      "target": "evidence/native-completed-build-pins-20261129.json",
+      "sha256": "38d0d456205e5defd4f3e5ac38f3bd6d32eca3b786a760e42d82bbb460d7c5a5",
       "reviewedForSecrets": true
     }
   ]

@@ -2,7 +2,7 @@
   "id": "05-build",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Android1.0.3(112504) signed clean-source build completed from15c7a2ff with genOffice0.9.8; analyzer/123tests/closure passed. iOS112503 unchanged. RC tags are not final merged-source approval.",
+  "summary": "Android112504 and iOS112505 signed candidates built from clean pinned sources. iOS112505 SHA c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c;125 tests/analyzer/privacy purpose/closure checks pass. RC tags only; final regression, MR merges and source freeze pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-build.json",
@@ -11,7 +11,10 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112503.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-build-112503.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-build-112504.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/repository-candidates-112504.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/repository-candidates-112504.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-runtime-input-report.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-signature-report.txt"
   ],
   "exceptions": [
     "Final MR merges/stable release tags and source freeze pending"
@@ -22,6 +25,9 @@
     "ios-appstore-build-112502.json": "68220f5874963bf07d9150c1b949c38cc9afba789e55792108da65fa7b16b25d",
     "cn-build-112502.json": "0b04d4787613f0e5bd6d6356ab6ac9a3104db77c89f328e9f7c6cc63d1091f64",
     "cn-build-112504.json": "b7abda12f6898de1be08803947d459802c53b1247b4122df44790635ed6bf8ff",
-    "repository-candidates-112504.json": "ed2e6939aa8d5bbefb673b304db5c488b1481d6c154eb88b1ffa84aec784a801"
+    "repository-candidates-112504.json": "ed2e6939aa8d5bbefb673b304db5c488b1481d6c154eb88b1ffa84aec784a801",
+    "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b",
+    "ios-appstore-112505-runtime-input-report.json": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
+    "ios-appstore-112505-signature-report.txt": "77729eda2992a2b6af094e11eb5246965e3936d0aedd98d0e2ff8043f4089896"
   }
 }

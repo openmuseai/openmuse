@@ -1,0 +1,33 @@
+{
+  "schema": "openmuse.store-screenshot-provenance/1",
+  "version": "1.0.3",
+  "build": 112504,
+  "apkSha256": "d815b488061f6f064c1a38681a0f1722dae6cd5a6adc86ae565df87749583201",
+  "source": "Actual signed production APK on dedicated AOSP34 arm64 emulator Muse103Consent112504; explicit UIAutomator authorization",
+  "display": "1080x1920, density420, Chinese light; native PNG screenshots without cropping/compositing",
+  "statusBar": "Emulator notification icons hidden for captures; application pixels unedited",
+  "documentScreenshot": "Final no-notification-icon capture saved on OPPO, Xiaomi and vivo; Huawei retains earlier same-build capture until login restored",
+  "earlierDocumentCaptureUploadedSha256": "84056e14e30db24f11c5bd29ec2019d339ce962991234f1f60c2470bba3f060b",
+  "files": [
+    {
+      "file": "01-home-112504.png",
+      "sha256": "cc66919e5191c92be9deba6c184830b53ff3da2ce9327d3e172ce1ae7c2e9330",
+      "bytes": 107587
+    },
+    {
+      "file": "02-smart-document-112504.png",
+      "sha256": "b55c7b53a2fa64593585b9c220379c4cc151db9bdd564d29c7e2967f054bbc3f",
+      "bytes": 236620
+    },
+    {
+      "file": "03-slides-112504.png",
+      "sha256": "39b18c2434a69b5d4992feef51f47734e0498097a509cde42f4a15621fe2b018",
+      "bytes": 146600
+    },
+    {
+      "file": "04-apps-112504.png",
+      "sha256": "8016248b9b6218b4fa11699575acff8c1a44a08b14a96c5e32226018d9a33b32",
+      "bytes": 137217
+    }
+  ]
+}

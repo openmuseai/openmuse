@@ -1,0 +1,95 @@
+{
+  "schema": "openmuse.apple-review-observation/1",
+  "checkedOn": "2026-11-29",
+  "applicationId": "6827192902",
+  "name": "Office Harness",
+  "versionPage": "1.0.3 rejected",
+  "submissionId": "feef7887-1297-4f62-afd1-ed77242ec0f5",
+  "associatedBuildObserved": {
+    "version": "1.0.0",
+    "build": 16
+  },
+  "latestAppleMessageDate": "2026-11-27",
+  "unresolvedIssues": [
+    {
+      "guidelines": [
+        "5.1.1(iv)"
+      ],
+      "finding": "Custom microphone prealert permits Not now and delays native permission request"
+    },
+    {
+      "guidelines": [
+        "5.1.1(i)",
+        "5.1.2(i)"
+      ],
+      "finding": "Disclose data categories and AI recipient, obtain consent before transfer, and align privacy policy"
+    }
+  ],
+  "storefrontsVerified": [
+    "China mainland",
+    "United States"
+  ],
+  "releaseModeSaved": "automatic after approval",
+  "chinaCompliance": {
+    "safetyAssessmentDisplayedStatus": "valid",
+    "existingAnswer": "No applicable functions; no uploaded passed assessment inferred",
+    "answerChangedThisRun": false,
+    "AIGC": "pending validation",
+    "algorithm": "豆包企业版大模型算法",
+    "filing": "网信算备110108823483901230065号",
+    "usageAgreementObserved": "Doubao-Algorithm-Filing-and-Usage-Agreement.pdf"
+  },
+  "privacyPagesObserved": {
+    "cn": {
+      "url": "https://cn.openmuseai.com/zh/privacy",
+      "reachableByNativeChrome": true,
+      "updated": "2026-10-28",
+      "gaps": [
+        "No optional notification disclosure",
+        "Sharing excludes AI providers",
+        "Microphone prealert description must follow platform behavior",
+        "Account deletion anchor includes trailing Chinese text"
+      ]
+    },
+    "us": {
+      "url": "https://us.openmuseai.com/en/privacy",
+      "reachableByNativeChrome": true,
+      "updated": "2026-11-03",
+      "AIRecipientAndContentDisclosurePresent": true,
+      "gaps": [
+        "Optional notification disclosure missing",
+        "Microphone prealert description must follow iOS behavior",
+        "Third-party protection assurances require verification"
+      ]
+    }
+  },
+  "iOSFix": {
+    "commit": "3341dc2eb899e9ea9b5677e2b6e2021a65dad136",
+    "candidateBuildPlanned": 112505,
+    "change": "iOS explicit voice action goes through original speech adapter to native permission; Android rationale retained",
+    "widgetTestsPassed": 15,
+    "analyzer": "No issues found",
+    "initialTestHarnessFailure": "Foundation debug variable cleanup corrected with framework TargetPlatformVariant; rerun passed",
+    "storeBuild": "completed; signed IPA verified",
+    "physicalDevice": "unavailable; requested connection",
+    "realPermissionPromptVerified": false,
+    "candidateBuild": 112505,
+    "sha256": "c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c",
+    "fullMobileTestsPassed": 125,
+    "storeUploaded": false
+  },
+  "reviewSubmittedThisRun": false,
+  "formalRelease": false,
+  "sensitiveDataOmitted": true,
+  "websitePolicyPatch": {
+    "localRepo": "Muse-WebSite",
+    "files": [
+      "components/legal/legal-document.tsx",
+      "config/legal-documents.json"
+    ],
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "deployed": false,
+    "reason": "Owned remote/deployment destination pending; current origin is third-party AppFlowy repository"
+  }
+}
