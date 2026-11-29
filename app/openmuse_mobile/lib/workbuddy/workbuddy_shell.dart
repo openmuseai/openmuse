@@ -607,7 +607,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             );
             return;
           }
-          final connected = await widget.pairedDesktop?.connectDevice(device, force: reselect);
+          final connected = await widget.pairedDesktop?.connectDevice(
+            device,
+            force: reselect,
+          );
           final connection = widget.pairedDesktop?.snapshot.connection;
           if (connected == true && connection != null && mounted) {
             final deviceId = 'paired.${connection.deviceRef}';
@@ -1384,7 +1387,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         return;
       }
       if (!mounted || _speechOpening || _speechSession != null) return;
-      if (probe.permission != SpeechPermissionState.granted) {
+      // iOS requests permission through the speech adapter after this explicit
+      // voice action. Its system dialog supplies the allow/deny choice.
+      if (probe.permission != SpeechPermissionState.granted &&
+          defaultTargetPlatform != TargetPlatform.iOS) {
         final proceed = await _confirmMicrophoneUse();
         if (!proceed || !mounted || _speechOpening || _speechSession != null) {
           return;

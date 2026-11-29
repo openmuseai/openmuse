@@ -679,54 +679,125 @@ void main() {
     },
   );
 
-  testWidgets('microphone purpose is shown before the system permission', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = WorkBuddyController();
-    final speech = _FakeSpeechRecognition(
-      permission: SpeechPermissionState.denied,
-    );
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await speech.dispose();
-      controller.dispose();
-    });
+  testWidgets(
+    'Android microphone purpose precedes the system permission',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = WorkBuddyController();
+      final speech = _FakeSpeechRecognition(
+        permission: SpeechPermissionState.denied,
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await speech.dispose();
+        controller.dispose();
+      });
 
-    await tester.pumpWidget(
-      localizedTestApp(
-        theme: workBuddyTheme(),
-        home: WorkBuddyShell(controller: controller, speechRecognition: speech),
-      ),
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('wb-input-mode-toggle')));
-    await tester.pump();
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(
+            controller: controller,
+            speechRecognition: speech,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('wb-input-mode-toggle')));
+      await tester.pump();
 
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const ValueKey('wb-voice-hold'))),
-    );
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-    expect(find.byKey(const ValueKey('wb-microphone-purpose')), findsOneWidget);
-    expect(speech.openCalls, 0);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('wb-voice-hold'))),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      expect(
+        find.byKey(const ValueKey('wb-microphone-purpose')),
+        findsOneWidget,
+      );
+      expect(speech.openCalls, 0);
 
-    await tester.tap(find.byKey(const ValueKey('wb-microphone-continue')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(speech.openCalls, 1);
-    await gesture.up();
-    await tester.pump();
-  });
+      await tester.tap(find.byKey(const ValueKey('wb-microphone-continue')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(speech.openCalls, 1);
+      await gesture.up();
+      await tester.pump();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  for (final permission in [
+    SpeechPermissionState.unknown,
+    SpeechPermissionState.denied,
+  ]) {
+    testWidgets(
+      'iOS $permission requests speech without a permission prealert',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final controller = WorkBuddyController();
+        final speech = _FakeSpeechRecognition(
+          permission: permission,
+          openError: const SpeechException('permission_denied', '未获得麦克风权限。'),
+        );
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await speech.dispose();
+          controller.dispose();
+        });
+        await tester.pumpWidget(
+          localizedTestApp(
+            theme: workBuddyTheme(),
+            home: WorkBuddyShell(
+              controller: controller,
+              speechRecognition: speech,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(speech.openCalls, 0);
+        final composer = find.byKey(const ValueKey('wb-composer'));
+        await tester.enterText(composer, '保留这份草稿');
+        await tester.tap(find.byKey(const ValueKey('wb-input-mode-toggle')));
+        await tester.pump();
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('wb-voice-hold'))),
+        );
+        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+        expect(speech.openCalls, 1);
+        expect(
+          find.byKey(const ValueKey('wb-microphone-purpose')),
+          findsNothing,
+        );
+        await gesture.up();
+        await tester.pump();
+        expect(find.byKey(const ValueKey('wb-voice-overlay')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('wb-input-mode-toggle')));
+        await tester.pump();
+        expect(tester.widget<TextField>(composer).controller!.text, '保留这份草稿');
+        await tester.enterText(composer, '拒绝后仍可编辑');
+        expect(tester.widget<TextField>(composer).controller!.text, '拒绝后仍可编辑');
+        expect(speech.openCalls, 1);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
 }
 
 final class _FakeSpeechRecognition implements SpeechRecognitionPort {
-  _FakeSpeechRecognition({this.permission = SpeechPermissionState.granted});
+  _FakeSpeechRecognition({
+    this.permission = SpeechPermissionState.granted,
+    this.openError,
+  });
 
   final _session = _FakeSpeechSession();
   final SpeechPermissionState permission;
+  final SpeechException? openError;
   int _sequence = 0;
   int openCalls = 0;
   int stopCalls = 0;
@@ -735,6 +806,7 @@ final class _FakeSpeechRecognition implements SpeechRecognitionPort {
   @override
   Future<SpeechSession> open(SpeechStartRequest request) async {
     openCalls += 1;
+    if (openError != null) throw openError!;
     return _session;
   }
 
