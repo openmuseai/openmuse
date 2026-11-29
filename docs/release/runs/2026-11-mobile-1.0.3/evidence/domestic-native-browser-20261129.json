@@ -1,0 +1,62 @@
+{
+  "schema": "openmuse.domestic-native-browser-progress/1",
+  "checkedOn": "2026-11-29",
+  "interaction": "User explicitly requested native desktop Chrome control; no browser extension required for this observed path",
+  "nativeChromeReadable": true,
+  "vivo": {
+    "applicationRecord": 861413,
+    "appId": 106172424,
+    "packageId": "com.openmuseai.mobile",
+    "name": "OpenMuse",
+    "storeStatus": "not listed",
+    "submissionStatus": "not submitted",
+    "draftApk": "OpenMuse-cn-1.0.3-112502.apk",
+    "draftBuild": 112502,
+    "candidateBuild": 112504,
+    "replaceFileClicked": true,
+    "candidateFileSelection": "waiting for user: system GoTo directory confirmation did not return to file list",
+    "candidateUploadCompleted": false,
+    "draftSavedThisRun": false,
+    "reviewSubmittedThisRun": false,
+    "existingCopyrightLinkObserved": true,
+    "existingFilingObserved": "粤ICP备2024331713号-5A",
+    "existingPrivacyUrl": "https://cn.openmuseai.com/zh/privacy",
+    "privacyUrlPublicWebProbe": "not accessible via web tool; no HTTP status or outage conclusion",
+    "needsConsoleCompletion": [
+      "category",
+      "release-time selection",
+      "exact candidate upload/parse",
+      "review account applicability and final form validation"
+    ]
+  },
+  "oppo": {
+    "authenticatedApplicationListObserved": true,
+    "applicationRows": 0,
+    "createApplicationNeeded": true,
+    "createdThisRun": false
+  },
+  "xiaomi": {
+    "existingTabObserved": true,
+    "consoleContentInspected": false
+  },
+  "huawei": {
+    "tabTitle": "华为账号-登录",
+    "scope": "tab title only; page details not inspected"
+  },
+  "nativeDocumentPins": [
+    {
+      "documentId": "38a5c4d0-e0b6-4e80-a77c-6bf467bfbb9e",
+      "revision": 23,
+      "sha256": "d079d659ff0a813e7241b5b0287c1dfa2d6466d5af923a766c47c3102129039e"
+    },
+    {
+      "documentId": "94aa739c-4590-462d-87ad-2a54a8e0d561",
+      "revision": 5,
+      "sha256": "345097641db4a79ce6c9d0737180326711963eabd6ae57df1591dcd66d49afba"
+    }
+  ],
+  "uploadsCompletedThisRun": 0,
+  "submissionsThisRun": 0,
+  "formalRelease": false,
+  "scope": "No raw reviewer/contact credentials or personal contact fields retained. Earlier Chrome extension disconnection was not proof native control unavailable."
+}
