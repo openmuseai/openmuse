@@ -6,7 +6,7 @@
   "source": "Actual signed production APK on dedicated AOSP34 arm64 emulator Muse103Consent112504; explicit UIAutomator authorization",
   "display": "1080x1920, density420, Chinese light; native PNG screenshots without cropping/compositing",
   "statusBar": "Emulator notification icons hidden for captures; application pixels unedited",
-  "documentScreenshot": "Final no-notification-icon capture saved on OPPO, Xiaomi and vivo; Huawei retains earlier same-build capture until login restored",
+  "documentScreenshot": "Final no-notification-icon native capture uploaded and saved on Huawei, OPPO, Xiaomi and vivo",
   "earlierDocumentCaptureUploadedSha256": "84056e14e30db24f11c5bd29ec2019d339ce962991234f1f60c2470bba3f060b",
   "files": [
     {

@@ -521,21 +521,21 @@
       "pendingCandidateBuild": 112504
     },
     "ios-cn": {
-      "status": "Signed112505 IPA built locally; upload pending. Rejected store version still associates1.0.0(16).",
+      "status": "112505 delivered with SDK future-upgrade warning; processing independently observed in TestFlight upload list; not submitted",
       "build": 112505,
       "releaseMode": "automatic after approval",
       "reviewSubmitted": false,
       "reviewApproved": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json",
       "pendingCandidateBuild": 112505
     },
     "ios-us": {
-      "status": "Signed112505 IPA built locally; upload pending. Rejected store version still associates1.0.0(16).",
+      "status": "112505 delivered with SDK future-upgrade warning; processing independently observed in TestFlight upload list; not submitted",
       "build": 112505,
       "releaseMode": "automatic after approval",
       "reviewSubmitted": false,
       "reviewApproved": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json",
       "pendingCandidateBuild": 112505
     }
   },
@@ -636,7 +636,8 @@
       "genOffice": "30186977bbd901dca4de039d907e1ddc05de119d",
       "packageSha256": "c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c",
       "functionalAcceptance": "pending physical iPhone permission/PPTX regression",
-      "storeUploaded": false
+      "storeUploaded": true,
+      "storeProcessing": "processing"
     }
   },
   "updatedOn": "2026-11-29",

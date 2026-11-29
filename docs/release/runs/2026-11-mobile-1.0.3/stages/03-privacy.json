@@ -8,7 +8,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/android-production-ui-112504.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-document-pins-android-ui-112504.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json"
   ],
   "exceptions": [
     "Full final App network/region/account dataflow and platform AIGC verification pending"
@@ -18,6 +20,8 @@
     "apple-store-draft.json": "012deb4c85ff01436c8bb2fc206e4f4ac4a144042834123e1ec83862b70371ec",
     "android-production-ui-112504.json": "3c932b4fdaa55d9561a6b035e02abe713fccf5e9a3109c1b5b9ea92b4b5baf37",
     "native-document-pins-android-ui-112504.json": "e0af14304f9dcc23c46c649a9f8bb010fe212e57537044c1ca3dfc0229d30cdb",
-    "apple-review-20261127.json": "5d695f367e203258030dfe9eac5badf9b1449db86d88c36ea81a4bd77b558634"
+    "apple-review-20261127.json": "da2aee75a28fe3774b2b83d0f7677d80e7369b3a5d34f51f24b76847a755f084",
+    "apple-upload-112505.json": "16764acb76ec722257998b70d125034a67092f6141f3d6bbfe3d480e17bf5956",
+    "four-channel-progress-112504-20261129.json": "8649f333d3c4aef64ea315d938765d35f771c90e41ef08a713ab4242022687d5"
   }
 }

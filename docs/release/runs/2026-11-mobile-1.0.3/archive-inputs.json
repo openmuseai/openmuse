@@ -807,19 +807,19 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
       "target": "evidence/apple-review-20261127.json",
-      "sha256": "5d695f367e203258030dfe9eac5badf9b1449db86d88c36ea81a4bd77b558634",
+      "sha256": "da2aee75a28fe3774b2b83d0f7677d80e7369b3a5d34f51f24b76847a755f084",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json",
       "target": "evidence/four-channel-progress-112504-20261129.json",
-      "sha256": "2549823f75bc59c152f415f98ddb8d1484e8513d99c02d39e069570596df8611",
+      "sha256": "8649f333d3c4aef64ea315d938765d35f771c90e41ef08a713ab4242022687d5",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/store-screenshots-112504/provenance.json",
       "target": "evidence/store-screenshots-112504/provenance.json",
-      "sha256": "b7bb9e0abdb90adaa389da0343a62d9ee156fe8e53ae9871bc22e40bc6c06783",
+      "sha256": "a8cb01509f8ef1794260e41ee03ff0fe235c291163f743527ce1b0bdef7060c0",
       "reviewedForSecrets": true
     },
     {
@@ -868,6 +868,18 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-completed-build-pins-20261129.json",
       "target": "evidence/native-completed-build-pins-20261129.json",
       "sha256": "38d0d456205e5defd4f3e5ac38f3bd6d32eca3b786a760e42d82bbb460d7c5a5",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json",
+      "target": "evidence/apple-upload-112505.json",
+      "sha256": "16764acb76ec722257998b70d125034a67092f6141f3d6bbfe3d480e17bf5956",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-upload112505-pins-20261129.json",
+      "target": "evidence/native-upload112505-pins-20261129.json",
+      "sha256": "42a80cfcdb1dd1c63839d847c1f8c92f0aa53f6447931677fdaba0dec59dc556",
       "reviewedForSecrets": true
     }
   ]

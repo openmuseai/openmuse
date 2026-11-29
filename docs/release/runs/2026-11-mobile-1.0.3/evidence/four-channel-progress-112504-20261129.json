@@ -21,8 +21,10 @@
     "consentFixReviewNoteSaved": true,
     "existingReviewAccountPreserved": true,
     "reviewSubmitted": false,
-    "loginLaterExpiredAgain": true,
-    "cleanDocumentScreenshotReplacementPending": true
+    "loginLaterExpiredAgain": false,
+    "cleanDocumentScreenshotReplacementPending": false,
+    "documentScreenshotReplacedWithCleanStatusBar": true,
+    "latestSaveReceipt": "Save success observed after replacement"
   },
   "xiaomi": {
     "appId": "2882303761520620049",
@@ -40,7 +42,15 @@
     "currentScreenshotsUploaded": 4,
     "documentScreenshotReplacedWithCleanStatusBar": true,
     "draftSaveReceipt": "草稿保存成功。",
-    "reviewSubmitted": false
+    "reviewSubmitted": false,
+    "doubaoProofZip": {
+      "filename": "Doubao-Algorithm-Filing-and-Usage-Agreement.zip",
+      "sha256": "52448a7430c6c0c463b65c2bfb4725538df78b90eda5c898231c7bd343db2684",
+      "content": "Original five-page Doubao algorithm filing/usage agreement PDF only",
+      "uploadObserved": true,
+      "draftSaveReceipt": "Draft save success observed",
+      "coversSafetyOrLabels": false
+    }
   },
   "vivo": {
     "appId": "106172424",
@@ -50,7 +60,7 @@
     "saveClicked": true,
     "AIQualification": "provides AI synthesis service",
     "doubaoFilingAndCooperationFilesEachUploaded": 1,
-    "categoryAndReleaseTimePersistence": "save-success then reset on reload; unresolved",
+    "categoryAndReleaseTimePersistence": "Repeated save success, completed reload still resets category and release time; unresolved",
     "reviewSubmitted": false,
     "documentScreenshotReplacedWithCleanStatusBar": true,
     "draftSaveReceipt": "Save success observed after screenshot replacement"
@@ -67,5 +77,5 @@
     "vivo publish field persistence"
   ],
   "privacy": "No raw reviewer credentials, contacts or private agreements stored in this evidence",
-  "workstation": "Mac locked at continuation; browser actions blocked until manual unlock"
+  "workstation": "Native Chrome accessible; Huawei login restored. No browser-access or lock blocker at this observation."
 }

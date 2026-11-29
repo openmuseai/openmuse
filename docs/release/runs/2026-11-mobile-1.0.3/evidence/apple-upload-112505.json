@@ -1,0 +1,29 @@
+{
+  "schema": "openmuse.apple-upload/1",
+  "observedOn": "2026-11-29",
+  "observationMethod": "Native CUA Transporter UI and independent Chrome App Store Connect TestFlight upload list",
+  "applicationId": "6827192902",
+  "displayName": "Office Harness",
+  "bundleId": "com.openmuseai.mobile",
+  "version": "1.0.3",
+  "build": 112505,
+  "artifactSha256": "c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c",
+  "deliveryStatus": "delivered with warning",
+  "deliveryTimeAsDisplayed": "Nov 29, 2026 7:03 PM",
+  "processingStatus": "processing; not yet in selectable test build list",
+  "warning": {
+    "code": 90725,
+    "sdk": "iOS26.5",
+    "message": "Starting April2027 iOS/iPadOS uploads require iOS27 SDK/Xcode27 or later",
+    "blockingDelivery": false
+  },
+  "storefrontsPreviouslyVerified": [
+    "CN",
+    "US"
+  ],
+  "testFlightGroupAssigned": false,
+  "physicalAcceptance": false,
+  "reviewSubmitted": false,
+  "reviewApproved": false,
+  "published": false
+}

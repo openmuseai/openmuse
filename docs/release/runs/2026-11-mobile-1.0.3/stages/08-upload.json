@@ -2,7 +2,7 @@
   "id": "08-upload",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Four Android channels parsed112504 and saved drafts/four same-build screenshots; OPPO/Xiaomi/vivo clean document image saved, Huawei replacement pending. App Store CN+US selected, automatic after approval; rejected version still associates1.0.0(16). iOS112505 signed IPA verified, not uploaded. Zero new review submissions/listings. Mac locked; AI materials, public policy deployment, OTP/reviewer access, vivo field persistence and final regressions remain.",
+  "summary": "Android112504 parsed on Huawei, Xiaomi, OPPO and vivo; four clean same-build screenshots saved on all four. OPPO original Doubao proof ZIP saved. iOS112505 delivered with future SDK warning90725 and processing in App Store Connect; CN+US remain selected. No new review submissions/listings. AI materials, public policy deployment, OTP/reviewer access, vivo field persistence and final regression/merge gates remain.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112502.json",
@@ -14,7 +14,8 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-channel-uploads-112504-20261129.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json"
   ],
   "exceptions": [
     "Upstream prerequisites, current screenshots/review account, final source freeze and core regression not complete"
@@ -27,8 +28,9 @@
     "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
     "domestic-native-browser-20261129.json": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c",
     "domestic-channel-uploads-112504-20261129.json": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9",
-    "apple-review-20261127.json": "5d695f367e203258030dfe9eac5badf9b1449db86d88c36ea81a4bd77b558634",
-    "four-channel-progress-112504-20261129.json": "2549823f75bc59c152f415f98ddb8d1484e8513d99c02d39e069570596df8611",
-    "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b"
+    "apple-review-20261127.json": "da2aee75a28fe3774b2b83d0f7677d80e7369b3a5d34f51f24b76847a755f084",
+    "four-channel-progress-112504-20261129.json": "8649f333d3c4aef64ea315d938765d35f771c90e41ef08a713ab4242022687d5",
+    "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b",
+    "apple-upload-112505.json": "16764acb76ec722257998b70d125034a67092f6141f3d6bbfe3d480e17bf5956"
   }
 }
