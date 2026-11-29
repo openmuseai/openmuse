@@ -1,0 +1,50 @@
+{
+  "region": "cn",
+  "release": "20261130-365990759c26",
+  "exactRouteOverrides": 4,
+  "serverConfigs": [
+    {
+      "name": "cn.openmuseai.com",
+      "target": "/etc/nginx/sites-available/cn.openmuseai.com",
+      "beforeSha256": "1c75a3ba15b7beeaf3883c76e5d9afcd333171a87e6da6c2390b585a4bb70f0a",
+      "afterSha256": "a483c5f27a8ac6127566d04fb75874db507c8b9fb28864dd282b4e33e31f9b2f",
+      "tlsServerBlocksChanged": 1
+    },
+    {
+      "name": "openmuseai.com",
+      "target": "/etc/nginx/sites-available/openmuseai.com",
+      "beforeSha256": "9d95eab7640a7cd445f556846b0c296bea76c499a11777760c333472604d3b98",
+      "afterSha256": "3cb5341a1861643dc69afb66e8046d4ebb2a2836d3e627fc206b704b5a94af38",
+      "tlsServerBlocksChanged": 1
+    }
+  ],
+  "backupDirectory": "/var/backups/openmuse-legal/20261130-365990759c26",
+  "publicVerification": [
+    {
+      "url": "https://cn.openmuseai.com/en/privacy/",
+      "status": 200,
+      "sha256": "8693838804939f332e0a54d99ae5263aede64e5a94ac2df73f4e01889f39b9dc",
+      "revision": "20261130-365990759c26"
+    },
+    {
+      "url": "https://cn.openmuseai.com/zh/privacy/",
+      "status": 200,
+      "sha256": "18c3ef2d81fb68f8a2f643505a1ce33a7636d795e10dee0085a5ad3eddbe1ef3",
+      "revision": "20261130-365990759c26"
+    },
+    {
+      "url": "https://openmuseai.com/en/privacy/",
+      "status": 200,
+      "sha256": "8693838804939f332e0a54d99ae5263aede64e5a94ac2df73f4e01889f39b9dc",
+      "revision": "20261130-365990759c26"
+    },
+    {
+      "url": "https://openmuseai.com/zh/privacy/",
+      "status": 200,
+      "sha256": "18c3ef2d81fb68f8a2f643505a1ce33a7636d795e10dee0085a5ad3eddbe1ef3",
+      "revision": "20261130-365990759c26"
+    }
+  ],
+  "otherRoutesChanged": false,
+  "wholeWebsiteBranchDeployed": false
+}

@@ -1,0 +1,34 @@
+{
+  "build": 112506,
+  "buildRecord": {
+    "status": "store-candidate",
+    "lane": "ios-appstore",
+    "defaultLanguage": "en",
+    "targetStorefronts": [
+      "CN",
+      "US"
+    ],
+    "serviceRegions": [
+      "cn",
+      "us"
+    ],
+    "showChinaFiling": true,
+    "artifact": "OpenMuse-ios-appstore-1.0.3-112506.ipa",
+    "sha256": "24d5a901828d2dee3d29068522f678ede56013d1884d186ce60f41f657ff613d",
+    "commit": "6cde8f40fc93ffabd3494edcdf4c67c4d719a6e4",
+    "dirtySource": false,
+    "runtimeProductionInputsComplete": true,
+    "onlineSignedPublicationVerified": false,
+    "testsPassed": true,
+    "englishDistributionTestsPassed": true,
+    "appFilingNumber": "粤ICP备2024331713号-5A",
+    "bundleId": "com.openmuseai.mobile",
+    "versionName": "1.0.3",
+    "buildNumber": 112506,
+    "filingCertificateSha1": "12c7ff3a2a764f0442a08b9fe77ec056b81841f6",
+    "teamId": "SDPXS943DW",
+    "remainingGates": "See app/openmuse_mobile/release_materials/09-国内海外上架流水线.zh-CN.md G0-G6"
+  },
+  "supersededBy": 112507,
+  "uploaded": false
+}

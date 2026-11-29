@@ -1,0 +1,85 @@
+{
+  "schema": "openmuse.simulator-acceptance/1",
+  "date": "2026-11-30",
+  "build": 112507,
+  "kind": "arm64 Debug simulator, not distribution IPA",
+  "source": {
+    "distributionClient": "4cd36eb70e761a47859326525d8dbc14dda8ee11",
+    "simulatorClient": "6cde8f40fc93ffabd3494edcdf4c67c4d719a6e4",
+    "onlyClientDelta": "Existing gateway test waits for its real loopback media receipt; no app runtime code differs.",
+    "ecosystem": "cdb4f130d525a92be10eed794c3c6bbcd2f80f46",
+    "markdown": "d9b82009c743439d13033c1ec6f4e5709db038fe",
+    "genOffice": "30186977bbd901dca4de039d907e1ddc05de119d",
+    "pluginSourcesLockSha256": "eae75457a6a7b5771fa5e6e2a9a912a0ae84344626bcfdb107b451069e7a8dc7"
+  },
+  "passedSelectedTests": 13,
+  "runs": [
+    {
+      "run": "phone-us-store-112507",
+      "passedTests": 3,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "87382c867282054b80cf4981fb16fda75750facc55927ce177029beae5aac245",
+      "rawLogSha256": "7a2ee1dc8ef2c45c390d532c682addb32f913175477717f5608a095da963e90e"
+    },
+    {
+      "run": "ipad-first-use-112507",
+      "passedTests": 2,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "6e0f078040fdfac8c2867cc107719aec13d98f33ad7fcad350b51e10c92b77f6",
+      "rawLogSha256": "fc9ff885d2c69df6b37a497bee984813880dbf3677046618f6911074bb05940b"
+    },
+    {
+      "run": "ipad-controls-final-112507",
+      "passedTests": 1,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "2b148e0f30e158a83de0d56a61e5bbc970f6bfec0129e2909e406937ab61913e",
+      "rawLogSha256": "e046d1db7f78033d5e07248e08e7d3ba2fbad334678d58fa58889a3a446c6674"
+    },
+    {
+      "run": "ipad-cold-persistence-112507",
+      "passedTests": 1,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "68fcf558cd692a573147a3d8a197b53374a40d8d13b83fe1126515f104d8c4eb",
+      "rawLogSha256": "55065a1f5a510db6041c336cc42cf749eca3a18a650a6a4ce136d02afaa4bc6c"
+    },
+    {
+      "run": "phone-rendered-store-112507",
+      "passedTests": 1,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "ead20737b59165f2e9fee3aafd9c27e1ce672d885a11a1c3d8b6a5b3dcedbdd5",
+      "rawLogSha256": "91119ff4804ee44bef3f4ef67e8851c52487ac2fa9e313cabe91231105e8be41"
+    },
+    {
+      "run": "ipad-rendered-restarted-112507",
+      "passedTests": 1,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "6f278086aa6fffe8d1667a837ba837b9ef2b1d50bef231db1d3ee2ff54c02ad0",
+      "rawLogSha256": "c27309c7c914483adc33734e6ab6be824729a7166d31d95a85998f9eb4f57dd0"
+    },
+    {
+      "run": "ipad-cn-store-112507",
+      "passedTests": 3,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "ce5bbb126440f91a8f181695b4a02d1d9f07a4534e3e0ec56307f7ffa1c3104c",
+      "rawLogSha256": "f0d3cc673365ed5daead3bb6c04e6ea5f51f96ef16e1eb721440cfee8846b659"
+    },
+    {
+      "run": "phone-cn-store-final-112507",
+      "passedTests": 1,
+      "failedTests": 0,
+      "xcresultInfoPlistSha256": "e73da7808d99678129d912ddff5cb7952e6aa48b3d7abc5dd8d5464a8b63449e",
+      "rawLogSha256": "5feb12652b01312d2782a210550cb1e218e9719b3a70572084b50ac7a73fced2"
+    }
+  ],
+  "storeScreenCount": 16,
+  "contentInjection": false,
+  "privateAccountFixturesIncluded": false,
+  "limitations": [
+    "Debug simulator validation is distinct from signed IPA, TestFlight and physical-device validation.",
+    "Real completion/failure notification delivery remains unverified because both paired QA Desktops were offline.",
+    "Simulator Settings deep link opened the Settings root; a denied permission restored through that page is not claimed. Clean-device Allow and Deny paths passed separately.",
+    "Doubao filing documents support only the relevant mainland qualification. Actual downstream API/contract applicability and same-or-equal privacy protection for arbitrary selected recipients remain unverified.",
+    "Some advanced shared editor dialogs are outside the primary phone/wide-control localization change.",
+    "XCTest historical driver mistakes and the zero-test runner-cache attempts are retained locally and excluded from passed counts."
+  ]
+}

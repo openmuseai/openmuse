@@ -1,0 +1,11 @@
+{
+  "checkedOn": "2026-11-30",
+  "mainlandFilingMaterial": "operator supplied two-page Doubao algorithm filing/cooperation proof; no private PDF copied into Git",
+  "filingScope": "Doubao mainland qualification only; does not establish all-provider privacy or overseas usage rights",
+  "applicability": "Actual downstream API domains and service-account terms remain unverified. Model connections remain unrestricted per owner instruction.",
+  "primarySource": "https://docs.volcengine.com/docs/ark/volcengine-ark-platform-terms?lang=zh",
+  "section": "3.7.7",
+  "publicPolicyVersion": "2026-11-30",
+  "termsDateCaution": "The currently advertised Doubao model agreement and privacy policy versions were published November27 and become effective December3; do not treat that future version as already effective on November30.",
+  "blanketEqualProtectionClaim": false
+}

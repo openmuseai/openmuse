@@ -1,0 +1,146 @@
+[
+  {
+    "file": "store112507-en-notifications-final.png",
+    "sourceRun": "phone-rendered-store-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "845e98dbe850b523dbf764d55555cb6c0c0ad7ed5edbad5c17a674a300063b45",
+    "sourceAttachment": "599C8747-69B3-4B1C-9880-4AEC99E90D10.png"
+  },
+  {
+    "file": "store112507-en-presentation-final.png",
+    "sourceRun": "phone-rendered-store-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "ade44777ed3fdf6e0707046b8f8b202f98ef2329f4cc08f5d45dc6357ff8303b",
+    "sourceAttachment": "C8EB8616-D087-44DC-B97C-611202F3F9DE.png"
+  },
+  {
+    "file": "store112507-en-smart-document-final.png",
+    "sourceRun": "phone-rendered-store-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "f23bbdf0423419b67725246a10d504f172bbd55cfa6aa9fd1330bcf9e6c2f2dd",
+    "sourceAttachment": "58DC859D-196F-4C97-93E7-4394019662E4.png"
+  },
+  {
+    "file": "store112507-en-home-final.png",
+    "sourceRun": "phone-rendered-store-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "0f7b4213f474e297beefa14e4f3b36c46d645e0b266472db08af15adda8362f2",
+    "sourceAttachment": "E3549704-3A87-41C6-B09A-3998B2E3057F.png"
+  },
+  {
+    "file": "store112507-ipad-en-notifications-final.png",
+    "sourceRun": "ipad-rendered-restarted-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "f30bff1391cdc176cd6bef4905bd1f1580d5b609fd55b5e47f26b75af10d858f",
+    "sourceAttachment": "576C9C96-45B7-4D23-96BA-F39D817004B0.png"
+  },
+  {
+    "file": "store112507-ipad-en-presentation-final.png",
+    "sourceRun": "ipad-rendered-restarted-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "a7b7f7ac8dfe098d3ff805cee716bf3dc97c043b70fc9b4b3ca48987985f67e4",
+    "sourceAttachment": "3378F14C-23C2-4616-8E2F-787F6DB48029.png"
+  },
+  {
+    "file": "store112507-ipad-en-smart-document-final.png",
+    "sourceRun": "ipad-rendered-restarted-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "c118353abfd780aaf2aa19dfe1f783a5857d2e21b4a066306f3620452e236d1c",
+    "sourceAttachment": "3924DFAF-8AD8-400B-8856-390ADC2D4C24.png"
+  },
+  {
+    "file": "store112507-ipad-en-home-final.png",
+    "sourceRun": "ipad-rendered-restarted-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "5d459bf8d5b8a0d11adfdbce14061d63612fd1a66ab6ed4b50016385a72bcf5a",
+    "sourceAttachment": "6228E601-5CD6-4D6D-B5E4-D2ACB0BC5344.png"
+  },
+  {
+    "file": "store112507-ipad-zh-notifications.png",
+    "sourceRun": "ipad-cn-store-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "6d4314c85252dc479cb4429c275f14acf0e3ff38e8b57333a52bb6d8a73f14c0",
+    "sourceAttachment": "190652BA-C498-47BE-B099-4D4DB8FFCFF3.png"
+  },
+  {
+    "file": "store112507-ipad-zh-presentation.png",
+    "sourceRun": "ipad-cn-store-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "22ae352a72dc413f7aa3814be81b96f32e1a0efa359039eb0c1fa085fd2ad8f7",
+    "sourceAttachment": "82C82877-F0B5-45FE-8A23-B4782DF376EA.png"
+  },
+  {
+    "file": "store112507-ipad-zh-smart-document.png",
+    "sourceRun": "ipad-cn-store-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "b3865f695c22d5d066ef56e387bc453b0214ca5fd126c3769b428803e24f1526",
+    "sourceAttachment": "34D68843-E318-4745-8D50-99BC2763257D.png"
+  },
+  {
+    "file": "store112507-ipad-zh-home.png",
+    "sourceRun": "ipad-cn-store-112507",
+    "test": null,
+    "width": 2064,
+    "height": 2752,
+    "sha256": "0056384729156c62cea6fda1b47d770856ecae6e315c275499d58c0c0d040083",
+    "sourceAttachment": "0436860E-CEA5-49AD-B146-B3F5B90008EB.png"
+  },
+  {
+    "file": "store112507-zh-notifications.png",
+    "sourceRun": "phone-cn-store-final-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "fe45cf5966130a3fb4b84b1d78e98a5099220d4ceed432296e6d45e4369bab0e",
+    "sourceAttachment": "951519C8-6AC4-4322-95FC-6D05DC731D44.png"
+  },
+  {
+    "file": "store112507-zh-presentation.png",
+    "sourceRun": "phone-cn-store-final-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "7ea4d0d93b5b65e83209cdbf95fbf6749e426ee63d48147124c229ab6eb0f53c",
+    "sourceAttachment": "749E70DF-1735-428D-87F7-60AB2422E414.png"
+  },
+  {
+    "file": "store112507-zh-smart-document.png",
+    "sourceRun": "phone-cn-store-final-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "0e0c14615a876811c762bfd1a544b9b5716fe54815740ff0a63ad792c7ac0212",
+    "sourceAttachment": "E231CD33-C916-4EDC-B9E3-BBDA0ADB4B20.png"
+  },
+  {
+    "file": "store112507-zh-home.png",
+    "sourceRun": "phone-cn-store-final-112507",
+    "test": null,
+    "width": 1206,
+    "height": 2622,
+    "sha256": "213c99815608a655ef41351dd1d704a5379fab5fcb3c99b2c623f30919fa0ca1",
+    "sourceAttachment": "523225FC-C850-41A5-A8B2-946541CC14AC.png"
+  }
+]

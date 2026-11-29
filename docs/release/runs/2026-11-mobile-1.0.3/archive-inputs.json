@@ -165,7 +165,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/release.json",
       "target": "release.json",
-      "sha256": "e41581a898cbd77c162aee8ba1a09a5824e8ea5de496af865be6e344d797e827",
+      "sha256": "b86ad7d943935e4803da6d3184a46eef1145ab47c11f73ca9b3d14f26e9d9638",
       "reviewedForSecrets": true
     },
     {
@@ -183,19 +183,19 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/03-privacy.json",
       "target": "stages/03-privacy.json",
-      "sha256": "9efd1c8fb69481d8518d93a42592d64582443cc19fe715418706056a36d7e6ec",
+      "sha256": "b99814bf575874401e6c7aa4cbf2b4b60c1f7bd8e46edf7efaa950e4d9aebdd3",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/04-tests.json",
       "target": "stages/04-tests.json",
-      "sha256": "7a36664fe8ae5f024ddae4f7a3dd0b1dca3d2e1555445c47c65cf18691ce0fc9",
+      "sha256": "95db0d7ea963bc5d772b898782e5b72a9dda0b0adb8d37db30531319687682c9",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/05-build.json",
       "target": "stages/05-build.json",
-      "sha256": "81008c7b627873fff8e9d17c5fa68830a80c3868274789896dbf8910f7d8c46a",
+      "sha256": "cf39f2147f5225b4afb386128dbc032d94496aaeb0c2dfbc4facfec2634658a8",
       "reviewedForSecrets": true
     },
     {
@@ -207,13 +207,13 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/07-materials.json",
       "target": "stages/07-materials.json",
-      "sha256": "8a187ccba9909105c9f04569ad870d17bb4759c10e52a07d9b7f03443391a4ad",
+      "sha256": "78b03edf5239550d651b17dc0fd2dad2fca9012ebe0cc7b4638c5215d18ba5fa",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/08-upload.json",
       "target": "stages/08-upload.json",
-      "sha256": "910e7ced80096faba93ea5e5d9466214c30075c42c65bb524f860ec5c6bb4447",
+      "sha256": "6ea7a73e5f3a18478b4fe094df08149a6445340402f19ec177c27bfe0c28cc30",
       "reviewedForSecrets": true
     },
     {
@@ -886,6 +886,600 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-processed112505-pins-20261129.json",
       "target": "evidence/native-processed112505-pins-20261129.json",
       "sha256": "86cf1c8ed861653883a6078d5ef054abc826254b82b73b8b667011a32b9fc7ca",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112507-signature-report.txt",
+      "target": "evidence/ios-appstore-112507-signature-report.txt",
+      "sha256": "fe596da5fab7deefd81b8eca3006d852342a7d1bd4b2adae21fbe0a915b5b64f",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112505-history.json",
+      "target": "evidence/candidate-112505-history.json",
+      "sha256": "133d5453026c011acb9e61a4dc1d66b47f6a3fdb22beaa65e31bfe3f914339a2",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112506-signature-report.txt",
+      "target": "evidence/ios-appstore-112506-signature-report.txt",
+      "sha256": "0577b940d3e83229c819f55b91bef162e165ee3eb260210b60abedc5e4e73068",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112506-runtime-input-report.json",
+      "target": "evidence/ios-appstore-112506-runtime-input-report.json",
+      "sha256": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112507-runtime-input-report.json",
+      "target": "evidence/ios-appstore-112507-runtime-input-report.json",
+      "sha256": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
+      "target": "evidence/apple-upload-112507.json",
+      "sha256": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
+      "target": "evidence/ios-appstore-build-112507.json",
+      "sha256": "3ec8a04b7c081c843cef5455b4ab31630b556654ed9968fd30b250bf85e37c8f",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112506-history.json",
+      "target": "evidence/candidate-112506-history.json",
+      "sha256": "746e18cc0e002c438a9c62ce5e25ac85dff669c8d27905189d89b90ad38f9485",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112506.json",
+      "target": "evidence/ios-appstore-build-112506.json",
+      "sha256": "3548e7ba1c6fa4027b1b15a1ef6b6631aced1896f71923763c6b832a9459cd7a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/simulator-app-identity.json",
+      "target": "evidence/ios-simulator-112506/simulator-app-identity.json",
+      "sha256": "87e026a25c6d651acd18f97a2a834e256d86cb24e3a2778d92016054773eaf9f",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/simulator-entitlements.plist",
+      "target": "evidence/ios-simulator-112506/simulator-entitlements.plist",
+      "sha256": "3cc0a35bc2adf752fd67cb1d7db05fd6954f528e113dc231f76c3897ffa99fe2",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/pptx-storage-verification.json",
+      "target": "evidence/ios-simulator-112506/pptx-storage-verification.json",
+      "sha256": "777b18dc4752f5517df61bda9a9c5c38581e8604bcee6944c9a560160ed010b0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/execution-index.json",
+      "target": "evidence/ios-simulator-112506/execution-index.json",
+      "sha256": "742f74ad3e1602ebe65eb3f1e0b616ed09af48bb14b9c445d3b9eae733b1714a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/ai-recipient-evidence-draft.json",
+      "target": "evidence/ios-simulator-112506/ai-recipient-evidence-draft.json",
+      "sha256": "9bcccdeba240d364c1426d4d9904f68e2262c1e8c4f3ff72099d2d4e1b458ac6",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-native-microphone-dialog.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-native-microphone-dialog.png",
+      "sha256": "a8c198df4f90f65e0f2c8ecab7e9d3782a32198285d5b3c772438ab5bc7b6c83",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-notifications-disabled.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-notifications-disabled.png",
+      "sha256": "686ce4f11c11f835061e55e2f7556c17c3ff20dbd21b4c25c27191fdfc0446b1",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-home.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-home.png",
+      "sha256": "23e2c47cb5510cda920c0b03e49268aa43b007345abfc7cd8921707f66118a26",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-document-reopened-marker-visible.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-document-reopened-marker-visible.png",
+      "sha256": "e8ba8d89fb3013b36209c84f1bb836c5f4af48db78be75facf9014232f642e3c",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-pptx-touch-save-complete.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-pptx-touch-save-complete.png",
+      "sha256": "659995ed8a88dc9339ec22c70e6202a119bfd030aa874414fb1c9dd0c9cca9ab",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-notification-refusal.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-notification-refusal.png",
+      "sha256": "2b436d8410fb361dcf11a8cb404195934ee78d7cc1b9348b43d2becf109c449a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-microphone-refusal-draft-retained.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-microphone-refusal-draft-retained.png",
+      "sha256": "502a43f4ccbdaf7206ade74a5e03873accc6ff80e54a7c12816679ca794a931e",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-notifications-allowed.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-notifications-allowed.png",
+      "sha256": "e4dc888be6dc01a9817de1bbd5d652cc625329a60ab378d8789e3476ccd64572",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-document-reopened-marker-visible.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-document-reopened-marker-visible.png",
+      "sha256": "4ce9d30918a9f5988a9a6a9e5a25e32cf3d8c4e4c85796566a288cdd3cbd1a2a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-consent-unchecked-after-refusal.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-consent-unchecked-after-refusal.png",
+      "sha256": "44317e24522fd7a1f51558cf83bd1b5ce441630b1640b43007bb5d109cee7823",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-smart-document-english-title.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-smart-document-english-title.png",
+      "sha256": "faf046b6346915ae4eb81e72d42022e1fae83bdb5a6771fcb305e0f55fdd27ba",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-pptx-reopened-saved-title.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-pptx-reopened-saved-title.png",
+      "sha256": "944d72748bb259d5ce8c85575333fb8efac2af3b3d268a7f43b2adfd67794d46",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-native-notification-dialog.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-native-notification-dialog.png",
+      "sha256": "9acd787e7d5da691324ea681817095a99b1fad8937fb41b3cc39db8e8806115b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-pptx-after-touch-undo.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-pptx-after-touch-undo.png",
+      "sha256": "af1e878395298508acbdb142b58b2bdda8ddabfe3a85917af849a6a1dc4c5de0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/screens/review112506-cn-document-title-localized.png",
+      "target": "evidence/ios-simulator-112506/screens/review112506-cn-document-title-localized.png",
+      "sha256": "d1eb60882c9af95db2ce8f119b185aef2826c8f52a39ff77222e8811965ca7e3",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/document-marker-visible.execution.log",
+      "target": "evidence/ios-simulator-112506/results/document-marker-visible.execution.log",
+      "sha256": "06118cb4197ae4b24e8cf39b7c5ebcdfb0d25236c731b394f60d5cbd9c8530d7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/cn-fresh-consent-notifications.summary.json",
+      "target": "evidence/ios-simulator-112506/results/cn-fresh-consent-notifications.summary.json",
+      "sha256": "7a7fd79e4a4337054f12fefd3fabfbe098000a5181b73605c749c4aa6b88881e",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/document-final-history-persistence.execution.log",
+      "target": "evidence/ios-simulator-112506/results/document-final-history-persistence.execution.log",
+      "sha256": "6a9a57e863f5093a4a7b61ce96c606bb791b6b817019e45632e30354b6148402",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/document-final-history-persistence.summary.json",
+      "target": "evidence/ios-simulator-112506/results/document-final-history-persistence.summary.json",
+      "sha256": "68a169b2552bba867dbdb4c1377f4a68e589a082d2ae6ed4c712e92f1a051181",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/cn-native-microphone-final.summary.json",
+      "target": "evidence/ios-simulator-112506/results/cn-native-microphone-final.summary.json",
+      "sha256": "7ac368322a6196f9906ba2af3b7254215827b3dc23f2ef77903a81d5e00b12d3",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/pptx-title-text.summary.json",
+      "target": "evidence/ios-simulator-112506/results/pptx-title-text.summary.json",
+      "sha256": "88f2b7f2371e6e40d441119a428c2432d36aefe1076c7a6b3e03982cc307cdbb",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/pptx-reopen-select-edit.summary.json",
+      "target": "evidence/ios-simulator-112506/results/pptx-reopen-select-edit.summary.json",
+      "sha256": "555f68481504762c88eccc30ef5c2f74875683af57adb55ef15dd6c427b2df6b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/notification-final-denial.execution.log",
+      "target": "evidence/ios-simulator-112506/results/notification-final-denial.execution.log",
+      "sha256": "09134406c5744dfbdf57d0fff7a964c0915753ea14bb762b554df557ae19a4cc",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/pptx-title-text.execution.log",
+      "target": "evidence/ios-simulator-112506/results/pptx-title-text.execution.log",
+      "sha256": "34bd208a1bba14f46c09ca64f646cc879af8ce25c81fff69f83183532af6e1fb",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/final-first-use.summary.json",
+      "target": "evidence/ios-simulator-112506/results/final-first-use.summary.json",
+      "sha256": "70db643e0c17cda9a422ff8801e3e814123654035509dd8e20ebfffddb1ac65b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/cn-document-persistence.execution.log",
+      "target": "evidence/ios-simulator-112506/results/cn-document-persistence.execution.log",
+      "sha256": "8561b940bc56d783ad3fbc95ad346c5a99d68cc6cd0cd34b9c92bfc93e426f77",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/final-first-use.execution.log",
+      "target": "evidence/ios-simulator-112506/results/final-first-use.execution.log",
+      "sha256": "4ffa19073d7dbacf5a85a35c9e9ba825983f38746006c27c5e894e1c4daceaab",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/document-marker-visible.summary.json",
+      "target": "evidence/ios-simulator-112506/results/document-marker-visible.summary.json",
+      "sha256": "b7be0fab4886ae940454893fd690b976a974f587afcad67eef9bb5a289693099",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/localized-document.execution.log",
+      "target": "evidence/ios-simulator-112506/results/localized-document.execution.log",
+      "sha256": "9e1d914a27d97625863e724a53368499468223aebabd90e5444dbb00ab5700af",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/localized-document.summary.json",
+      "target": "evidence/ios-simulator-112506/results/localized-document.summary.json",
+      "sha256": "2eb7801e218f86a0d2b0569ac5199cb05ecf5e6f80df7c4fe1b6267c98762e54",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/cn-native-microphone-final.execution.log",
+      "target": "evidence/ios-simulator-112506/results/cn-native-microphone-final.execution.log",
+      "sha256": "1c455a9e921271c796321f4af75962d3b44b7b4a3e7424994049a579df07035a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/pptx-reopen-select-edit.execution.log",
+      "target": "evidence/ios-simulator-112506/results/pptx-reopen-select-edit.execution.log",
+      "sha256": "7130e84e06b458f992639014a939d322ba897d93a4af02c1bd4257fcd5784b6a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/cn-document-persistence.summary.json",
+      "target": "evidence/ios-simulator-112506/results/cn-document-persistence.summary.json",
+      "sha256": "ecf0df1ba9f7cba43e73fbfaa14e5f4096e7248e464f9007ea194d50754c30c0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/pptx-edit-history-save.summary.json",
+      "target": "evidence/ios-simulator-112506/results/pptx-edit-history-save.summary.json",
+      "sha256": "5f43392fbfd49ba31b2bfee04f59c4cb1231642e1e193c6c8ab13b659e5c8c23",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/notification-final-denial.summary.json",
+      "target": "evidence/ios-simulator-112506/results/notification-final-denial.summary.json",
+      "sha256": "21ac0afc7302b794187a25a880d9eb7fa117e5e161536a90adf077ab8684faa8",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/pptx-edit-history-save.execution.log",
+      "target": "evidence/ios-simulator-112506/results/pptx-edit-history-save.execution.log",
+      "sha256": "ca049ab9bfd7ecf85f697eebb647ab1491408d54cfac361ff34560b8dc94f39c",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112506/results/cn-fresh-consent-notifications.execution.log",
+      "target": "evidence/ios-simulator-112506/results/cn-fresh-consent-notifications.execution.log",
+      "sha256": "2a30babd7c7dce5de3cfd329c19b9a249b30eda001102d62d2018ecb8dae0027",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/native-plan-pins.json",
+      "target": "evidence/ios-simulator-112507/native-plan-pins.json",
+      "sha256": "1ea6f02515dddd3bcc064b22cb24c450864fef22c1496c1fa85210f035e64522",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/attempt-history.json",
+      "target": "evidence/ios-simulator-112507/attempt-history.json",
+      "sha256": "4e5c2d616a00d9a1cdeb8310250ae68958712858ddc83ab0f95bdba8bf035165",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/automated-checks.json",
+      "target": "evidence/ios-simulator-112507/automated-checks.json",
+      "sha256": "ad863e324875b10e223cd6ba5a1a98513c76c5b9f66701298e50e24673f88648",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/native-result-pins.json",
+      "target": "evidence/ios-simulator-112507/native-result-pins.json",
+      "sha256": "c7140bf2fe1af3e489fd539811c6bd055d5e1515bd017fb9251face47e123471",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/plugin-sources.lock.json",
+      "target": "evidence/ios-simulator-112507/plugin-sources.lock.json",
+      "sha256": "eae75457a6a7b5771fa5e6e2a9a912a0ae84344626bcfdb107b451069e7a8dc7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/simulator-app-identity-112507.json",
+      "target": "evidence/ios-simulator-112507/simulator-app-identity-112507.json",
+      "sha256": "c9c4c2e94e7d090e84a80361990d65c557ed3839a43f291133e661ec1b7a8e7f",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/execution-index.json",
+      "target": "evidence/ios-simulator-112507/execution-index.json",
+      "sha256": "ccc1a1d8c699d8894eb1971518b391bd04567cff23b002d1943f6ef874b625b7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-controls-final-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/ipad-controls-final-112507.execution.log",
+      "sha256": "7461c3ac7be01f9e99357452a857ff5b7d2b955cf700b87c8a3ff19739c17bc3",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-cold-persistence-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/ipad-cold-persistence-112507.execution.log",
+      "sha256": "1b0b4118e5dd5126739d1ba66df796605911ff86626478f9c85c77a9a10645dc",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/phone-rendered-store-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/phone-rendered-store-112507.summary.json",
+      "sha256": "633e22ccd40203d236a2c1aaafdfac2db2b9692f0f0bfa26f3824979bc9047a0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/phone-us-store-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/phone-us-store-112507.summary.json",
+      "sha256": "f0f4a924127f64339ba061909110a43820ca9e1b5c1b86a4d7e636e073481f2c",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/phone-cn-store-final-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/phone-cn-store-final-112507.execution.log",
+      "sha256": "6f876e86de472e4e098c938855ac299cf018c2ca718dd56e5ad448c0f468a523",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-controls-final-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/ipad-controls-final-112507.summary.json",
+      "sha256": "0b8d6424cc6f014c82a16499e9222f404761881ab11126375a58701f800d2894",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-rendered-restarted-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/ipad-rendered-restarted-112507.summary.json",
+      "sha256": "1d176a2366c5c2f0bb20be5e1a6bc9ca637b79d0ca522cd2440c564369ea3a44",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/phone-rendered-store-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/phone-rendered-store-112507.execution.log",
+      "sha256": "a22aa393d93c0e5a81574c173451312749afea0c55c787b87aadfcde2f3c9d15",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/phone-us-store-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/phone-us-store-112507.execution.log",
+      "sha256": "0c4022c6f2f059b894c2319d148f57253b6b69524f9d90e3284585b2ad636553",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-rendered-restarted-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/ipad-rendered-restarted-112507.execution.log",
+      "sha256": "043e64833659787dcb3e05afb18d60e6aa89890dfb928bd6eec64a8d7c06a2ca",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-cold-persistence-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/ipad-cold-persistence-112507.summary.json",
+      "sha256": "c80c4acd5b4a8b368425cb9d0a55e81b8f70747fd63332397ae3adf526bba36d",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-first-use-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/ipad-first-use-112507.summary.json",
+      "sha256": "2ced9a7ed756ad2827e925c0713fe9dde372285f28cf3bcc0ffb208859091191",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/phone-cn-store-final-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/phone-cn-store-final-112507.summary.json",
+      "sha256": "acf78ee0cdaefd7e0cbf848ed5a2f67d849d3f3fa220a148a241b29fc93f2540",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-cn-store-112507.summary.json",
+      "target": "evidence/ios-simulator-112507/results/ipad-cn-store-112507.summary.json",
+      "sha256": "a2b2f7671fda24b5f4e68ca572000999da95bce22470789b02d9c7b479475699",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-first-use-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/ipad-first-use-112507.execution.log",
+      "sha256": "765710e6020417490aa1d2742629c290beb4b6ead1695aa6b99ce759f924c8ff",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/results/ipad-cn-store-112507.execution.log",
+      "target": "evidence/ios-simulator-112507/results/ipad-cn-store-112507.execution.log",
+      "sha256": "c19f440fccdab86dddc096ae43b91ecc75321729baf464f4e23ddbe1f98227d7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-en-smart-document-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-en-smart-document-final.png",
+      "sha256": "c118353abfd780aaf2aa19dfe1f783a5857d2e21b4a066306f3620452e236d1c",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-en-home-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-en-home-final.png",
+      "sha256": "0f7b4213f474e297beefa14e4f3b36c46d645e0b266472db08af15adda8362f2",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-home.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-home.png",
+      "sha256": "0056384729156c62cea6fda1b47d770856ecae6e315c275499d58c0c0d040083",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-notifications.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-notifications.png",
+      "sha256": "6d4314c85252dc479cb4429c275f14acf0e3ff38e8b57333a52bb6d8a73f14c0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-zh-notifications.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-zh-notifications.png",
+      "sha256": "fe45cf5966130a3fb4b84b1d78e98a5099220d4ceed432296e6d45e4369bab0e",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-en-presentation-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-en-presentation-final.png",
+      "sha256": "a7b7f7ac8dfe098d3ff805cee716bf3dc97c043b70fc9b4b3ca48987985f67e4",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-en-presentation-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-en-presentation-final.png",
+      "sha256": "ade44777ed3fdf6e0707046b8f8b202f98ef2329f4cc08f5d45dc6357ff8303b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-zh-home.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-zh-home.png",
+      "sha256": "213c99815608a655ef41351dd1d704a5379fab5fcb3c99b2c623f30919fa0ca1",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-zh-smart-document.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-zh-smart-document.png",
+      "sha256": "0e0c14615a876811c762bfd1a544b9b5716fe54815740ff0a63ad792c7ac0212",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-zh-presentation.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-zh-presentation.png",
+      "sha256": "7ea4d0d93b5b65e83209cdbf95fbf6749e426ee63d48147124c229ab6eb0f53c",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/manifest.json",
+      "target": "evidence/ios-simulator-112507/store-screens/manifest.json",
+      "sha256": "42fd1c6ec8b71fc57574bf515ab7175efb91b81ffb5f0055016ed44de0fb4ea7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-en-notifications-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-en-notifications-final.png",
+      "sha256": "845e98dbe850b523dbf764d55555cb6c0c0ad7ed5edbad5c17a674a300063b45",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-presentation.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-presentation.png",
+      "sha256": "22ae352a72dc413f7aa3814be81b96f32e1a0efa359039eb0c1fa085fd2ad8f7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-en-notifications-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-en-notifications-final.png",
+      "sha256": "f30bff1391cdc176cd6bef4905bd1f1580d5b609fd55b5e47f26b75af10d858f",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-smart-document.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-zh-smart-document.png",
+      "sha256": "b3865f695c22d5d066ef56e387bc453b0214ca5fd126c3769b428803e24f1526",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-en-smart-document-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-en-smart-document-final.png",
+      "sha256": "f23bbdf0423419b67725246a10d504f172bbd55cfa6aa9fd1330bcf9e6c2f2dd",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/store-screens/store112507-ipad-en-home-final.png",
+      "target": "evidence/ios-simulator-112507/store-screens/store112507-ipad-en-home-final.png",
+      "sha256": "5d459bf8d5b8a0d11adfdbce14061d63612fd1a66ab6ed4b50016385a72bcf5a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/replay/SimulatorReviewUITests.swift",
+      "target": "evidence/ios-simulator-112507/replay/SimulatorReviewUITests.swift",
+      "sha256": "d6594e632ccd8ba83a045c0ba851be19c50f9753f24bbac1ccd869afc857779e",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/replay/README.txt",
+      "target": "evidence/ios-simulator-112507/replay/README.txt",
+      "sha256": "9370e74f4b9e43cde5bfe5369bc49e7c5ebac1c136fd71a5b9a10bd7f4d3d257",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/replay/OfficeHarnessAcceptance.xcodeproj/project.pbxproj",
+      "target": "evidence/ios-simulator-112507/replay/OfficeHarnessAcceptance.xcodeproj/project.pbxproj",
+      "sha256": "9c50dd926f5df2e17f2a21fa44f910399a1bf9602da36c0612d6765d171f1f61",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/replay/OfficeHarnessAcceptance.xcodeproj/xcshareddata/xcschemes/OfficeHarnessAcceptance.xcscheme",
+      "target": "evidence/ios-simulator-112507/replay/OfficeHarnessAcceptance.xcodeproj/xcshareddata/xcschemes/OfficeHarnessAcceptance.xcscheme",
+      "sha256": "4247bfd6f6604ab1e63a76b6923b17ac849a34a6e1c7848aeeb24cb072504b39",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
+      "target": "evidence/public-privacy-20261130/deployment-cn.json",
+      "sha256": "885d7d94e4931ffa83e3f2e187cc306d59fe82b8a1f95770c7431beb044f453d",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
+      "target": "evidence/public-privacy-20261130/deployment-us.json",
+      "sha256": "f3de0c05adb89bb628bf191e4b55d9479eae61d0e492efd90c337cd00ce19ebc",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/manifest.json",
+      "target": "evidence/public-privacy-20261130/manifest.json",
+      "sha256": "365990759c2649e20495bb5f3fb4205453b73c8e5bd8e68d34e3e47c5bbcb6c7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json",
+      "target": "evidence/public-privacy-20261130/provider-evidence.json",
+      "sha256": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225",
       "reviewedForSecrets": true
     }
   ]

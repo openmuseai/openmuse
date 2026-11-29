@@ -1,0 +1,28 @@
+{
+  "observedOn": "2026-11-30",
+  "channel": "App Store Connect",
+  "appId": "6827192902",
+  "version": "1.0.3",
+  "build": 112507,
+  "artifactSha256": "236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f",
+  "transporterDelivery": "delivered with warning at November30 01:52 local time",
+  "warning": {
+    "code": 90725,
+    "sdk": "iOS26.5",
+    "futureRequirement": "iOS27/Xcode27 from April2027"
+  },
+  "appStoreProcessing": "processing as last observed in TestFlight upload table",
+  "versionDraftAssociatedBuild": 112505,
+  "reviewNotesUpdated": true,
+  "storeScreens": {
+    "EnglishPhone": 4,
+    "EnglishIPad": 4,
+    "ChinesePhone": 4,
+    "ChineseIPad": 4,
+    "sameBuild": 112507,
+    "kind": "unmodified Debug simulator captures; matching source composition"
+  },
+  "reviewSubmitted": false,
+  "reviewApproved": false,
+  "published": false
+}

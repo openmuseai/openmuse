@@ -2,7 +2,7 @@
   "id": "05-build",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Android112504 and iOS112505 signed candidates built from clean pinned sources. iOS112505 SHA c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c;125 tests/analyzer/privacy purpose/closure checks pass. RC tags only; final regression, MR merges and source freeze pending.",
+  "summary": "Signed112507 built from clean Client4cd36eb7/Ecosystemcdb4f13/markdownd9b82009/genOffice30186977. SHA236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f.125 tests/analyzer/privacy/closure/signature pass. Prior112506 retained without upload. MR merges/source freeze pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-build.json",
@@ -14,7 +14,14 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/repository-candidates-112504.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-runtime-input-report.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-signature-report.txt"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112505-signature-report.txt",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/execution-index.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/automated-checks.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json"
   ],
   "exceptions": [
     "Final MR merges/stable release tags and source freeze pending"
@@ -24,10 +31,19 @@
     "cn-build.json": "294bdec0a9b568a47b4d2038ffddc31500b67e7c622eac4c9df64b6f9a35ed62",
     "ios-appstore-build-112502.json": "68220f5874963bf07d9150c1b949c38cc9afba789e55792108da65fa7b16b25d",
     "cn-build-112502.json": "0b04d4787613f0e5bd6d6356ab6ac9a3104db77c89f328e9f7c6cc63d1091f64",
+    "ios-appstore-build-112503.json": "36505a960c54321f8fa5f3ce3b25c96afce8de8a9bd44763b28bec0706c03511",
+    "cn-build-112503.json": "1b71947dd5485de4caa25811f3afe1d0fa7f65d5a962be9a2de9ebd569f6308a",
     "cn-build-112504.json": "b7abda12f6898de1be08803947d459802c53b1247b4122df44790635ed6bf8ff",
     "repository-candidates-112504.json": "ed2e6939aa8d5bbefb673b304db5c488b1481d6c154eb88b1ffa84aec784a801",
     "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b",
     "ios-appstore-112505-runtime-input-report.json": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
-    "ios-appstore-112505-signature-report.txt": "77729eda2992a2b6af094e11eb5246965e3936d0aedd98d0e2ff8043f4089896"
+    "ios-appstore-112505-signature-report.txt": "77729eda2992a2b6af094e11eb5246965e3936d0aedd98d0e2ff8043f4089896",
+    "execution-index.json": "ccc1a1d8c699d8894eb1971518b391bd04567cff23b002d1943f6ef874b625b7",
+    "automated-checks.json": "ad863e324875b10e223cd6ba5a1a98513c76c5b9f66701298e50e24673f88648",
+    "apple-upload-112507.json": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+    "ios-appstore-build-112507.json": "3ec8a04b7c081c843cef5455b4ab31630b556654ed9968fd30b250bf85e37c8f",
+    "deployment-cn.json": "885d7d94e4931ffa83e3f2e187cc306d59fe82b8a1f95770c7431beb044f453d",
+    "deployment-us.json": "f3de0c05adb89bb628bf191e4b55d9479eae61d0e492efd90c337cd00ce19ebc",
+    "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225"
   }
 }

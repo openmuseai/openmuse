@@ -1,0 +1,36 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "3ED8F92B-A998-4A4C-A7E3-F871C8A3C81E",
+        "deviceName": "Office Harness 112507 iPad Store QA",
+        "modelName": "iPad Pro 13-inch (M5)",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 0,
+      "passedTests": 2,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "OfficeHarnessAcceptance · Built with macOS 26.5",
+  "expectedFailures": 0,
+  "failedTests": 0,
+  "finishTime": 1795971678.773,
+  "passedTests": 2,
+  "result": "Passed",
+  "skippedTests": 0,
+  "startTime": 1795971653.782,
+  "statistics": [],
+  "testFailures": [],
+  "title": "Test - OfficeHarnessAcceptance",
+  "topInsights": [],
+  "totalTestCount": 2
+}

@@ -1,0 +1,13 @@
+{
+  "CFBundleIdentifier": "com.openmuseai.mobile",
+  "CFBundleDisplayName": "Office Harness",
+  "CFBundleShortVersionString": "1.0.3",
+  "CFBundleVersion": "112506",
+  "DTSDKName": "iphonesimulator26.5",
+  "MinimumOSVersion": "15.1",
+  "NSMicrophoneUsageDescription": "Office Harness uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.",
+  "CFBundleLocalizations": null,
+  "kernelSha256": "955003087c5a8d04f79daffb2ac6b81e6cd487a58b8befd4d67707c1861385a5",
+  "containsTemporaryDiagnostic": false,
+  "kind": "arm64 Debug iPhone simulator; not an App Store IPA"
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "locale": "en",
+    "file": "en/privacy/index.html",
+    "sha256": "8693838804939f332e0a54d99ae5263aede64e5a94ac2df73f4e01889f39b9dc",
+    "source": "Muse-WebSite/config/legal-documents.json",
+    "sourceCommit": "73af744",
+    "scriptFree": true
+  },
+  {
+    "locale": "zh",
+    "file": "zh/privacy/index.html",
+    "sha256": "18c3ef2d81fb68f8a2f643505a1ce33a7636d795e10dee0085a5ad3eddbe1ef3",
+    "source": "Muse-WebSite/config/legal-documents.json",
+    "sourceCommit": "73af744",
+    "scriptFree": true
+  }
+]

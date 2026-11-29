@@ -1,0 +1,32 @@
+[
+  {
+    "log": "muse103-ios-112507-build-final.log",
+    "sha256": "30869b14a011786ac2806bd03e8984f554a1db37601d693e42bcbadce97f1277",
+    "resultLines": [
+      "Production runtime public inputs: PASS (online publication still requires acceptance)",
+      "Mobile dependency and payload closure: PASS (/Users/mac/src/openmuse-io/Muse-Release-1.0.3/Muse-Client/app/openmuse_mobile/.dart_tool/package_config.json)",
+      "No issues found! (ran in 15.2s)",
+      "00:32 +125: All tests passed!",
+      "iOS privacy purpose strings: PASS (Photos, microphone, local network)",
+      "iOS asset executable scan: PASS",
+      "Mobile dependency and payload closure: PASS (/var/folders/gg/dzp5f_5n7rqbyyn9s0sd58z80000gn/T/tmp.dvj52Hdbt2/ipa/Payload/Runner.app)",
+      "Android ELF load-segment alignment: PASS (0 arm64 libraries)",
+      "Mobile dependency and payload closure: PASS (/Users/mac/src/openmuse-io/Muse-Release-1.0.3/Muse-Client/dist/mobile/1.0.3-112507/ios-appstore/OpenMuse-ios-appstore-1.0.3-112507.ipa)",
+      "SHA-256: 236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f"
+    ]
+  },
+  {
+    "log": "wide-and-mobile-regression.log",
+    "sha256": "d0e0bc966222fb423117147b1d9214cc2d9693500cd7574ab3e3f4a25672ecfc",
+    "resultLines": [
+      "00:55 +46: All tests passed!"
+    ]
+  },
+  {
+    "log": "ai-send-consent.log",
+    "sha256": "2ae84acc9304d8d8a99b8a2e1e1e6af9855f911fc26820a30755da4d9b765f58",
+    "resultLines": [
+      "00:00 +5: All tests passed!"
+    ]
+  }
+]

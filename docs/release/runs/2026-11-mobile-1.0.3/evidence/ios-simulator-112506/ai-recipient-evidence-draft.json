@@ -1,0 +1,28 @@
+{
+  "checkedOn": "2026-11-29",
+  "decision": "retain arbitrary model connections; supplement evidence for actual recipients",
+  "actualReviewRecipients": "awaiting service names and API domains from owner",
+  "sources": [
+    {
+      "provider": "Doubao via Volcengine Ark",
+      "url": "https://docs.volcengine.com/docs/ark/doubao-model-service-agreement?lang=zh",
+      "applicableSections": [
+        "4.1-4.4"
+      ],
+      "finding": "No foundation-model training without separate authorization. Separate data-authorization agreement or incentive plans change this condition. Statutory compliance review can process content.",
+      "applicability": "Requires actual Ark endpoint, applicable contracting entity, and confirmation of any separate data authorization."
+    },
+    {
+      "provider": "Volcengine Ark platform",
+      "url": "https://docs.volcengine.com/docs/ark/volcengine-ark-platform-terms?lang=zh",
+      "applicableSections": [
+        "3.7.7-3.7.9"
+      ],
+      "finding": "Default no model training without separate consent; compliance, troubleshooting, and abnormal-usage review exceptions. Additional sandbox protections depend on purchased service configuration.",
+      "applicability": "Does not prove encryption-sandbox subscription, universal zero retention, or protection by arbitrary downstream providers."
+    }
+  ],
+  "localMaterials": "/Users/mac/src/openmuse-io/Muse-Client/materials/AIGC_LINCES",
+  "coverage": "Doubao only; no blanket same-or-equal protection assertion for arbitrary recipients",
+  "status": "evidence-prepared; owner applicability confirmation and deployment remain pending"
+}

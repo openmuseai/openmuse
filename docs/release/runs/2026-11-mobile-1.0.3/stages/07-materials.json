@@ -2,14 +2,21 @@
   "id": "07-materials",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Four domestic channels prepared. Copyright original2pages and Doubao5-page submission visually checked without modifying signed originals; each platform acceptance, current screenshots and dedicated review-account verification pending. 2026-11-29: native version PRD/progress refreshed and fixed112504 APK/original-material hashes rechecked; user console URLs recorded, but only empty IAB tabs available, no access to authenticated Chrome. No new fields filled, uploads or submissions. Public privacy content needs notification/AI alignment.",
+  "summary": "All16 current bilingual iPhone/iPad screenshots captured and uploaded. November30 privacy policy deployed on CN,US and main domains; notes saved. Actual AI recipient/service-account privacy applicability and mainland review validation remain open.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-pdf-review-20261128.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-materials-20261128.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-prd-progress-20261129.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-submission-preparation-20261129.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-submission-preparation-20261129.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/execution-index.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/automated-checks.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json"
   ],
   "exceptions": [
     "Candidate screenshots, review account and remaining vivo fields pending"
@@ -20,6 +27,13 @@
     "domestic-pdf-review-20261128.json": "b4953393f99ceee44aa6442990773ee3a7c4aabf61050388fffe3dac06bbf32c",
     "domestic-materials-20261128.json": "a1b674213242d1ec95660a4c74b3198d8a5b30a21d98840ca376b4cf8488c610",
     "native-prd-progress-20261129.json": "7ce7bc493dc9f0e1860a52a12d2dc4522bd169c25bd2989b6fdb505108091457",
-    "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae"
+    "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
+    "execution-index.json": "ccc1a1d8c699d8894eb1971518b391bd04567cff23b002d1943f6ef874b625b7",
+    "automated-checks.json": "ad863e324875b10e223cd6ba5a1a98513c76c5b9f66701298e50e24673f88648",
+    "apple-upload-112507.json": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+    "ios-appstore-build-112507.json": "3ec8a04b7c081c843cef5455b4ab31630b556654ed9968fd30b250bf85e37c8f",
+    "deployment-cn.json": "885d7d94e4931ffa83e3f2e187cc306d59fe82b8a1f95770c7431beb044f453d",
+    "deployment-us.json": "f3de0c05adb89bb628bf191e4b55d9479eae61d0e492efd90c337cd00ce19ebc",
+    "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225"
   }
 }

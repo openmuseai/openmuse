@@ -1,0 +1,15 @@
+{
+  "scope": "new isolated QA simulator; real persisted files read-only",
+  "artifacts": [
+    {
+      "relativePath": "Library/Application Support/resource-center/e0c6cea5e03c43357333982949ef30e2dcdefa51c71d406d427700c04adfaaa3/documents/blobs/a2dd5de7a939e82b451158af801fca16cbb51be17d6afda6eaa496df77d40abf",
+      "sha256": "a2dd5de7a939e82b451158af801fca16cbb51be17d6afda6eaa496df77d40abf",
+      "slide1ContainsSavedMarker": true
+    },
+    {
+      "relativePath": "Library/Application Support/resource-center/e0c6cea5e03c43357333982949ef30e2dcdefa51c71d406d427700c04adfaaa3/documents/blobs/724bd205af82db614c30d06be1a484e0f3498bc49c051c2b451efe6dc563b8da",
+      "sha256": "724bd205af82db614c30d06be1a484e0f3498bc49c051c2b451efe6dc563b8da",
+      "slide1ContainsSavedMarker": false
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "id": "08-upload",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Android112504 parsed on Huawei, Xiaomi, OPPO and vivo; four clean same-build screenshots saved on all four. OPPO original Doubao proof ZIP saved. iOS112505 delivered with future SDK warning90725, processed, available in existing internal group and persisted on App Store1.0.3 draft; CN+US remain selected. No new review submissions/listings. AI materials, public policy deployment, OTP/reviewer access, vivo field persistence and final regression/merge gates remain.",
+  "summary": "112507 delivered through Transporter at01:52 with future SDKwarning90725; ASC TestFlight upload row stillprocessing. Version draft remains112505 until new buildselectable.16 current bilingual screenshots uploaded. Android112504 channel drafts unchanged. No new review submission or listing.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112502.json",
@@ -15,7 +15,14 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112505.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/execution-index.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-simulator-112507/automated-checks.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json"
   ],
   "exceptions": [
     "Upstream prerequisites, current screenshots/review account, final source freeze and core regression not complete"
@@ -24,6 +31,7 @@
     "apple-upload.json": "b20f1ef17cae13e49a64ff146cee3592f1a48b3eea2f8a05a3de51a256324a4a",
     "apple-upload-112502.json": "607247c2f6fa44b75095c7553043dfbcc741c435d5c2a001a4392f69a90aba73",
     "vivo-upload-112502.json": "d00796383da2c15a4f1de673df1d0f97a0fcabcfbb21eff41fc326cb045bae20",
+    "candidate-channel-progress-112503.json": "29f57d84623f9f4b15b25119622be428d6862e591d5a3a84a1f78dfe1b6072aa",
     "native-prd-progress-20261129.json": "7ce7bc493dc9f0e1860a52a12d2dc4522bd169c25bd2989b6fdb505108091457",
     "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
     "domestic-native-browser-20261129.json": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c",
@@ -31,6 +39,13 @@
     "apple-review-20261127.json": "2d9c11871fedeb0acf2da551f6f65cf1ddb39f0662425f2fc24e94fb47778822",
     "four-channel-progress-112504-20261129.json": "8649f333d3c4aef64ea315d938765d35f771c90e41ef08a713ab4242022687d5",
     "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b",
-    "apple-upload-112505.json": "dd88c9daab621f03ba9b62e7b5b5a4dccc48822d4406084438a5f39d3832f1e9"
+    "apple-upload-112505.json": "dd88c9daab621f03ba9b62e7b5b5a4dccc48822d4406084438a5f39d3832f1e9",
+    "execution-index.json": "ccc1a1d8c699d8894eb1971518b391bd04567cff23b002d1943f6ef874b625b7",
+    "automated-checks.json": "ad863e324875b10e223cd6ba5a1a98513c76c5b9f66701298e50e24673f88648",
+    "apple-upload-112507.json": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+    "ios-appstore-build-112507.json": "3ec8a04b7c081c843cef5455b4ab31630b556654ed9968fd30b250bf85e37c8f",
+    "deployment-cn.json": "885d7d94e4931ffa83e3f2e187cc306d59fe82b8a1f95770c7431beb044f453d",
+    "deployment-us.json": "f3de0c05adb89bb628bf191e4b55d9479eae61d0e492efd90c337cd00ce19ebc",
+    "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225"
   }
 }

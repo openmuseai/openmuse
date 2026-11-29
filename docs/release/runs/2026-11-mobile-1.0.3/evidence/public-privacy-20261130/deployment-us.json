@@ -1,0 +1,31 @@
+{
+  "region": "us",
+  "release": "20261130-365990759c26",
+  "exactRouteOverrides": 4,
+  "serverConfigs": [
+    {
+      "name": "us.openmuseai.com",
+      "target": "/etc/nginx/sites-enabled/us.openmuseai.com",
+      "beforeSha256": "993449d67eece5cbc552f430790f60239068e4884af849eb6827a6bcf3c12094",
+      "afterSha256": "7bfe084b49085b0f5abd4fd9f2dcb5db41ea3a97b6e6c3cf36dfb08654352b59",
+      "tlsServerBlocksChanged": 1
+    }
+  ],
+  "backupDirectory": "/var/backups/openmuse-legal/20261130-365990759c26",
+  "publicVerification": [
+    {
+      "url": "https://us.openmuseai.com/en/privacy/",
+      "status": 200,
+      "sha256": "8693838804939f332e0a54d99ae5263aede64e5a94ac2df73f4e01889f39b9dc",
+      "revision": "20261130-365990759c26"
+    },
+    {
+      "url": "https://us.openmuseai.com/zh/privacy/",
+      "status": 200,
+      "sha256": "18c3ef2d81fb68f8a2f643505a1ce33a7636d795e10dee0085a5ad3eddbe1ef3",
+      "revision": "20261130-365990759c26"
+    }
+  ],
+  "otherRoutesChanged": false,
+  "wholeWebsiteBranchDeployed": false
+}

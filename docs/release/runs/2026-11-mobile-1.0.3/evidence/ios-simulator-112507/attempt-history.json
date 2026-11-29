@@ -1,0 +1,28 @@
+{
+  "firstFormalBuild": {
+    "outcome": "failed: disk exhausted while archiving",
+    "rawLogSha256": "f26c4a5dc69272e8a0547ddb23920c68da18d9e4c276c802f5fda66c874898be"
+  },
+  "secondFormalBuild": {
+    "outcome": "124 mobile tests passed; RS-UI-06 media-receipt assertion raced loopback HTTP completion",
+    "rawLogSha256": "2bd92fa3d9e7ae78f502b934480da30b6541cf95ac91e186c62b8bac646fead1"
+  },
+  "correction": {
+    "client": "4cd36eb70e761a47859326525d8dbc14dda8ee11",
+    "assertionRetained": true,
+    "boundedWaitForActualReceipt": true,
+    "focusedTestPassed": true,
+    "finalFormalMobileTests": 125
+  },
+  "ipadPersistence": {
+    "initialDriverSpaceSelectorFailure": true,
+    "actualTypedMarker": "Qapadsaved",
+    "independentColdRestartVerificationPassed": true
+  },
+  "chineseStoreCapture": {
+    "initialDriverExpectedEnglishSlideLabel": true,
+    "observedActualLabel": "幻灯片 1 / 4",
+    "localizedRecapturePassed": true
+  },
+  "zeroTestRunnerCacheAttemptsCountedAsPass": false
+}

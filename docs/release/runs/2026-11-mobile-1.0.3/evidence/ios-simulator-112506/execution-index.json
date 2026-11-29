@@ -1,0 +1,266 @@
+{
+  "schema": "openmuse.simulator-acceptance/1",
+  "date": "2026-11-29",
+  "device": "iPhone17Pro",
+  "os": "iOS26.5",
+  "simulatorId": "01B39F60-39C3-4BE0-A915-9D8B8FD93EE2",
+  "sourceClient": "6cde8f40fc93ffabd3494edcdf4c67c4d719a6e4",
+  "sourceEcosystem": "12e320a321dc159390dbdaa9a9f0e04f6ba1c30f",
+  "sourceMarkdown": "bf3f88be9198f2f096afdf2ecb6ee166f7316f13",
+  "sourceGenOffice": "30186977bbd901dca4de039d907e1ddc05de119d",
+  "artifactKind": "Debug simulator binary; distribution IPA separately signed",
+  "candidatePassedTests": 13,
+  "runs": [
+    {
+      "run": "localized-document",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "61dd9aa574ea5030380ec175e209ad14767cb3a12a062ad75fcf0ef42535e894",
+      "xcresultInfoPlistSha256": "1ccce2c7f732dcf79372bd9aa1738a16bb79bf84a9ab3991a40b27fdbe9ea557"
+    },
+    {
+      "run": "document-final-history-persistence",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "f143c695ff86e88ac1f595eddbde43013e6b0349fd15396db125b5959a77589f",
+      "xcresultInfoPlistSha256": "62b0623dfb7d45eddd1987fd5d2a5dfa6c0750974991cd99f82f1c65e22456a6"
+    },
+    {
+      "run": "document-marker-visible",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "eeb2075d099f32277b5b5e88ec32ddcca00b51b10ced66d4b74064a0eec873b7",
+      "xcresultInfoPlistSha256": "51c6d1da202a9c5855b63cfa8e203f10c309a5c4a926a6a85fe83c3d2ae3d169"
+    },
+    {
+      "run": "notification-final-denial",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "ce5df2be341252de0073dbb236eac9012cc984979885d6393a07161cf70634e9",
+      "xcresultInfoPlistSha256": "be1689218aa50a573d3970fab656f5dafcc359c87a6ae422657efc5993518d28"
+    },
+    {
+      "run": "pptx-title-text",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "ca21a3ad76575c3ecf1f3d6de3d50456a6f9037e423ee32452dd0821c0c111d5",
+      "xcresultInfoPlistSha256": "0ef0cef9889ceccd9bcbaa138b62c6359f43d2eb329d93fa35bc3b73739cab78"
+    },
+    {
+      "run": "pptx-edit-history-save",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "d8b1f8793fea6fa69560fded5ff6546c0d5ba23a4f0ba235501c1bef902576f2",
+      "xcresultInfoPlistSha256": "5444e74c61440b2d8484e136f6e886238e318e22507fc0a6ab4613b4609cf6a4"
+    },
+    {
+      "run": "pptx-reopen-select-edit",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "3fdb1962bfda3a457cc0fc175e16ebdc01b68252c309e9e96a0112f7d4946f51",
+      "xcresultInfoPlistSha256": "7582ef8562a650d1e8ef1e5b0d780433277ee49e5376a32bbc16a06f70c749a4"
+    },
+    {
+      "run": "cn-fresh-consent-notifications",
+      "build": 112506,
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "rawLogSha256": "193ff31dd4e50a966dc09398d315048eb40f09ee0e5caa61ea5985c6b16f7a45",
+      "xcresultInfoPlistSha256": "bd5e8658281b826c09309857eedc39bc7f9f26d9f13f1042e847d4ca8c0430a0"
+    },
+    {
+      "run": "cn-native-microphone-final",
+      "build": 112506,
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "rawLogSha256": "dc9814ecfee28a7f756527f8cd87432cc7c9921d4e73c9eac559344f28290904",
+      "xcresultInfoPlistSha256": "73938be7ea54ee2ffdb12a4a0b24a5d717e2a5b1fff248c357c44cf515f45e5b"
+    },
+    {
+      "run": "cn-document-persistence",
+      "build": 112506,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "rawLogSha256": "d74a45c870866be073b9413a4fc6f6f8bf033d6eee0ce28f5f5d8eef16489368",
+      "xcresultInfoPlistSha256": "f2a49df592003781cba6fbda8c751af09f1c9069c34d2cbc62f8576b940411f9"
+    },
+    {
+      "run": "final-first-use",
+      "build": 112505,
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "rawLogSha256": "e220baa1e385824cef6e058ac73408df3e9b58bcf7a6fd62d4590b29534b67b0",
+      "xcresultInfoPlistSha256": "c119e1bf9d5595525c6dacb7ce334292ec7d82c6a4f9f47c6742f5899bbe59c6"
+    }
+  ],
+  "screens": [
+    {
+      "path": "screens/review112506-smart-document-english-title.png",
+      "sha256": "faf046b6346915ae4eb81e72d42022e1fae83bdb5a6771fcb305e0f55fdd27ba",
+      "sourceRun": "localized-document",
+      "sourceAttachment": "7CAC22C5-BEE3-4DD1-B353-8A00227951A6.png",
+      "timestamp": 1795955020.353,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-document-reopened-marker-visible.png",
+      "sha256": "e8ba8d89fb3013b36209c84f1bb836c5f4af48db78be75facf9014232f642e3c",
+      "sourceRun": "document-marker-visible",
+      "sourceAttachment": "E13C3C89-6F7D-4072-BB94-BB2ED9732871.png",
+      "timestamp": 1795956231.49,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-notification-refusal.png",
+      "sha256": "2b436d8410fb361dcf11a8cb404195934ee78d7cc1b9348b43d2becf109c449a",
+      "sourceRun": "notification-final-denial",
+      "sourceAttachment": "EEFE5C5C-3D2D-484B-AC13-EE8CA0BBC900.png",
+      "timestamp": 1795955634.908,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-native-notification-dialog.png",
+      "sha256": "9acd787e7d5da691324ea681817095a99b1fad8937fb41b3cc39db8e8806115b",
+      "sourceRun": "notification-final-denial",
+      "sourceAttachment": "304A0A80-1A25-4C87-B8AC-960F423792C0.png",
+      "timestamp": 1795955632.936,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-pptx-touch-save-complete.png",
+      "sha256": "659995ed8a88dc9339ec22c70e6202a119bfd030aa874414fb1c9dd0c9cca9ab",
+      "sourceRun": "pptx-edit-history-save",
+      "sourceAttachment": "0D91CA93-D673-41DA-AC8E-DBC8EF041B8E.png",
+      "timestamp": 1795955931.914,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-pptx-after-touch-undo.png",
+      "sha256": "af1e878395298508acbdb142b58b2bdda8ddabfe3a85917af849a6a1dc4c5de0",
+      "sourceRun": "pptx-edit-history-save",
+      "sourceAttachment": "317771FD-1904-4E68-B0AA-B39EBA496BB9.png",
+      "timestamp": 1795955929.491,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-pptx-reopened-saved-title.png",
+      "sha256": "944d72748bb259d5ce8c85575333fb8efac2af3b3d268a7f43b2adfd67794d46",
+      "sourceRun": "pptx-reopen-select-edit",
+      "sourceAttachment": "499918AA-15B9-40D4-8A41-5CB9A9AEFCF4.png",
+      "timestamp": 1795956152.933,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-home.png",
+      "sha256": "23e2c47cb5510cda920c0b03e49268aa43b007345abfc7cd8921707f66118a26",
+      "sourceRun": "cn-fresh-consent-notifications",
+      "sourceAttachment": "3840F1FE-8DA1-4002-8006-93FDAFA8C0AC.png",
+      "timestamp": 1795956532.304,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-consent-unchecked-after-refusal.png",
+      "sha256": "44317e24522fd7a1f51558cf83bd1b5ce441630b1640b43007bb5d109cee7823",
+      "sourceRun": "cn-fresh-consent-notifications",
+      "sourceAttachment": "87623107-3F12-49D1-AE20-15F05F206AF0.png",
+      "timestamp": 1795956528.177,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-notifications-disabled.png",
+      "sha256": "686ce4f11c11f835061e55e2f7556c17c3ff20dbd21b4c25c27191fdfc0446b1",
+      "sourceRun": "cn-fresh-consent-notifications",
+      "sourceAttachment": "70D86A37-4C00-4EF1-A3E0-EE2B97E9626A.png",
+      "timestamp": 1795956539.756,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-notifications-allowed.png",
+      "sha256": "e4dc888be6dc01a9817de1bbd5d652cc625329a60ab378d8789e3476ccd64572",
+      "sourceRun": "cn-fresh-consent-notifications",
+      "sourceAttachment": "5586F9AB-4060-46A6-92E4-2727B1D8DF13.png",
+      "timestamp": 1795956538.952,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-microphone-refusal-draft-retained.png",
+      "sha256": "502a43f4ccbdaf7206ade74a5e03873accc6ff80e54a7c12816679ca794a931e",
+      "sourceRun": "cn-native-microphone-final",
+      "sourceAttachment": "5DB2BBC7-64FD-426C-AD8E-33EAB667CBF2.png",
+      "timestamp": 1795956777.059,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-native-microphone-dialog.png",
+      "sha256": "a8c198df4f90f65e0f2c8ecab7e9d3782a32198285d5b3c772438ab5bc7b6c83",
+      "sourceRun": "cn-native-microphone-final",
+      "sourceAttachment": "B200D28D-39D4-4A6F-9C7E-44D9E3A43616.png",
+      "timestamp": 1795956774.835,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-document-reopened-marker-visible.png",
+      "sha256": "4ce9d30918a9f5988a9a6a9e5a25e32cf3d8c4e4c85796566a288cdd3cbd1a2a",
+      "sourceRun": "cn-document-persistence",
+      "sourceAttachment": "CA761BC7-2C04-4DE7-AB71-942ABBB7BEFE.png",
+      "timestamp": 1795956865.42,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    },
+    {
+      "path": "screens/review112506-cn-document-title-localized.png",
+      "sha256": "d1eb60882c9af95db2ce8f119b185aef2826c8f52a39ff77222e8811965ca7e3",
+      "sourceRun": "cn-document-persistence",
+      "sourceAttachment": "06A71E64-4D18-4D49-B78B-76DAE705E72D.png",
+      "timestamp": 1795956846.066,
+      "build": 112506,
+      "kind": "unmodified actual XCTest simulator screenshot; disposable sample documents only"
+    }
+  ],
+  "limitations": [
+    "Does not represent TestFlight or physical-iPhone installation.",
+    "The notification-settings URL opened the simulator Settings root; restoring a denied permission through that page is not passed. Separate clean-device Allow and Deny flows passed.",
+    "Real task completion/failure notification delivery requires an online Desktop and is not passed.",
+    "Apple third-party AI privacy evidence is conditional on actual review recipients; no blanket equivalence assertion.",
+    "Historical signed112506 IPA was retained without upload and superseded by112507."
+  ],
+  "authenticatedQaAccount": {
+    "verifiedByNativeXCTest": true,
+    "credentialSource": "operator-authorized local .account; values omitted",
+    "serverRegion": "cn",
+    "desktopDirectoryOfflineRows": 2,
+    "realTaskDeliveryVerified": false,
+    "earlyAuthAssertion": "Login succeeded into automatic Desktop binding sheet; early driver waited for the hidden Account tab and timed out. Subsequent account identity check passed."
+  }
+}
