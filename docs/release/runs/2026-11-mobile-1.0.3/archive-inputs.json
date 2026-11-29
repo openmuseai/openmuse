@@ -807,7 +807,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-20261127.json",
       "target": "evidence/apple-review-20261127.json",
-      "sha256": "da2aee75a28fe3774b2b83d0f7677d80e7369b3a5d34f51f24b76847a755f084",
+      "sha256": "2d9c11871fedeb0acf2da551f6f65cf1ddb39f0662425f2fc24e94fb47778822",
       "reviewedForSecrets": true
     },
     {
@@ -873,13 +873,19 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112505.json",
       "target": "evidence/apple-upload-112505.json",
-      "sha256": "16764acb76ec722257998b70d125034a67092f6141f3d6bbfe3d480e17bf5956",
+      "sha256": "dd88c9daab621f03ba9b62e7b5b5a4dccc48822d4406084438a5f39d3832f1e9",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-upload112505-pins-20261129.json",
       "target": "evidence/native-upload112505-pins-20261129.json",
       "sha256": "42a80cfcdb1dd1c63839d847c1f8c92f0aa53f6447931677fdaba0dec59dc556",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-processed112505-pins-20261129.json",
+      "target": "evidence/native-processed112505-pins-20261129.json",
+      "sha256": "86cf1c8ed861653883a6078d5ef054abc826254b82b73b8b667011a32b9fc7ca",
       "reviewedForSecrets": true
     }
   ]

@@ -521,7 +521,7 @@
       "pendingCandidateBuild": 112504
     },
     "ios-cn": {
-      "status": "112505 delivered with SDK future-upgrade warning; processing independently observed in TestFlight upload list; not submitted",
+      "status": "112505 processed, available in existing OpenMuseIOS internal group and saved on version1.0.3 draft; not submitted",
       "build": 112505,
       "releaseMode": "automatic after approval",
       "reviewSubmitted": false,
@@ -530,7 +530,7 @@
       "pendingCandidateBuild": 112505
     },
     "ios-us": {
-      "status": "112505 delivered with SDK future-upgrade warning; processing independently observed in TestFlight upload list; not submitted",
+      "status": "112505 processed, available in existing OpenMuseIOS internal group and saved on version1.0.3 draft; not submitted",
       "build": 112505,
       "releaseMode": "automatic after approval",
       "reviewSubmitted": false,
@@ -637,7 +637,7 @@
       "packageSha256": "c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c",
       "functionalAcceptance": "pending physical iPhone permission/PPTX regression",
       "storeUploaded": true,
-      "storeProcessing": "processing"
+      "storeProcessing": "complete"
     }
   },
   "updatedOn": "2026-11-29",

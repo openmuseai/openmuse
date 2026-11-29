@@ -10,7 +10,7 @@
   "artifactSha256": "c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c",
   "deliveryStatus": "delivered with warning",
   "deliveryTimeAsDisplayed": "Nov 29, 2026 7:03 PM",
-  "processingStatus": "processing; not yet in selectable test build list",
+  "processingStatus": "complete; ready to submit in TestFlight",
   "warning": {
     "code": 90725,
     "sdk": "iOS26.5",
@@ -21,9 +21,15 @@
     "CN",
     "US"
   ],
-  "testFlightGroupAssigned": false,
+  "testFlightGroupAssigned": true,
   "physicalAcceptance": false,
   "reviewSubmitted": false,
   "reviewApproved": false,
-  "published": false
+  "published": false,
+  "buildId": "1edf3bda-b859-4f09-a1d8-3fd4882c801d",
+  "testFlightGroup": "OpenMuseIOS",
+  "testersInExistingInternalGroup": 1,
+  "testNotesSaved": true,
+  "associatedWithStoreVersion": "1.0.3",
+  "storeBuildAssociationVerifiedAfterReload": true
 }

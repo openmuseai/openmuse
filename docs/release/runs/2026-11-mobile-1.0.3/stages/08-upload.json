@@ -2,7 +2,7 @@
   "id": "08-upload",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Android112504 parsed on Huawei, Xiaomi, OPPO and vivo; four clean same-build screenshots saved on all four. OPPO original Doubao proof ZIP saved. iOS112505 delivered with future SDK warning90725 and processing in App Store Connect; CN+US remain selected. No new review submissions/listings. AI materials, public policy deployment, OTP/reviewer access, vivo field persistence and final regression/merge gates remain.",
+  "summary": "Android112504 parsed on Huawei, Xiaomi, OPPO and vivo; four clean same-build screenshots saved on all four. OPPO original Doubao proof ZIP saved. iOS112505 delivered with future SDK warning90725, processed, available in existing internal group and persisted on App Store1.0.3 draft; CN+US remain selected. No new review submissions/listings. AI materials, public policy deployment, OTP/reviewer access, vivo field persistence and final regression/merge gates remain.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112502.json",
@@ -28,9 +28,9 @@
     "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
     "domestic-native-browser-20261129.json": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c",
     "domestic-channel-uploads-112504-20261129.json": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9",
-    "apple-review-20261127.json": "da2aee75a28fe3774b2b83d0f7677d80e7369b3a5d34f51f24b76847a755f084",
+    "apple-review-20261127.json": "2d9c11871fedeb0acf2da551f6f65cf1ddb39f0662425f2fc24e94fb47778822",
     "four-channel-progress-112504-20261129.json": "8649f333d3c4aef64ea315d938765d35f771c90e41ef08a713ab4242022687d5",
     "ios-appstore-build-112505.json": "24409ef0b0704209c4052acdb6dda8abacb9e69e078968619f573b10fe2e772b",
-    "apple-upload-112505.json": "16764acb76ec722257998b70d125034a67092f6141f3d6bbfe3d480e17bf5956"
+    "apple-upload-112505.json": "dd88c9daab621f03ba9b62e7b5b5a4dccc48822d4406084438a5f39d3832f1e9"
   }
 }

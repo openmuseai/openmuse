@@ -77,7 +77,7 @@
     "sha256": "c8f4941a24fbfc69b25fb32088863f3e82c7e89425847d8fecc8bf87ae7e4b3c",
     "fullMobileTestsPassed": 125,
     "storeUploaded": true,
-    "storeProcessing": "processing; independently observed in TestFlight upload list"
+    "storeProcessing": "complete; available to existing internal group"
   },
   "reviewSubmittedThisRun": false,
   "formalRelease": false,
@@ -93,5 +93,12 @@
     "deployed": false,
     "reason": "Owned remote/deployment destination pending; current origin is third-party AppFlowy repository",
     "localCommit": "5f9ddccaf60360fc928f2578d05579564971c479"
+  },
+  "currentStoreBuildAssociation": {
+    "version": "1.0.3",
+    "build": 112505,
+    "verifiedAfterReload": true,
+    "oldAssociationRemoved": 16,
+    "reviewSubmitted": false
   }
 }
