@@ -207,13 +207,13 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/07-materials.json",
       "target": "stages/07-materials.json",
-      "sha256": "86ed3430720afbb37bb5b2ee67b194492b0075af6e30d818399346ff2c4620a9",
+      "sha256": "8a187ccba9909105c9f04569ad870d17bb4759c10e52a07d9b7f03443391a4ad",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/08-upload.json",
       "target": "stages/08-upload.json",
-      "sha256": "c548b34bf2f2d6873ffa4c8f893ce4fb4e4457c582bfda109f4d3c76c86cb4c5",
+      "sha256": "cf6996984cc968797d92c61ba548d56dea1df8eb1e1d883d47040b08d02edb77",
       "reviewedForSecrets": true
     },
     {
@@ -796,6 +796,12 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-native-browser-20261129.json",
       "target": "evidence/domestic-native-browser-20261129.json",
       "sha256": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-channel-uploads-112504-20261129.json",
+      "target": "evidence/domestic-channel-uploads-112504-20261129.json",
+      "sha256": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9",
       "reviewedForSecrets": true
     }
   ]

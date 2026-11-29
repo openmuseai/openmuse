@@ -2,7 +2,7 @@
   "id": "08-upload",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Apple112503 processed and physically installed via TestFlight, independently verified by devicectl. Transporter final receipt not observed separately. vivo112502 saved/refreshed;113 replacement started, save unverified. No review submission. 2026-11-29: native version PRD/progress refreshed and fixed112504 APK/original-material hashes rechecked; user console URLs recorded, but only empty IAB tabs available, no access to authenticated Chrome. No new fields filled, uploads or submissions. Public privacy content needs notification/AI alignment. Native Chrome subsequently restored: actual vivo112502 draft opened, replace-file selection pending manual system dialog assistance; OPPO list0 apps, Huawei login tab title observed. No candidate upload completion or new submission.",
+  "summary": "2026-11-29: native Chrome verified Android112504 uploaded and parsed on vivo861413, newly created OPPO38194095 and Xiaomi2882303761520620049. Descriptions, permissions and original copyright materials saved; Doubao proof/cooperation uploaded to vivo. Huawei login expired. Missing AI assessment/label/stamped materials, OTPs, current screenshots/review access and vivo category persistence prevent completed submission. No review receipt; previous uploads remain historical. Apple112503 historical processing remains separate; no final freeze or formal release.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112502.json",
@@ -10,7 +10,8 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-channel-progress-112503.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-prd-progress-20261129.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-submission-preparation-20261129.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-native-browser-20261129.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-native-browser-20261129.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-channel-uploads-112504-20261129.json"
   ],
   "exceptions": [
     "Upstream prerequisites, current screenshots/review account, final source freeze and core regression not complete"
@@ -21,6 +22,7 @@
     "vivo-upload-112502.json": "d00796383da2c15a4f1de673df1d0f97a0fcabcfbb21eff41fc326cb045bae20",
     "native-prd-progress-20261129.json": "7ce7bc493dc9f0e1860a52a12d2dc4522bd169c25bd2989b6fdb505108091457",
     "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
-    "domestic-native-browser-20261129.json": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c"
+    "domestic-native-browser-20261129.json": "f0a59cddb2c15759dece984fc0db2882bc794ee16361fca09b115a19d7c64b5c",
+    "domestic-channel-uploads-112504-20261129.json": "82aa075fdef49bac1ec608a7e2804fc01b9815230a760489081ac737103dbae9"
   }
 }
