@@ -2,12 +2,14 @@
   "id": "07-materials",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Four domestic channels prepared. Copyright original2pages and Doubao5-page submission visually checked without modifying signed originals; each platform acceptance, current screenshots and dedicated review-account verification pending.",
+  "summary": "Four domestic channels prepared. Copyright original2pages and Doubao5-page submission visually checked without modifying signed originals; each platform acceptance, current screenshots and dedicated review-account verification pending. 2026-11-29: native version PRD/progress refreshed and fixed112504 APK/original-material hashes rechecked; user console URLs recorded, but only empty IAB tabs available, no access to authenticated Chrome. No new fields filled, uploads or submissions. Public privacy content needs notification/AI alignment.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-pdf-review-20261128.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-materials-20261128.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-materials-20261128.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-prd-progress-20261129.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-submission-preparation-20261129.json"
   ],
   "exceptions": [
     "Candidate screenshots, review account and remaining vivo fields pending"
@@ -16,6 +18,8 @@
     "apple-store-draft.json": "012deb4c85ff01436c8bb2fc206e4f4ac4a144042834123e1ec83862b70371ec",
     "vivo-draft.json": "f8805dad02ca91dd3fbe3e99a01ce89fa763fbaec2613489b8e54e183aa1dadd",
     "domestic-pdf-review-20261128.json": "b4953393f99ceee44aa6442990773ee3a7c4aabf61050388fffe3dac06bbf32c",
-    "domestic-materials-20261128.json": "a1b674213242d1ec95660a4c74b3198d8a5b30a21d98840ca376b4cf8488c610"
+    "domestic-materials-20261128.json": "a1b674213242d1ec95660a4c74b3198d8a5b30a21d98840ca376b4cf8488c610",
+    "native-prd-progress-20261129.json": "7ce7bc493dc9f0e1860a52a12d2dc4522bd169c25bd2989b6fdb505108091457",
+    "domestic-submission-preparation-20261129.json": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae"
   }
 }

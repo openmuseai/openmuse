@@ -1,0 +1,57 @@
+{
+  "schema": "openmuse.prd-progress-update/1",
+  "checkedOn": "2026-11-29",
+  "version": "1.0.3",
+  "documents": [
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "d0595137-6f2a-4804-8ed6-9268dbde18e1",
+      "revision": 7,
+      "sha256": "aab00e7a48ea30519a445ce60cb06992443fd08afc3c048d9d47c55207fdd03d",
+      "publishedRevision": 7
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "1eed3088-d003-4d31-b639-fe54bf9de8d1",
+      "revision": 5,
+      "sha256": "25fcfe17df92a97c2d368e1895cd19b22b5922119dd33845bd4792a4ac761a2b",
+      "publishedRevision": 5
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "963df8d2-d2fd-48b3-91dd-90a74716e157",
+      "revision": 44,
+      "sha256": "2abd1072a1c964b4ab0fed9abe6c8bac7ee28c8c0a599279aa38fdce48067be9",
+      "publishedRevision": 44
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "38a5c4d0-e0b6-4e80-a77c-6bf467bfbb9e",
+      "revision": 22,
+      "sha256": "f08523568defde0232ce495bd0c8f2bcb146fe989f4d7284fcd73de6e8b655d5",
+      "publishedRevision": 22
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "94aa739c-4590-462d-87ad-2a54a8e0d561",
+      "revision": 4,
+      "sha256": "9e092ff0b7895372e6da08c15b71f666a6c3c9437ed25dc68b256deb873f6499",
+      "publishedRevision": 4
+    }
+  ],
+  "requestDocumentId": "966a98dd-e9d7-4684-95fe-31c857086091",
+  "formalRelease": false,
+  "browser": {
+    "observedApps": [
+      "Google Chrome running"
+    ],
+    "connectedBrowsers": [
+      "Codex MCP Apps",
+      "ChatGPT in-app browser"
+    ],
+    "connectedTabs": 0,
+    "previousChromeUrlDenialNotKnownResolved": true
+  },
+  "uploads": 0,
+  "submissions": 0
+}

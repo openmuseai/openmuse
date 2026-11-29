@@ -779,6 +779,18 @@
       "target": "evidence/ci-remote-progress-112504.json",
       "reviewedForSecrets": true,
       "sha256": "fe1013f9be399f36cf44129526876f12eceb0e01737e00c1fb732dcf48268dc0"
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-prd-progress-20261129.json",
+      "target": "evidence/native-prd-progress-20261129.json",
+      "sha256": "7ce7bc493dc9f0e1860a52a12d2dc4522bd169c25bd2989b6fdb505108091457",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-submission-preparation-20261129.json",
+      "target": "evidence/domestic-submission-preparation-20261129.json",
+      "sha256": "fb8c3af908dc9276fe3da47203f202e6e39e9e7d3b0b2597c8207f970c4839ae",
+      "reviewedForSecrets": true
     }
   ]
 }
