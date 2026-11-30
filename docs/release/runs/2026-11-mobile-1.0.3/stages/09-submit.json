@@ -2,22 +2,34 @@
   "id": "09-submit",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "App Store1.0.3(112507) successfully resubmitted; submission and item both show waiting for review. Missing Chinese privacy URL and filing name mismatch fixed; provider ownership confirmed through the dedicated App Info confirmation link. Android channels retain prior drafts, so the overall multi-channel submit stage remains partial.",
+  "summary": "Apple112507 previously resubmitted. Xiaomi/vivo112504 independently verified in review; OPPO112504 now newly submitted successfully, list status审核中 at2026-11-30 10:19:22. Huawei1.0.3 submitted page observed but latest details require session restoration; no duplicate submission or withdrawal.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/appstore-preflight-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-name-alignment-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/muse-ci-recovery-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-pending-applied-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-domestic-pins-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-receipts-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html"
   ],
   "exceptions": [
-    "Other Android channels have not been newly submitted; retain existing channel-specific blockers."
+    "Huawei latest authenticated details and Apple latest status require restored sessions; overall release and legal/material gates remain open."
   ],
   "evidenceDigests": {
     "apple-upload-112507.json": "341a7d32660dbbaba6c03368630102c20a648fbf54062a85b5d50dfcfcc8ae05",
     "appstore-preflight-112507.json": "fb63874656ca9b379b4df7712ec241aa6fc462c863cb26162aac12499c95baab",
     "filing-name-alignment-112507.json": "e8232c58e6d590f1b0357cea00548db8ac8fdd6dd4c55d17a51438f5e9351f5b",
     "apple-review-submission-112507.json": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
-    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19"
+    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19",
+    "four-channel-progress-112504-20261130.json": "45237cf71d7d2a0a0da357a1905ef74588677551528c47ff57f64ec7272657b8",
+    "muse-ci-recovery-20261130.json": "777f409f0fb9dadb448e9acd6dfa5e744b95b558ff32ff29630cfa22220fe98a",
+    "native-pending-applied-112507.json": "c4b3b5866486b631b597e0ff55f50e62cd126e223cce4f6b870c9e0e143addbe",
+    "native-domestic-pins-20261130.json": "90814e32fe6b99383b18976e2fe2f26d1ba6e86e39079992f2c19dab818bfb41",
+    "native-finish-receipts-20261130.json": "d43d29d802feddade01f5be1bc3787c6d15a6e01736e99e6b68ad498f98881ef",
+    "20261130-domestic-receipts.html": "a56453117139cf56b2c838bab4cfff652649ae52cf4edf0835c8f60b548bb82e"
   }
 }

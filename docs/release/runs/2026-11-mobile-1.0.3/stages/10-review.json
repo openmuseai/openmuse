@@ -2,16 +2,29 @@
   "id": "10-review",
   "status": "in_progress",
   "owner": "Codex / Muse-CI",
-  "summary": "Apple1.0.3(112507) submission and item show waiting for review. No approval or listing yet. China mainland AIGC filing declaration last observed pending verification; Android channels not newly submitted.",
+  "summary": "Apple112507 last verified waiting for review at02:30, current login expired. Xiaomi/vivo/OPPO112504 independently verified under review; OPPO submitted at2026-11-30 10:19:22. Huawei1.0.3 submitted page observed, latest authenticated details pending. No approval or public listing newly verified.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-review-submission-112507.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/filing-console-verification-20261105.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/muse-ci-recovery-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-pending-applied-112507.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-domestic-pins-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-receipts-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html"
   ],
   "exceptions": [
-    "Apple review outcome and mainland AIGC verification are pending."
+    "Await platform review outcomes; submission receipt is not approval/listing.",
+    "Huawei latest details and Apple latest status require restored sessions."
   ],
   "evidenceDigests": {
     "apple-review-submission-112507.json": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
-    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19"
+    "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19",
+    "four-channel-progress-112504-20261130.json": "45237cf71d7d2a0a0da357a1905ef74588677551528c47ff57f64ec7272657b8",
+    "muse-ci-recovery-20261130.json": "777f409f0fb9dadb448e9acd6dfa5e744b95b558ff32ff29630cfa22220fe98a",
+    "native-pending-applied-112507.json": "c4b3b5866486b631b597e0ff55f50e62cd126e223cce4f6b870c9e0e143addbe",
+    "native-domestic-pins-20261130.json": "90814e32fe6b99383b18976e2fe2f26d1ba6e86e39079992f2c19dab818bfb41",
+    "native-finish-receipts-20261130.json": "d43d29d802feddade01f5be1bc3787c6d15a6e01736e99e6b68ad498f98881ef",
+    "20261130-domestic-receipts.html": "a56453117139cf56b2c838bab4cfff652649ae52cf4edf0835c8f60b548bb82e"
   }
 }

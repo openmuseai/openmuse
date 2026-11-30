@@ -361,13 +361,36 @@
   "stores": {
     "android-cn": {
       "channel": "vivo",
-      "status": "112504 upload parsed and drafts saved on Huawei, Xiaomi, OPPO and vivo; zero new review submissions",
+      "status": "Xiaomi/vivo112504 authenticated in-review receipts verified; OPPO112504 newly submitted and independently listed in review at2026-11-30 10:19:22. Huawei1.0.3 submitted page observed, latest authenticated detail pending session restoration.",
       "build": 112504,
       "releaseMode": "vivo persistence unresolved; other three immediate after approval",
-      "reviewSubmitted": false,
+      "reviewSubmitted": true,
       "reviewApproved": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json",
-      "pendingCandidateBuild": 112504
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+      "pendingCandidateBuild": 112504,
+      "perChannel": {
+        "huawei": {
+          "reviewSubmitted": null,
+          "submissionObserved": true,
+          "status": "正在审核"
+        },
+        "xiaomi": {
+          "reviewSubmitted": true,
+          "submissionObserved": null,
+          "status": "新版本已提交，人工审核中"
+        },
+        "vivo": {
+          "reviewSubmitted": true,
+          "submissionObserved": null,
+          "status": "审核中"
+        },
+        "oppo": {
+          "reviewSubmitted": true,
+          "submissionObserved": null,
+          "status": "审核中"
+        }
+      },
+      "allChannelsSubmittedVerified": false
     },
     "ios-cn": {
       "status": "1.0.3(112507) resubmitted and waiting for Apple review; Chinese OpenMuse / English Office Harness; both China mainland and United States verified available",
@@ -439,7 +462,7 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112505-history.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112506-history.json"
   ],
-  "updatedAt": "2026-11-29T18:31:42.421684+00:00",
+  "updatedAt": "2026-11-30T02:21:15.183395+00:00",
   "channelPlans": [
     {
       "id": "huawei",
@@ -449,41 +472,49 @@
         "rejectionSource": "user-provided"
       },
       "consoleObservedThisTurn": true,
-      "uploadedThisTurn": true,
+      "uploadedThisTurn": false,
       "reviewSubmitted": false,
       "publiclyReleased": false,
       "targetBuild": 112504,
-      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json"
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+      "reviewApproved": false,
+      "submissionObserved": true,
+      "authenticatedDetailPending": true
     },
     {
       "id": "xiaomi",
       "consoleObservedThisTurn": true,
-      "uploadedThisTurn": true,
-      "reviewSubmitted": false,
+      "uploadedThisTurn": false,
+      "reviewSubmitted": true,
       "publiclyReleased": false,
       "targetBuild": 112504,
-      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json"
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+      "reviewApproved": false
     },
     {
       "id": "oppo",
       "consoleObservedThisTurn": true,
       "uploadedThisTurn": true,
-      "reviewSubmitted": false,
+      "reviewSubmitted": true,
       "publiclyReleased": false,
       "targetBuild": 112504,
-      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json"
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+      "reviewApproved": false,
+      "verifiedSubmittedBuild": 112504,
+      "reviewStatus": "under review"
     },
     {
       "id": "vivo",
       "consoleObservedThisTurn": true,
       "priorVerifiedDraftBuild": 112502,
       "priorReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-upload-112502.json",
-      "pendingUnverifiedDraftBuild": 112503,
-      "uploadedThisTurn": true,
-      "reviewSubmitted": false,
+      "uploadedThisTurn": false,
+      "reviewSubmitted": true,
       "publiclyReleased": false,
       "targetBuild": 112504,
-      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261129.json"
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+      "reviewApproved": false,
+      "verifiedSubmittedBuild": 112504
     }
   ],
   "platformCandidates": {

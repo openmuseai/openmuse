@@ -1,0 +1,31 @@
+{
+  "appliedAt": "2026-11-30T02:22:39.913Z",
+  "workflowId": "caefd37668c815627bf6914430fbae09",
+  "pins": [
+    {
+      "projectId": "00bc5d3a128f55efcf4dade7d7076a33",
+      "documentId": "166ef0d9-f07f-483a-8d52-5551cf0cae2a",
+      "revision": 12,
+      "sha256": "c63c991b74b4000426557167a33a49aeb642b7997d194f70da3914d3f4898822"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "d0595137-6f2a-4804-8ed6-9268dbde18e1",
+      "revision": 16,
+      "sha256": "86eef220b6dd3051ce5eaa9b97c66ccffcfb02771e413675a5e0e1251e11acea"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "38a5c4d0-e0b6-4e80-a77c-6bf467bfbb9e",
+      "revision": 32,
+      "sha256": "89c90f023b1c8e74b283af61d5fd8cbd0e292f2d4747863c8f231e0a9f05b73a"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "94aa739c-4590-462d-87ad-2a54a8e0d561",
+      "revision": 12,
+      "sha256": "d45dcdaeb58c4747c083cce05aaa249d95867c96e4def72a04e865851873c0e8"
+    }
+  ],
+  "versionState": "in_progress"
+}

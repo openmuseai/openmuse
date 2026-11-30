@@ -165,7 +165,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/release.json",
       "target": "release.json",
-      "sha256": "b11117f3a64697bfad27ff2f0ae96aa38ddcc267572fb67f347d373d7b67b605",
+      "sha256": "d66c69a7c01ad8728b540928a7b203ef15d8e05895c04b98b3dc78fb00511325",
       "reviewedForSecrets": true
     },
     {
@@ -207,25 +207,25 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/07-materials.json",
       "target": "stages/07-materials.json",
-      "sha256": "b1276a9b3caa65bf37bcce17e2f46dc40ced4fbf3b5b8102a03b8de7e39f95c2",
+      "sha256": "3ba8e0bcbb80ba353424e2d5fbd0dae8461b42cec15fd406a49ca33f10106630",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/08-upload.json",
       "target": "stages/08-upload.json",
-      "sha256": "e71818320ed5b1f8f58a1d666c4adba20d1471abe5a91c29e8bd6a7541025cf8",
+      "sha256": "6538f61fb86dcc7eb5b1e5c5ec9d389213d43785170ce72fea1500faa2b5e9d2",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/09-submit.json",
       "target": "stages/09-submit.json",
-      "sha256": "d9a2245ef3c94f6fe4742c08442f8565da1d77a6846e3e4dc17b259ab04b238b",
+      "sha256": "0ad95095d8e2091eeca46855c116777a9e5b9f9d22c86b7ea1dee4b07973e610",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/10-review.json",
       "target": "stages/10-review.json",
-      "sha256": "4dffe656da65ee7155b2062f339f2ede051a3ae3cdde6ffd5b727928f060f294",
+      "sha256": "c187a63d26cebf6a0356124da59de7929ebfb3d406a401eaba4e6f51e810d41d",
       "reviewedForSecrets": true
     },
     {
@@ -1516,6 +1516,42 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/muse-ci-sync-pending-112507.json",
       "target": "evidence/muse-ci-sync-pending-112507.json",
       "sha256": "5b7858255720e189feeb663adbd1b0ecdb182846539be4b4f9687b4b5b6104ea",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/four-channel-progress-112504-20261130.json",
+      "target": "evidence/four-channel-progress-112504-20261130.json",
+      "sha256": "45237cf71d7d2a0a0da357a1905ef74588677551528c47ff57f64ec7272657b8",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/muse-ci-recovery-20261130.json",
+      "target": "evidence/muse-ci-recovery-20261130.json",
+      "sha256": "777f409f0fb9dadb448e9acd6dfa5e744b95b558ff32ff29630cfa22220fe98a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-pending-applied-112507.json",
+      "target": "evidence/native-pending-applied-112507.json",
+      "sha256": "c4b3b5866486b631b597e0ff55f50e62cd126e223cce4f6b870c9e0e143addbe",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-domestic-pins-20261130.json",
+      "target": "evidence/native-domestic-pins-20261130.json",
+      "sha256": "90814e32fe6b99383b18976e2fe2f26d1ba6e86e39079992f2c19dab818bfb41",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-receipts-20261130.json",
+      "target": "evidence/native-finish-receipts-20261130.json",
+      "sha256": "d43d29d802feddade01f5be1bc3787c6d15a6e01736e99e6b68ad498f98881ef",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html",
+      "target": "materials/20261130-domestic-receipts.html",
+      "sha256": "a56453117139cf56b2c838bab4cfff652649ae52cf4edf0835c8f60b548bb82e",
       "reviewedForSecrets": true
     }
   ]

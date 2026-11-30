@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-11-30T02:13:15.768544+00:00",
+  "workflowId": "caefd37668c815627bf6914430fbae09",
+  "status": "restored",
+  "causeObserved": "API exited after PG connection termination; Docker engine and official status queries timed out.",
+  "recovery": [
+    "docker desktop restart --timeout45 failed to stop frozen processes",
+    "docker desktop stop --force --timeout20 succeeded",
+    "docker desktop start --timeout45 succeeded",
+    "muse-ci.mjs start --workflow existing1.0.3 succeeded"
+  ],
+  "dataVolumesPreserved": true,
+  "newWorkflowCreated": false,
+  "configuredEndpointHttpStatus": 200,
+  "postgres": "healthy; existing container created2026-11-18 retained",
+  "temporal": "running; existing persistent volume retained",
+  "api": "127.0.0.1:4180 listening",
+  "worker": "apps/worker/main.ts process running",
+  "statusUrl": "http://127.0.0.1:4180/?project=caefd37668c815627bf6914430fbae09",
+  "materialsDocumentId": "379e28da-e211-42a2-b5af-1ffef415a167",
+  "mainProgressDocumentId": "b19de442-8622-498b-815b-162191ce71c1",
+  "versionState": "in_progress",
+  "offlinePendingNativeDocumentsApplied": 7
+}
