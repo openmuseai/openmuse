@@ -1,0 +1,29 @@
+{
+  "channel": "Samsung Galaxy Store",
+  "build": 112508,
+  "status": "prepared locally; not uploaded",
+  "files": [
+    {
+      "name": "google-play-icon-512.png",
+      "sha256": "9f8a3ade0c568e3113dfb7556e7e30f1864fa11480f96e510471847f54805c99",
+      "copiedLocally": true,
+      "uploadedToSamsung": false
+    },
+    {
+      "name": "R20260000217113.pdf",
+      "sha256": "36f4b0fee43e98d5230cd7088fd98b8591a939d50e18b0959021feff07dd96cc",
+      "copiedLocally": true,
+      "uploadedToSamsung": false
+    },
+    {
+      "name": "Doubao-Algorithm-Filing-and-Usage-Agreement.pdf",
+      "sha256": "dbc7fe6c4f3310702ad96295ad4c1ad7fda5fd6ae1bfdd646d4224910b12d5fa",
+      "copiedLocally": true,
+      "uploadedToSamsung": false
+    }
+  ],
+  "icon512": true,
+  "actualSelectedCountries": null,
+  "functionalScreenshots": "pending acceptance and capture in exact candidate",
+  "noRegistrationIdentityDocumentsCopied": true
+}

@@ -2,7 +2,7 @@
   "id": "08-upload",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "iOS112507 processed/resubmitted and latest authenticated review state verified. Huawei/Xiaomi/OPPO/vivo112504 package and review receipts verified; OPPO same signed APK reupload and new submission succeeded. No further package reupload or review withdrawal needed.",
+  "summary": "iOS112507 processed/resubmitted and latest authenticated review state verified. Huawei/Xiaomi/OPPO/vivo112504 package and review receipts verified; OPPO same signed APK reupload and new submission succeeded. No further package reupload or review withdrawal needed. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112502.json",
@@ -35,7 +35,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-confirmed-pins-20261130.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-confirmed-20261130.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html"
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
   ],
   "exceptions": [
     "Upstream prerequisites, current screenshots/review account, final source freeze and core regression not complete"

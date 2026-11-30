@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "channel": "samsung-galaxy-store",
+  "packageId": "com.openmuseai.mobile",
+  "versionName": "1.0.3",
+  "plannedVersionCode": 112508,
+  "status": "prepared-not-submitted",
+  "defaultLanguage": "en-US",
+  "requestedAvailability": "China mainland and every overseas country/region offered by Seller Portal; actual selection not yet verified",
+  "selectedCountries": null,
+  "localizations": {
+    "en-US": {
+      "appName": "OpenMuse",
+      "description": "OpenMuse brings smart documents, presentations and desktop-connected tasks to your Android phone.\n\nSMART DOCUMENTS\nOpen and edit documents, save changes and reopen your work. Explore the included examples before connecting a desktop.\n\nPRESENTATIONS\nOpen PPTX presentations and edit supported slide content with the mobile presentation editor.\n\nCONNECTED TASKS\nSign in and pair with your OpenMuse desktop to start and review tasks. Connected tasks require the desktop to be online. Optional local notifications can alert you when a task completes or fails while the app is running; this release does not provide background push delivery.\n\nYOUR SERVICE REGION AND LANGUAGE\nOn first launch, choose China or the United States as your service/data region. Overseas availability uses the existing United States service. English and Simplified Chinese are supported, and changing the interface language does not change the selected service region. Accounts and desktop pairing use the same service region.\n\nOPTIONAL AI AND VOICE\nAI tasks depend on the model services configured on your connected desktop. Review the recipient and data-sharing notice before sending information. Voice input requests microphone access when you use the feature. You can decline optional permissions.\n\nNo advertising or in-app purchases are offered in this release.\nSupport: developer@openmuseai.com\nPrivacy: https://us.openmuseai.com/en/privacy/",
+      "releaseNotes": "Initial Galaxy Store release. Smart document editing, mobile presentation editing, task result notifications and fixes."
+    },
+    "zh-CN": {
+      "appName": "OpenMuse",
+      "description": "OpenMuse 提供智能文档、演示文稿编辑与桌面连接任务。\n\n智能文档：打开、编辑并保存文档，可先使用内置示例体验。\n演示文稿：打开 PPTX 并编辑支持的幻灯片内容。\n桌面任务：登录并配对同地区的 OpenMuse 桌面，发起和查看任务；桌面需在线。App 运行期间可通过可选本地通知提醒任务完成或失败，此版不提供后台推送。\n地区和语言：首次启动需选择中国或美国服务／数据地区；海外使用现有美国服务。界面支持英文和简体中文，切换语言不会更改服务地区。\n可选 AI 与语音：AI 任务使用配对桌面配置的模型服务，发送前请查看实际接收方与数据分享提示。使用语音功能时按需申请麦克风权限，可拒绝可选权限。\n本版无广告和应用内购。\n支持：developer@openmuseai.com\n隐私：https://cn.openmuseai.com/zh/privacy/",
+      "releaseNotes": "新增智能文档与移动端演示编辑，支持任务结果本地通知，修复移动端编辑和权限交互问题。"
+    }
+  },
+  "privacyUrls": {
+    "default": "https://us.openmuseai.com/en/privacy/",
+    "zh-CN": "https://cn.openmuseai.com/zh/privacy/"
+  },
+  "categoryCandidate": "Productivity",
+  "supportEmail": "developer@openmuseai.com",
+  "website": "https://openmuseai.com",
+  "reviewerInstructions": {
+    "en": "Choose a service region at first launch. Use the included document and presentation examples to review local editing without a desktop. Connected tasks require signing in and pairing an online desktop in the same region. Voice input is user initiated; optional microphone and notification permissions can be declined. AI data sharing shows the configured recipient before consent. A dedicated reviewer account and online paired desktop have not yet been verified for this channel; do not represent the connected flow as fully reviewable until verified."
+  },
+  "permissions": {
+    "android.permission.RECORD_AUDIO": "Optional, requested when starting voice input for speech-to-text.",
+    "android.permission.POST_NOTIFICATIONS": "Optional task completion/failure local notifications while the app is running."
+  },
+  "chinaQualificationStatus": {
+    "businessLicense": "existing",
+    "softwareCopyright": "R20260000217113",
+    "appFiling": "粤ICP备2024331713号-5A",
+    "thirdPartyFiling": "Doubao partnership/algorithm filing materials exist, limited scope",
+    "safetyAssessmentStampedReport": "not available",
+    "safetyAssessmentSubmissionScreenshot": "not available",
+    "aiLabelingEvidence": "not verified",
+    "stampedSamsungCommitment": "not available; no signature or seal applied"
+  },
+  "notes": [
+    "English default is required for multiple publication countries.",
+    "Screenshots must match Samsung Android candidate; no iOS screenshots substituted.",
+    "Country selection, commercial status and ADV remain to verify in authenticated portal.",
+    "Existing four Android submissions and Apple submission remain unchanged."
+  ],
+  "functionalScreenshotsReady": false,
+  "initialSetupQaEvidenceOnly": "evidence/samsung-android-ui-112508/screens/"
+}

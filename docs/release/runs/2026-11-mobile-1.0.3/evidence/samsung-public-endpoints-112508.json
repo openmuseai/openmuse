@@ -1,0 +1,30 @@
+[
+  {
+    "url": "https://cn.openmuseai.com/zh/privacy/",
+    "httpStatus": 200,
+    "sha256": "18c3ef2d81fb68f8a2f643505a1ce33a7636d795e10dee0085a5ad3eddbe1ef3",
+    "bytes": 8779,
+    "signatureCryptographicallyVerifiedByThisCheck": false
+  },
+  {
+    "url": "https://us.openmuseai.com/en/privacy/",
+    "httpStatus": 200,
+    "sha256": "8693838804939f332e0a54d99ae5263aede64e5a94ac2df73f4e01889f39b9dc",
+    "bytes": 11082,
+    "signatureCryptographicallyVerifiedByThisCheck": false
+  },
+  {
+    "url": "https://cn.openmuseai.com/v1/runtime/scopes/china/active.jws",
+    "httpStatus": 200,
+    "sha256": "7ca90108e0b981f5693d418dad418bf06cf9c9e7a5bcb91a49794622b2dc37f7",
+    "bytes": 2733,
+    "signatureCryptographicallyVerifiedByThisCheck": false
+  },
+  {
+    "url": "https://us.openmuseai.com/v1/runtime/scopes/global-us/active.jws",
+    "httpStatus": 200,
+    "sha256": "a65eb47cdd8a709a55632076d55d5894edffa8169d45a98642607843003ecde7",
+    "bytes": 2774,
+    "signatureCryptographicallyVerifiedByThisCheck": false
+  }
+]

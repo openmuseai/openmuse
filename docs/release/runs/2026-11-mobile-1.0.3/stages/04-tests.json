@@ -2,7 +2,7 @@
   "id": "04-tests",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "112506 selected iPhone13 functional tests passed;112507 selected simulator13 cases passed including US/CN consent and iPad wide editing/cold persistence. Mobile125, SmartDoc46 and AI HTTP5 passed. Historical driver/race failures retained. Real task-result delivery, signed-IPA physical and full remote CI remain unverified.",
+  "summary": "112506 selected iPhone13 functional tests passed;112507 selected simulator13 cases passed including US/CN consent and iPad wide editing/cold persistence. Mobile125, SmartDoc46 and AI HTTP5 passed. Historical driver/race failures retained. Real task-result delivery, signed-IPA physical and full remote CI remain unverified. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/validation-summary.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/android-physical-smart-document.json",
@@ -27,7 +27,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
   ],
   "exceptions": [
     "Core unexecuted cases block submission",

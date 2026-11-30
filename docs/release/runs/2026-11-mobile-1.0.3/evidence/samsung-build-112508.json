@@ -1,0 +1,17 @@
+{
+  "status": "store-candidate",
+  "lane": "samsung",
+  "artifact": "OpenMuse-samsung-1.0.3-112508.apk",
+  "sha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
+  "commit": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
+  "dirtySource": false,
+  "runtimeProductionInputsComplete": true,
+  "onlineSignedPublicationVerified": false,
+  "testsPassed": true,
+  "appFilingNumber": "粤ICP备2024331713号-5A",
+  "packageId": "com.openmuseai.mobile",
+  "versionName": "1.0.3",
+  "versionCode": 112508,
+  "uploadCertificateSha256": "7e6cefb279eeb3f73890c35ecb8e941bb7630c8a6adda9a010d1d9d997ef22c4",
+  "remainingGates": "See app/openmuse_mobile/release_materials/09-国内海外上架流水线.zh-CN.md G0-G6"
+}

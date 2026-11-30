@@ -1,0 +1,61 @@
+{
+  "executed": true,
+  "status": "partial",
+  "automation": "UIAutomator2 explicitly authorized by user",
+  "device": "Muse103Consent112504 / emulator-5580",
+  "androidApi": 34,
+  "screenPixels": [
+    1080,
+    1920
+  ],
+  "installedBuild": 112508,
+  "installedApkSha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
+  "installedByteIdenticalToCandidate": true,
+  "source": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
+  "observedPassed": [
+    "signed APK installs as upgrade without uninstalling",
+    "fresh Samsung release profile requires explicit service region selection",
+    "Continue disabled before choosing a region",
+    "United States region selection reaches English consent with correct service region",
+    "China region selection reaches Simplified Chinese consent with correct service region",
+    "consent checkbox initially unchecked and agree button disabled in both observed locales",
+    "Not now does not enter main application without acceptance"
+  ],
+  "pending": [
+    "terms acceptance requires current confirmation; question sent to user",
+    "document and PPTX editing in this exact candidate",
+    "functional English and Chinese store screenshots",
+    "full post-consent language and region persistence",
+    "real task completion/failure notification delivery",
+    "Samsung hardware or Remote Test Lab verification"
+  ],
+  "consentAccepted": false,
+  "realAccountLoggedIn": false,
+  "actualAiTaskSent": false,
+  "automationNotes": [
+    "UIAutomator launcher start initially did not foreground application; explicit Activity launch succeeded and no crash buffer entries were observed.",
+    "Some later selector navigation attempts timed out or lost the automation connection; not classified as product failures and not used as pass evidence."
+  ],
+  "screenshots": [
+    {
+      "name": "region-selection-zh.png",
+      "sha256": "29934678063f24a14bfae7b13ac904a180d26c06fee015ac3df65784879d7e09",
+      "purpose": "initial setup QA evidence, not functional marketing screenshots"
+    },
+    {
+      "name": "consent-cn-zh-unchecked.png",
+      "sha256": "2fa1cb6ec12a6862fda204a6574b80dfa60cdebabad9ab124f4b55d9abe40e12",
+      "purpose": "initial setup QA evidence, not functional marketing screenshots"
+    },
+    {
+      "name": "consent-us-en-unchecked.png",
+      "sha256": "6a7ffb8bdaed764d65d446aff36e2747f54d1282f4ebb11318ff940ad03b6b63",
+      "purpose": "initial setup QA evidence, not functional marketing screenshots"
+    },
+    {
+      "name": "region-selection-en.png",
+      "sha256": "27e390fe29f49b9beff1b4e30386581ccd292511e8bd0b889d7f08ed3ef80c2e",
+      "purpose": "initial setup QA evidence, not functional marketing screenshots"
+    }
+  ]
+}

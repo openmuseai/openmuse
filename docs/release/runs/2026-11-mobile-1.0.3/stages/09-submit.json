@@ -2,7 +2,7 @@
   "id": "09-submit",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "All four domestic channels independently show1.0.3(112504) under review; OPPO newly accepted at2026-11-30 10:19:22. Huawei latest authenticated detail confirmed. Apple1.0.3(112507) submission/item both still waiting for review after restored login. Overall stage remains partial because source/material/release gates remain open; actual submission receipts do not approve those gates.",
+  "summary": "All four domestic channels independently show1.0.3(112504) under review; OPPO newly accepted at2026-11-30 10:19:22. Huawei latest authenticated detail confirmed. Apple1.0.3(112507) submission/item both still waiting for review after restored login. Overall stage remains partial because source/material/release gates remain open; actual submission receipts do not approve those gates. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-upload-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/appstore-preflight-112507.json",
@@ -17,7 +17,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-confirmed-pins-20261130.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-confirmed-20261130.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html"
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
   ],
   "exceptions": [
     "All target submissions now have receipts; source/material/legal and final acceptance gates remain open, not bypassed by submission."

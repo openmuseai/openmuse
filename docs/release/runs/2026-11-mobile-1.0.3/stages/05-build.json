@@ -2,7 +2,7 @@
   "id": "05-build",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Signed112507 built from clean Client4cd36eb7/Ecosystemcdb4f13/markdownd9b82009/genOffice30186977. SHA236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f.125 tests/analyzer/privacy/closure/signature pass. Prior112506 retained without upload. MR merges/source freeze pending.",
+  "summary": "Signed112507 built from clean Client4cd36eb7/Ecosystemcdb4f13/markdownd9b82009/genOffice30186977. SHA236509a67e632138b648c7fd15aa3cdb712c56a47a85530c678e526051c7ea1f.125 tests/analyzer/privacy/closure/signature pass. Prior112506 retained without upload. MR merges/source freeze pending. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-build.json",
@@ -21,7 +21,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-build-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-cn.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/deployment-us.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/public-privacy-20261130/provider-evidence.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
   ],
   "exceptions": [
     "Final MR merges/stable release tags and source freeze pending"

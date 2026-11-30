@@ -2,7 +2,7 @@
   "id": "06-binary",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Android112504 signature and exact new plugin asset verified; all12native libraries andAPK16KB alignment pass; POST_NOTIFICATIONS present; bounded credential-pattern checks clear. Full production/dataflow and exact114public-config online/cache verification pending.",
+  "summary": "Android112504 signature and exact new plugin asset verified; all12native libraries andAPK16KB alignment pass; POST_NOTIFICATIONS present; bounded credential-pattern checks clear. Full production/dataflow and exact114public-config online/cache verification pending. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-public-runtime.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/android-public-runtime.json",
@@ -20,7 +20,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-appstore-112503-runtime-input-report.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/android-binary-preflight-112504.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-112504-signature-report.txt",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-112504-runtime-input-report.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-112504-runtime-input-report.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
   ],
   "exceptions": [
     "Full production task and final dataflow acceptance pending"

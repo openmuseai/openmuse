@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "channel": "samsung-galaxy-store",
+  "version": "1.0.3",
+  "candidateBuild": 112508,
+  "recordedAt": "2026-11-30T10:09:31.297741+00:00",
+  "portalObservation": {
+    "url": "https://seller.samsungapps.com/join/step2InfoByMember.as",
+    "registrationStatus": "enterprise information incomplete; manual completion requested",
+    "applicationCreated": false,
+    "applicationId": null,
+    "missingFields": [
+      "24-hour emergency contact name",
+      "24-hour emergency contact mobile",
+      "24-hour emergency contact ID photo",
+      "24-hour emergency contact email"
+    ],
+    "privateIdentityValuesOrImagesStoredInThisRecord": false
+  },
+  "requestedRegions": "China mainland and every overseas country/region offered by Seller Portal",
+  "actualSelectedCountries": null,
+  "uploaded": false,
+  "reviewSubmitted": false,
+  "reviewApproved": false,
+  "published": false,
+  "candidate": {
+    "status": "store-candidate",
+    "lane": "samsung",
+    "artifact": "OpenMuse-samsung-1.0.3-112508.apk",
+    "sha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
+    "commit": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
+    "dirtySource": false,
+    "runtimeProductionInputsComplete": true,
+    "onlineSignedPublicationVerified": false,
+    "testsPassed": true,
+    "appFilingNumber": "粤ICP备2024331713号-5A",
+    "packageId": "com.openmuseai.mobile",
+    "versionName": "1.0.3",
+    "versionCode": 112508,
+    "uploadCertificateSha256": "7e6cefb279eeb3f73890c35ecb8e941bb7630c8a6adda9a010d1d9d997ef22c4",
+    "remainingGates": "See app/openmuse_mobile/release_materials/09-国内海外上架流水线.zh-CN.md G0-G6"
+  },
+  "validation": {
+    "flutterAnalyze": "passed",
+    "mobileTests": 125,
+    "runtimeSignatureAndCacheRestoration": {
+      "checkedAt": "2026-11-30T09:53:30.514401Z",
+      "passed": true,
+      "regions": [
+        {
+          "region": "cn",
+          "releaseId": "cn-official-1",
+          "sequence": 1,
+          "expiresAt": "2027-02-03T15:10:15.831Z",
+          "signatureAndInstalledTrustVerified": true,
+          "cacheRestorationVerified": true
+        },
+        {
+          "region": "us",
+          "releaseId": "us-official-1",
+          "sequence": 1,
+          "expiresAt": "2027-01-31T14:28:29.925Z",
+          "signatureAndInstalledTrustVerified": true,
+          "cacheRestorationVerified": true
+        }
+      ]
+    },
+    "androidUi": {
+      "executed": true,
+      "status": "partial",
+      "automation": "UIAutomator2 explicitly authorized by user",
+      "device": "Muse103Consent112504 / emulator-5580",
+      "androidApi": 34,
+      "screenPixels": [
+        1080,
+        1920
+      ],
+      "installedBuild": 112508,
+      "installedApkSha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
+      "installedByteIdenticalToCandidate": true,
+      "source": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
+      "observedPassed": [
+        "signed APK installs as upgrade without uninstalling",
+        "fresh Samsung release profile requires explicit service region selection",
+        "Continue disabled before choosing a region",
+        "United States region selection reaches English consent with correct service region",
+        "China region selection reaches Simplified Chinese consent with correct service region",
+        "consent checkbox initially unchecked and agree button disabled in both observed locales",
+        "Not now does not enter main application without acceptance"
+      ],
+      "pending": [
+        "terms acceptance requires current confirmation; question sent to user",
+        "document and PPTX editing in this exact candidate",
+        "functional English and Chinese store screenshots",
+        "full post-consent language and region persistence",
+        "real task completion/failure notification delivery",
+        "Samsung hardware or Remote Test Lab verification"
+      ],
+      "consentAccepted": false,
+      "realAccountLoggedIn": false,
+      "actualAiTaskSent": false,
+      "automationNotes": [
+        "UIAutomator launcher start initially did not foreground application; explicit Activity launch succeeded and no crash buffer entries were observed.",
+        "Some later selector navigation attempts timed out or lost the automation connection; not classified as product failures and not used as pass evidence."
+      ],
+      "screenshots": [
+        {
+          "name": "region-selection-zh.png",
+          "sha256": "29934678063f24a14bfae7b13ac904a180d26c06fee015ac3df65784879d7e09",
+          "purpose": "initial setup QA evidence, not functional marketing screenshots"
+        },
+        {
+          "name": "consent-cn-zh-unchecked.png",
+          "sha256": "2fa1cb6ec12a6862fda204a6574b80dfa60cdebabad9ab124f4b55d9abe40e12",
+          "purpose": "initial setup QA evidence, not functional marketing screenshots"
+        },
+        {
+          "name": "consent-us-en-unchecked.png",
+          "sha256": "6a7ffb8bdaed764d65d446aff36e2747f54d1282f4ebb11318ff940ad03b6b63",
+          "purpose": "initial setup QA evidence, not functional marketing screenshots"
+        },
+        {
+          "name": "region-selection-en.png",
+          "sha256": "27e390fe29f49b9beff1b4e30386581ccd292511e8bd0b889d7f08ed3ef80c2e",
+          "purpose": "initial setup QA evidence, not functional marketing screenshots"
+        }
+      ]
+    }
+  },
+  "qualificationGaps": [
+    "seller registration/email activation and commercial status not yet verified",
+    "ADV applicability and actual country availability not yet verified",
+    "mainland stamped safety assessment and submission receipt not provided",
+    "AI labeling evidence and stamped Samsung commitment not verified",
+    "arbitrary provider international service/privacy terms and reviewer connected account not fully verified"
+  ],
+  "rulesChecked": [
+    {
+      "url": "https://developer.samsung.com/galaxy-store/prepare.html",
+      "topic": "Seller Portal and commercial seller status"
+    },
+    {
+      "url": "https://developer.samsung.com/galaxy-store/galaxy-store-developer-api/content-publish-api/reference.html",
+      "topic": "English default and metadata size/image requirements"
+    },
+    {
+      "url": "https://support-cn.samsung.com/App/DeveloperChina/Notice/Detail?NoticeId=136",
+      "topic": "mainland AI qualifications"
+    },
+    {
+      "url": "https://seller.samsungapps.com/notice/getNoticeDetail.as?csNoticeID=0000011990",
+      "topic": "ADV affected countries from 2026-09-30"
+    }
+  ],
+  "existingSubmissionsPreserved": true,
+  "websitePushAuthorized": false
+}

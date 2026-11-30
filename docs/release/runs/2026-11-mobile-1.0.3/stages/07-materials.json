@@ -2,7 +2,7 @@
   "id": "07-materials",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Four domestic112504 under-review receipts independently verified on authenticated pages. OPPO newly submitted after real microphone function proof, permission purposes, AI classification and contact verification. Huawei login restored and exact112504 package confirmed. AI document/reviewer-access risks remain for platform assessment; acceptance is not approval.",
+  "summary": "Four domestic112504 under-review receipts independently verified on authenticated pages. OPPO newly submitted after real microphone function proof, permission purposes, AI classification and contact verification. Huawei login restored and exact112504 package confirmed. AI document/reviewer-access risks remain for platform assessment; acceptance is not approval. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-draft.json",
@@ -29,7 +29,9 @@
     "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-confirmed-pins-20261130.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-confirmed-20261130.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html"
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
   ],
   "exceptions": [
     "Candidate screenshots, review account and remaining vivo fields pending"

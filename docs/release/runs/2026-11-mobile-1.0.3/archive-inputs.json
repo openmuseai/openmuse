@@ -165,7 +165,7 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/release.json",
       "target": "release.json",
-      "sha256": "d2c31c8437fbffb829dce21a073526b79091601d2b569df56262682e9816ec8b",
+      "sha256": "0b4e5521d581b453786775057990a59ad4f687977de2c0aa05208ae9276a78c3",
       "reviewedForSecrets": true
     },
     {
@@ -189,37 +189,37 @@
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/04-tests.json",
       "target": "stages/04-tests.json",
-      "sha256": "95db0d7ea963bc5d772b898782e5b72a9dda0b0adb8d37db30531319687682c9",
+      "sha256": "42fda84238361e6658a4cee4cd740f024a1b2e43ed5b3692256b1719c269bbc2",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/05-build.json",
       "target": "stages/05-build.json",
-      "sha256": "cf39f2147f5225b4afb386128dbc032d94496aaeb0c2dfbc4facfec2634658a8",
+      "sha256": "22d141c2008883fe319de68eca4d26204cf21961f7c827e82b2c6d7220ac894a",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/06-binary.json",
       "target": "stages/06-binary.json",
-      "sha256": "8c0a58add9042ab9b097795c9e851fc60d2853ce51a098a37447afb722a6c723",
+      "sha256": "c0e830a7934888ae75e1a3859609fb65e95877cc8fc2282db73c04d85806d0a0",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/07-materials.json",
       "target": "stages/07-materials.json",
-      "sha256": "66ae5309804182d0adc02ac8d64f51f7310aac0a55cce3ff6308da77ae78a79e",
+      "sha256": "2e2bfe7dfc8821574e71324d1b49298c75325d3e68ac91124442c847b59fa352",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/08-upload.json",
       "target": "stages/08-upload.json",
-      "sha256": "0224acc8805e28582c4bd6ebd5e2d7a3b095b3a8882ddf595a66c30adbe95064",
+      "sha256": "5f8693060e2e64d3f7b655810ea8912943c83343197eabe698bc8d035d1d658d",
       "reviewedForSecrets": true
     },
     {
       "source": "docs/release/runs/2026-11-mobile-1.0.3/stages/09-submit.json",
       "target": "stages/09-submit.json",
-      "sha256": "072e23f75ef651a8944bfb88d3e50e22f3cd0ad17b74c8a4aba030fc11810ff6",
+      "sha256": "4cd09196f5b0e0e6089f04a64ef621e0c4a8865567f52788198d2bf599a1aa1b",
       "reviewedForSecrets": true
     },
     {
@@ -1570,6 +1570,120 @@
       "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html",
       "target": "materials/20261130-domestic-receipts-confirmed.html",
       "sha256": "f5aed11fb02fb079d0dc72b83a9e609802910a833961f5189dc84b47779598cb",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-signature-112508.txt",
+      "target": "evidence/samsung-signature-112508.txt",
+      "sha256": "4b246d2a1fb7385de3f0c6f2bfa5ed37abd9c31ace95b56501872ba1881cfa48",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-runtime-input-112508.json",
+      "target": "evidence/samsung-runtime-input-112508.json",
+      "sha256": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json",
+      "target": "evidence/samsung-build-112508.json",
+      "sha256": "abb1c3f75e78c4fb59296e2aa32ea7c755fd1dbf1712e2a3d616037e805f5fbd",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-android-ui-112508/result.json",
+      "target": "evidence/samsung-android-ui-112508/result.json",
+      "sha256": "017f5e15c9a11169f9cf5f070b748971130071fd77cdd78ffd21ffe161cc00da",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-android-ui-112508/screens/region-selection-zh.png",
+      "target": "evidence/samsung-android-ui-112508/screens/region-selection-zh.png",
+      "sha256": "29934678063f24a14bfae7b13ac904a180d26c06fee015ac3df65784879d7e09",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-android-ui-112508/screens/consent-cn-zh-unchecked.png",
+      "target": "evidence/samsung-android-ui-112508/screens/consent-cn-zh-unchecked.png",
+      "sha256": "2fa1cb6ec12a6862fda204a6574b80dfa60cdebabad9ab124f4b55d9abe40e12",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-android-ui-112508/screens/consent-us-en-unchecked.png",
+      "target": "evidence/samsung-android-ui-112508/screens/consent-us-en-unchecked.png",
+      "sha256": "6a7ffb8bdaed764d65d446aff36e2747f54d1282f4ebb11318ff940ad03b6b63",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-android-ui-112508/screens/region-selection-en.png",
+      "target": "evidence/samsung-android-ui-112508/screens/region-selection-en.png",
+      "sha256": "27e390fe29f49b9beff1b4e30386581ccd292511e8bd0b889d7f08ed3ef80c2e",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-public-endpoints-112508.json",
+      "target": "evidence/samsung-public-endpoints-112508.json",
+      "sha256": "02a1dac7931fba49dee4ff3be96b80d10326f04c91b44f0d32581b12ebd1b5e0",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-online-runtime-112508.json",
+      "target": "evidence/samsung-online-runtime-112508.json",
+      "sha256": "8240aedf3998c956573d83334387a51bcd732662fadd945a4d1a97da3fa325e7",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
+      "target": "evidence/samsung-progress-112508-20261130.json",
+      "sha256": "aa0faa1515da9d41b107027867ff9dbf5c48e88c01c331183a054d04cd1ecfc5",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-samsung-scope-pins.json",
+      "target": "evidence/native-samsung-scope-pins.json",
+      "sha256": "2537e280a1c8a3f52de009678a8737cfdc1c481c4fda1ec004d99a55ef7c2d2a",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-samsung-global-scope.html",
+      "target": "materials/20261130-samsung-global-scope.html",
+      "sha256": "e38913bf711f64f491f15be28b337c74c21d6b15bdaa185b4fa7f2ede8f4bf5d",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/samsung-listing-112508.json",
+      "target": "materials/samsung-listing-112508.json",
+      "sha256": "f0ddbd21a07b54fb69136c30de73625ae04d4efe32a1468192883243f0e1aae8",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/samsung-qualification-draft.html",
+      "target": "materials/samsung-qualification-draft.html",
+      "sha256": "3c7813849fd2328bb8fb29c4edd3c795ae241e4538d2d5bc2e410e54f5a951b5",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-samsung-candidate-pins.json",
+      "target": "evidence/native-samsung-candidate-pins.json",
+      "sha256": "a5ff6a2f81838609e4bc4e77f04e987dfa0e35d4edafe229137d933adc0cb532",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-samsung-finish-receipts.json",
+      "target": "evidence/native-samsung-finish-receipts.json",
+      "sha256": "e0aa6cc0e11f883f58bb68115ad1994944ca64be81dcd4e7732b11c48b3ceb63",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/samsung-packet-112508.json",
+      "target": "materials/samsung-packet-112508.json",
+      "sha256": "d1e03319e674df92462bcbe080eb55012ac9883fe1918d767b7f077ba281809b",
+      "reviewedForSecrets": true
+    },
+    {
+      "source": "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-samsung-candidate-112508.html",
+      "target": "materials/20261130-samsung-candidate-112508.html",
+      "sha256": "b4ab7d7cff7222d3075ee7f1b4e5b4fd0682a53a503aecb9288f25a9419baf0f",
       "reviewedForSecrets": true
     }
   ]
