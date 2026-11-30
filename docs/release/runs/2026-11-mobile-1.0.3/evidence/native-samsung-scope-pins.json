@@ -1,0 +1,35 @@
+{
+  "appliedAt": "2026-11-30T09:49:15.785Z",
+  "workflowId": "caefd37668c815627bf6914430fbae09",
+  "pins": [
+    {
+      "projectId": "00bc5d3a128f55efcf4dade7d7076a33",
+      "documentId": "166ef0d9-f07f-483a-8d52-5551cf0cae2a",
+      "revision": 14,
+      "sha256": "9e14dddd422197aa80c308e67650b194bcd8b6d627ea5c3fe12ec42115d516da"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "d0595137-6f2a-4804-8ed6-9268dbde18e1",
+      "revision": 18,
+      "sha256": "11bd53c64acc70ab36dfa9c048b637acc28e3ddc2ee3ae5a785f967eb35cfe82"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "38a5c4d0-e0b6-4e80-a77c-6bf467bfbb9e",
+      "revision": 34,
+      "sha256": "06b94dd0aae42e4fa4529ae8eff829f725c3463e017e1209d95325d86e164b60"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "94aa739c-4590-462d-87ad-2a54a8e0d561",
+      "revision": 14,
+      "sha256": "26c5aae94882d55f18523eda5a4042afc22af3eae33e5af84e365978da21ef74"
+    }
+  ],
+  "versionState": "in_progress",
+  "androidUnderReview": 4,
+  "androidBuild": 112504,
+  "appleBuild": 112507,
+  "appleStatus": "waiting for review"
+}
