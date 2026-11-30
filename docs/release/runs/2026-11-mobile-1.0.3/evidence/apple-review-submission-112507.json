@@ -39,5 +39,15 @@
     "Waiting for review is not approval or listing.",
     "Metadata names are localized by language; country availability is a separate setting.",
     "Other Android channels retain their existing draft status."
-  ]
+  ],
+  "latestAuthenticatedStatusVerification": {
+    "verifiedAt": "2026-11-30T02:27:29.102493+00:00",
+    "build": 112507,
+    "version": "1.0.3",
+    "submissionId": "feef7887-1297-4f62-afd1-ed77242ec0f5",
+    "submissionStatus": "等待审核",
+    "itemStatus": "等待审核",
+    "reviewApproved": false,
+    "published": false
+  }
 }

@@ -2,7 +2,7 @@
   "id": "07-materials",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "OPPO112504 accepted after contact verification and actual microphone function screenshot/description; Xiaomi/vivo112504 are in review. Huawei1.0.3 submitted page observed, latest detail login expired. AI safety/commitment/label and reviewer-access risks remain for platform review; submission acceptance is not qualification approval.",
+  "summary": "Four domestic112504 under-review receipts independently verified on authenticated pages. OPPO newly submitted after real microphone function proof, permission purposes, AI classification and contact verification. Huawei login restored and exact112504 package confirmed. AI document/reviewer-access risks remain for platform assessment; acceptance is not approval.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-draft.json",
@@ -26,7 +26,10 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-pending-applied-112507.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-domestic-pins-20261130.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-receipts-20261130.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html"
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts.html",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-confirmed-pins-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-confirmed-20261130.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html"
   ],
   "exceptions": [
     "Candidate screenshots, review account and remaining vivo fields pending"
@@ -47,13 +50,16 @@
     "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225",
     "appstore-preflight-112507.json": "fb63874656ca9b379b4df7712ec241aa6fc462c863cb26162aac12499c95baab",
     "filing-name-alignment-112507.json": "e8232c58e6d590f1b0357cea00548db8ac8fdd6dd4c55d17a51438f5e9351f5b",
-    "apple-review-submission-112507.json": "e8cb0c403044196ed285610cec34b3649bb7a223c1a675444eda4af0b990626d",
+    "apple-review-submission-112507.json": "168c1f2e3627214303db0e042311bf03e89ec966a763626346af7d1a9efa7029",
     "filing-console-verification-20261105.json": "9f2bc34c6642874303e4e369c61a7e06cb5f4749ecc5fde6b4f1d8e1d4b04f19",
-    "four-channel-progress-112504-20261130.json": "45237cf71d7d2a0a0da357a1905ef74588677551528c47ff57f64ec7272657b8",
+    "four-channel-progress-112504-20261130.json": "eb032dbfe50ecf38fa0168962ec83f6af5a181f27218f0b49c9b736ea2570a44",
     "muse-ci-recovery-20261130.json": "777f409f0fb9dadb448e9acd6dfa5e744b95b558ff32ff29630cfa22220fe98a",
     "native-pending-applied-112507.json": "c4b3b5866486b631b597e0ff55f50e62cd126e223cce4f6b870c9e0e143addbe",
     "native-domestic-pins-20261130.json": "90814e32fe6b99383b18976e2fe2f26d1ba6e86e39079992f2c19dab818bfb41",
     "native-finish-receipts-20261130.json": "d43d29d802feddade01f5be1bc3787c6d15a6e01736e99e6b68ad498f98881ef",
-    "20261130-domestic-receipts.html": "a56453117139cf56b2c838bab4cfff652649ae52cf4edf0835c8f60b548bb82e"
+    "20261130-domestic-receipts.html": "a56453117139cf56b2c838bab4cfff652649ae52cf4edf0835c8f60b548bb82e",
+    "native-confirmed-pins-20261130.json": "64b6bcc9e6fbf0171a25368dff9360c01d0b2a80a240cea2671a8e54e0c66a03",
+    "native-finish-confirmed-20261130.json": "bd1977a64c11d299d1d84a6a6018484c698d3afcaf9cf552122b5455971d8875",
+    "20261130-domestic-receipts-confirmed.html": "f5aed11fb02fb079d0dc72b83a9e609802910a833961f5189dc84b47779598cb"
   }
 }
