@@ -1,0 +1,9 @@
+{
+  "number": 9,
+  "url": "https://github.com/openmuseai/openmuse/pull/9",
+  "state": "open",
+  "draft": true,
+  "head": "codex/release/google-play-1.0.3-112511",
+  "sha": "cc61ab908afba3083411a7e3b0a4698bff776f38",
+  "base": "codex/release/android-1.0.3-112504"
+}
