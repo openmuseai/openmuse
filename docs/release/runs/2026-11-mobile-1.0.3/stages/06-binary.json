@@ -2,7 +2,7 @@
   "id": "06-binary",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Android112504 signature and exact new plugin asset verified; all12native libraries andAPK16KB alignment pass; POST_NOTIFICATIONS present; bounded credential-pattern checks clear. Full production/dataflow and exact114public-config online/cache verification pending. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
+  "summary": "Android112504 signature and exact new plugin asset verified; all12native libraries andAPK16KB alignment pass; POST_NOTIFICATIONS present; bounded credential-pattern checks clear. Full production/dataflow and exact114public-config online/cache verification pending. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps. Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/ios-public-runtime.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/android-public-runtime.json",
@@ -22,7 +22,10 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-112504-signature-report.txt",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/cn-112504-runtime-input-report.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json"
   ],
   "exceptions": [
     "Full production task and final dataflow acceptance pending"
@@ -37,6 +40,9 @@
     "binary-pattern-review-112502.json": "312de3cdf44d648d4c326604eb97148d3aabc7aac435a493142965ce002c9691",
     "android-binary-preflight-112504.json": "2c46f26275635410ae1ef89c67b36e456a72bbf3aa816c10c0067705f834fd46",
     "cn-112504-signature-report.txt": "4b246d2a1fb7385de3f0c6f2bfa5ed37abd9c31ace95b56501872ba1881cfa48",
-    "cn-112504-runtime-input-report.json": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0"
+    "cn-112504-runtime-input-report.json": "582a12b61cf1ca748836c106394be5154ce33cf6afb69130cc8b6cbd0deec7d0",
+    "google-play-candidate-112511-20261201.json": "7c0d13d301c95ece05b1b77d97d1788ee75a7830a7eb73154f1adc5b51f56341",
+    "samsung-progress-112510-20261201.json": "20aa240b4a0bd4b9aacc6e408291c655e046518282ff495895ec01b16bca55f9",
+    "google-play-listing-112511.json": "12c415eab1452151ed8475aa6217015c0733bc54532cec89d47f102ccbab16a9"
   }
 }

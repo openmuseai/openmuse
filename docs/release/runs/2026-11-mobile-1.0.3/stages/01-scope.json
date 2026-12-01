@@ -2,14 +2,20 @@
   "id": "01-scope",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Domestic scope expanded to Huawei Android, Xiaomi, OPPO and vivo; App Store CN/US retained. Updated native inputs require revalidation; old three-target approval is historical.",
+  "summary": "Domestic scope expanded to Huawei Android, Xiaomi, OPPO and vivo; App Store CN/US retained. Updated native inputs require revalidation; old three-target approval is historical. Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/scope.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-expansion-20261128.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-expansion-20261128.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json"
   ],
   "exceptions": [],
   "evidenceDigests": {
     "scope.json": "7e9155816b1b19b6fe3188dc18e13e0fd17fe4933d9a602dddc5844f237d5166",
-    "domestic-expansion-20261128.json": "408486da776795cfdf3fb0be903cf48878ebf8138daf1ccf0594237dda55bdb9"
+    "domestic-expansion-20261128.json": "408486da776795cfdf3fb0be903cf48878ebf8138daf1ccf0594237dda55bdb9",
+    "google-play-candidate-112511-20261201.json": "7c0d13d301c95ece05b1b77d97d1788ee75a7830a7eb73154f1adc5b51f56341",
+    "samsung-progress-112510-20261201.json": "20aa240b4a0bd4b9aacc6e408291c655e046518282ff495895ec01b16bca55f9",
+    "google-play-listing-112511.json": "12c415eab1452151ed8475aa6217015c0733bc54532cec89d47f102ccbab16a9"
   }
 }

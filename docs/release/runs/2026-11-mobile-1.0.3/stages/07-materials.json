@@ -2,7 +2,7 @@
   "id": "07-materials",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "Four domestic112504 under-review receipts independently verified on authenticated pages. OPPO newly submitted after real microphone function proof, permission purposes, AI classification and contact verification. Huawei login restored and exact112504 package confirmed. AI document/reviewer-access risks remain for platform assessment; acceptance is not approval. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps.",
+  "summary": "Four domestic112504 under-review receipts independently verified on authenticated pages. OPPO newly submitted after real microphone function proof, permission purposes, AI classification and contact verification. Huawei login restored and exact112504 package confirmed. AI document/reviewer-access risks remain for platform assessment; acceptance is not approval. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps. Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/apple-store-draft.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/vivo-draft.json",
@@ -31,7 +31,10 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-finish-confirmed-20261130.json",
     "docs/release/runs/2026-11-mobile-1.0.3/materials/20261130-domestic-receipts-confirmed.html",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json"
   ],
   "exceptions": [
     "Candidate screenshots, review account and remaining vivo fields pending"
@@ -62,6 +65,9 @@
     "20261130-domestic-receipts.html": "a56453117139cf56b2c838bab4cfff652649ae52cf4edf0835c8f60b548bb82e",
     "native-confirmed-pins-20261130.json": "64b6bcc9e6fbf0171a25368dff9360c01d0b2a80a240cea2671a8e54e0c66a03",
     "native-finish-confirmed-20261130.json": "bd1977a64c11d299d1d84a6a6018484c698d3afcaf9cf552122b5455971d8875",
-    "20261130-domestic-receipts-confirmed.html": "f5aed11fb02fb079d0dc72b83a9e609802910a833961f5189dc84b47779598cb"
+    "20261130-domestic-receipts-confirmed.html": "f5aed11fb02fb079d0dc72b83a9e609802910a833961f5189dc84b47779598cb",
+    "google-play-candidate-112511-20261201.json": "7c0d13d301c95ece05b1b77d97d1788ee75a7830a7eb73154f1adc5b51f56341",
+    "samsung-progress-112510-20261201.json": "20aa240b4a0bd4b9aacc6e408291c655e046518282ff495895ec01b16bca55f9",
+    "google-play-listing-112511.json": "12c415eab1452151ed8475aa6217015c0733bc54532cec89d47f102ccbab16a9"
   }
 }

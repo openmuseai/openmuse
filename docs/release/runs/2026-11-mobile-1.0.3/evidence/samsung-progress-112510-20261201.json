@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-01",
+  "channel": "samsung-galaxy-store",
+  "contentId": "000009424436",
+  "versionName": "1.0.3",
+  "versionCode": 112510,
+  "source": "0375e79fb3c77c2ac50c215cfae96dd3792c80ff",
+  "apkSha256": "80078da9bf2ea86e9c83d376dba67b446dab9c4d663a0688e37041199a5679f5",
+  "status": "saved-draft-not-submitted",
+  "binary": {
+    "uploaded": true,
+    "saved": true,
+    "parsedVersion": "112510 (1.0.3)",
+    "portalInstallStatus": "可安装",
+    "devices": 330,
+    "sizeDisplayed": "253.05 MB",
+    "gms": "No",
+    "uploadBasename": "OpenMuse_samsung_1_0_3_112510.apk",
+    "byteIdenticalCopy": true
+  },
+  "countryPrice": {
+    "saved": true,
+    "distinctCountryEntries": 190,
+    "includesChina": true,
+    "includesUSA": true,
+    "allDisplayedCountriesSelected": true,
+    "price": "Free",
+    "actualDistribution": "Subject to Samsung approval, device and operational availability"
+  },
+  "appInfo": {
+    "englishSaved": true,
+    "simplifiedChineseSaved": true,
+    "iconUploaded": true,
+    "functionalScreenshotsUploaded": false,
+    "permissionsPurposeRows": 4,
+    "chinaAigc": "Yes",
+    "minorMode": "No",
+    "businessLicenseOriginalUploaded": true,
+    "copyrightOriginalPdfUploaded": true,
+    "appFiling": "粤ICP备2024331713号-5A",
+    "copyrightElectronicCertificate": "R20260000217113",
+    "softwareCopyrightAuthentication": "软著认000620527号",
+    "qualificationAcceptance": "Not verified by Samsung"
+  },
+  "publishing": {
+    "saved": false,
+    "automaticSelected": false,
+    "usExportDeclarationChecked": false,
+    "exportActionConfirmation": "Pending user factual confirmation"
+  },
+  "reviewSubmitted": false,
+  "reviewApproved": false,
+  "published": false,
+  "blockers": [
+    "Mac locked; waiting for user unlock and Chrome handoff",
+    "Current emulator app terms confirmation pending",
+    "Functional screenshots and acceptance",
+    "Data security and remaining applicable China AI materials",
+    "US export declaration factual confirmation"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "channel": "google-play",
+  "versionName": "1.0.3",
+  "versionCode": 112511,
+  "status": "prepared-not-entered-in-console",
+  "packageId": "com.openmuseai.mobile",
+  "appName": "OpenMuse",
+  "localizations": {
+    "en-US": {
+      "shortDescription": "Edit smart documents and PPTX presentations. Connect your phone and Desktop.",
+      "fullDescription": "OpenMuse connects smart documents, presentations and desktop-connected tasks on your Android phone.\n\nSMART DOCUMENTS AND PRESENTATIONS\nOpen, edit and save smart documents. Open PPTX presentations and edit supported slide content. Try the included document and presentation examples before connecting a desktop.\n\nCONNECTED WORK\nSign in and connect an online OpenMuse Desktop in the same service region to start and review tasks. Shared workspaces and connected tasks require your desktop to stay online.\n\nOPTIONAL TASK NOTIFICATIONS\nAllow local notifications for task completion or failure while the app is running. This release does not provide background push delivery.\n\nOPTIONAL AI AND VOICE\nAI tasks use the model service configured on your connected desktop. Review the displayed recipient and data-sharing notice before you consent to send information. Model services may have their own accounts, terms and fees. Microphone access is requested when you use voice input. Optional permissions can be declined.\n\nSERVICE AND PRIVACY\nThis Google Play release uses the United States service. Interface language does not change the service region. Account deletion is available in the app.\n\nNo advertising or in-app purchases are offered in this release.\nSupport: developer@openmuseai.com\nPrivacy: https://us.openmuseai.com/en/privacy/",
+      "releaseNotes": "Smart document editing replaces the previous document experience. Improved mobile presentation editing. Optional local task completion and failure notifications while the app is running. Privacy, permissions and stability fixes."
+    },
+    "zh-CN": {
+      "shortDescription": "编辑智能文档与 PPTX 演示文稿，连接手机和桌面。",
+      "fullDescription": "OpenMuse 提供智能文档、演示文稿编辑和桌面连接任务。\n\n打开、编辑和保存智能文档，打开 PPTX 并编辑支持的幻灯片内容；可使用内置示例体验。登录并连接同地区、保持在线的 OpenMuse 桌面后，可发起和查看任务。\n\nApp 运行期间可通过可选本地通知提醒任务完成或失败，本版不提供后台推送。AI 任务使用配对桌面配置的模型服务，发送前请查看接收方和数据分享提示并确认同意；模型服务可能需要单独账号并产生费用。使用语音功能时按需申请麦克风权限，可拒绝可选权限。\n\n此 Google Play 版本使用美国服务，界面语言不改变服务地区。App 内提供账号删除入口。本版无广告和应用内购。\n\n支持：developer@openmuseai.com\n隐私：https://us.openmuseai.com/en/privacy/",
+      "releaseNotes": "使用智能文档替换旧文档体验，改进移动端演示文稿编辑；新增 App 运行期间的任务完成／失败本地通知，并修复隐私授权、权限交互和稳定性问题。"
+    }
+  },
+  "countryChanges": false,
+  "privacyUrl": "https://us.openmuseai.com/en/privacy/",
+  "reviewerAccess": "Existing account and paired Desktop must be verified; no reviewer secrets included.",
+  "dataSafety": "Review actual collection and user-initiated AI transfers; do not blindly copy Samsung or old public declarations."
+}

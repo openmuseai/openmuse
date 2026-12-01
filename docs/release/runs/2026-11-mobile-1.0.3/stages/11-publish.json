@@ -2,7 +2,11 @@
   "id": "11-publish",
   "status": "pending",
   "owner": "",
-  "summary": "",
-  "evidence": [],
+  "summary": " Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending.",
+  "evidence": [
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json"
+  ],
   "exceptions": []
 }

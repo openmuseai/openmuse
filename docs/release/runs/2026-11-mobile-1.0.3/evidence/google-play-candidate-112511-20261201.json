@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-01T09:24:03.653919+00:00",
+  "channel": "google-play",
+  "status": "candidate-built-not-uploaded",
+  "candidate": {
+    "status": "store-candidate",
+    "lane": "play",
+    "artifact": "OpenMuse-play-1.0.3-112511.aab",
+    "sha256": "e559144ab28e128e1ff67db8fa8c269dc9a127ecd56d9d8d0a2e4691ea4a5d40",
+    "commit": "0375e79fb3c77c2ac50c215cfae96dd3792c80ff",
+    "dirtySource": false,
+    "runtimeProductionInputsComplete": true,
+    "onlineSignedPublicationVerified": false,
+    "testsPassed": true,
+    "appFilingNumber": null,
+    "packageId": "com.openmuseai.mobile",
+    "versionName": "1.0.3",
+    "versionCode": 112511,
+    "uploadCertificateSha256": "7e6cefb279eeb3f73890c35ecb8e941bb7630c8a6adda9a010d1d9d997ef22c4",
+    "remainingGates": "See app/openmuse_mobile/release_materials/09-国内海外上架流水线.zh-CN.md G0-G6"
+  },
+  "existingProduction": {
+    "versionName": "1.0.0",
+    "versionCode": 14,
+    "rolloutPercent": 100
+  },
+  "availabilityPolicy": "Preserve the five existing country/region entries; no expansion in this update.",
+  "existingCountryEntries": [
+    "China",
+    "Taiwan",
+    "Japan",
+    "United States (including seven subregions)",
+    "United Kingdom"
+  ],
+  "runtimeProfile": "play / overseas / fixed US service",
+  "checks": {
+    "flutterAnalyze": "passed",
+    "flutterTests": {
+      "passed": 125
+    },
+    "mergedSensitivePermissions": "passed",
+    "finalPayloadClosure": "passed",
+    "arm64ElfAlignment": {
+      "result": "passed",
+      "libraries": 12
+    },
+    "zipIntegrity": "passed",
+    "jarsigner": "verified with warnings; see warnings below",
+    "cargoFjsLockUnchanged": true,
+    "bundletool": {
+      "version": "1.18.3",
+      "result": "passed",
+      "toolSha256": "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+    }
+  },
+  "warnings": [
+    "Gradle reports missing source wasm asset directories while native mobile build and payload closure checks pass.",
+    "jarsigner reports self-signed chain, no timestamp, ignored POSIX attributes, and JarInputStream/entry-order inconsistencies. Bundletool and Play processing still require verification."
+  ],
+  "storeActions": {
+    "uploaded": false,
+    "submitted": false,
+    "published": false,
+    "signingKeysChanged": false
+  },
+  "remaining": [
+    "Final-candidate emulator acceptance",
+    "Browser access after Mac unlock",
+    "Upload and processing in existing Play Console app",
+    "Review App access and Data safety for actual US profile",
+    "Submit and retain actual review receipt"
+  ],
+  "sourceTag": "android-play-1.0.3-112511-rc.1",
+  "finalManifest": {
+    "packageId": "com.openmuseai.mobile",
+    "versionName": "1.0.3",
+    "versionCode": 112511,
+    "minSdk": 24,
+    "targetSdk": 36
+  },
+  "policySources": [
+    {
+      "checkedOn": "2026-12-01",
+      "title": "Google Play target API requirements",
+      "url": "https://support.google.com/googleplay/android-developer/answer/11926878",
+      "applicableRequirement": "API 36 or higher for phone app updates; final bundle target verified below."
+    },
+    {
+      "title": "Data safety declarations and user-initiated sharing",
+      "url": "https://support.google.com/googleplay/android-developer/answer/10787469",
+      "applicability": "Requires actual data-flow review; no automatic exemption claimed."
+    }
+  ]
+}

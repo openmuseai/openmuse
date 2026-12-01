@@ -1,0 +1,17 @@
+{
+  "status": "store-candidate",
+  "lane": "play",
+  "artifact": "OpenMuse-play-1.0.3-112511.aab",
+  "sha256": "e559144ab28e128e1ff67db8fa8c269dc9a127ecd56d9d8d0a2e4691ea4a5d40",
+  "commit": "0375e79fb3c77c2ac50c215cfae96dd3792c80ff",
+  "dirtySource": false,
+  "runtimeProductionInputsComplete": true,
+  "onlineSignedPublicationVerified": false,
+  "testsPassed": true,
+  "appFilingNumber": null,
+  "packageId": "com.openmuseai.mobile",
+  "versionName": "1.0.3",
+  "versionCode": 112511,
+  "uploadCertificateSha256": "7e6cefb279eeb3f73890c35ecb8e941bb7630c8a6adda9a010d1d9d997ef22c4",
+  "remainingGates": "See app/openmuse_mobile/release_materials/09-国内海外上架流水线.zh-CN.md G0-G6"
+}

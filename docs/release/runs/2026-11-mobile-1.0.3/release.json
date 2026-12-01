@@ -7,7 +7,8 @@
     "android-cn",
     "ios-cn",
     "ios-us",
-    "android-samsung"
+    "android-samsung",
+    "play"
   ],
   "createdAt": "2026-11-25T10:46:40.968597+00:00",
   "sourceFrozen": false,
@@ -342,6 +343,10 @@
       "commit": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
       "dirty": false,
       "candidateTag": "android-samsung-1.0.3-112508-rc.1"
+    },
+    "Muse-Client-android-play": {
+      "commit": "0375e79fb3c77c2ac50c215cfae96dd3792c80ff",
+      "dirty": false
     }
   },
   "artifacts": [
@@ -365,9 +370,15 @@
     },
     {
       "lane": "android-samsung",
-      "path": "dist/mobile/1.0.3-112508/samsung/OpenMuse-samsung-1.0.3-112508.apk",
-      "sha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
-      "buildRecord": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json"
+      "path": "dist/mobile/1.0.3-112510/samsung/OpenMuse-samsung-1.0.3-112510.apk",
+      "sha256": "80078da9bf2ea86e9c83d376dba67b446dab9c4d663a0688e37041199a5679f5",
+      "buildRecord": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112510.json"
+    },
+    {
+      "lane": "play",
+      "path": "dist/mobile/1.0.3-112511/play/OpenMuse-play-1.0.3-112511.aab",
+      "sha256": "e559144ab28e128e1ff67db8fa8c269dc9a127ecd56d9d8d0a2e4691ea4a5d40",
+      "buildRecord": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-build-112511.json"
     }
   ],
   "stores": {
@@ -450,15 +461,36 @@
     },
     "android-samsung": {
       "channel": "samsung-galaxy-store",
-      "status": "seller_registration_in_progress",
-      "build": 112508,
+      "status": "saved-draft-not-submitted",
+      "build": 112510,
       "requestedRegions": "China mainland and every overseas country/region offered by Seller Portal",
-      "selectedCountries": null,
+      "selectedCountries": "All 190 current portal country/region entries saved; exact availability subject to Samsung",
+      "uploaded": true,
+      "reviewSubmitted": false,
+      "reviewApproved": false,
+      "published": false,
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
+      "contentId": "000009424436",
+      "selectedCountryCount": 190
+    },
+    "play": {
+      "channel": "google-play",
+      "status": "candidate-built-not-uploaded",
+      "build": 112511,
+      "existingProductionBuild": 14,
+      "selectedCountries": [
+        "China",
+        "Taiwan",
+        "Japan",
+        "United States (including seven subregions)",
+        "United Kingdom"
+      ],
+      "runtimeProfile": "play / overseas / fixed US service",
       "uploaded": false,
       "reviewSubmitted": false,
       "reviewApproved": false,
       "published": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json"
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json"
     }
   },
   "scope": {
@@ -468,7 +500,9 @@
       "xiaomi",
       "oppo",
       "appstore-cn",
-      "appstore-us"
+      "appstore-us",
+      "samsung",
+      "google-play"
     ],
     "androidMarkets": [
       "huawei",
@@ -477,8 +511,7 @@
       "vivo"
     ],
     "excludedChannels": [
-      "harmony",
-      "google-play"
+      "harmony"
     ],
     "storefronts": [
       "CN",
@@ -486,7 +519,8 @@
     ],
     "releaseMode": "App Store and Huawei/Xiaomi/OPPO automatic after approval saved; vivo persistence unresolved",
     "changeEvidence": "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-expansion-20261128.json",
-    "reviewStatus": "changed scope pending revalidation; native input revisions updated"
+    "reviewStatus": "changed scope pending revalidation; native input revisions updated",
+    "latestScopeChangeEvidence": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json"
   },
   "sourceFreezeScope": "Android112504:15c7a2ff; iOS112505:3341dc2e; both use Ecosystem eec5b3ac/genOffice30186977. RC tags only; final regressions, MR merges and source freeze pending.",
   "candidateHistory": [
@@ -496,7 +530,7 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112505-history.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112506-history.json"
   ],
-  "updatedAt": "2026-11-30T10:09:31.297741+00:00",
+  "updatedAt": "2026-12-01T09:25:47.107330+00:00",
   "channelPlans": [
     {
       "id": "huawei",
@@ -560,15 +594,25 @@
     },
     {
       "id": "samsung",
-      "targetBuild": 112508,
+      "targetBuild": 112510,
+      "consoleObservedThisTurn": true,
+      "uploadedThisTurn": true,
+      "reviewSubmitted": false,
+      "reviewApproved": false,
+      "publiclyReleased": false,
+      "requestedRegions": "China mainland and every overseas country/region offered by Seller Portal",
+      "selectedCountries": "All 190 current entries saved",
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json"
+    },
+    {
+      "id": "google-play",
+      "targetBuild": 112511,
       "consoleObservedThisTurn": true,
       "uploadedThisTurn": false,
       "reviewSubmitted": false,
       "reviewApproved": false,
       "publiclyReleased": false,
-      "requestedRegions": "China mainland and every overseas country/region offered by Seller Portal",
-      "selectedCountries": null,
-      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json"
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json"
     }
   ],
   "platformCandidates": {
@@ -595,84 +639,30 @@
       "associatedWithVersion": true
     },
     "android-samsung": {
-      "build": 112508,
-      "client": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
+      "build": 112510,
+      "client": "0375e79fb3c77c2ac50c215cfae96dd3792c80ff",
       "ecosystem": "cdb4f130d525a92be10eed794c3c6bbcd2f80f46",
-      "markdown": "d9b82009c743439d13033c1ec6f4e5709db038fe",
-      "genOffice": "30186977bbd901dca4de039d907e1ddc05de119d",
-      "packageSha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
+      "packageSha256": "80078da9bf2ea86e9c83d376dba67b446dab9c4d663a0688e37041199a5679f5",
       "runtimeProfile": "official-samsung-multiregion",
-      "serviceRegions": [
-        "cn",
-        "us"
-      ],
-      "selection": "required",
+      "functionalAcceptance": "installed, unchecked US consent screen observed; editing and final functional screenshots pending",
       "mobileTests": 125,
-      "functionalAcceptance": {
-        "executed": true,
-        "status": "partial",
-        "automation": "UIAutomator2 explicitly authorized by user",
-        "device": "Muse103Consent112504 / emulator-5580",
-        "androidApi": 34,
-        "screenPixels": [
-          1080,
-          1920
-        ],
-        "installedBuild": 112508,
-        "installedApkSha256": "4e7207c0ffb3f88c2934ef1d51203d915d1c04c2634461e80580f2aeef30e298",
-        "installedByteIdenticalToCandidate": true,
-        "source": "3450cdc269241bdaf9e6698a4c5129a0447d4e84",
-        "observedPassed": [
-          "signed APK installs as upgrade without uninstalling",
-          "fresh Samsung release profile requires explicit service region selection",
-          "Continue disabled before choosing a region",
-          "United States region selection reaches English consent with correct service region",
-          "China region selection reaches Simplified Chinese consent with correct service region",
-          "consent checkbox initially unchecked and agree button disabled in both observed locales",
-          "Not now does not enter main application without acceptance"
-        ],
-        "pending": [
-          "terms acceptance requires current confirmation; question sent to user",
-          "document and PPTX editing in this exact candidate",
-          "functional English and Chinese store screenshots",
-          "full post-consent language and region persistence",
-          "real task completion/failure notification delivery",
-          "Samsung hardware or Remote Test Lab verification"
-        ],
-        "consentAccepted": false,
-        "realAccountLoggedIn": false,
-        "actualAiTaskSent": false,
-        "automationNotes": [
-          "UIAutomator launcher start initially did not foreground application; explicit Activity launch succeeded and no crash buffer entries were observed.",
-          "Some later selector navigation attempts timed out or lost the automation connection; not classified as product failures and not used as pass evidence."
-        ],
-        "screenshots": [
-          {
-            "name": "region-selection-zh.png",
-            "sha256": "29934678063f24a14bfae7b13ac904a180d26c06fee015ac3df65784879d7e09",
-            "purpose": "initial setup QA evidence, not functional marketing screenshots"
-          },
-          {
-            "name": "consent-cn-zh-unchecked.png",
-            "sha256": "2fa1cb6ec12a6862fda204a6574b80dfa60cdebabad9ab124f4b55d9abe40e12",
-            "purpose": "initial setup QA evidence, not functional marketing screenshots"
-          },
-          {
-            "name": "consent-us-en-unchecked.png",
-            "sha256": "6a7ffb8bdaed764d65d446aff36e2747f54d1282f4ebb11318ff940ad03b6b63",
-            "purpose": "initial setup QA evidence, not functional marketing screenshots"
-          },
-          {
-            "name": "region-selection-en.png",
-            "sha256": "27e390fe29f49b9beff1b4e30386581ccd292511e8bd0b889d7f08ed3ef80c2e",
-            "purpose": "initial setup QA evidence, not functional marketing screenshots"
-          }
-        ]
-      },
+      "storeUploaded": true,
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
+      "supersededCandidateReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112508-20261130.json"
+    },
+    "play": {
+      "build": 112511,
+      "client": "0375e79fb3c77c2ac50c215cfae96dd3792c80ff",
+      "ecosystem": "cdb4f130d525a92be10eed794c3c6bbcd2f80f46",
+      "packageSha256": "e559144ab28e128e1ff67db8fa8c269dc9a127ecd56d9d8d0a2e4691ea4a5d40",
+      "runtimeProfile": "overseas / fixed US",
+      "targetSdk": 36,
+      "mobileTests": 125,
+      "functionalAcceptance": "pending",
       "storeUploaded": false
     }
   },
-  "updatedOn": "2026-11-30",
+  "updatedOn": "2026-12-01",
   "candidate112503History": {
     "ios": {
       "build": 112503,
