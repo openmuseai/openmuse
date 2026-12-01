@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_app_update/openmuse_app_update.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
@@ -23,6 +24,22 @@ void main() {
   testWidgets('Mobile startup shows a newer store release before work', (
     tester,
   ) async {
+    final taskLabels = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setApplicationSwitcherDescription') {
+          taskLabels.add((call.arguments as Map)['label'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+    });
     final authentication = _FakeAuthenticationController();
     final updates = OpenMuseUpdateController(
       feed: OpenMuseUpdateFeed(
@@ -77,6 +94,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('wb-tab-任务')));
     await tester.pumpAndSettle();
     expect(find.text('OpenMuse，与你一起创造'), findsOneWidget);
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+    expect(taskLabels, isNotEmpty);
+    expect(taskLabels, everyElement('OpenMuse'));
   });
 
   testWidgets('mobile distribution loads the GoTrue login plugin by default', (
@@ -121,7 +142,10 @@ void main() {
     expect(find.text('发消息'), findsOneWidget);
     expect(find.text('Welcome to OpenMuse'), findsNothing);
     expect(find.text('请登录以访问 Cloud Workspace'), findsNothing);
-    expect(application.installedPluginIds, isNot(contains('io.openmuse.siyuan')));
+    expect(
+      application.installedPluginIds,
+      isNot(contains('io.openmuse.siyuan')),
+    );
     expect(
       application.installedPluginIds,
       containsAll(['io.openmuse.smart-document', 'io.openmuse.dataset']),
@@ -370,41 +394,45 @@ void main() {
     expect(find.byIcon(Icons.save), findsNothing);
   });
 
-  testWidgets('store catalog excludes PPTX engine and keeps route unavailable', (
-    tester,
-  ) async {
-    final directory = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('pptx-gate-test-'),
-    ))!;
-    addTearDown(() => directory.delete(recursive: true));
-    final store = MobilePluginStore(directory);
-    const source = BundledMobileMarketSource();
-    final entries = (await tester.runAsync(source.list))!;
-    expect(entries.map((entry) => entry.id), isNot(contains('com.openmuse.pptx')));
-    final service = _FakeCloudService(pptx: true);
-    final engine = MultiFormatOfficeEngine({
-      OfficeFormat.slides: _FakeSlidesEngine(),
-    });
-    await tester.pumpWidget(
-      OpenMuseHostShell(
-        composition: mobileComposition(
-          session: const MobileAccountSession.authenticated('Test Account'),
-          cloudService: service,
-          dshConnector: service,
-          resources: service,
-          resourceCatalog: service,
-          officeEngine: engine,
-          pluginStore: store,
+  testWidgets(
+    'store catalog excludes PPTX engine and keeps route unavailable',
+    (tester) async {
+      final directory = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('pptx-gate-test-'),
+      ))!;
+      addTearDown(() => directory.delete(recursive: true));
+      final store = MobilePluginStore(directory);
+      const source = BundledMobileMarketSource();
+      final entries = (await tester.runAsync(source.list))!;
+      expect(
+        entries.map((entry) => entry.id),
+        isNot(contains('com.openmuse.pptx')),
+      );
+      final service = _FakeCloudService(pptx: true);
+      final engine = MultiFormatOfficeEngine({
+        OfficeFormat.slides: _FakeSlidesEngine(),
+      });
+      await tester.pumpWidget(
+        OpenMuseHostShell(
+          composition: mobileComposition(
+            session: const MobileAccountSession.authenticated('Test Account'),
+            cloudService: service,
+            dshConnector: service,
+            resources: service,
+            resourceCatalog: service,
+            officeEngine: engine,
+            pluginStore: store,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cloud Project'));
-    await tester.pumpAndSettle();
-    final resource = find.byKey(const ValueKey('resource-resource:pptx'));
-    expect(tester.widget<ListTile>(resource).enabled, isFalse);
-    expect(find.byKey(const ValueKey('office-view-only')), findsNothing);
-  });
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cloud Project'));
+      await tester.pumpAndSettle();
+      final resource = find.byKey(const ValueKey('resource-resource:pptx'));
+      expect(tester.widget<ListTile>(resource).enabled, isFalse);
+      expect(find.byKey(const ValueKey('office-view-only')), findsNothing);
+    },
+  );
 
   testWidgets(
     'authorized PDF catalog route is a text-only compatibility view',

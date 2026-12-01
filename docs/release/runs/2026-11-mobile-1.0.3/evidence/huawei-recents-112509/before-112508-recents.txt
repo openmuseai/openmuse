@@ -1,0 +1,59 @@
+ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)
+mRecentsUid=10117
+mRecentsComponent=ComponentInfo{com.android.launcher3/com.android.quickstep.RecentsActivity}
+mFreezeTaskListReordering=false
+mFreezeTaskListReorderingPendingTimeout=false
+  Recent tasks:
+  * Recent #0: Task{da59340 #16 type=standard I=com.openmuseai.mobile/.MainActivity}
+    userId=0 effectiveUid=u0a141 mCallingUid=2000 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=null
+    intent={flg=0x10000000 cmp=com.openmuseai.mobile/.MainActivity}
+    mActivityComponent=com.openmuseai.mobile/.MainActivity
+    autoRemoveRecents=false isPersistable=true activityType=1
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{6367ec3 u0 com.openmuseai.mobile/.MainActivity t16}]
+    askedCompatMode=false inRecents=true isAvailable=true
+    mRootProcess=ProcessRecord{5d9fbbe 2133:com.openmuseai.mobile/u0a141}
+    taskId=16 rootTaskId=16
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    lastActiveTime=69939 (inactive for 0s)
+  * Recent #1: Task{d95e80b #15 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher}
+    userId=0 effectiveUid=u0a117 mCallingUid=0 mUserSetupComplete=true mCallingPackage=null mCallingFeatureId=null
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.android.launcher3/.uioverrides.QuickstepLauncher}
+    mActivityComponent=com.android.launcher3/.uioverrides.QuickstepLauncher
+    autoRemoveRecents=false isPersistable=true activityType=2
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{4fbc1c9 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t15}]
+    askedCompatMode=false inRecents=true isAvailable=true
+    mRootProcess=ProcessRecord{d2c1b16 1161:com.android.launcher3/u0a117}
+    taskId=15 rootTaskId=1
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE mSupportsPictureInPicture=false isResizeable=true
+    lastActiveTime=69890 (inactive for 0s)
+  * Recent #2: Task{101ad18 #2 type=home A=1000:com.android.settings.FallbackHome}
+    userId=0 effectiveUid=1000 mCallingUid=0 mUserSetupComplete=true mCallingPackage=null mCallingFeatureId=null
+    affinity=1000:com.android.settings.FallbackHome
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.android.settings/.FallbackHome}
+    mActivityComponent=com.android.settings/.FallbackHome
+    autoRemoveRecents=false isPersistable=false activityType=2
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[]
+    askedCompatMode=false inRecents=true isAvailable=true
+    taskId=2 rootTaskId=2
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_UNRESIZEABLE mSupportsPictureInPicture=false isResizeable=false
+    lastActiveTime=11146 (inactive for 59s)
+
+  Visible recent tasks (most recent first):
+  * RecentTaskInfo #0: 
+    id=16 userId=0 hasTask=true lastActiveTime=69939
+    baseIntent=Intent { flg=0x10000000 cmp=com.openmuseai.mobile/.MainActivity }
+    baseActivity={com.openmuseai.mobile/com.openmuseai.mobile.MainActivity}
+    topActivity={com.openmuseai.mobile/com.openmuseai.mobile.MainActivity}
+    realActivity={com.openmuseai.mobile/com.openmuseai.mobile.MainActivity}
+    isExcluded=false activityType=standard windowingMode=fullscreen supportsMultiWindow=true
+    taskDescription { colorBackground=#ff000000 colorPrimary=#ff3867c8 iconRes=com.openmuseai.mobile/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION minWidth=-1 minHeight=-1 colorBackgroundFloating=#ff000000 }
+    lastSnapshotData { taskSize=null contentInsets=null bufferSize=null }

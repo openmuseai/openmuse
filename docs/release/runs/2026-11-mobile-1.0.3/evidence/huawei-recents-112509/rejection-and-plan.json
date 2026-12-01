@@ -1,0 +1,19 @@
+{
+  "source": "user-provided 2026-12-01 Huawei rejection text and screenshot",
+  "rejectedBuild": 112504,
+  "version": "1.0.3",
+  "packageId": "com.openmuseai.mobile",
+  "issue": "Recent task card app name hidden or absent",
+  "guideline": "2.16",
+  "guidelineUrl": "https://developer.huawei.com/consumer/cn/doc/doccenter-submission/50104#section137305419222",
+  "reproductionBinary": 112508,
+  "reproductionPlatform": "Android API34 emulator-5580",
+  "actualReproduction": "dumpsys TaskDescription lacks label; Flutter platform messages for loading/region/consent have three empty labels",
+  "rejectedBinaryDirectlyReproduced": false,
+  "rejectedSourceHasSameUnnamedBootstrap": true,
+  "fixCandidate": 112509,
+  "scope": "Host task title and Android empty-label normalization only",
+  "newReviewSubmitted": false,
+  "harmonyOsPhysicalVerified": false,
+  "samsung112508KnownAffected": true
+}

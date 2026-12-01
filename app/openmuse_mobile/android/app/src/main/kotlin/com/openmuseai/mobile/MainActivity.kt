@@ -1,7 +1,9 @@
 package com.openmuseai.mobile
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
@@ -21,6 +23,22 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 
 class MainActivity : FlutterActivity() {
+    override fun setTaskDescription(taskDescription: ActivityManager.TaskDescription?) {
+        if (!taskDescription?.label.isNullOrBlank()) {
+            super.setTaskDescription(taskDescription)
+            return
+        }
+        // Flutter or an embedded route must not clear the app's Recents identity.
+        val label = applicationInfo.loadLabel(packageManager).toString()
+        @Suppress("DEPRECATION")
+        val namedTask = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ActivityManager.TaskDescription(label, applicationInfo.icon, taskDescription?.primaryColor ?: 0)
+        } else {
+            ActivityManager.TaskDescription(label)
+        }
+        super.setTaskDescription(namedTask)
+    }
+
     private val offlineFilePicker by lazy { OfflineWebFilePicker(this) }
     private val offlineMicrophone by lazy { OfflineWebMicrophone(this) }
     private val offlinePrinter by lazy { OfflineWebPrint(this) }

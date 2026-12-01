@@ -162,6 +162,7 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
     // page. A returning user sees only the neutral launch surface during I/O.
     if (_busy && _consentRegion == null) {
       return MaterialApp(
+        title: 'OpenMuse',
         initialRoute: '/',
         debugShowCheckedModeBanner: false,
         theme: openMuseOnboardingTheme(Brightness.light),
@@ -197,6 +198,7 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
       final locale = english ? 'en' : 'zh-Hans';
       final legalStrings = OpenMuseStrings.forLocale(locale);
       return MaterialApp(
+        title: 'OpenMuse',
         initialRoute: '/',
         debugShowCheckedModeBanner: false,
         theme: openMuseOnboardingTheme(Brightness.light),
@@ -230,6 +232,7 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
       builder: (context, _) => OpenMuseLocaleScope(
         controller: _locale,
         child: MaterialApp(
+          title: 'OpenMuse',
           initialRoute: '/',
           debugShowCheckedModeBanner: false,
           theme: openMuseOnboardingTheme(Brightness.light),
