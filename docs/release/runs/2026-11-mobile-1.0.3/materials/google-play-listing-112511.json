@@ -2,7 +2,7 @@
   "channel": "google-play",
   "versionName": "1.0.3",
   "versionCode": 112511,
-  "status": "prepared-not-entered-in-console",
+  "status": "three-localizations-saved-in-console-not-submitted",
   "packageId": "com.openmuseai.mobile",
   "appName": "OpenMuse",
   "localizations": {
@@ -15,6 +15,11 @@
       "shortDescription": "编辑智能文档与 PPTX 演示文稿，连接手机和桌面。",
       "fullDescription": "OpenMuse 提供智能文档、演示文稿编辑和桌面连接任务。\n\n打开、编辑和保存智能文档，打开 PPTX 并编辑支持的幻灯片内容；可使用内置示例体验。登录并连接同地区、保持在线的 OpenMuse 桌面后，可发起和查看任务。\n\nApp 运行期间可通过可选本地通知提醒任务完成或失败，本版不提供后台推送。AI 任务使用配对桌面配置的模型服务，发送前请查看接收方和数据分享提示并确认同意；模型服务可能需要单独账号并产生费用。使用语音功能时按需申请麦克风权限，可拒绝可选权限。\n\n此 Google Play 版本使用美国服务，界面语言不改变服务地区。App 内提供账号删除入口。本版无广告和应用内购。\n\n支持：developer@openmuseai.com\n隐私：https://us.openmuseai.com/en/privacy/",
       "releaseNotes": "使用智能文档替换旧文档体验，改进移动端演示文稿编辑；新增 App 运行期间的任务完成／失败本地通知，并修复隐私授权、权限交互和稳定性问题。"
+    },
+    "zh-HK": {
+      "shortDescription": "編輯智能文件與 PPTX 簡報，連接手機和桌面。",
+      "fullDescription": "OpenMuse 提供智能文件、簡報編輯和桌面連接任務。\n\n開啟、編輯和儲存智能文件，開啟 PPTX 並編輯支援的投影片內容；可使用內置範例體驗。登入並連接相同地區、保持在線的 OpenMuse 桌面後，可發起和查看任務。\n\nApp 執行期間可透過可選本機通知提醒任務完成或失敗，本版不提供背景推送。AI 任務使用已配對桌面設定的模型服務，傳送前請查看接收方和資料分享提示並確認同意；模型服務可能需要獨立帳號並產生費用。使用語音功能時按需申請咪高峰權限，可拒絕可選權限。\n\n此 Google Play 版本使用美國服務，介面語言不會改變服務地區。App 內提供帳號刪除入口。本版沒有廣告和應用程式內購買。\n\n支援：developer@openmuseai.com\n私隱：https://us.openmuseai.com/en/privacy/",
+      "releaseNotes": "使用智能文件取代舊文件體驗，改善流動裝置簡報編輯；新增 App 執行期間的任務完成／失敗本機通知，並修正私隱授權、權限互動和穩定性問題。"
     }
   },
   "countryChanges": false,

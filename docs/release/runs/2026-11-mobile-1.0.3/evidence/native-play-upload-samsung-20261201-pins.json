@@ -1,0 +1,42 @@
+{
+  "appliedAt": "2026-12-01T10:57:18.673Z",
+  "workflowId": "caefd37668c815627bf6914430fbae09",
+  "pins": [
+    {
+      "projectId": "00bc5d3a128f55efcf4dade7d7076a33",
+      "documentId": "166ef0d9-f07f-483a-8d52-5551cf0cae2a",
+      "revision": 18,
+      "sha256": "63e0303e7edf280777250716590bb9637b22ac5892de3542a0ab9412043d6a04"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "d0595137-6f2a-4804-8ed6-9268dbde18e1",
+      "revision": 22,
+      "sha256": "47025981bcc31d3f28ae1e8d7a37d8f4a508cdc16e618e22de6a275ee8cf6af3"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "38a5c4d0-e0b6-4e80-a77c-6bf467bfbb9e",
+      "revision": 38,
+      "sha256": "74bb27a09e3a840b6a1bfdfe7a6a11360a780cb919ce4cbdac583ffc447b9bc3"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "94aa739c-4590-462d-87ad-2a54a8e0d561",
+      "revision": 18,
+      "sha256": "4006c374c69cfc688a726c3e954744ea2076a8248d3eabafd527c20759d05802"
+    },
+    {
+      "projectId": "caefd37668c815627bf6914430fbae09",
+      "documentId": "f5a7b842-8100-458f-a8f6-94e2ece37b43",
+      "revision": 11,
+      "sha256": "fef5e25d54f18a455bddf6370a884dd3ddd438989813a05033ee30665d292c2b"
+    }
+  ],
+  "versionState": "in_progress",
+  "samsungBuild": 112510,
+  "samsungSubmitted": false,
+  "googlePlayBuild": 112511,
+  "googlePlayUploaded": true,
+  "googlePlaySubmitted": false
+}

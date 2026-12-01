@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-01",
+  "channel": "google-play",
+  "appId": "4975852787359679830",
+  "packageId": "com.openmuseai.mobile",
+  "versionName": "1.0.3",
+  "versionCode": 112511,
+  "releaseId": "2",
+  "trackId": "4698371307021022808",
+  "status": "uploaded-processed-ready-to-submit",
+  "uploadedArtifact": "OpenMuse-play-1.0.3-112511.aab",
+  "sha256": "e559144ab28e128e1ff67db8fa8c269dc9a127ecd56d9d8d0a2e4691ea4a5d40",
+  "uploadCompleted": true,
+  "processingCompleted": true,
+  "saved": true,
+  "parsedManifest": {
+    "versionName": "1.0.3",
+    "versionCode": 112511,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "abi": "arm64-v8a"
+  },
+  "preflight": {
+    "status": "可以发布了",
+    "commonProblemChecks": "您的更改现在可以送审。我们在审核您应用的过程中，可能会发现其他问题。",
+    "supportedDeviceChanges": {
+      "phones": {
+        "previous": 9067,
+        "current": 9067
+      },
+      "tablets": {
+        "previous": 4987,
+        "current": 4987
+      },
+      "newUnsupportedDevices": 0
+    },
+    "installSizeDisplayed": "81 MB"
+  },
+  "rollout": {
+    "savedPercent": 100,
+    "countries": "all existing targeted countries",
+    "managedPublishing": "off (existing setting)"
+  },
+  "countryEntriesReverified": [
+    "China",
+    "Taiwan",
+    "Japan",
+    "United States (including seven subregions)",
+    "United Kingdom"
+  ],
+  "pendingChanges": {
+    "count": 7,
+    "release": 1,
+    "listingShortAndFullDescription": {
+      "en-US": 2,
+      "zh-CN": 2,
+      "zh-HK": 2
+    }
+  },
+  "reviewAccess": {
+    "existingRestrictedAccess": "Yes",
+    "existingInstructionName": "OpenMuse overseas review account",
+    "credentialsChangedOrDisclosedInEvidence": false,
+    "livePairedDesktopAcceptance": "not verified"
+  },
+  "dataSafety": {
+    "existingDeclarationReviewed": true,
+    "changed": false,
+    "collectedTypes": [
+      "email address",
+      "user ID",
+      "other in-app messages",
+      "diagnostics",
+      "files and documents",
+      "app interactions",
+      "other user-generated content",
+      "device or other IDs"
+    ],
+    "sharedLabel": "No data shared with third parties (existing)",
+    "basisReview": "Hosting/email providers act as processors and explicit user-authorized AI transfers may fall within Google user-initiated sharing exceptions; label does not mean no actual AI transfer. Exact recipient/dataflow acceptance remains tracked.",
+    "encryption": "Yes (existing)",
+    "deletionUrl": "https://us.openmuseai.com/en/account-deletion/",
+    "dataDeletionUrl": "https://us.openmuseai.com/en/account-deletion/#reports-only",
+    "privacyUrl": "https://us.openmuseai.com/en/privacy/"
+  },
+  "visualAssets": {
+    "changed": false,
+    "existingPhoneScreenshotCount": 3,
+    "finalCandidateScreenshots": "pending; older 1.0.0 assets not reclassified as 112511 acceptance evidence",
+    "aiLabels": "existing visual-asset labeling unchanged; viewed and canceled per-resource dialog without tagging or submitting assets"
+  },
+  "reviewSubmitted": false,
+  "reviewApproved": false,
+  "published": false,
+  "consoleUrl": "https://play.google.com/console/u/0/developers/6242875392328152117/app/4975852787359679830/publishing",
+  "remaining": [
+    "Current app Terms acceptance confirmation for independent emulator",
+    "Final-candidate functional acceptance and updated screenshots",
+    "Existing review-account/paired Desktop verification and other original release gates",
+    "Actual submit and review receipt"
+  ]
+}

@@ -471,11 +471,14 @@
       "published": false,
       "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
       "contentId": "000009424436",
-      "selectedCountryCount": 190
+      "selectedCountryCount": 190,
+      "dataSafetySaved": true,
+      "minorsRegulationsSaved": true,
+      "latestDataSafetyReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-data-safety-112510-20261201.json"
     },
     "play": {
       "channel": "google-play",
-      "status": "candidate-built-not-uploaded",
+      "status": "uploaded-processed-ready-to-submit",
       "build": 112511,
       "existingProductionBuild": 14,
       "selectedCountries": [
@@ -486,11 +489,13 @@
         "United Kingdom"
       ],
       "runtimeProfile": "play / overseas / fixed US service",
-      "uploaded": false,
+      "uploaded": true,
       "reviewSubmitted": false,
       "reviewApproved": false,
       "published": false,
-      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json"
+      "receipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-upload-112511-20261201.json",
+      "processingComplete": true,
+      "pendingChanges": 7
     }
   },
   "scope": {
@@ -520,7 +525,7 @@
     "releaseMode": "App Store and Huawei/Xiaomi/OPPO automatic after approval saved; vivo persistence unresolved",
     "changeEvidence": "docs/release/runs/2026-11-mobile-1.0.3/evidence/domestic-expansion-20261128.json",
     "reviewStatus": "changed scope pending revalidation; native input revisions updated",
-    "latestScopeChangeEvidence": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json"
+    "latestScopeChangeEvidence": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-upload-112511-20261201.json"
   },
   "sourceFreezeScope": "Android112504:15c7a2ff; iOS112505:3341dc2e; both use Ecosystem eec5b3ac/genOffice30186977. RC tags only; final regressions, MR merges and source freeze pending.",
   "candidateHistory": [
@@ -530,7 +535,7 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112505-history.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/candidate-112506-history.json"
   ],
-  "updatedAt": "2026-12-01T09:25:47.107330+00:00",
+  "updatedAt": "2026-12-01T10:54:49.600533+00:00",
   "channelPlans": [
     {
       "id": "huawei",
@@ -608,11 +613,12 @@
       "id": "google-play",
       "targetBuild": 112511,
       "consoleObservedThisTurn": true,
-      "uploadedThisTurn": false,
+      "uploadedThisTurn": true,
       "reviewSubmitted": false,
       "reviewApproved": false,
       "publiclyReleased": false,
-      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json"
+      "latestReceipt": "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-upload-112511-20261201.json",
+      "reviewStatus": "seven saved changes ready to submit; final acceptance pending"
     }
   ],
   "platformCandidates": {
@@ -659,7 +665,8 @@
       "targetSdk": 36,
       "mobileTests": 125,
       "functionalAcceptance": "pending",
-      "storeUploaded": false
+      "storeUploaded": true,
+      "storeProcessing": "complete"
     }
   },
   "updatedOn": "2026-12-01",
@@ -686,5 +693,17 @@
       }
     ],
     "note": "Historical P1 regression remains until new candidate physical acceptance; prior artifact evidence preserved"
+  },
+  "latestReleaseReadiness": {
+    "status": "in_progress",
+    "macAccess": "restored",
+    "googlePlay": "uploaded, processed, seven ready-to-submit changes; not submitted",
+    "samsung": "saved APK/countries/localizations/data-safety/minors; not submitted",
+    "pendingCurrentConfirmations": [
+      "Independent-emulator OpenMuse Terms for112510/112511",
+      "Samsung US Export Laws factual company declaration"
+    ],
+    "finalCandidateFunctionalAcceptance": "pending",
+    "remainingSourceMergeFreezeGates": "retained"
   }
 }

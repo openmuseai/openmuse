@@ -2,7 +2,7 @@
   "id": "04-tests",
   "status": "partial",
   "owner": "Codex / Muse-CI",
-  "summary": "112506 selected iPhone13 functional tests passed;112507 selected simulator13 cases passed including US/CN consent and iPad wide editing/cold persistence. Mobile125, SmartDoc46 and AI HTTP5 passed. Historical driver/race failures retained. Real task-result delivery, signed-IPA physical and full remote CI remain unverified. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps. Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending.",
+  "summary": "112506 selected iPhone13 functional tests passed;112507 selected simulator13 cases passed including US/CN consent and iPad wide editing/cold persistence. Mobile125, SmartDoc46 and AI HTTP5 passed. Historical driver/race failures retained. Real task-result delivery, signed-IPA physical and full remote CI remain unverified. Samsung global 112508 signed candidate built from clean pinned source;125 tests/analyzer/runtime signature and cache restoration passed. Samsung seller registration incomplete; zero Samsung uploads/submissions/listings. See Samsung receipt for actual UI validation and qualification gaps. Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending. Dec1 browser continuation: Play112511 uploaded, optimized and parsed; preflight ready, five countries preserved and three-language short/full descriptions saved (seven pending changes), not submitted. Samsung data-safety and no-minors-exception response saved/reopened. Mac access restored; final functional acceptance/screenshots, current Terms/export confirmation and other original gates remain pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/validation-summary.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/android-physical-smart-document.json",
@@ -32,7 +32,12 @@
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-build-112508.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-upload-112511-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-data-safety-112510-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-play-upload-samsung-20261201-pins.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261201-play-upload-samsung-privacy.html",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-qa-apk-112511.json"
   ],
   "exceptions": [
     "Core unexecuted cases block submission",
@@ -58,13 +63,18 @@
     "ci-remote-progress-112504.json": "fe1013f9be399f36cf44129526876f12eceb0e01737e00c1fb732dcf48268dc0",
     "execution-index.json": "ccc1a1d8c699d8894eb1971518b391bd04567cff23b002d1943f6ef874b625b7",
     "automated-checks.json": "ad863e324875b10e223cd6ba5a1a98513c76c5b9f66701298e50e24673f88648",
-    "apple-upload-112507.json": "b9095e1fb3fffa5d3cb14bcef1a9ee84f6bf143c0e04ec08ca9c206d358cbed4",
+    "apple-upload-112507.json": "341a7d32660dbbaba6c03368630102c20a648fbf54062a85b5d50dfcfcc8ae05",
     "ios-appstore-build-112507.json": "3ec8a04b7c081c843cef5455b4ab31630b556654ed9968fd30b250bf85e37c8f",
     "deployment-cn.json": "885d7d94e4931ffa83e3f2e187cc306d59fe82b8a1f95770c7431beb044f453d",
     "deployment-us.json": "f3de0c05adb89bb628bf191e4b55d9479eae61d0e492efd90c337cd00ce19ebc",
     "provider-evidence.json": "c22c69330919dd8fab5206aaab982be696363e90da73f9d4d850534c47bdc225",
     "google-play-candidate-112511-20261201.json": "7c0d13d301c95ece05b1b77d97d1788ee75a7830a7eb73154f1adc5b51f56341",
     "samsung-progress-112510-20261201.json": "20aa240b4a0bd4b9aacc6e408291c655e046518282ff495895ec01b16bca55f9",
-    "google-play-listing-112511.json": "12c415eab1452151ed8475aa6217015c0733bc54532cec89d47f102ccbab16a9"
+    "google-play-listing-112511.json": "ef599ad98f7504274e6e95888917c71112791d4b9e3052a4ec3552349fb69457",
+    "google-play-upload-112511-20261201.json": "2ddb611fc0aa75780fb8d09a66108296b5fd3a91a7b8fe311ebc0a7ce900b1a1",
+    "samsung-data-safety-112510-20261201.json": "d1fa14ecc415afcdaa1add3201bbabb6011ebdcef838a6271c03b91eb59e314f",
+    "native-play-upload-samsung-20261201-pins.json": "5db5aaebeff846e42b94535acf2b90d82bff895311b3ae5b8c606db35917bf35",
+    "20261201-play-upload-samsung-privacy.html": "614ff57f910d4962c4b8d9c6b6be145e56225f6b4373bfa6015aedd1134434cf",
+    "google-play-qa-apk-112511.json": "ca32ac0772e90aa01833a4bab1400382d04e77d365a3c0d185070e75eebff852"
   }
 }

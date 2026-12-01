@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-01",
+  "channel": "samsung-galaxy-store",
+  "contentId": "000009424436",
+  "versionCode": 112510,
+  "dataSafety": {
+    "saved": true,
+    "reopenedVerified": true,
+    "portalStatus": "DataSafety complete",
+    "collection": "Yes",
+    "sharing": "Yes",
+    "collectedAndSharedTypes": [
+      "email address",
+      "user ID",
+      "other in-app messages",
+      "files and documents",
+      "app interactions",
+      "other actions",
+      "diagnostics",
+      "device or other IDs"
+    ],
+    "purposes": {
+      "email address": [
+        "app functionality",
+        "account management"
+      ],
+      "user ID": [
+        "app functionality",
+        "account management"
+      ],
+      "messages/documents/interactions/other actions": [
+        "app functionality"
+      ],
+      "diagnostics": [
+        "app functionality",
+        "analytics",
+        "fraud prevention/security/compliance"
+      ],
+      "device ID": [
+        "app functionality",
+        "account management"
+      ]
+    },
+    "notCollectedOrShared": [
+      "location",
+      "financial information",
+      "health and fitness",
+      "photos and videos",
+      "audio recordings",
+      "calendar",
+      "contacts",
+      "web browsing"
+    ],
+    "serverCountryTokens": [
+      "China",
+      "USA"
+    ],
+    "encryption": "Yes",
+    "basis": "Release network security blocks cleartext outside device loopback; public service configuration uses HTTPS/WSS. Local on-device dictation is not an audio upload.",
+    "accountCreation": [
+      "username and password",
+      "username and other authentication"
+    ],
+    "deletionUrl": "https://us.openmuseai.com/en/account-deletion/",
+    "partialDeletionUrl": "https://us.openmuseai.com/en/account-deletion/#reports-only",
+    "guide": "https://seller.samsungapps.com/getSellerGuide.as#/0201300000",
+    "sharingDefinition": "Samsung guide describes collected app data transferred to third parties; actual AI/hosting/email transfers disclosed rather than blindly copying Google label."
+  },
+  "minorsRegulations": {
+    "saved": true,
+    "reopenedVerified": true,
+    "usParentalConsentException": "Not applicable / no exception requested",
+    "noExemptionClaim": true
+  },
+  "releaseSettings": {
+    "saved": false,
+    "usExportDeclarationChecked": false,
+    "currentConfirmation": "pending factual company confirmation; not inferred from Chrome handoff"
+  },
+  "appTermsAcceptance": {
+    "pendingCurrentConfirmation": true,
+    "candidateScope": [
+      112510,
+      112511
+    ],
+    "noRealAccountLoginOrAiTaskSent": true
+  },
+  "reviewSubmitted": false,
+  "published": false,
+  "remaining": [
+    "Four to eight matching functional screenshots and final acceptance",
+    "Release settings and US export declaration factual confirmation",
+    "Remaining applicable AI qualifications/reviewer access"
+  ]
+}

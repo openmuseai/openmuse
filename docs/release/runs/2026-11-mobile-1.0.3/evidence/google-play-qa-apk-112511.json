@@ -1,0 +1,11 @@
+{
+  "sourceAabSha256": "e559144ab28e128e1ff67db8fa8c269dc9a127ecd56d9d8d0a2e4691ea4a5d40",
+  "derivedApk": "/Users/mac/.codex/worktrees/google-play-1-0-3/Muse-Client/dist/mobile/1.0.3-112511/play/qa/OpenMuse-play-1.0.3-112511-universal.apk",
+  "sha256": "6b4514cb53b1ab285b281751f8055b9714ff934490937711f5ca277cd76d88a5",
+  "purpose": "Exact AAB-derived local functional acceptance; not a Google Play downloaded artifact",
+  "functionalAcceptance": "pending current app terms confirmation",
+  "certificateSha256": "7e6cefb279eeb3f73890c35ecb8e941bb7630c8a6adda9a010d1d9d997ef22c4",
+  "signatureVerified": true,
+  "installedOnEmulator": false,
+  "reason": "Preserve Samsung112510 installed candidate for its functional QA before Play112511 upgrade."
+}

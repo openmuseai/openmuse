@@ -2,11 +2,16 @@
   "id": "11-publish",
   "status": "pending",
   "owner": "",
-  "summary": " Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending.",
+  "summary": " Dec1 scoped update supersedes older Samsung112508 progress: Samsung112510 app000009424436 saved, APK uploaded/installable, all190 country entries saved, bilingual info and existing qualification originals saved, not submitted. Google Play added: signed1.0.3(112511) AAB built/validated with125 tests; existing five entries/fixedUS service preserved; not uploaded/submitted/published. Mac unlock, candidate acceptance/screenshots, declarations and platform processing remain pending. Dec1 browser continuation: Play112511 uploaded, optimized and parsed; preflight ready, five countries preserved and three-language short/full descriptions saved (seven pending changes), not submitted. Samsung data-safety and no-minors-exception response saved/reopened. Mac access restored; final functional acceptance/screenshots, current Terms/export confirmation and other original gates remain pending.",
   "evidence": [
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-candidate-112511-20261201.json",
     "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-progress-112510-20261201.json",
-    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json"
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/google-play-listing-112511.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-upload-112511-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/samsung-data-safety-112510-20261201.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/native-play-upload-samsung-20261201-pins.json",
+    "docs/release/runs/2026-11-mobile-1.0.3/materials/20261201-play-upload-samsung-privacy.html",
+    "docs/release/runs/2026-11-mobile-1.0.3/evidence/google-play-qa-apk-112511.json"
   ],
   "exceptions": []
 }
