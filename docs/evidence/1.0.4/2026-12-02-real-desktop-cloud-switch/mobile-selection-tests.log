@@ -1,0 +1,65 @@
+00:00 +0: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart
+lib/workbuddy/workbuddy_shell.dart:4723:6: Error: Expected ')' before this.
+    );
+     ^
+00:00 +0 -1: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart [E]
+  Failed to load "/Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart":
+  Compilation failed for testPath=/Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart: lib/workbuddy/workbuddy_shell.dart:4723:6: Error: Expected ')' before this.
+      );
+       ^
+  .
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1009:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 733:19                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 726:19                      _CustomZone.run
+  dart:async/zone.dart 625:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/workbuddy/workbuddy_shell.dart:4723:6: Error: Expected ')' before this.
+    );
+     ^
+00:00 +0 -2: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart [E]
+  Failed to load "/Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart":
+  Compilation failed for testPath=/Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: lib/workbuddy/workbuddy_shell.dart:4723:6: Error: Expected ')' before this.
+      );
+       ^
+  .
+00:00 +0 -2: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1009:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 733:19                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 726:19                      _CustomZone.run
+  dart:async/zone.dart 625:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:00 +0 -2: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_controller_test.dart: workspace selection keeps the catalog and restores its last task
+00:00 +1 -2: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_controller_test.dart: recent tasks are the five newest across workspaces
+00:00 +2 -2: Some tests failed.
+
+Failing tests:
+  /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart
+  /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart

@@ -13,10 +13,16 @@ const _collapsedPresentedCount = 4;
 /// Official presented-file cards from
 /// `@deepseek-ai/dsh-client-ui-deliverables@0.1.7-rc.1`.
 final class DshPresentedFiles extends StatefulWidget {
-  const DshPresentedFiles({super.key, required this.files, this.onOpen});
+  const DshPresentedFiles({
+    super.key,
+    required this.files,
+    this.onOpen,
+    this.allowReveal = true,
+  });
 
   final List<JsonMap> files;
   final DshPresentedFileOpener? onOpen;
+  final bool allowReveal;
 
   @override
   State<DshPresentedFiles> createState() => _DshPresentedFilesState();
@@ -77,6 +83,7 @@ final class _DshPresentedFilesState extends State<DshPresentedFiles> {
                         phase: _phase['${file['seq']}:${file['index']}'],
                         enabled: widget.onOpen != null,
                         onOpen: () => _act(file, 'open'),
+                        allowReveal: widget.allowReveal,
                         onReveal: () => _act(file, 'reveal'),
                       ),
                     ),
@@ -115,6 +122,7 @@ final class _PresentedFileCard extends StatelessWidget {
     required this.enabled,
     required this.onOpen,
     required this.onReveal,
+    this.allowReveal = true,
   });
 
   final JsonMap file;
@@ -122,6 +130,7 @@ final class _PresentedFileCard extends StatelessWidget {
   final bool enabled;
   final VoidCallback onOpen;
   final VoidCallback onReveal;
+  final bool allowReveal;
 
   @override
   Widget build(BuildContext context) {
@@ -256,12 +265,13 @@ final class _PresentedFileCard extends StatelessWidget {
                                             stringsOf(context).dshDefaultOpen(),
                                           ),
                                         ),
-                                        PopupMenuItem(
-                                          value: 'reveal',
-                                          child: Text(
-                                            stringsOf(context).dshReveal(),
+                                        if (allowReveal)
+                                          PopupMenuItem(
+                                            value: 'reveal',
+                                            child: Text(
+                                              stringsOf(context).dshReveal(),
+                                            ),
                                           ),
-                                        ),
                                       ],
                                     );
                                     if (action == 'reveal') onReveal();

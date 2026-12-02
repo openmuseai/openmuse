@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue_web.dart';
 
 import 'browser_paired_client.dart';
 import 'dsh_pane.dart';
+import 'native_conversation.dart';
+import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.dart';
 import 'paired_workspace_mirror_port.dart';
 import 'web_workbench_page.dart';
 import 'browser_cloud_documents.dart';
@@ -18,11 +21,13 @@ final class WebSessionPage extends StatefulWidget {
     this.pairedClient,
     this.config,
     this.initialDocument,
+    this.networkGuard,
   });
 
   final GoTrueAuthenticationController authentication;
   final BrowserPairedClient? pairedClient;
   final RuntimeConfig? config;
+  final void Function()? networkGuard;
   final ({String workspaceId, String viewId})? initialDocument;
 
   @override
@@ -44,14 +49,57 @@ final class _WebSessionPageState extends State<WebSessionPage> {
   String? _error;
   bool _busy = false;
   BrowserCloudDocuments? _documents;
+  bool _cloudSelected = remoteAgentEnabled;
+  RemoteAgentController? _cloudAgent;
+  WebNativeConversation? _desktopAgent;
+  String? _selectionDevice;
+  int _connectEpoch = 0;
+  final Map<
+    String,
+    ({
+      String? workspace,
+      String? session,
+      Map<String, String> drafts,
+      Map<String, String?> sessions,
+    })
+  >
+  _desktopSelections = {};
   bool _openingDocuments = false;
   Object? _documentError;
 
   @override
   void initState() {
     super.initState();
+    if (remoteAgentEnabled) {
+      _cloudAgent = RemoteAgentController(
+        endpoint: RemoteAgentEndpoint(
+          widget.config?.webServiceUri(ServiceId.cloud, Uri.base) ??
+              Uri.parse(Uri.base.origin),
+          widget.authentication.accessToken,
+          networkGuard: widget.networkGuard,
+        ),
+      );
+      _cloudAgent!.addListener(_agentChanged);
+      unawaited(_cloudAgent!.load());
+    }
     unawaited(_load());
     unawaited(_openDocuments());
+  }
+
+  void _agentChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _rememberDesktop() {
+    final desktop = _activeDesktop, agent = _desktopAgent;
+    if (desktop != null && agent != null) {
+      _desktopSelections[desktop.ref] = (
+        workspace: agent.workspace,
+        session: agent.session,
+        drafts: agent.savedDrafts,
+        sessions: agent.savedSessions,
+      );
+    }
   }
 
   Future<void> _openDocuments() async {
@@ -109,7 +157,12 @@ final class _WebSessionPageState extends State<WebSessionPage> {
       final desktops = await _paired.listDesktops();
       if (!mounted) return;
       setState(() => _desktops = desktops);
-      if (desktops.length == 1) await _connect(desktops.single);
+      if (desktops.length == 1 &&
+          !_cloudSelected &&
+          _desktopAgent == null &&
+          _connection == null) {
+        await _connect(desktops.single);
+      }
     } on Object catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -118,15 +171,42 @@ final class _WebSessionPageState extends State<WebSessionPage> {
   }
 
   Future<void> _connect(BrowserDesktopDevice desktop) async {
+    final epoch = ++_connectEpoch;
+    _selectionDevice = desktop.ref;
+    _rememberDesktop();
+    _desktopAgent?.activate(false);
+    _connection = null;
+    _cloudAgent?.revokePendingSend();
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final connection = await _paired.connect(desktop);
-      if (!mounted) return;
+      if (!mounted ||
+          epoch != _connectEpoch ||
+          _selectionDevice != desktop.ref) {
+        return;
+      }
       _mirror?.close();
+      _desktopAgent?.removeListener(_agentChanged);
+      _desktopAgent?.dispose();
+      final remembered = _desktopSelections[desktop.ref];
+      final native = WebNativeConversation(
+        DshNativeGatewayClient(
+          origin: Uri.parse(Uri.base.origin),
+          bootstrapPath: '',
+          pathPrefix: '/openmuse/dsh',
+        ),
+        initialWorkspace: remembered?.workspace,
+        initialSession: remembered?.session,
+        initialDrafts: remembered?.drafts ?? const {},
+        initialSessions: remembered?.sessions ?? const {},
+      );
+      _desktopAgent = native..addListener(_agentChanged);
+      unawaited(native.load());
       setState(() {
+        _cloudSelected = false;
         _connection = connection;
         _activeDesktop = desktop;
         _mirror = PairedWorkspaceMirrorPort();
@@ -140,6 +220,11 @@ final class _WebSessionPageState extends State<WebSessionPage> {
 
   @override
   void dispose() {
+    _connectEpoch++;
+    _cloudAgent?.removeListener(_agentChanged);
+    _cloudAgent?.dispose();
+    _desktopAgent?.removeListener(_agentChanged);
+    _desktopAgent?.dispose();
     unawaited(_documents?.close());
     _paired.close();
     _mirror?.close();
@@ -202,6 +287,13 @@ final class _WebSessionPageState extends State<WebSessionPage> {
     final mirror = _mirror;
     return WebWorkbenchPage(
       workspaceActions: [
+        if (remoteAgentEnabled)
+          TextButton.icon(
+            key: const ValueKey('open-cloud-remote-agent'),
+            onPressed: _openRemoteAgent,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: Text(stringsOf(context).commonCloudChooseDevice()),
+          ),
         if (_documents case final documents?)
           ...documents.cloud.buildWorkspaceActions(context)
         else
@@ -212,21 +304,43 @@ final class _WebSessionPageState extends State<WebSessionPage> {
             label: Text(_documentError != null ? '重试协作文档' : '协作文档'),
           ),
       ],
-      desktopRef: connection?.desktopRef,
-      workspaceRef: connection?.workspaceRef,
-      mirrorPort: mirror,
+      navigationBuilder: (context, tree) =>
+          _conversationNavigation(context, tree),
+      desktopRef: _cloudSelected ? 'cloud' : connection?.desktopRef,
+      workspaceRef: _cloudSelected
+          ? _cloudAgent?.selectedWorkspace
+          : connection?.workspaceRef,
+      mirrorPort: _cloudSelected ? null : mirror,
       onSettings: _account,
-      disconnectedWorkspace: _connectionPanel(),
-      workspaceStatus: connection == null ? null : _connectionStatus(),
+      disconnectedWorkspace: _cloudSelected
+          ? const SizedBox.shrink()
+          : _connectionPanel(),
+      workspaceStatus: _cloudSelected || connection == null
+          ? null
+          : _connectionStatus(),
       onReconnect: () => unawaited(_reconnect()),
-      dshPaneBuilder: (_) => connection == null
+      dshPaneBuilder: (_) => _cloudSelected && _cloudAgent != null
+          ? RemoteAgentConversation(
+              controller: _cloudAgent!,
+              showComposer: true,
+            )
+          : connection == null
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('连接 Desktop 后使用 DSH'),
+                    if (remoteAgentEnabled)
+                      FilledButton(
+                        key: const ValueKey('dsh-open-cloud-remote-agent'),
+                        onPressed: _openRemoteAgent,
+                        child: Text(
+                          stringsOf(context).commonRemoteAgentTitle(),
+                        ),
+                      )
+                    else
+                      const Text('连接 Desktop 后使用 DSH'),
                     TextButton(
                       onPressed: _busy ? null : () => unawaited(_load()),
                       child: const Text('重试连接'),
@@ -235,10 +349,198 @@ final class _WebSessionPageState extends State<WebSessionPage> {
                 ),
               ),
             )
-          : OpenMuseDshPane(
-              key: ObjectKey(connection),
-              bootstrapPath: connection.bootstrapPath,
+          : WebDesktopConversationView(
+              controller: _desktopAgent!,
+              fallback: OpenMuseDshPane(
+                key: ObjectKey(connection),
+                bootstrapPath: connection.bootstrapPath,
+              ),
             ),
+    );
+  }
+
+  void _openRemoteAgent() => unawaited(_chooseDevice());
+
+  Future<void> _chooseDevice() async {
+    await _load();
+    if (!mounted) return;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(stringsOf(context).commonCloudChooseDevice()),
+              trailing: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+            ListTile(
+              key: const ValueKey('cloud-device-choice'),
+              leading: const Icon(Icons.cloud_outlined),
+              title: Text(stringsOf(context).commonCloudName()),
+              trailing: _cloudSelected ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, 'cloud'),
+            ),
+            for (final device in _desktops ?? <BrowserDesktopDevice>[])
+              ListTile(
+                leading: const Icon(Icons.desktop_windows_outlined),
+                title: Text(device.name),
+                onTap: () => Navigator.pop(context, device.ref),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'cloud') {
+      _rememberDesktop();
+      _desktopAgent?.activate(false);
+      _selectionDevice = 'cloud';
+      _connectEpoch++;
+      setState(() => _cloudSelected = true);
+      return;
+    }
+    final device = _desktops!.firstWhere((device) => device.ref == choice);
+    _cloudAgent?.revokePendingSend();
+    if (_activeDesktop?.ref == device.ref &&
+        _connection != null &&
+        _desktopAgent != null) {
+      _selectionDevice = device.ref;
+      _desktopAgent!.activate(true);
+      setState(() => _cloudSelected = false);
+    } else {
+      await _connect(device);
+    }
+  }
+
+  Widget _conversationNavigation(BuildContext context, Widget tree) {
+    if (_cloudAgent == null &&
+        (_desktopAgent == null || !_desktopAgent!.compatible)) {
+      return tree;
+    }
+    final strings = stringsOf(context),
+        cloud = _cloudAgent,
+        native = _desktopAgent;
+    final deviceLabel = _cloudSelected
+        ? strings.commonCloudName()
+        : _activeDesktop?.name ?? strings.commonCloudChooseDevice();
+    final spaces = _cloudSelected
+        ? [
+            for (final w
+                in cloud?.workspaces ?? <({String id, String title})>[])
+              (id: w.id, title: w.title),
+          ]
+        : [
+            for (final w in native?.workspaces ?? <DshNativeWorkspaceSummary>[])
+              (id: w.workspaceId, title: w.title),
+          ];
+    final workspace = _cloudSelected
+        ? cloud?.selectedWorkspace
+        : native?.workspace;
+    final tasks = _cloudSelected
+        ? [
+            for (final t in cloud?.tasks ?? <Map<String, dynamic>>[])
+              if (t['workspaceId'] == workspace)
+                (id: t['id'] as String, title: t['title'] as String),
+          ]
+        : [
+            for (final t in native?.sessions ?? <DshNativeSessionSummary>[])
+              if (native?.workspaces
+                      .where((w) => w.workspaceId == workspace)
+                      .firstOrNull
+                      ?.sessionIds
+                      .contains(t.sessionId) ==
+                  true)
+                (id: t.sessionId, title: t.title ?? ''),
+          ];
+    final selected = _cloudSelected ? cloud?.selectedTask : native?.session;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          key: const ValueKey('unified-device-selector'),
+          dense: true,
+          leading: Icon(
+            _cloudSelected
+                ? Icons.cloud_outlined
+                : Icons.desktop_windows_outlined,
+          ),
+          title: Text(
+            deviceLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.expand_more),
+          onTap: () => unawaited(_chooseDevice()),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: OutlinedButton.icon(
+            key: const ValueKey('unified-new-task'),
+            onPressed:
+                (_cloudSelected
+                    ? cloud?.sending == true
+                    : native?.loading == true)
+                ? null
+                : () => _cloudSelected
+                      ? unawaited(cloud!.selectTask(null))
+                      : unawaited(
+                          native?.select(workspace, null) ??
+                              Future<void>.value(),
+                        ),
+            icon: const Icon(Icons.add_comment_outlined),
+            label: Text(strings.commonCloudNewTask()),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(
+            strings.mobileWorkspaces3d22293a(value1: spaces.length),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+        ),
+        for (final w in spaces)
+          ListTile(
+            dense: true,
+            title: Text(w.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            selected: w.id == workspace,
+            onTap: () => _cloudSelected
+                ? unawaited(cloud!.selectTask(null, workspace: w.id))
+                : unawaited(native!.chooseWorkspace(w.id)),
+          ),
+        Expanded(
+          child: ListView(
+            children: [
+              for (final task in tasks)
+                ListTile(
+                  key: ValueKey('unified-task-${task.id}'),
+                  selected: task.id == selected,
+                  title: Text(
+                    task.title.isEmpty
+                        ? strings.commonCloudNewTask()
+                        : task.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _cloudSelected
+                      ? unawaited(
+                          cloud!.selectTask(
+                            cloud.tasks.firstWhere((t) => t['id'] == task.id),
+                          ),
+                        )
+                      : unawaited(native!.select(workspace, task.id)),
+                ),
+            ],
+          ),
+        ),
+        if (!_cloudSelected) ...[
+          const Divider(height: 1),
+          Expanded(child: tree),
+        ],
+      ],
     );
   }
 

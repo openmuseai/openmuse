@@ -88,6 +88,7 @@ final class WorkBuddyController extends ChangeNotifier {
   bool signedIn = false;
   int _serial = 0;
   final Map<String, String> _lastTaskByWorkspace = {};
+  final Map<String, String> _lastWorkspaceByDevice = {};
 
   List<WbDevice> get devices => List.unmodifiable(_devices);
   List<WbWorkspace> get workspaces => List.unmodifiable(_workspaces);
@@ -190,7 +191,9 @@ final class WorkBuddyController extends ChangeNotifier {
 
   void selectDevice(String id) {
     if (!_devices.any((device) => device.id == id)) return;
+    _lastWorkspaceByDevice[selectedDeviceId] = selectedWorkspaceId;
     selectedDeviceId = id;
+    selectedWorkspaceId = _lastWorkspaceByDevice[id] ?? selectedWorkspaceId;
     final spaces = workspacesFor(id);
     if (spaces.isEmpty) {
       final created = WbWorkspace(
@@ -209,7 +212,7 @@ final class WorkBuddyController extends ChangeNotifier {
     )) {
       selectedWorkspaceId = spaces.first.id;
     }
-    openTaskId = null;
+    openTaskId = _lastTaskByWorkspace[selectedWorkspaceId];
     notifyListeners();
   }
 
@@ -246,6 +249,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   void startNewTask() {
+    _lastTaskByWorkspace.remove(selectedWorkspaceId);
     openTaskId = null;
     tab = WbTab.tasks;
     drawerOpen = false;
@@ -328,8 +332,11 @@ final class WorkBuddyController extends ChangeNotifier {
   /// Upsert only a session ID already acknowledged by Desktop session.create.
   void acceptCreatedPairedSession(WbTask session) {
     if (!session.id.startsWith('dsh.session.') ||
-        !_workspaces.any((workspace) => workspace.id == session.workspaceId &&
-            workspace.deviceId == session.deviceId)) {
+        !_workspaces.any(
+          (workspace) =>
+              workspace.id == session.workspaceId &&
+              workspace.deviceId == session.deviceId,
+        )) {
       throw StateError('Created session is outside the Desktop catalog');
     }
     _tasks = [session, ..._tasks.where((task) => task.id != session.id)];
@@ -397,6 +404,44 @@ final class WorkBuddyController extends ChangeNotifier {
         ).any((workspace) => workspace.id == selectedWorkspaceId)) {
       final spaces = workspacesFor(kCloudDeviceId);
       if (spaces.isNotEmpty) selectedWorkspaceId = spaces.first.id;
+    }
+    notifyListeners();
+  }
+
+  void replaceCloudCatalog({
+    required List<WbWorkspace> workspaces,
+    required List<WbTask> tasks,
+    String? selectedWorkspace,
+    String? selectedTask,
+  }) {
+    _workspaces = [
+      ..._workspaces.where((w) => w.deviceId != kCloudDeviceId),
+      ...workspaces,
+    ];
+    if (workspaces.isEmpty) {
+      _workspaces.add(
+        WbWorkspace(
+          id: 'cloud.pending',
+          name: _strings.mobileNoCloudWorkspaces0eaeeb2f(),
+          deviceId: kCloudDeviceId,
+        ),
+      );
+    }
+    _tasks = [..._tasks.where((t) => t.deviceId != kCloudDeviceId), ...tasks];
+    if (selectedWorkspace != null) {
+      _lastWorkspaceByDevice[kCloudDeviceId] = selectedWorkspace;
+      if (selectedTask != null) {
+        _lastTaskByWorkspace[selectedWorkspace] = selectedTask;
+      } else {
+        _lastTaskByWorkspace.remove(selectedWorkspace);
+      }
+    }
+    if (selectedDeviceId == kCloudDeviceId) {
+      if (selectedWorkspace != null) selectedWorkspaceId = selectedWorkspace;
+      openTaskId = selectedTask;
+      if (selectedTask != null) {
+        _lastTaskByWorkspace[selectedWorkspaceId] = selectedTask;
+      }
     }
     notifyListeners();
   }

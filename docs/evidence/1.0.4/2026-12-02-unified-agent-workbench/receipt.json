@@ -1,0 +1,432 @@
+{
+  "schema": "openmuse.unified-agent-acceptance/1",
+  "build": 120214,
+  "date": "2026-12-02",
+  "mainJsSha256": "fb383a59f3f2ebd0dea114bb004b4a785e85c48c1d52a6d145f8ea76dd3b2965",
+  "realWeb": {
+    "subjectHash": "b076b9633e934e8e95b41b0273fbc0bcc30926fa6b0bd5f5db688de4900e8519",
+    "cloudReply": true,
+    "officePreview": true,
+    "toolExecuted": true,
+    "mainJsSha256": "fb383a59f3f2ebd0dea114bb004b4a785e85c48c1d52a6d145f8ea76dd3b2965",
+    "verification": "actual UI send+consent log; owner task journal; visible latest reply screenshot reviewed; real file-card click -> exact owner resource response and rendered preview. Text locator failures retained."
+  },
+  "realMobile": {
+    "build": 120214,
+    "cloudReply": true,
+    "officePreview": true,
+    "device": "PKM110",
+    "os": "Android 16",
+    "app": "com.openmuseai.mobile.cloud104cn",
+    "actualUI": true,
+    "scope": "Physical Android real UI send/consent/Bash/DOCX replace/reply/shared file preview; synthetic QA data",
+    "subjectHash": "dc3fb853e125060c9f1750be8daa59524074407048525c6dd98ac764dae4fcb3",
+    "toolExecuted": true
+  },
+  "isolation": [
+    {
+      "caller": "web",
+      "owner": "mobile",
+      "method": "GET",
+      "pathKind": "foreign-task",
+      "status": 404
+    },
+    {
+      "caller": "web",
+      "owner": "mobile",
+      "method": "GET",
+      "pathKind": "foreign-task-resource",
+      "status": 404
+    },
+    {
+      "caller": "web",
+      "owner": "mobile",
+      "method": "POST",
+      "pathKind": "foreign-workspace",
+      "status": 404
+    },
+    {
+      "caller": "mobile",
+      "owner": "web",
+      "method": "GET",
+      "pathKind": "foreign-task",
+      "status": 404
+    },
+    {
+      "caller": "mobile",
+      "owner": "web",
+      "method": "GET",
+      "pathKind": "foreign-task-resource",
+      "status": 404
+    },
+    {
+      "caller": "mobile",
+      "owner": "web",
+      "method": "POST",
+      "pathKind": "foreign-workspace",
+      "status": 404
+    }
+  ],
+  "tests": [
+    {
+      "layer": "backend",
+      "count": 13,
+      "exitCode": 0,
+      "log": "implementation-complete-check.log"
+    },
+    {
+      "layer": "cloud-controller",
+      "count": 9,
+      "exitCode": 0,
+      "log": "remote-final-tests-r2.log"
+    },
+    {
+      "layer": "mobile-host",
+      "count": 29,
+      "exitCode": 0,
+      "log": "mobile-final-tests.log"
+    },
+    {
+      "layer": "native-protocol",
+      "count": 10,
+      "exitCode": 0,
+      "log": "implementation-complete-check.log"
+    },
+    {
+      "layer": "shared-dsh-widget",
+      "count": 20,
+      "exitCode": 0,
+      "log": "surface-final-tests-r2.log"
+    },
+    {
+      "layer": "browser-contract",
+      "count": 5,
+      "exitCode": 0,
+      "log": "web-browser-final-tests-r2.log"
+    },
+    {
+      "layer": "web-responsive-config",
+      "count": 3,
+      "exitCode": 0,
+      "log": "web-static-final-tests.log"
+    }
+  ],
+  "realDesktopSwitchExecuted": false,
+  "realDesktopReason": "CN QA accounts have no online Desktop. Browser native contract and Mobile Host fixtures cover selection/drafts without claiming actual connected device acceptance.",
+  "performanceRebenchmarked": false,
+  "formalRelease": false,
+  "files": [
+    {
+      "path": "app/openmuse_mobile/lib/main.dart",
+      "sha256": "ebf414bcbf867a9fe8e13fe50f0d0c21d400412d0ecd85f126457ad5efa67d32"
+    },
+    {
+      "path": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+      "sha256": "e931b730c2ae0b999d5c504be146fef166fa959b8b4f5d5049a5119988ae15b5"
+    },
+    {
+      "path": "app/openmuse_mobile/lib/workbuddy/workbuddy_controller.dart",
+      "sha256": "e8a72e64f7147da38aa337d68a97a1efce7efb464cf708a07d021ad2de359555"
+    },
+    {
+      "path": "app/openmuse_mobile/test/unified_agent_shell_test.dart",
+      "sha256": "a142cf6abe63a23d1d3104fc174fc845ff8e7e9c3df4e1983beb445938fbe721"
+    },
+    {
+      "path": "app/openmuse_web/lib/main.dart",
+      "sha256": "52d1374efe0dc1632ae9a40c8c28b7875b442061c71681c967661b5a92d9775c"
+    },
+    {
+      "path": "app/openmuse_web/lib/workbench/browser_paired_client.dart",
+      "sha256": "e5ac78a800b2b493c8480b9d53d8736d56886c6d5f801a43c41f60c764eca854"
+    },
+    {
+      "path": "app/openmuse_web/lib/workbench/native_conversation.dart",
+      "sha256": "0a4a37f16ade79285b8b640d9ff8684fa9bd9e936ff25fb4ec499923d5cb1e9e"
+    },
+    {
+      "path": "app/openmuse_web/lib/workbench/web_session_page.dart",
+      "sha256": "5be8de7c75b19c9ebc9c9a82642febb0e304f87d933ca52b83b0d4cda61e6a5f"
+    },
+    {
+      "path": "app/openmuse_web/lib/workbench/web_workbench_page.dart",
+      "sha256": "cc5748d17d2662487f653c7eff3015891fbf289adbd9ba8246007d871c0eb8ab"
+    },
+    {
+      "path": "app/openmuse_web/test/native_conversation_browser_test.dart",
+      "sha256": "cb6a17c5a2a5eecc99820c37863ed74f5fd4fbd8e1afd091123ab50ee69a3667"
+    },
+    {
+      "path": "app/openmuse_web/test/browser_paired_client_test_web.dart",
+      "sha256": "2ac1152e8fc1dd41fdc099ab9cfdaed9a9c3bf9e5bca0cf94d0951579e52bc34"
+    },
+    {
+      "path": "app/openmuse_web/test/web_session_page_test_web.dart",
+      "sha256": "0f9d2f94ee58be759ea6d4799462af2a5bd3d12721035bf9493602c3e34e2582"
+    },
+    {
+      "path": "packages/openmuse_remote_agent/lib/openmuse_remote_agent.dart",
+      "sha256": "9aa8e844e64d4b99a3bcec9df35f909306c4cbcedc66dd1b072a15375f373e76"
+    },
+    {
+      "path": "packages/openmuse_remote_agent/test/idle_recovery_test.dart",
+      "sha256": "08d18ee393e128075be180f7ebdb0a89fdc4e598eea1346e069f37144cffa4dd"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_flutter/lib/src/conversation_surface.dart",
+      "sha256": "42aee805596c672c331394d56f84350efa2ffc81fd25257f46120d158d07fed9"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_flutter/lib/src/official/deliverables/presented_files.dart",
+      "sha256": "b4593df626a2bae6966e29f1b9c5dece46a0e93e5eb5410f8f915f4c45d2dd07"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_flutter/test/conversation_surface_test.dart",
+      "sha256": "fd9d94777a5cd5d4c73ff8bbef8d2b3fe7759b34e24bde40e418e7f1e6b134a6"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_protocol/lib/src/client.dart",
+      "sha256": "00fae5f85c9dc46846d5a66e50e250f12d006bea9316c7b42fa4acb94493b7e1"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_protocol/lib/src/network_policy.dart",
+      "sha256": "dfb0a79bc15e84c1b3e952121b6ef800178a04c61f5eb97b209205d8e4b63e1a"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_protocol/lib/src/native_http.dart",
+      "sha256": "c9dff3c3e26eb2dff462d9b12939f9f5262f508f5c02e09ef8fdaf78f3f14d95"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_protocol/lib/src/native_http_io.dart",
+      "sha256": "fae71c5d038b94180b844daa6b9a1d12b2006983660f81a881756fcedd623d6c"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_protocol/lib/src/native_http_web.dart",
+      "sha256": "9f8a2adb4afdaab8c2e4d4854688313660e84d816bc68caa34eb3f540fb6a3ec"
+    },
+    {
+      "path": "packages/muse_dsh_conversation_protocol/lib/src/native_http_types.dart",
+      "sha256": "390c68884301c58ad3bc9365a8cfed179cb2c598eaf9bc44d70b6a5727845cd1"
+    },
+    {
+      "path": "scripts/ci/verify_unified_agent.mjs",
+      "sha256": "bfe790297febc7816e5f164c4ac9782e2eb25f0dc761b80cd1fd9285515d373d"
+    },
+    {
+      "path": "scripts/ci/verify_unified_agent.dart",
+      "sha256": "1c5cd674d569e2e91b354f90596c763a4bb72cbdd585de74e194c34f1379a531"
+    },
+    {
+      "path": "scripts/ci/verify_cloud_runtime.dart",
+      "sha256": "58463f1757a7b13cd76b1d1c3f293665bb35207ae6912a93a3d40ae88c60d0d9"
+    },
+    {
+      "path": ".muse-project-client/project.json",
+      "sha256": "3ca3b2a60bcac0ffda0ea1a95ee5c15b050d01aa4eeb78b21dbf27fdb19fac48"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/web-send-ui.mjs",
+      "sha256": "6337ead470bb6c80e0e3c09ebec4ef923e4c7a8065e66694e59f30e60675544f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/web-real-office.png",
+      "sha256": "7f640a23f5d63f1f7599cd7fb5c6d85bac984959947a34b65cffea10ac9fb3c6"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/mobile-conversation-ui.json",
+      "sha256": "1c563e24c6d2d2f64ae149b44c40ea44c1e1a1241a860f956d9ff50129822578"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/web-reopen-ui.mjs",
+      "sha256": "6c8a3ad83596e38f5fbc067af49bbf708754c968f2d3b0db5ae192ffa8716ef9"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/web-real.json",
+      "sha256": "e1384874dcb6460fb0664967d48b5ac653e20ba531a2f9f8fa85a8c94be48827"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/candidate.json",
+      "sha256": "158948ef5eb548f0dd79297fe67508eb8e67775e4ca377bc7f7c1e35a114bac9"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/mobile-real.json",
+      "sha256": "997d3388bbc8243e30b432e87bf30d758b22065dba82408ecf0a8d39a73a3048"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/mobile-office-ui.json",
+      "sha256": "b1b812f15dac7494f04f1d3261e291f27b7c85d1916e3efe04021671bb73c8e3"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/ui-records-120214.json",
+      "sha256": "69e279842fb52cb50bdf897ad70fdc1368a0edab38ba103315a70ab6f26d2ad8"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/mobile-sidebar.png",
+      "sha256": "fba9d82149405eb112804af2939d861b552bacbaae9e866cf2dedf04aa9b0d1d"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/ui-validation-120214.json",
+      "sha256": "96ce3fb67f9372ad2f2faf43f249faa88e05b6bef4bd1de8333162b530ec5300"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/web-real-conversation.png",
+      "sha256": "2e4ee7132a645e2de98c5e0cb272165bff15293c5b25d515ed22cf2a1ec56524"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/mobile-real-conversation-120214.png",
+      "sha256": "91ebb5170c61dd69513b1b02873510e47209a73cf40ef99108aa6cfcd227547b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/mobile-real-office-120214.png",
+      "sha256": "e5179c00fd87ecaee39632577645f9540c01b5e432e04efc2fd4b409a016d94a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/change-map.html",
+      "sha256": "c178ed2a7e0ba6cba4e902c38f1e10f93778f9912cdb604cd205096f19b8927c"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-observed-120214.log",
+      "sha256": "e43b3561c60dd3d36b1501b6e5f07b4c32a94eee7ff44b68f0d63b5a971a8ec5"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/publish-implementation-r2.log",
+      "sha256": "42ed5ffcf4178c3b8a7736ab70dcbccd7ebe0926cd0744efff959ea348d87ae5"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/publish-cases.log",
+      "sha256": "0df7c84291fec14ba1b46ec4c50e39405b2012a3a02d6d15ff971e9972da3ca3"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/publish-implementation.log",
+      "sha256": "7c25f9d3b3c35bf0711c0ae90dd6156a149d695cab1ef539c1324db68884f59a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-browser-final-tests.log",
+      "sha256": "7a079e85dbe25793101a5ca9fde9fc1df0dc880f859660be99b336f7ce736eec"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/ci-implementation-source-changed.json",
+      "sha256": "640279c55e2e4eafff314c614dd8e0ba0223e15e31fcf2f60d1ed0842be8666f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/refresh-design-review.log",
+      "sha256": "502e7a1a28232902fdc6940f52e3048f7df6a0fe7e0cf52b0d627018bacd72cf"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/mobile-before-scroll-fix.png",
+      "sha256": "78e7d048840498a8e9c4e62fad6826d4b6582898dd6775f75216dca7b87d04a6"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/ui-validation-120213.json",
+      "sha256": "f135e2c4c56cde0158ff6933a910d1c6052d5c715d0efa59d4f16bedcecc0d0f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-real-120214.log",
+      "sha256": "24e39735728b6c3ca0c59b4929070f1d8b81762fea297dd12e7ad55ad2238689"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/final-gates-part1-r2.log",
+      "sha256": "4fdff1d4f19e843474c7044bf7e3609a4b03e6033c1573389ce8ff65a3637b24"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-real-120213-r2.log",
+      "sha256": "cf72ee7f01d48d1bfc671406ce6e6f3413288549ec3d8c5a13f13d07398aace5"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/final-gates-part1-r3.log",
+      "sha256": "0ca3c45c4a5e727c559c244e715a11267b8870cc15c46ba1026ca96a3e63a676"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-reopen-120214.log",
+      "sha256": "9cd65fbe7cde1421847dde845c1fe7f960689b6a3d1c1d370320ec9dadca8285"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-real-120211-r2.log",
+      "sha256": "9e9d3817f49c8ab9673b1b316486f18a7e1e51bc878008b1e6a13e19601510af"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-accessibility-120214.log",
+      "sha256": "6c4ed83bbc8bf742008d027f5e100795e05e038662c780e7d47d55025075e14f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-real-120211-r3.log",
+      "sha256": "355df0f75649ed4b3db7da70f7ec5e679524194bcd58d361e66055df9f4a5b28"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-real-120212.log",
+      "sha256": "a8109053013fd1471ae8f987cb80ea4b6895d255a40b111d6aaf6e6f4aa11250"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/mobile-real-office-120213.png",
+      "sha256": "dbaf6b2a8bcb4548e2b6f1c746bb4faa8f1fa4dad682289b7a314dba14f65810"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-final-tests.log",
+      "sha256": "1bff06530220636eec2acf6b21595fc39e9134b26b00e4628268f850ad9aa02d"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/previous-attempts/web-real-120213.log",
+      "sha256": "088125b87268372dffb3713dec5ea519f15470932a834a4af9c7ffa791ed7318"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/deploy-web-120214.log",
+      "sha256": "93641342a19e7e890b6da097d3a31d6e8bbc7351a482adf07ef6b59d1ab15fba"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/web-analyze-final-r2.log",
+      "sha256": "1d6b5d582a705b0b5f3439a8717d8b1f6c3478347d50d4bba094d02f3e8ab8c5"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/mobile-build-120214.log",
+      "sha256": "18ed743bd5c6a21b698da8bb8bfe9a2f11f8ab0772ba2754e8664b97e1d668b3"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/remote-final-tests-r2.log",
+      "sha256": "1fb861d7497ded31319921c82cb3a037cdc1fa8acd941dbd88f2357633abf960"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/surface-analyze-final.log",
+      "sha256": "64e92b6352dadf317ca37936a2b721e53898b4b50a73ef51cd7c72854d228c83"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/mobile-final-tests.log",
+      "sha256": "1faff3c7a2b399c34a73c90ea44ffb76fc0cd74cf8a4ba556bf355e72bcac52d"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/surface-final-tests-r2.log",
+      "sha256": "ceccf16b59bc9094772c6c41a978a296c6f318d355390b203cc3167a5e130d48"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/web-static-final-tests.log",
+      "sha256": "7a062b1ff2f1fa7e609fd9bfcc6f31bdf94b5c373a306c4309caa07864934d6a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/mobile-analyze-final-r2.log",
+      "sha256": "5b7917927336851bd44e85102dcaf4b9503650bb066eb0cc612c7569426bb2cf"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/web-visual-120214.log",
+      "sha256": "82541c04516b6f6ca8a9c3b412c9525a66f833f3e8338fe17d658a324a605a35"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/android-install-120214.log",
+      "sha256": "781a31c82430c97897af612ece5e0ca2205e301cb5ff121ce2660541ea5182c7"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/implementation-complete-check.log",
+      "sha256": "3b8b8ba21fa7e79e2bff686b9c5c2d708682081a5f6f4d4a65c36c15c78b2870"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/android-package-final.log",
+      "sha256": "6f8f475ac3a2b9eab72afeec059563f43eae714567561f270f6bbf591c5b4cea"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/web-browser-final-tests-r2.log",
+      "sha256": "55501726fa385b1ec00ddc42d5c8e6e071276cbb55f490c9bac2e81b1b760862"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-unified-agent-workbench/logs/web-build-120214.log",
+      "sha256": "8b89a275f0d78e5d680d9e215fef18c3a017f3f292eb8acd9342219273a1aaf8"
+    }
+  ]
+}

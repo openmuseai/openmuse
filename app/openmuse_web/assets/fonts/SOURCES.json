@@ -1,0 +1,31 @@
+{
+  "Roboto-Regular.ttf": {
+    "source": "Flutter SDK cached material_fonts/Roboto-Regular.ttf",
+    "license": "Apache-2.0",
+    "licenseFile": "Roboto-LICENSE.txt",
+    "sha256": "79e851404657dac2106b3d22ad256d47824a9a5765458edb72c9102a45816d95"
+  },
+  "NotoSansHK-119.woff2": {
+    "source": "https://fonts.gstatic.com/s/notosanshk/v32/nKKF-GM_FYFRJvXzVXaAPe97P1KHynJFP716qHB--oD7kYrUzT7-NvA3pTohjc3XVtNXX8A7gG1LO2KAPAw.119.woff2",
+    "license": "OFL-1.1",
+    "licenseFile": "NotoSansHK-OFL.txt",
+    "scope": "Unmodified vendor subset; covers the observed UI fallback, not all CJK.",
+    "sha256": "91ee6f6cd8fd8752274e84883113f84d594bb6ac79fc8ea528f61b446f555664"
+  },
+  "NotoSansSymbols.woff2": {
+    "source": "https://fonts.gstatic.com/s/notosanssymbols/v43/rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8gb_VFRkzrbQ.woff2",
+    "license": "OFL-1.1",
+    "licenseFile": "NotoSansSymbols-OFL.txt",
+    "sha256": "08202e258ea583254c036cff46a7077bb5af4f82c41a6c0a6775f6e44d99f1aa"
+  },
+  "OpenMuseWebHan-UI.otf": {
+    "source": "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+    "sourceSha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+    "sha256": "a3a914b16f9831e9c2df81da6b59d8c1389fe65a53c21747e245753c0ee7a76a",
+    "license": "OFL-1.1",
+    "licenseFile": "NotoSansCJKsc-OFL.txt",
+    "recipe": "scripts/ci/build-web-ui-font.py",
+    "requiredUiCharacters": 631,
+    "scope": "Renamed derivative subset for bundled UI translations; arbitrary document text is not certified."
+  }
+}

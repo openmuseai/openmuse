@@ -1,0 +1,11 @@
+{
+  "status": 202,
+  "body": {
+    "state": "accepted"
+  },
+  "path": "/api/openmuse/remote-agent/v1/leases/a224b62a1f25b97c793b089d7387e4828687121c2cb23d04860291d13cdda464/prompt",
+  "request": {
+    "text": "Use Bash to run exactly: sleep 45; printf WEBCLOUDU08CONTINUED > web-cloud-u08.txt; cat web-cloud-u08.txt. Reply exactly WEBCLOUDU08CONTINUED."
+  },
+  "time": 1796196371291
+}

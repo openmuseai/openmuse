@@ -1079,6 +1079,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  openmuse_remote_agent:
+    dependency: "direct main"
+    description:
+      path: "../../packages/openmuse_remote_agent"
+      relative: true
+    source: path
+    version: "1.0.0"
   openmuse_resource_center:
     dependency: transitive
     description:

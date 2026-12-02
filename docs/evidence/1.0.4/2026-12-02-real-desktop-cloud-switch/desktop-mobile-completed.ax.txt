@@ -1,0 +1,85 @@
+Window: "OpenMuse Cloud Mobile QA", App: OpenMuse Cloud Mobile QA.
+0 standard window OpenMuse Cloud Mobile QA, Secondary Actions: Raise
+	1 container OpenMuse Cloud Mobile QA
+		2 scroll area
+			3 HTML content Description: Use Bash to run printf — DeepSeek Harness, URL: 127.0.0.1:61509/
+				4 container
+					5 button Open sidebar
+					6 button New session
+					7 container Global panels
+						8 button Plugins
+					9 pop up button Settings
+					10 container
+						11 container
+							12 container Session hierarchy
+								13 text Use Bash to run printf
+							14 container
+								15 button Open in Finder
+								16 pop up button More ways to open
+								17 pop up button More actions
+							18 button Open right sidebar
+							19 tab group (selectable)
+								20 tab (selected) Chat
+								21 tab (selectable) Trajectory
+						22 container
+							23 text Use Bash to run printf DESKTOPMOBILEU08READY2. Reply exactly DESKTOPMOBILEU08READY2.
+							24 text 15:00
+							25 button Copy
+							26 text Completed
+							27 button (collapsed) Completed in 4s, Secondary Actions: Expand
+							28 text DESKTOPMOBILEU08READY2
+							29 button Copy
+							30 container
+								31 toggle button Good response, Value: off
+								32 toggle button Bad response, Value: off
+							33 button Branch into a new conversation
+							34 pop up button
+							35 text 15:00
+							36 text DesktopDraftMobileU08
+							37 text 15:13
+							38 button Copy
+							39 text Completed
+							40 button (collapsed) Completed in 5s, Secondary Actions: Expand
+							41 text DesktopDraftMobileU08
+							42 button Copy
+							43 container
+								44 toggle button Good response, Value: off
+								45 toggle button Bad response, Value: off
+							46 button Branch into a new conversation
+							47 pop up button
+							48 text 15:13
+							49 text Use Bash to run exactly: sleep 90; printf MOBILEDESKTOPU08CONTINUED > mobile-desktop-u08.txt; cat mobile-desktop-u08.txt. Reply exactly MOBILEDESKTOPU08CONTINUED.
+							50 text 15:53
+							51 button Copy
+							52 text Completed
+							53 button (collapsed) Completed in 1m 39s, Secondary Actions: Expand
+							54 text MOBILEDESKTOPU08CONTINUED
+							55 button Copy
+							56 container
+								57 toggle button Good response, Value: off
+								58 toggle button Bad response, Value: off
+							59 button Branch into a new conversation
+							60 pop up button
+							61 text 15:54
+						62 container
+							63 text entry area (settable) Message or run a task, / commands, @ files or sessions
+							64 pop up button Add files or run commands
+							65 button Access mode, current: Workspace Write
+							66 pop up button Select model, current deepseek-v4.1-flash, Help: deepseek-v4.1-flash
+							67 button (disabled) Send message
+							68 container
+								69 pop up button 3 turns 6 steps · 143 tok/s
+								70 pop up button 66.4K tok · Cache hit 49%
+							71 pop up button 4% of context used
+	72 close button
+	73 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	74 minimize button
+75 menu bar
+	76 OpenMuse Cloud Mobile QA
+	77 Edit
+	78 View
+	79 终端
+	80 Window
+	81 Help
+
+The focused UI element is 3 HTML content Description: Use Bash to run printf — DeepSeek Harness, URL: 127.0.0.1:61509/

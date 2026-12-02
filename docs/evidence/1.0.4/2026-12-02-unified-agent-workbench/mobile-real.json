@@ -1,0 +1,10 @@
+{
+  "build": 120214,
+  "cloudReply": true,
+  "officePreview": true,
+  "device": "PKM110",
+  "os": "Android 16",
+  "app": "com.openmuseai.mobile.cloud104cn",
+  "actualUI": true,
+  "scope": "Physical Android real UI send/consent/Bash/DOCX replace/reply/shared file preview; synthetic QA data"
+}

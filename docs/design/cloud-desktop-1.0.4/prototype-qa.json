@@ -1,0 +1,21 @@
+{
+  "browser": "158.0.8127.89",
+  "errors": [],
+  "reviewPage430Overflow": false,
+  "prototypeNavigation": "passed",
+  "viewports": [
+    1440,
+    430
+  ],
+  "tested": [
+    "device selection",
+    "cloud/desktop switch",
+    "workspace scope",
+    "light settings",
+    "dark settings",
+    "desktop help",
+    "web conversation",
+    "new task and consent",
+    "large text"
+  ]
+}

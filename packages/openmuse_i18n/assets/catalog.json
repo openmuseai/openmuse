@@ -13606,6 +13606,351 @@
           "member": "LegacyPluginNotice"
         }
       ]
+    },
+    "common.remoteAgentTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote Agent",
+        "zh-Hans": "远程 Agent"
+      },
+      "sources": []
+    },
+    "common.remoteAgentWorkspace": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cloud Workspace",
+        "zh-Hans": "云 Workspace"
+      },
+      "sources": []
+    },
+    "common.remoteAgentConsentTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Allow remote Agent processing?",
+        "zh-Hans": "允许远程 Agent 处理？"
+      },
+      "sources": []
+    },
+    "common.remoteAgentConsentMessage": {
+      "namespace": "common",
+      "parameters": [
+        "recipient"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Your messages and the Agent’s tool results for this session will be sent to {recipient}. The Agent runs in a temporary Linux workspace. You can stop the session at any time.",
+        "zh-Hans": "本次对话的消息和 Agent 工具结果会发送给 {recipient}。Agent 在临时 Linux 工作区内运行，你可以随时结束会话。"
+      },
+      "sources": [],
+      "parameterTypes": {
+        "recipient": "String"
+      }
+    },
+    "common.remoteAgentDecline": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cancel",
+        "zh-Hans": "取消"
+      },
+      "sources": []
+    },
+    "common.remoteAgentAllow": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Allow and send",
+        "zh-Hans": "允许并发送"
+      },
+      "sources": []
+    },
+    "common.remoteAgentNoWorkspace": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No writable cloud Workspace is available.",
+        "zh-Hans": "当前没有可写的云 Workspace。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentSignIn": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Sign in again to connect.",
+        "zh-Hans": "请重新登录后连接。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentDenied": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote Agent is unavailable for this account.",
+        "zh-Hans": "当前账号无法使用远程 Agent。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentTooLong": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "The message is too long.",
+        "zh-Hans": "消息过长。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentCapacity": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "All runtimes are busy. Try again shortly.",
+        "zh-Hans": "运行时已满，请稍后重试。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentUnavailable": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote Agent is unavailable. Try again shortly.",
+        "zh-Hans": "远程 Agent 暂时不可用，请稍后重试。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentRetry": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Retry",
+        "zh-Hans": "重试"
+      },
+      "sources": []
+    },
+    "common.remoteAgentReconnecting": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Reconnecting…",
+        "zh-Hans": "正在重连…"
+      },
+      "sources": []
+    },
+    "common.remoteAgentConnected": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Connected to remote Agent",
+        "zh-Hans": "已连接远程 Agent"
+      },
+      "sources": []
+    },
+    "common.remoteAgentClosed": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Session ended",
+        "zh-Hans": "会话已结束"
+      },
+      "sources": []
+    },
+    "common.remoteAgentStop": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "End session",
+        "zh-Hans": "结束会话"
+      },
+      "sources": []
+    },
+    "common.remoteAgentPrompt": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Message the remote Agent",
+        "zh-Hans": "给远程 Agent 发消息"
+      },
+      "sources": []
+    },
+    "common.remoteAgentSend": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Send",
+        "zh-Hans": "发送"
+      },
+      "sources": []
+    },
+    "common.cloudTasks": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Tasks",
+        "zh-Hans": "任务"
+      },
+      "sources": []
+    },
+    "common.cloudNewTask": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "New task",
+        "zh-Hans": "新任务"
+      },
+      "sources": []
+    },
+    "common.cloudTaskSettings": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Task settings",
+        "zh-Hans": "任务设置"
+      },
+      "sources": []
+    },
+    "common.cloudDevice": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Device",
+        "zh-Hans": "设备"
+      },
+      "sources": []
+    },
+    "common.cloudName": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cloud",
+        "zh-Hans": "云端"
+      },
+      "sources": []
+    },
+    "common.cloudDocument": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Document · DOCX",
+        "zh-Hans": "文档产物 · DOCX"
+      },
+      "sources": []
+    },
+    "common.cloudSaved": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Saved · Open preview",
+        "zh-Hans": "已保存 · 点击查看"
+      },
+      "sources": []
+    },
+    "common.cloudStart": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Ask a question to start a task.",
+        "zh-Hans": "发一个问题，开始任务。"
+      },
+      "sources": []
+    },
+    "common.cloudRunning": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Running",
+        "zh-Hans": "运行中"
+      },
+      "sources": []
+    },
+    "common.cloudCompleted": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Completed",
+        "zh-Hans": "已完成"
+      },
+      "sources": []
+    },
+    "common.cloudChooseDevice": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Choose device",
+        "zh-Hans": "选择设备"
+      },
+      "sources": []
+    },
+    "common.cloudConnectHelp": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "How to connect",
+        "zh-Hans": "如何连接"
+      },
+      "sources": []
+    },
+    "common.cloudNoDesktop": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No desktops online.",
+        "zh-Hans": "暂无在线 Desktop。"
+      },
+      "sources": []
+    },
+    "common.cloudLoadingDesktop": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Looking for desktops…",
+        "zh-Hans": "正在查找 Desktop…"
+      },
+      "sources": []
+    },
+    "common.cloudDesktopError": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Couldn’t load devices. Reopen to try again.",
+        "zh-Hans": "暂时无法加载设备，请重新打开。"
+      },
+      "sources": []
     }
   }
 }

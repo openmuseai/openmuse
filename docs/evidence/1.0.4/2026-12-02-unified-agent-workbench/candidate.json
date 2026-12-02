@@ -1,0 +1,23 @@
+{
+  "build": 120214,
+  "version": "1.0.4",
+  "region": "CN",
+  "origin": "https://cn.openmuseai.com/cloud104/",
+  "branch": "muse/headless-runtime-1.0.4",
+  "baseHead": "6331e72b341af844b0ee08efc4f890c78aade5a0",
+  "dirtyWorktree": true,
+  "artifacts": [
+    {
+      "path": "target/unified-agent-1.0.4/openmuse-cloud104cn-120214.apk",
+      "sha256": "75af71eeb8cc4f15e27bb589b817dba9564afb8f329954d0d90355445f61f67a",
+      "size": 287718432
+    },
+    {
+      "path": "target/unified-agent-1.0.4/openmuse-cloud104cn-web-120214.tar.gz",
+      "sha256": "2653885c26ac085b0dcb6e7905657b1ea2795ac5d4bb874fb2f04f398e43b9ff",
+      "size": 33421384
+    }
+  ],
+  "storePublished": false,
+  "mainJsSha256": "fb383a59f3f2ebd0dea114bb004b4a785e85c48c1d52a6d145f8ea76dd3b2965"
+}

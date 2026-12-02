@@ -1,0 +1,18 @@
+# Build context: repository root. Linux closure rebuilt; never copy macOS node_modules.
+ARG NODE_IMAGE=node:22.22.2-bookworm
+FROM ${NODE_IMAGE} AS closure
+WORKDIR /opt/dsh
+COPY app/openmuse_linux/headless/install-native.mjs ./install-native.mjs
+COPY third_party/dsh/package.json third_party/dsh/package-lock.json ./
+COPY third_party/dsh/tarballs ./tarballs
+COPY third_party/dsh/plugins ./plugins
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --omit=dev --omit=optional --no-audit --no-fund && node install-native.mjs && node node_modules/@deepseek-ai/dsh-subprocess-local/scripts/ensure-spawn-helper.mjs && node -e "if(require('@deepseek-ai/dsh/package.json').version!=='0.2.0-rc.2')process.exit(1);require('node-pty');require('koffi')"
+FROM ${NODE_IMAGE}
+COPY --from=closure /opt/dsh /opt/dsh
+COPY app/openmuse_linux/headless/agent.mjs app/openmuse_linux/headless/openmuse.mjs /opt/openmuse/
+RUN printf '#!/bin/sh\nexec node /opt/openmuse/openmuse.mjs "$@"\n' > /usr/local/bin/openmuse && chmod 755 /usr/local/bin/openmuse && mkdir /workspace && chown node:node /workspace
+ENV DSH_BIN=/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js AGENT_WORKSPACE=/workspace DSH_CONTEXT_WINDOW=32768
+USER node
+WORKDIR /workspace
+EXPOSE 8080
+ENTRYPOINT ["node","/opt/openmuse/agent.mjs"]

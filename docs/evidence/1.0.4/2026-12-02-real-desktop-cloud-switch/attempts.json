@@ -1,0 +1,37 @@
+{
+  "productDefects": [
+    {
+      "id": "D-U05",
+      "problem": "Web UI approval not forwarded to core; user-approved send remained blocked",
+      "fix": "Core-owned approveSend callback, active session/context checks; refuse or navigation never sends",
+      "verified": "Real Web Desktop Bash and browser regression"
+    },
+    {
+      "id": "D-U06",
+      "problem": "Mobile chooser Desktop name row not selectable, forcing reconnect icon path",
+      "fix": "Clickable row with stable key; ordinary selection uses force=false; explicit reconnect remains force=true",
+      "verified": "120217 physical device both directions and regression"
+    },
+    {
+      "id": "D-U07",
+      "problem": "Recent tasks show multiple providers without location context; Web sidebar hard-coded Cloud Workspace for Desktop",
+      "fix": "Mobile device · Workspace subtitle and generic Web workspace count",
+      "verified": "Final real sidebar screenshots and widget assertion"
+    }
+  ],
+  "harnessAndSetupFailures": [
+    "Initial Desktop setup used server credential instead of model API key; AUTH failed; corrected from user-authorized .account. Failed historical task kept and used for second-task draft only.",
+    "Flutter browser semantics/focus and consent-label locator errors retained. Actual final drafts/replies cross-checked against UI snapshots and owner journal.",
+    "First request collector reset captured a stale closure. Final global collector has positive 20 requests; only this trace is used for cancellation audit.",
+    "Concurrent uiautomator dumps caused exit137; serialized all later phone operations.",
+    "ADB Ctrl+A did not select existing composer text; pre-send exact-text assertions blocked malformed sends; final input used observed native selection menu.",
+    "Earlier EVIDENCE_UNBOUND and SOURCE_INPUT_CHANGED CI attempts remain in history; final gates run after fixed input archival."
+  ],
+  "scopeLimits": [
+    "Each location has one actual Workspace in this test; multiple Workspaces inside one provider are component-covered only.",
+    "Two actual Desktop tasks used; one is a retained setup-failed task for draft restoration. No task migration.",
+    "Light Chinese Mobile / English Web only; not full device/theme/language matrix.",
+    "No new throughput, CPU, RAM or production capacity benchmark.",
+    "QA Desktop debug and CN candidates; no MR merge or store publishing."
+  ]
+}

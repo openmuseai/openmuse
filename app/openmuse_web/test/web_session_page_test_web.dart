@@ -8,6 +8,7 @@ import 'package:openmuse_host_shell/openmuse_host_shell.dart';
 import 'package:openmuse_web/auth/browser_auth.dart';
 import 'package:openmuse_web/workbench/browser_paired_client.dart';
 import 'package:openmuse_web/workbench/web_session_page.dart';
+import 'package:openmuse_web/workbench/web_workbench_page.dart';
 
 void main() {
   testWidgets('device discovery failure stays inside the workbench', (
@@ -61,10 +62,23 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('OpenMuse'), findsOneWidget);
+    // Brand also appears in the existing workspace sidebar; the Host and its
+    // AppBar must remain single instances on discovery failure.
+    expect(find.byType(WebWorkbenchPage), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('OpenMuse')),
+      findsOneWidget,
+    );
     expect(find.text('Blank page'), findsOneWidget);
     expect(find.text('刷新并重连'), findsOneWidget);
     expect(find.text('连接 Desktop 后使用 DSH'), findsOneWidget);
     expect(find.textContaining('授权已失效'), findsOneWidget);
+    // The independent document catalog has its own bounded network timeout.
+    // Advance it and dispose the Host so this test leaves no pending work.
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    paired.close();
+    auth.dispose();
   });
 }
