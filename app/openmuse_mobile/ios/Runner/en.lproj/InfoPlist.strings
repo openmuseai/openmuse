@@ -1,4 +1,3 @@
-"CFBundleDisplayName" = "Office Harness";
-"NSMicrophoneUsageDescription" = "Office Harness uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.";
+"NSMicrophoneUsageDescription" = "OpenMuse uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.";
 
-"NSLocalNetworkUsageDescription" = "Office Harness connects to your paired computer to access authorized workspaces and resources.";
+"NSLocalNetworkUsageDescription" = "OpenMuse connects to your paired computer to access authorized workspaces and resources.";
