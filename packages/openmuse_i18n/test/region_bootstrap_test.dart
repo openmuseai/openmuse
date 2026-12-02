@@ -1,11 +1,57 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 
 void main() {
+  testWidgets('system task stays named across loading, region and consent', (
+    tester,
+  ) async {
+    final labels = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setApplicationSwitcherDescription') {
+          labels.add((call.arguments as Map)['label'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+    });
+    final loaded = Completer<InstalledRelease>();
+    await tester.pumpWidget(
+      OpenMuseRegionBootstrap(
+        loadRelease: () => loaded.future,
+        store: (_) async => MemoryConfigStore(),
+        boot: (_, _) async => throw StateError('No boot before consent'),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('bootstrap-loading')), findsOneWidget);
+    loaded.complete(
+      InstalledRelease.parse(
+        File(
+          '../openmuse_runtime_config/assets/releases/ios-app-store.json',
+        ).readAsStringSync(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('region-us')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('region-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    expect(labels, isNotEmpty);
+    expect(labels, everyElement('OpenMuse'));
+  });
   for (final regionId in ['cn', 'us']) {
     testWidgets(
       'shared iOS release uses the $regionId consent language before boot',
