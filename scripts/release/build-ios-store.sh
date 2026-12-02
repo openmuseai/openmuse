@@ -32,6 +32,7 @@ fi
 deployment_profile=global-us
 if [[ "$market" == cn ]]; then deployment_profile=china; fi
 cd "$repo_root"
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 closure_args=()
 if [[ "$version" == 1.0.3 ]]; then closure_args+=(--profile mobile-1.0.3); fi
 guide_args=()

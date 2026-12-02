@@ -2,6 +2,7 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 gradle_home="${OPENMUSE_GRADLE_HOME:-$repo_root/target/mobile-gradle-cache}"
 export GRADLE_USER_HOME="$gradle_home"
 # The Android build's :app:verifyOpenMusePairedNative task consumes

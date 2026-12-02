@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Exercise private composition from an empty Client checkout."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location(
+    'smart_document_bootstrap', Path(__file__).with_name('prepare-smart-document.py')
+)
+bootstrap = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(bootstrap)
+
+
+class SmartDocumentBootstrapTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        root = Path(self.temporary.name)
+        self.client = root / 'Muse-Client'
+        self.source = root / 'private'
+        self.client.mkdir()
+        (self.client / 'config').mkdir()
+        self.source.mkdir()
+        subprocess.run(['git', 'init', '--quiet', '--initial-branch=test-source', str(self.source)], check=True)
+        for package in bootstrap.PACKAGE_DIRS:
+            path = self.source / package
+            path.mkdir(parents=True)
+            (path / 'pubspec.yaml').write_text('name: fixture\n')
+        subprocess.run(['git', '-C', str(self.source), 'add', '.'], check=True)
+        subprocess.run([
+            'git', '-C', str(self.source), '-c', 'user.name=Fixture',
+            '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'Fixture',
+        ], check=True)
+        self.commit = subprocess.check_output(
+            ['git', '-C', str(self.source), 'rev-parse', 'HEAD'], text=True
+        ).strip()
+        identity = {'repository': 'openmuseai/smartDocument', 'commit': self.commit}
+        (self.client / 'config/smart-document-source.json').write_text(json.dumps(identity))
+        self.cache = self.client / '.private-components'
+        for name, value in [('ROOT', self.client), ('COMPONENT_CACHE', self.cache)]:
+            context = patch.object(bootstrap, name, value)
+            context.start()
+            self.addCleanup(context.stop)
+
+    def test_empty_checkout_materializes_both_packages_and_can_repeat(self):
+        bootstrap.stage(self.source)
+        bootstrap.stage(self.source)
+        for package in bootstrap.PACKAGE_DIRS:
+            self.assertEqual((self.client / package / 'pubspec.yaml').read_text(), 'name: fixture\n')
+
+    def test_missing_explicit_source_is_not_created(self):
+        missing = self.source.parent / 'missing'
+        with self.assertRaisesRegex(ValueError, 'Clone the private'):
+            bootstrap.stage(missing, fetch=True)
+        self.assertFalse(missing.exists())
+
+    def test_local_edits_block_preparation_before_other_packages_are_written(self):
+        package = self.client / bootstrap.PACKAGE_DIRS[-1]
+        package.mkdir(parents=True)
+        (package / 'pubspec.yaml').write_text('name: local-work\n')
+        with self.assertRaisesRegex(ValueError, 'differs from pin'):
+            bootstrap.stage(self.source)
+        self.assertFalse((self.client / bootstrap.PACKAGE_DIRS[0]).exists())
+        self.assertEqual((package / 'pubspec.yaml').read_text(), 'name: local-work\n')
+
+    def test_empty_cache_fetches_only_the_pinned_commit_and_reuses_it(self):
+        actual_run = subprocess.run
+        fetches = []
+
+        def run(command, **kwargs):
+            if 'fetch' in command:
+                fetches.append(command)
+                self.assertEqual(command[-2], 'https://github.com/openmuseai/smartDocument.git')
+                self.assertEqual(command[-1], self.commit)
+                command = [*command[:-2], str(self.source), self.commit]
+            return actual_run(command, **kwargs)
+
+        cached = self.cache / 'smartDocument'
+        with patch.object(bootstrap.subprocess, 'run', side_effect=run):
+            bootstrap.stage(cached, fetch=True)
+            bootstrap.stage(cached, fetch=True)
+        self.assertEqual(len(fetches), 1)
+        for package in bootstrap.PACKAGE_DIRS:
+            self.assertTrue((self.client / package / 'pubspec.yaml').is_file())
+
+
+if __name__ == '__main__':
+    unittest.main()
