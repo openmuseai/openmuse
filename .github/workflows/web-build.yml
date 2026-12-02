@@ -5,6 +5,10 @@ name: Web build
 # dist/. This file prepares the toolchains and uploads what the script produced,
 # exactly like windows-build.yml and macos-build.yml.
 
+defaults:
+  run:
+    working-directory: Muse-Client
+
 on:
   workflow_dispatch:
     inputs:
@@ -48,7 +52,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - uses: ./.github/actions/stage-smart-document
+        with:
+          path: Muse-Client
+      - uses: ./Muse-Client/.github/actions/checkout-plugin-sources
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
+      - uses: ./Muse-Client/.github/actions/stage-smart-document
         with:
           token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
 
@@ -67,11 +76,13 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: web/dsh-pane/package-lock.json
+          cache-dependency-path: Muse-Client/web/dsh-pane/package-lock.json
 
       - name: Installation boundary test
         run: python3 scripts/release/test_prepare_web_config.py
 
+      - name: Generate pinned browser cores
+        uses: ./Muse-Client/.github/actions/prepare-plugin-assets
       - name: Build
         run: |
           args=(--region "${{ matrix.region }}")
@@ -88,9 +99,9 @@ jobs:
         with:
           name: OpenMuse-web-${{ matrix.region }}-${{ github.sha }}
           path: |
-            dist/web/${{ matrix.region }}/OpenMuse-web.zip
-            dist/web/${{ matrix.region }}/SHA256SUMS.txt
-            dist/web/${{ matrix.region }}/build-info.txt
+            Muse-Client/dist/web/${{ matrix.region }}/OpenMuse-web.zip
+            Muse-Client/dist/web/${{ matrix.region }}/SHA256SUMS.txt
+            Muse-Client/dist/web/${{ matrix.region }}/build-info.txt
           if-no-files-found: error
           retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
 
