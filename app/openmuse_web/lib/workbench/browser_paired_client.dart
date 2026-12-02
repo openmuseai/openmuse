@@ -88,7 +88,18 @@ final class BrowserPairedClient {
     ];
   }
 
-  Future<BrowserPairedConnection> connect(BrowserDesktopDevice desktop) async {
+  Future<void> _connectTail = Future<void>.value();
+  // Bootstrap mutates one HttpOnly cookie jar. Serialize it so a late grant
+  // cannot replace the cookie for a more recently selected Desktop.
+  Future<BrowserPairedConnection> connect(BrowserDesktopDevice desktop) {
+    final next = _connectTail.then((_) => _connectDesktop(desktop));
+    _connectTail = next.then<void>((_) {}).catchError((Object _) {});
+    return next;
+  }
+
+  Future<BrowserPairedConnection> _connectDesktop(
+    BrowserDesktopDevice desktop,
+  ) async {
     final response = await _request(
       'POST',
       '/v1/account/open',

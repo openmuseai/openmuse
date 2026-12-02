@@ -221,6 +221,10 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
       final snapshot = _authentication.snapshot;
       if (snapshot.isAuthenticated) {
         return WebSessionPage(
+          key: ValueKey(
+            'workspace-session.${snapshot.identity?.subject ?? 'signed-out'}',
+          ),
+          networkGuard: widget.runtime?.checkNetwork,
           authentication: _authentication,
           config: widget.config,
         );

@@ -1,0 +1,54 @@
+{
+  "schema": "openmuse.main-port-validation/1",
+  "base": "ed24daf6734dd63512299e979a7afa08d813015d",
+  "sourcePort": "d0e6b799bce7d4cf39b517eea795adf9dd8a47e9",
+  "cleanClientWorktree": true,
+  "legacyCommitsImported": 0,
+  "legacyRawEvidenceImported": false,
+  "tests": [
+    {
+      "scope": "backend-test",
+      "passed": 14,
+      "exitCode": 0,
+      "logSha256": "e2e457ea9824963e99a8ebaec3821caddc26183cfb9d6bb40ae74cfdcbb31aac"
+    },
+    {
+      "scope": "remote-test",
+      "passed": 9,
+      "exitCode": 0,
+      "logSha256": "411176a0d4ff26e8d2ed8dfd41ece40d67ddd96873d73ec99440c7f1e993b3ff"
+    },
+    {
+      "scope": "protocol-test",
+      "passed": 10,
+      "exitCode": 0,
+      "logSha256": "1ea8621eb283bce715dd96ba03fba1f236bf514172682e07be39985c7655cc42"
+    },
+    {
+      "scope": "dsh-test",
+      "passed": 20,
+      "exitCode": 0,
+      "logSha256": "8474b38ae67629d664253fea88d79d0c9a65129702d6d56a65a6c940ed495828"
+    },
+    {
+      "scope": "browser-fixture-test-r2",
+      "passed": 2,
+      "exitCode": 0,
+      "logSha256": "201687b6b6dfb0e971336bc4ed011ef79a70753940a7261c670045298b75306f"
+    }
+  ],
+  "totalPassed": 55,
+  "rust": {
+    "command": "cargo test --locked --offline -p openmuse-shared-runtime",
+    "exitCode": 0,
+    "testCount": 0
+  },
+  "fullApplication": "blocked",
+  "baselineBlockers": [
+    "main Web/Mobile pubspec references missing distribution/openmuse_smart_document_plugins; its full historical package was deliberately excluded from this MR."
+  ],
+  "browserFixture": "Actual new native_conversation.dart and tests with a temporary reduced dependency manifest; original app manifest restored afterward. This is not a full Web application build.",
+  "dependencyIsolation": "Validation-only overrides kept all Client path packages inside this clean worktree; overrides are not committed. External ecosystem path dependencies remain environment prerequisites.",
+  "physicalDeviceReplay": false,
+  "productionRelease": false
+}

@@ -1,0 +1,121 @@
+// One lease, one sdk-minimal child, one session. Run ONLY inside an isolated sandbox.
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { timingSafeEqual, randomUUID } from 'node:crypto';
+const token = process.env.AGENT_ACCESS_TOKEN;
+if (!token || token.length < 32 || !process.env.DSH_BIN) throw Error('AGENT_CONFIG_REQUIRED');
+const workspace = process.env.AGENT_WORKSPACE || '/workspace';
+await mkdir(workspace, { recursive: true, mode: 0o700 });
+const dshHome = `${workspace}/.dsh`;
+const model = process.env.DSH_MODEL || 'deepseek-chat';
+let provider = 'deepseek-official';
+const args = [process.env.DSH_BIN, '--profile', 'sdk-minimal'];
+if (process.env.OPENMUSE_MODEL_PROTOCOL === 'opencode-go') {
+  provider = 'opencode-c';
+  const broker = new URL(process.env.OPENMUSE_MODEL_BROKER);
+  if (!['http:', 'https:'].includes(broker.protocol) || broker.username || broker.password ||
+      broker.search || broker.hash || !process.env.OPENMUSE_MODEL_TOKEN) throw Error('MODEL_BROKER_CONFIG_INVALID');
+  const baseURL = broker.href.replace(/\/$/, '') + '/v1';
+  await mkdir(dshHome, { mode: 0o700, recursive: true });
+  const patch = `${dshHome}/openmuse-model.yml`;
+  await writeFile(patch, JSON.stringify([{ insert: [{
+    id: 'llm-pi-ai', name: '@deepseek-ai/dsh-llm-pi-ai', config: { providers: {
+      [provider]: {
+        api: 'openai-completions', apiKeyEnv: 'OPENMUSE_MODEL_TOKEN', baseURL,
+        models: [{ id: model, contextWindow: 32768, maxTokens: 4096 }],
+        compat: { maxTokensField: 'max_tokens' },
+      },
+    } },
+  }] }]), { mode: 0o600, flag: 'wx' });
+  args.push('--patch', patch);
+}
+const sessionId = randomUUID();
+const child = spawn(process.execPath, args, { cwd: workspace, detached: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, HOME: workspace, DSH_HOME: dshHome, DSH_TELEMETRY_DISABLED: '1' } });
+let nextId = 0, ready = false, stopped = false, active = false, activity = Date.now(), eventSeq = 0, eventBytes = 0, prompts = 0;
+const pending = new Map(), events = [], streams = new Set();
+function emit(frame) {
+  const event = { seq: ++eventSeq, ...frame }; const text = JSON.stringify(event); const bytes = Buffer.byteLength(text);
+  if (bytes > 256 * 1024) { stop('EVENT_TOO_LARGE'); return; }
+  events.push({ event, text, bytes }); eventBytes += bytes;
+  while (events.length > 256 || eventBytes > 1024 * 1024) eventBytes -= events.shift().bytes;
+  for (const stream of streams) if (!stream.write(`id: ${event.seq}\ndata: ${text}\n\n`)) { streams.delete(stream); stream.end(); }
+}
+function rpc(method, params, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const id = ++nextId;
+    const timer = setTimeout(() => { pending.delete(id); reject(Error('DSH_TIMEOUT')); }, timeoutMs);
+    pending.set(id, { resolve, reject, timer });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n', error => { if (error) { clearTimeout(timer); pending.delete(id); reject(error); } });
+  });
+}
+let lineBytes = 0;
+child.stdout.on('data', chunk => { lineBytes += chunk.length; if (lineBytes > 2 * 1024 * 1024) stop('PROTOCOL_LIMIT'); if (chunk.includes(10)) lineBytes = 0; });
+createInterface({ input: child.stdout }).on('line', line => {
+  try {
+    const frame = JSON.parse(line);
+    if (frame.id !== undefined) { const waiter = pending.get(frame.id); if (waiter) { clearTimeout(waiter.timer); pending.delete(frame.id); frame.error ? waiter.reject(Error('DSH_RPC_ERROR')) : waiter.resolve(frame.result); } }
+    else {
+      if (frame.method === 'session.status') { const status = frame.params?.status; if (status === 'idle' || status?.type === 'idle' || status?.status === 'idle') { active = false; activity = Date.now(); } }
+      emit(frame);
+    }
+  } catch { stop('PROTOCOL_INVALID'); }
+});
+// Do not relay stderr: upstream may include user content or credentials.
+child.stderr.resume();
+function stop(reason) {
+  if (stopped) return; stopped = true; ready = false;
+  // Fixed lifecycle reason only; never log upstream stderr, prompts or secrets.
+  process.stderr.write(JSON.stringify({ event: 'agent.closed', reason }) + '\n');
+  try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+  for (const waiter of pending.values()) { clearTimeout(waiter.timer); waiter.reject(Error(reason)); } pending.clear();
+  emit({ method: 'lease.closed', params: { reason } });
+  for (const stream of streams) stream.end(); streams.clear();
+  server.close(); setTimeout(() => process.exit(reason === 'DSH_EXIT' ? 1 : 0), 100).unref();
+}
+child.on('error', () => stop('DSH_START_FAILED')); child.on('exit', () => stop('DSH_EXIT'));
+// OpenSandbox's server proxy strips Authorization as a sensitive control header.
+// A dedicated internal header carries the same per-agent secret through it.
+const authorized = req => { const candidate = Buffer.from(req.headers['x-openmuse-agent-token'] || (req.headers.authorization || '').replace(/^Bearer /, '')); const expected = Buffer.from(token); return candidate.length === expected.length && timingSafeEqual(candidate, expected); };
+const send = (res, status, value) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)); };
+const server = http.createServer(async (req, res) => {
+  if (req.url === '/health' && req.method === 'GET') return send(res, ready ? 200 : 503, { ready, profile: 'sdk-minimal', version: '1.0.4' });
+  if (!authorized(req)) return send(res, 401, { error: 'UNAUTHENTICATED' });
+  if (stopped) return send(res, 410, { error: 'LEASE_CLOSED' });
+  if (req.url?.startsWith('/v1/events') && req.method === 'GET') {
+    const since = Number(new URL(req.url, 'http://local').searchParams.get('after') || req.headers['last-event-id'] || 0);
+    if (!Number.isSafeInteger(since) || since < 0) return send(res, 400, { error: 'INVALID_CURSOR' });
+    if (events.length && since && since < events[0].event.seq - 1) return send(res, 409, { error: 'CURSOR_EXPIRED' });
+    if (streams.size >= 4) return send(res, 429, { error: 'STREAM_LIMIT' });
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+    res.flushHeaders();
+    for (const entry of events) if (entry.event.seq > since) res.write(`id: ${entry.event.seq}\ndata: ${entry.text}\n\n`);
+    streams.add(res); res.on('close', () => streams.delete(res)); return;
+  }
+  if (req.url === '/v1/cancel' && req.method === 'POST') { send(res, 202, { state: 'closing' }); stop('CANCELLED'); return; }
+  if (req.url !== '/v1/prompt' || req.method !== 'POST') return send(res, 404, { error: 'NOT_FOUND' });
+  if (!ready || active) return send(res, 409, { error: 'AGENT_BUSY_OR_STARTING' });
+  if (prompts >= 64) return send(res, 429, { error: 'LEASE_PROMPT_LIMIT' });
+  let body = ''; active = true;
+  try {
+    for await (const chunk of req) { body += chunk; if (Buffer.byteLength(body) > 64 * 1024) { send(res, 413, { error: 'INPUT_TOO_LARGE' }); active = false; return; } }
+    const input = JSON.parse(body);
+    if (Object.keys(input).some(key => key !== 'text') || typeof input.text !== 'string' || !input.text.trim()) throw Error('INVALID_PROMPT');
+    activity = Date.now(); prompts++;
+    send(res, 202, await rpc('session/prompt', { sessionId, contentBlocks: [{ type: 'text', text: input.text }] }));
+  } catch { active = false; if (!res.headersSent) send(res, 400, { error: 'INVALID_PROMPT_OR_RPC_FAILURE' }); }
+});
+server.requestTimeout = 10000; server.headersTimeout = 10000;
+const ttl = Math.min(900000, Math.max(1000, Number(process.env.AGENT_TTL_MS || 900000)));
+const idle = Math.min(ttl, Math.max(1000, Number(process.env.AGENT_IDLE_MS || 90000)));
+setTimeout(() => stop('TTL_EXPIRED'), ttl).unref();
+setInterval(() => { if (!active && Date.now() - activity > idle) stop('IDLE_EXPIRED'); }, 1000).unref();
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop('SIGNAL'));
+await new Promise(resolve => server.listen(Number(process.env.AGENT_PORT || 8080), '0.0.0.0', resolve));
+try {
+  // Measured gVisor/systrap cold initialization can exceed 15 seconds on 1 CPU.
+  // Keep the startup budget bounded separately from subsequent RPC requests.
+  await rpc('initialize', { cwd: workspace, provider, model, maxTokens: 4096 }, 60000);
+  ready = true; emit({ method: 'lease.ready', params: { profile: 'sdk-minimal', sessionId } });
+} catch { stop('INITIALIZE_FAILED'); }
