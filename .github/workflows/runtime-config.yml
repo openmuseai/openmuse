@@ -1,5 +1,9 @@
 name: Runtime configuration
 
+defaults:
+  run:
+    working-directory: Muse-Client
+
 on:
   push:
   pull_request:
@@ -11,7 +15,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/stage-smart-document
+        with:
+          path: Muse-Client
+      - uses: ./Muse-Client/.github/actions/checkout-plugin-sources
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
+      - uses: ./Muse-Client/.github/actions/stage-smart-document
         with:
           token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
       - uses: subosito/flutter-action@v2
@@ -24,7 +33,7 @@ jobs:
       - name: Check generated message contracts
         run: python3 scripts/generate_i18n.py --check
       - name: Verify SDK and deployment compiler
-        working-directory: packages/openmuse_runtime_config
+        working-directory: Muse-Client/packages/openmuse_runtime_config
         run: |
           flutter pub get
           flutter analyze
@@ -35,13 +44,13 @@ jobs:
           flutter test --platform chrome test/runtime_config_browser_test.dart --dart-define-from-file=/tmp/openmuse-deployment-defines.json
           flutter test --platform chrome test/config_transport_browser_test.dart
       - name: Verify runtime language handling and signed config fixtures
-        working-directory: packages/openmuse_i18n
+        working-directory: Muse-Client/packages/openmuse_i18n
         run: |
           flutter pub get
           flutter analyze
           flutter test
       - name: Verify browser storage and session adapters
-        working-directory: app/openmuse_web
+        working-directory: Muse-Client/app/openmuse_web
         run: |
           flutter pub get
           flutter analyze

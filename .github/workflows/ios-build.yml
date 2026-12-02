@@ -10,6 +10,10 @@ name: iOS build
 # TestFlight; a store release needs those credentials supplied through secrets,
 # and then an .ipa.
 
+defaults:
+  run:
+    working-directory: Muse-Client
+
 on:
   workflow_dispatch:
     inputs:
@@ -44,7 +48,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - uses: ./.github/actions/stage-smart-document
+        with:
+          path: Muse-Client
+      - uses: ./Muse-Client/.github/actions/checkout-plugin-sources
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
+      - uses: ./Muse-Client/.github/actions/stage-smart-document
         with:
           token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
 
@@ -65,6 +74,8 @@ jobs:
         with:
           cache-on-failure: true
 
+      - name: Generate pinned browser cores
+        uses: ./Muse-Client/.github/actions/prepare-plugin-assets
       - name: Build
         run: |
           args=()
@@ -78,10 +89,10 @@ jobs:
         with:
           name: OpenMuse-ios-${{ github.sha }}
           path: |
-            dist/OpenMuse-iOS-unsigned.app.zip
-            dist/SHA256SUMS.txt
-            dist/build-info.txt
-            dist/ios-gate-report.md
+            Muse-Client/dist/OpenMuse-iOS-unsigned.app.zip
+            Muse-Client/dist/SHA256SUMS.txt
+            Muse-Client/dist/build-info.txt
+            Muse-Client/dist/ios-gate-report.md
           if-no-files-found: error
           retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
 

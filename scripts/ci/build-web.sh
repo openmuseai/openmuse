@@ -13,6 +13,7 @@ set -euo pipefail
 # hand flutter a --base-href of "C:/Program Files/Git/". Scoped to this script
 # so it cannot leak into the caller's environment; other shells ignore it.
 export MSYS_NO_PATHCONV=1
+export PUB_HOSTED_URL=https://pub.dev
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$repo_root"
@@ -113,10 +114,11 @@ step 'Flutter web host'
 (
   cd app/openmuse_web
   if [[ "$force_rebuild" == true ]]; then flutter clean; fi
-  flutter pub get
+  flutter pub get --enforce-lockfile
   if [[ "$skip_tests" == false ]]; then
     flutter analyze
     flutter test
+    flutter test --platform chrome test/browser_adapters_test.dart
   fi
   flutter build web "--$profile" --base-href "$base_href" --dart-define-from-file="$web_defines" --no-web-resources-cdn
 )

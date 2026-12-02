@@ -13,6 +13,7 @@ runs:
     - name: Read SmartDoc source pin
       id: source
       shell: bash
+      working-directory: ${{ github.workspace }}/Muse-Client
       run: |
         python3 - <<'PY'
         import json
@@ -30,8 +31,9 @@ runs:
       with:
         repository: openmuseai/smartDocument
         ref: ${{ steps.source.outputs.commit }}
-        path: .private-components/smartDocument
+        path: Muse-Client/.private-components/smartDocument
         token: ${{ inputs.token }}
         persist-credentials: false
     - shell: bash
+      working-directory: ${{ github.workspace }}/Muse-Client
       run: python3 scripts/ci/prepare-smart-document.py

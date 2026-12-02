@@ -9,6 +9,10 @@ name: Diagnose Windows toolchain
 # Flutter Windows project. That combination reproduces the failure and proves the
 # fix without waiting for a full build.
 
+defaults:
+  run:
+    working-directory: Muse-Client
+
 on:
   workflow_dispatch:
     inputs:
@@ -37,7 +41,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - uses: ./.github/actions/stage-smart-document
+        with:
+          path: Muse-Client
+      - uses: ./Muse-Client/.github/actions/checkout-plugin-sources
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
+      - uses: ./Muse-Client/.github/actions/stage-smart-document
         with:
           token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
 

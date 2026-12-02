@@ -10,6 +10,10 @@ name: Windows build
 # whose outputs are present, and records what it reused in build-info.txt. See
 # docs/windows-incremental-build.md.
 
+defaults:
+  run:
+    working-directory: Muse-Client
+
 on:
   workflow_dispatch:
     inputs:
@@ -65,7 +69,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: ./.github/actions/stage-smart-document
+          path: Muse-Client
+      - uses: ./Muse-Client/.github/actions/checkout-plugin-sources
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
+      - uses: ./Muse-Client/.github/actions/stage-smart-document
         with:
           token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
 
@@ -84,7 +92,7 @@ jobs:
         with:
           node-version: 22.19.0
           cache: npm
-          cache-dependency-path: third_party/dsh/package-lock.json
+          cache-dependency-path: Muse-Client/third_party/dsh/package-lock.json
 
       - name: Bootstrap
         shell: pwsh
@@ -110,7 +118,7 @@ jobs:
         with:
           path: |
             target
-            third_party/helix/target
+            Muse-Client/third_party/helix/target
             .muse-domain-cache/rust.json
           key: win-rust-${{ steps.domains.outputs.rust }}
 
@@ -145,7 +153,7 @@ jobs:
         with:
           path: |
             target
-            third_party/helix/target
+            Muse-Client/third_party/helix/target
             .muse-domain-cache/rust.json
           key: win-rust-${{ steps.domains.outputs.rust }}
 
@@ -163,9 +171,9 @@ jobs:
         with:
           name: OpenMuse-windows-${{ github.sha }}
           path: |
-            dist/*.zip
-            dist/SHA256SUMS.txt
-            dist/build-info.txt
+            Muse-Client/dist/*.zip
+            Muse-Client/dist/SHA256SUMS.txt
+            Muse-Client/dist/build-info.txt
           if-no-files-found: error
           retention-days: ${{ fromJSON(inputs.retention_days || '14') }}
 
