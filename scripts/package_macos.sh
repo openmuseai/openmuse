@@ -86,6 +86,7 @@ esac
 }
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 # Native builds, staging and the final app copy need several GiB of scratch
 # space. Fail before writing rather than exhausting the host's shared volume.
 python3 - "$repo_root" <<'PY'

@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - config/release/**
+      - config/smart-document-source.json
+      - scripts/ci/prepare-smart-document.py
+      - scripts/ci/test_prepare_smart_document.py
       - scripts/release/pipeline.py
       - scripts/release/test_pipeline.py
       - scripts/release/verify-mobile-closure.py
@@ -32,5 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/ci/test_prepare_smart_document.py
       - run: python3 scripts/release/test_pipeline.py
       - run: python3 scripts/release/test_mobile_closure.py

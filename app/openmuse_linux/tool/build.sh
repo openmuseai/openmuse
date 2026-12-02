@@ -28,6 +28,7 @@ for command in flutter cargo rustup python3 curl tar sha256sum rsync dpkg-deb dp
   command -v "$command" >/dev/null || { echo "Missing $command; read README.md" >&2; exit 1; }
 done
 pkg-config --atleast-version=2.40 webkit2gtk-4.1
+python3 "$ROOT/scripts/ci/prepare-smart-document.py" --fetch
 STAGE="$ROOT/target/linux-$ARCH"
 DIST="$APP/build/dist/$DEB_ARCH/$REGION"
 mkdir -p "$STAGE" "$DIST"

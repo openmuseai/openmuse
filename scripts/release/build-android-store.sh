@@ -60,6 +60,7 @@ if [[ "$lane" == play && ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyze
 fi
 
 cd "$repo_root"
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 closure_args=()
 if [[ "$version" == 1.0.3 ]]; then closure_args+=(--profile mobile-1.0.3); fi
 guide_args=()

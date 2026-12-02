@@ -177,6 +177,12 @@ if (-not $SkipPreflight) {
     Write-Host '    toolchain present'
 }
 
+if (-not $SkipDart -or -not $SkipFlutterBuild) {
+    Invoke-Native -FilePath 'python' -Arguments @(
+        (Join-Path $RepoRoot 'scripts/ci/prepare-smart-document.py'), '--fetch'
+    ) -WorkingDirectory $RepoRoot -What 'prepare pinned SmartDoc composition'
+}
+
 # --- rust domain -------------------------------------------------------------
 if (-not $SkipRust) {
     Write-Step 'domain rust'
