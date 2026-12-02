@@ -29,9 +29,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OpenMuse uses the microphone to turn speech into editable text. Speech recognition runs on this device.</string>
+	<string>OpenMuse uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>OpenMuse accesses your photo library when you choose images to add to notes or presentation slides.</string>
+	<string>OpenMuse accesses only the images you choose to add to your documents.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
