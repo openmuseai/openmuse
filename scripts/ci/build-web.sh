@@ -82,6 +82,8 @@ sha256() {
 
 step() { printf '\n==> %s\n' "$1"; }
 
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
+
 realtime_assets='packages/muse_appflowy_realtime/assets/wasm'
 realtime_files=(muse_appflowy_realtime.js muse_appflowy_realtime_bg.wasm)
 for asset in "${realtime_files[@]}"; do

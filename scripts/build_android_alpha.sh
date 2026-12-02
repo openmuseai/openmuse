@@ -17,6 +17,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 alpha_dir="$repo_root/target/android-alpha"
 keystore="$alpha_dir/openmuse-alpha.p12"
 mkdir -p "$alpha_dir"
