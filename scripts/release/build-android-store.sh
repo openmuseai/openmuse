@@ -12,10 +12,11 @@ skip_tests=false
 
 usage() {
   cat >&2 <<'USAGE'
-usage: scripts/release/build-android-store.sh --lane cn|play --version X.Y.Z --build-number N [--allow-dirty] [--skip-tests]
+usage: scripts/release/build-android-store.sh --lane cn|play|samsung --version X.Y.Z --build-number N [--allow-dirty] [--skip-tests]
 
   cn    Build a formally signed APK for Chinese Android markets.
   play  Build a formally signed AAB upload candidate for Google Play.
+  samsung  Build a signed APK with explicit China/US service-region selection.
 
   --allow-dirty is for local rehearsal only; the output metadata records this.
   --skip-tests is for internal investigation only; such a build is never
@@ -37,7 +38,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ "$lane" == cn || "$lane" == play ]] || { usage; exit 2; }
+[[ "$lane" == cn || "$lane" == play || "$lane" == samsung ]] || { usage; exit 2; }
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$version" != 0.0.1 ]] || {
   echo 'Use an approved release version X.Y.Z, not the current 0.0.1 test version.' >&2
   exit 2
@@ -85,8 +86,8 @@ if [[ "$skip_tests" != true ]]; then
 fi
 
 deployment_profile=global-us
-if [[ "$lane" == cn ]]; then
-  deployment_profile=china
+if [[ "$lane" == cn || "$lane" == samsung ]]; then
+  if [[ "$lane" == cn ]]; then deployment_profile=china; fi
   kind=apk
   source_artifact="$repo_root/app/openmuse_mobile/build/app/outputs/flutter-apk/app-release.apk"
   extension=apk
@@ -98,7 +99,13 @@ fi
 
 runtime_tmp="$(mktemp -d)"
 trap 'rm -rf "$runtime_tmp"' EXIT
-bash "$repo_root/scripts/release/prepare-runtime-config.sh" "$deployment_profile" "$runtime_tmp/runtime-defines.json"
+if [[ "$lane" == samsung ]]; then
+  OPENMUSE_RELEASE_MARKET=custom \
+  OPENMUSE_RELEASE_CONFIG_FILE="$repo_root/packages/openmuse_runtime_config/assets/releases/samsung-galaxy-store.json" \
+    bash "$repo_root/scripts/release/prepare-runtime-config.sh" "$deployment_profile" "$runtime_tmp/runtime-defines.json"
+else
+  bash "$repo_root/scripts/release/prepare-runtime-config.sh" "$deployment_profile" "$runtime_tmp/runtime-defines.json"
+fi
 runtime_validation_args=("$runtime_tmp/runtime-defines.json" --report "$runtime_tmp/runtime-input-report.json")
 if [[ "$allow_dirty" == true ]]; then runtime_validation_args+=(--allow-incomplete); fi
 python3 "$repo_root/scripts/release/verify-runtime-input.py" "${runtime_validation_args[@]}"
@@ -112,7 +119,7 @@ python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$repo_root/app/op
 python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$source_artifact" "${closure_args[@]}"
 [[ -s "$source_artifact" ]] || { echo "Missing $source_artifact" >&2; exit 1; }
 
-if [[ "$lane" == cn ]]; then
+if [[ "$kind" == apk ]]; then
   native_prefix='lib/'
 else
   native_prefix='base/lib/'
@@ -126,7 +133,7 @@ native_abis="$(unzip -Z1 "$source_artifact" | sed -n "s#^${native_prefix}\\([^/]
 public_cert="$repo_root/app/openmuse_mobile/release_materials/assets/OpenMuse-Android-Release-2026.cer"
 [[ -f "$public_cert" ]] || { echo 'Missing the archived public release certificate.' >&2; exit 1; }
 expected="$(openssl x509 -in "$public_cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ': ' | tr '[:upper:]' '[:lower:]')"
-if [[ "$lane" == cn ]]; then
+if [[ "$kind" == apk ]]; then
   apksigner=''
   for candidate in "$ANDROID_HOME"/build-tools/*/apksigner; do
     [[ -x "$candidate" ]] && apksigner="$candidate"
@@ -159,7 +166,7 @@ with pathlib.Path(artifact).open('rb') as stream:
 digest = hasher.hexdigest()
 runtime_report = json.loads(pathlib.Path(output).with_name('runtime-input-report.json').read_text())
 record = {
-    'status': 'internal-test-only' if not runtime_report['productionInputsComplete'] or dirty == 'true' or skipped == 'true' or (lane == 'cn' and not filing) else 'store-candidate',
+    'status': 'internal-test-only' if not runtime_report['productionInputsComplete'] or dirty == 'true' or skipped == 'true' or (lane in {'cn', 'samsung'} and not filing) else 'store-candidate',
     'lane': lane,
     'artifact': pathlib.Path(artifact).name,
     'sha256': digest,

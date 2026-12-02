@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[2]
 DEFINITION = ROOT / 'config/release/pipeline.json'
 STATES = {'pending', 'in_progress', 'partial', 'passed', 'failed', 'not_applicable'}
-LANES = {'play', 'ios-us', 'android-cn', 'ios-cn', 'harmony-cn',
+LANES = {'play', 'ios-us', 'android-cn', 'android-samsung', 'ios-cn', 'harmony-cn',
          'macos-store-us', 'macos-direct-us'}
 SECRET_NAME = re.compile(r'(^\.env(?:\.|$)|(?:password|credential|secret|token|id_rsa|id_ed25519)|\.(?:p12|pfx|jks|keystore|key)$)', re.I)
 SECRET_BYTES = re.compile(rb'-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|\bxkeysib-[A-Za-z0-9_-]{20,}')

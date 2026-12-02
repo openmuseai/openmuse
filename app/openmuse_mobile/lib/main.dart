@@ -930,7 +930,7 @@ final class OpenMuseMobileApplicationState
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
-        title: 'OpenMuse AI',
+        title: 'OpenMuse',
         locale: _locale.locale,
         theme: workBuddyTheme(brightness: Brightness.light),
         darkTheme: workBuddyTheme(brightness: Brightness.dark),

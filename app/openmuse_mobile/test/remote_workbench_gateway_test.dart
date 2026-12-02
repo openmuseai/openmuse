@@ -134,7 +134,13 @@ Future<void> _walkPairedWorkbench(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
   expect(find.text('封面'), findsOneWidget);
-  expect(find.textContaining('已读取'), findsWidgets);
+  // The loopback media request may finish after animations have settled.
+  // Wait for the actual read receipt rather than treating idle frames as I/O.
+  final mediaRead = find.textContaining('已读取');
+  for (var attempt = 0; attempt < 100 && mediaRead.evaluate().isEmpty; attempt++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(mediaRead, findsWidgets);
   expect(find.byType(Image), findsWidgets);
 
   await tester.tap(find.byKey(const ValueKey('remote-action-social.preview')));
