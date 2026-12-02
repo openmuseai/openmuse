@@ -9,7 +9,6 @@ import 'package:openmuse_resource_center/openmuse_resource_center.dart';
 import 'package:openmuse_web/auth/browser_auth.dart';
 import 'package:openmuse_web/workbench/browser_paired_client.dart';
 import 'package:openmuse_web/workbench/web_session_page.dart';
-import 'package:openmuse_web/workbench/web_workbench_page.dart';
 
 void main() {
   testWidgets('device discovery failure stays inside the workbench', (

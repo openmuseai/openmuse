@@ -62,7 +62,7 @@ Future<void> main(List<String> args) async {
       [
         'test',
         '--no-pub',
-        'test/responsive_workbench_test.dart',
+        'test/workbench_ui_test.dart',
         'test/web_deployment_test.dart',
       ],
       'app/openmuse_web',

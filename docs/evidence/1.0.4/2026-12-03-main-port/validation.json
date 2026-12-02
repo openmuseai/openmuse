@@ -1,6 +1,6 @@
 {
   "schema": "openmuse.main-port-validation/1",
-  "base": "ed24daf6734dd63512299e979a7afa08d813015d",
+  "base": "24ff39901647d4d404cdee6147fab6e7d3c12c4a",
   "sourcePort": "d0e6b799bce7d4cf39b517eea795adf9dd8a47e9",
   "cleanClientWorktree": true,
   "legacyCommitsImported": 0,
@@ -43,12 +43,51 @@
     "exitCode": 0,
     "testCount": 0
   },
-  "fullApplication": "blocked",
-  "baselineBlockers": [
-    "main Web/Mobile pubspec references missing distribution/openmuse_smart_document_plugins; its full historical package was deliberately excluded from this MR."
-  ],
+  "fullApplication": "Web release compilation passed with Cloud enabled; Android release build and real-client E2E not run in this follow-up",
+  "baselineBlockers": [],
   "browserFixture": "Actual new native_conversation.dart and tests with a temporary reduced dependency manifest; original app manifest restored afterward. This is not a full Web application build.",
   "dependencyIsolation": "Validation-only overrides kept all Client path packages inside this clean worktree; overrides are not committed. External ecosystem path dependencies remain environment prerequisites.",
   "physicalDeviceReplay": false,
-  "productionRelease": false
+  "productionRelease": false,
+  "initialBase": "ed24daf6734dd63512299e979a7afa08d813015d",
+  "mainIntegration": {
+    "mainPullRequest": 18,
+    "main": "24ff39901647d4d404cdee6147fab6e7d3c12c4a",
+    "smartDocumentPin": "56e854aa49eb6ebf2804a6d8632b4000fe5f3163",
+    "clientPackagePathsAudit": "Web/Mobile package_config contain no references to the original dirty Client checkout",
+    "tests": [
+      {
+        "scope": "mobile-tests",
+        "passed": 29,
+        "exitCode": 0,
+        "logSha256": "1129ec778977e8432595b949fd3d7b88394e3143553b76530388c2391b3139ee"
+      },
+      {
+        "scope": "web-widgets-r2",
+        "passed": 5,
+        "exitCode": 0,
+        "logSha256": "66c99cafe8bd6c02029ea3c78b42cf535abb2a7799962e8f89600f9c39649241"
+      },
+      {
+        "scope": "web-browser-r2",
+        "passed": 6,
+        "exitCode": 0,
+        "logSha256": "44a2a622f4a992b89565d6af738e34ef5d9aa17b4f5bdaee77043faac142f841"
+      }
+    ],
+    "webBuild": {
+      "command": "flutter build web --release --no-pub --dart-define=OPENMUSE_REMOTE_AGENT=true",
+      "exitCode": 0,
+      "mainJsSha256": "b19d8497ac854800542da26bad331a517f2da2e532fd9636a3b1cc9d37099134"
+    },
+    "analyzers": {
+      "web": 0,
+      "mobile": 0
+    },
+    "failedAttempts": [
+      "Initial widget command referenced absent responsive_workbench_test.dart; corrected to main workbench_ui_test.dart.",
+      "Initial build lacked generated WASM inputs; verified the prebuilt hashes against the ecosystem artifact manifest and staged them as ignored build inputs."
+    ],
+    "physicalDeviceReplay": false
+  }
 }
