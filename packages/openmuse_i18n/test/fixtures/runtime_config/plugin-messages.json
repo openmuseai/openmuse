@@ -1,0 +1,324 @@
+{
+  "bundle": {
+    "bootstrap": {
+      "discoveryUrls": [
+        "https://config.example.test/v1/runtime/scopes/plugin/active.jws"
+      ],
+      "publicKeys": {
+        "test": "YfxsTlyj9iGzHbED-H0daq5XoFu3izMJAGprm_ykFlA"
+      },
+      "allowedServiceOrigins": {
+        "auth": [
+          "https://us.openmuseai.com"
+        ],
+        "cloud": [
+          "https://us.openmuseai.com"
+        ],
+        "pluginRegistry": [
+          "https://us.openmuseai.com"
+        ],
+        "updates": [
+          "https://openmuseai.com"
+        ],
+        "relay": [
+          "https://us.openmuseai.com"
+        ]
+      },
+      "allowedResourceOrigins": [
+        "https://config.example.test"
+      ]
+    },
+    "snapshot": {
+      "schemaVersion": 1,
+      "releaseId": "bundled-global-us-v1",
+      "sequence": 0,
+      "productId": "openmuse",
+      "environment": "production",
+      "distributionId": "official",
+      "scope": {
+        "dataRegion": "us",
+        "platform": "any",
+        "variantId": "default"
+      },
+      "compatibility": {
+        "minBuild": 0,
+        "requiredCapabilities": [
+          "config.v1"
+        ]
+      },
+      "deployment": {
+        "id": "global-us",
+        "authBindingId": "global-us",
+        "services": {
+          "auth": {
+            "baseUrl": "https://us.openmuseai.com/gotrue"
+          },
+          "cloud": {
+            "baseUrl": "https://us.openmuseai.com"
+          },
+          "pluginRegistry": {
+            "baseUrl": "https://us.openmuseai.com"
+          },
+          "updates": {
+            "baseUrl": "https://openmuseai.com"
+          },
+          "relay": {
+            "baseUrl": "https://us.openmuseai.com"
+          }
+        }
+      },
+      "localization": {
+        "defaultLocale": "en",
+        "enabledLocales": [
+          "en",
+          "zh-Hans"
+        ],
+        "aliases": {
+          "zh": "zh-Hans",
+          "zh-CN": "zh-Hans",
+          "zh-SG": "zh-Hans"
+        },
+        "bundleRefs": []
+      },
+      "origins": {
+        "website": "https://openmuseai.com",
+        "filing": "https://beian.miit.gov.cn",
+        "legalWebsite": "https://us.openmuseai.com"
+      },
+      "links": {
+        "legal.terms": {
+          "originRef": "legalWebsite",
+          "pathByLocale": {
+            "en": "/en/terms",
+            "zh-Hans": "/zh/terms"
+          },
+          "fallbackLocale": "en"
+        },
+        "legal.privacy": {
+          "originRef": "legalWebsite",
+          "pathByLocale": {
+            "en": "/en/privacy",
+            "zh-Hans": "/zh/privacy"
+          },
+          "fallbackLocale": "en"
+        },
+        "legal.accountDeletion": {
+          "originRef": "legalWebsite",
+          "pathByLocale": {
+            "en": "/en/account-deletion",
+            "zh-Hans": "/zh/account-deletion"
+          },
+          "fallbackLocale": "en"
+        },
+        "regulatory.filing": {
+          "originRef": "filing",
+          "pathByLocale": {
+            "en": "/",
+            "zh-Hans": "/"
+          },
+          "fallbackLocale": "en"
+        }
+      },
+      "updates": {
+        "channel": "stable"
+      },
+      "resources": [],
+      "authentication": {
+        "sessionStorageKey": "openmuse.auth.gotrue.session.us.v1"
+      },
+      "web": {
+        "servicePaths": {
+          "auth": "/gotrue",
+          "cloud": "/",
+          "relay": "/"
+        },
+        "sessionStorageKey": "openmuse.auth.session.us.v1",
+        "documentBaseUrl": "https://us.openmuseai.com/app/"
+      },
+      "support": {
+        "email": "developer@openmuseai.com"
+      },
+      "navigation": {
+        "entryRouteId": "home",
+        "routes": {
+          "home": {
+            "path": "/",
+            "handler": "session"
+          },
+          "login": {
+            "path": "/sign-in",
+            "handler": "login"
+          }
+        }
+      },
+      "regulatory": {
+        "appFilingNumber": ""
+      }
+    }
+  },
+  "now": "2026-10-30T00:00:00Z",
+  "pack": {
+    "schemaVersion": 1,
+    "sourceRevision": 3,
+    "contractHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "locale": "en",
+    "namespace": "plugin.fixture",
+    "messages": {
+      "plugin.fixture.title": "Updated {name}: {\"safe\":true}"
+    }
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6Im9wZW5tdXNlLnJ1bnRpbWUtY29uZmlnK2pzb24iLCJraWQiOiJ0ZXN0In0.eyJzY2hlbWFWZXJzaW9uIjoxLCJyZWxlYXNlSWQiOiI4ZmU5OTIxZS01NjA2LTQ5MDEtOGI5Ni0wM2NmMTYxYmQ3MmQiLCJzZXF1ZW5jZSI6MSwicHJvZHVjdElkIjoib3Blbm11c2UiLCJlbnZpcm9ubWVudCI6InByb2R1Y3Rpb24iLCJkaXN0cmlidXRpb25JZCI6Im9mZmljaWFsIiwic2NvcGUiOnsiZGF0YVJlZ2lvbiI6InVzIiwicGxhdGZvcm0iOiJhbnkiLCJ2YXJpYW50SWQiOiJkZWZhdWx0In0sImNvbXBhdGliaWxpdHkiOnsibWluQnVpbGQiOjAsInJlcXVpcmVkQ2FwYWJpbGl0aWVzIjpbImNvbmZpZy52MSIsInBsdWdpbi1tZXNzYWdlcy52MSIsInNldHRpbmdzLnYxIl19LCJkZXBsb3ltZW50Ijp7ImlkIjoiZ2xvYmFsLXVzIiwiYXV0aEJpbmRpbmdJZCI6Imdsb2JhbC11cyIsInNlcnZpY2VzIjp7ImF1dGgiOnsiYmFzZVVybCI6Imh0dHBzOi8vdXMub3Blbm11c2VhaS5jb20vZ290cnVlIn0sImNsb3VkIjp7ImJhc2VVcmwiOiJodHRwczovL3VzLm9wZW5tdXNlYWkuY29tIn0sInBsdWdpblJlZ2lzdHJ5Ijp7ImJhc2VVcmwiOiJodHRwczovL3VzLm9wZW5tdXNlYWkuY29tIn0sInVwZGF0ZXMiOnsiYmFzZVVybCI6Imh0dHBzOi8vb3Blbm11c2VhaS5jb20ifSwicmVsYXkiOnsiYmFzZVVybCI6Imh0dHBzOi8vdXMub3Blbm11c2VhaS5jb20ifX19LCJsb2NhbGl6YXRpb24iOnsiZGVmYXVsdExvY2FsZSI6ImVuIiwiZW5hYmxlZExvY2FsZXMiOlsiZW4iLCJ6aC1IYW5zIl0sImFsaWFzZXMiOnsiemgiOiJ6aC1IYW5zIiwiemgtQ04iOiJ6aC1IYW5zIiwiemgtU0ciOiJ6aC1IYW5zIn0sImJ1bmRsZVJlZnMiOltdfSwib3JpZ2lucyI6eyJ3ZWJzaXRlIjoiaHR0cHM6Ly9vcGVubXVzZWFpLmNvbSIsImZpbGluZyI6Imh0dHBzOi8vYmVpYW4ubWlpdC5nb3YuY24iLCJsZWdhbFdlYnNpdGUiOiJodHRwczovL3VzLm9wZW5tdXNlYWkuY29tIn0sImxpbmtzIjp7ImxlZ2FsLnRlcm1zIjp7Im9yaWdpblJlZiI6ImxlZ2FsV2Vic2l0ZSIsInBhdGhCeUxvY2FsZSI6eyJlbiI6Ii9lbi90ZXJtcyIsInpoLUhhbnMiOiIvemgvdGVybXMifSwiZmFsbGJhY2tMb2NhbGUiOiJlbiJ9LCJsZWdhbC5wcml2YWN5Ijp7Im9yaWdpblJlZiI6ImxlZ2FsV2Vic2l0ZSIsInBhdGhCeUxvY2FsZSI6eyJlbiI6Ii9lbi9wcml2YWN5IiwiemgtSGFucyI6Ii96aC9wcml2YWN5In0sImZhbGxiYWNrTG9jYWxlIjoiZW4ifSwibGVnYWwuYWNjb3VudERlbGV0aW9uIjp7Im9yaWdpblJlZiI6ImxlZ2FsV2Vic2l0ZSIsInBhdGhCeUxvY2FsZSI6eyJlbiI6Ii9lbi9hY2NvdW50LWRlbGV0aW9uIiwiemgtSGFucyI6Ii96aC9hY2NvdW50LWRlbGV0aW9uIn0sImZhbGxiYWNrTG9jYWxlIjoiZW4ifSwicmVndWxhdG9yeS5maWxpbmciOnsib3JpZ2luUmVmIjoiZmlsaW5nIiwicGF0aEJ5TG9jYWxlIjp7ImVuIjoiLyIsInpoLUhhbnMiOiIvIn0sImZhbGxiYWNrTG9jYWxlIjoiZW4ifX0sInVwZGF0ZXMiOnsiY2hhbm5lbCI6InN0YWJsZSJ9LCJyZXNvdXJjZXMiOlt7ImlkIjoibWVzc2FnZXMuZW4ucGx1Z2luLmZpeHR1cmUiLCJraW5kIjoicGx1Z2luTWVzc2FnZXMiLCJkZWxpdmVyeSI6Im9uRGVtYW5kIiwibG9jYWxlIjoiZW4iLCJuYW1lc3BhY2UiOiJwbHVnaW4uZml4dHVyZSIsInVybCI6Imh0dHBzOi8vY29uZmlnLmV4YW1wbGUudGVzdC92MS9ydW50aW1lL3Jlc291cmNlcy9hZWI3MzMwMzAxMzE2MzVlY2EwZjY3N2YwZjY2NjE5NDg5NmU3NmE3ZjNmMDcxNDk2OTU1MTkzYjZlMGU5MTE1Lmpzb24iLCJzaGEyNTYiOiJhZWI3MzMwMzAxMzE2MzVlY2EwZjY3N2YwZjY2NjE5NDg5NmU3NmE3ZjNmMDcxNDk2OTU1MTkzYjZlMGU5MTE1IiwibWF4Qnl0ZXMiOjIzM31dLCJhdXRoZW50aWNhdGlvbiI6eyJzZXNzaW9uU3RvcmFnZUtleSI6Im9wZW5tdXNlLmF1dGguZ290cnVlLnNlc3Npb24udXMudjEifSwid2ViIjp7InNlcnZpY2VQYXRocyI6eyJhdXRoIjoiL2dvdHJ1ZSIsImNsb3VkIjoiLyIsInJlbGF5IjoiLyJ9LCJzZXNzaW9uU3RvcmFnZUtleSI6Im9wZW5tdXNlLmF1dGguc2Vzc2lvbi51cy52MSIsImRvY3VtZW50QmFzZVVybCI6Imh0dHBzOi8vdXMub3Blbm11c2VhaS5jb20vYXBwLyJ9LCJzdXBwb3J0Ijp7ImVtYWlsIjoiZGV2ZWxvcGVyQG9wZW5tdXNlYWkuY29tIn0sIm5hdmlnYXRpb24iOnsiZW50cnlSb3V0ZUlkIjoiaG9tZSIsInJvdXRlcyI6eyJob21lIjp7InBhdGgiOiIvIiwiaGFuZGxlciI6InNlc3Npb24ifSwibG9naW4iOnsicGF0aCI6Ii9zaWduLWluIiwiaGFuZGxlciI6ImxvZ2luIn19fSwicmVndWxhdG9yeSI6eyJhcHBGaWxpbmdOdW1iZXIiOiIifSwic2V0dGluZ3MiOnsiZmVhdHVyZXMiOnsiaW8uZXhhbXBsZS5wbHVnaW4uZWRpdGluZy5lbmFibGVkIjpmYWxzZX0sInBhcmFtZXRlcnMiOnsiaW8uZXhhbXBsZS5wbHVnaW4ubGltaXQiOjd9fSwiaXNzdWVkQXQiOiIyMDI2LTEwLTMwVDAwOjAwOjAwLjAwMFoiLCJleHBpcmVzQXQiOiIyMDI2LTEwLTMwVDAwOjEwOjAwLjAwMFoifQ.YVbz86T6M6TrG-XlB7vX_Z_70fEAJzk2zt2wmf2qySJ9io-n8tlXHmLD3x1Q-4_ucG7gcOp-TYeRn9vvXLc-Bw",
+  "snapshot": {
+    "schemaVersion": 1,
+    "releaseId": "8fe9921e-5606-4901-8b96-03cf161bd72d",
+    "sequence": 1,
+    "productId": "openmuse",
+    "environment": "production",
+    "distributionId": "official",
+    "scope": {
+      "dataRegion": "us",
+      "platform": "any",
+      "variantId": "default"
+    },
+    "compatibility": {
+      "minBuild": 0,
+      "requiredCapabilities": [
+        "config.v1",
+        "plugin-messages.v1",
+        "settings.v1"
+      ]
+    },
+    "deployment": {
+      "id": "global-us",
+      "authBindingId": "global-us",
+      "services": {
+        "auth": {
+          "baseUrl": "https://us.openmuseai.com/gotrue"
+        },
+        "cloud": {
+          "baseUrl": "https://us.openmuseai.com"
+        },
+        "pluginRegistry": {
+          "baseUrl": "https://us.openmuseai.com"
+        },
+        "updates": {
+          "baseUrl": "https://openmuseai.com"
+        },
+        "relay": {
+          "baseUrl": "https://us.openmuseai.com"
+        }
+      }
+    },
+    "localization": {
+      "defaultLocale": "en",
+      "enabledLocales": [
+        "en",
+        "zh-Hans"
+      ],
+      "aliases": {
+        "zh": "zh-Hans",
+        "zh-CN": "zh-Hans",
+        "zh-SG": "zh-Hans"
+      },
+      "bundleRefs": []
+    },
+    "origins": {
+      "website": "https://openmuseai.com",
+      "filing": "https://beian.miit.gov.cn",
+      "legalWebsite": "https://us.openmuseai.com"
+    },
+    "links": {
+      "legal.terms": {
+        "originRef": "legalWebsite",
+        "pathByLocale": {
+          "en": "/en/terms",
+          "zh-Hans": "/zh/terms"
+        },
+        "fallbackLocale": "en"
+      },
+      "legal.privacy": {
+        "originRef": "legalWebsite",
+        "pathByLocale": {
+          "en": "/en/privacy",
+          "zh-Hans": "/zh/privacy"
+        },
+        "fallbackLocale": "en"
+      },
+      "legal.accountDeletion": {
+        "originRef": "legalWebsite",
+        "pathByLocale": {
+          "en": "/en/account-deletion",
+          "zh-Hans": "/zh/account-deletion"
+        },
+        "fallbackLocale": "en"
+      },
+      "regulatory.filing": {
+        "originRef": "filing",
+        "pathByLocale": {
+          "en": "/",
+          "zh-Hans": "/"
+        },
+        "fallbackLocale": "en"
+      }
+    },
+    "updates": {
+      "channel": "stable"
+    },
+    "resources": [
+      {
+        "id": "messages.en.plugin.fixture",
+        "kind": "pluginMessages",
+        "delivery": "onDemand",
+        "locale": "en",
+        "namespace": "plugin.fixture",
+        "url": "https://config.example.test/v1/runtime/resources/aeb733030131635eca0f677f0f666194896e76a7f3f071496955193b6e0e9115.json",
+        "sha256": "aeb733030131635eca0f677f0f666194896e76a7f3f071496955193b6e0e9115",
+        "maxBytes": 233
+      }
+    ],
+    "authentication": {
+      "sessionStorageKey": "openmuse.auth.gotrue.session.us.v1"
+    },
+    "web": {
+      "servicePaths": {
+        "auth": "/gotrue",
+        "cloud": "/",
+        "relay": "/"
+      },
+      "sessionStorageKey": "openmuse.auth.session.us.v1",
+      "documentBaseUrl": "https://us.openmuseai.com/app/"
+    },
+    "support": {
+      "email": "developer@openmuseai.com"
+    },
+    "navigation": {
+      "entryRouteId": "home",
+      "routes": {
+        "home": {
+          "path": "/",
+          "handler": "session"
+        },
+        "login": {
+          "path": "/sign-in",
+          "handler": "login"
+        }
+      }
+    },
+    "regulatory": {
+      "appFilingNumber": ""
+    },
+    "settings": {
+      "features": {
+        "io.example.plugin.editing.enabled": false
+      },
+      "parameters": {
+        "io.example.plugin.limit": 7
+      }
+    },
+    "issuedAt": "2026-10-30T00:00:00.000Z",
+    "expiresAt": "2026-10-30T00:10:00.000Z"
+  },
+  "resources": {
+    "https://config.example.test/v1/runtime/resources/aeb733030131635eca0f677f0f666194896e76a7f3f071496955193b6e0e9115.json": "eyJzY2hlbWFWZXJzaW9uIjoxLCJzb3VyY2VSZXZpc2lvbiI6MywiY29udHJhY3RIYXNoIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImxvY2FsZSI6ImVuIiwibmFtZXNwYWNlIjoicGx1Z2luLmZpeHR1cmUiLCJtZXNzYWdlcyI6eyJwbHVnaW4uZml4dHVyZS50aXRsZSI6IlVwZGF0ZWQge25hbWV9OiB7XCJzYWZlXCI6dHJ1ZX0ifX0="
+  }
+}

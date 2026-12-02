@@ -1,0 +1,36 @@
+name: Release pipeline checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - config/release/**
+      - scripts/release/pipeline.py
+      - scripts/release/test_pipeline.py
+      - scripts/release/verify-mobile-closure.py
+      - scripts/release/test_mobile_closure.py
+      - scripts/release/release-tasks.mk
+      - .github/workflows/release-pipeline.yml
+
+permissions:
+  contents: read
+
+jobs:
+  definition:
+    name: 01 Flow definition
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/release/pipeline.py lint
+
+  archive-tests:
+    name: 02 Archive and gate boundary tests
+    needs: definition
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/release/test_pipeline.py
+      - run: python3 scripts/release/test_mobile_closure.py

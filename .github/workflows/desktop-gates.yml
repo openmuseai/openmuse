@@ -19,6 +19,9 @@ jobs:
       PYTHONIOENCODING: "utf-8"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/stage-smart-document
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -56,6 +59,9 @@ jobs:
       HELIX_DISABLE_AUTO_GRAMMAR_BUILD: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/stage-smart-document
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
