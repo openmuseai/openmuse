@@ -1,0 +1,551 @@
+Resolving dependencies...
+Downloading packages...
+  archive 4.5.2 (4.7.1 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dbus 0.7.15 (0.8.1 available)
+  device_info_plus 11.5.0 (13.3.0 available)
+  device_info_plus_platform_interface 7.0.3 (8.1.0 available)
+  duskmoon_highlight 2.2.11 (2.3.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 10.3.10 (13.4.1 available)
+  file_selector_ios 0.5.3+6 (0.5.3+7 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  flutter_secure_storage 9.2.4 (11.2.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.3 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.1.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.1 available)
+  flutter_secure_storage_windows 3.1.2 (4.2.2 available)
+  flutter_svg 2.3.0 (2.5.1 available)
+  flutter_timezone 5.0.1 (5.1.1 available)
+  freezed_annotation 2.4.4 (3.1.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  image 4.12.0 (4.13.1 available)
+  intl 0.20.2 (0.20.3 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  js 0.6.7 (0.7.2 available)
+  keyboard_height_plugin 0.1.5 (0.3.0 available)
+  matcher 0.12.19 (0.12.20 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  mcp_dart 2.4.3 (2.4.4 available)
+  meta 1.18.0 (1.19.0 available)
+  native_toolchain_c 0.19.2 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  open_filex 4.7.0 (5.0.0 available)
+  package_info_plus 9.0.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+! pdfium_dart 0.2.5 from path ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfium_dart (overridden)
+  pdfium_flutter 0.2.3 (0.4.4 available)
+! pdfrx 2.4.8 from path ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfrx (overridden)
+  pdfrx_engine 0.4.7 (0.10.0 available)
+  petitparser 7.0.2 (7.1.0 available)
+  posix 6.5.2 (6.5.4 available)
+  qr 3.0.2 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  shared_preferences_android 2.5.3 (2.5.5 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  synchronized 3.5.0 (3.6.1+1 available)
+  test_api 0.7.11 (0.7.15 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  vector_graphics 1.2.3 (1.3.1 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.3.2 (1.3.7 available)
+  vector_math 2.2.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  webview_flutter_wkwebview 3.26.2 (3.27.2 available)
+  win32 5.15.0 (6.4.0 available)
+  win32_registry 2.1.0 (3.0.3 available)
+! word_render 0.1.2 from path ../../../ioffice/samples/libs/word/word_render (overridden)
+  xml 7.0.1 (7.1.0 available)
+Got dependencies!
+60 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+The following plugins do not support Swift Package Manager for macos:
+  - flutter_pty
+  - flutter_secure_storage_macos
+  - muse_embedded_browser
+  - openmuse_dsh_plugin
+  - openmuse_file_viewer
+  - openmuse_native_text_gate
+  - openmuse_resource_clipboard
+  - openmuse_siyuan_client
+This will become an error in a future version of Flutter. Please contact the plugin maintainers to request Swift Package Manager adoption.
+Running pod install...                                             590ms
+Building macOS application...                                   
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -lc++: 'linker' input unused [-Wunused-command-line-argument]
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -lc++: 'linker' input unused [-Wunused-command-line-argument]
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+clang: warning: -Wl,-encryptable: 'linker' input unused [-Wunused-command-line-argument]
+
+
+Skipping assets entry "packages/muse_appflowy_realtime/assets/wasm/muse_appflowy_realtime.js" since its configured platform(s) did not match the target platform.
+Configured platforms: web
+Target platform: macos
+
+Skipping assets entry "packages/muse_appflowy_realtime/assets/wasm/muse_appflowy_realtime_bg.wasm" since its configured platform(s) did not match the target platform.
+Configured platforms: web
+Target platform: macos
+Project /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_host built and packaged successfully.
+✓ Built build/macos/Build/Products/Debug/OpenMuse.app

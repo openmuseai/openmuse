@@ -1,0 +1,28 @@
+{
+  "host": "127.0.0.1",
+  "port": 18751,
+  "taskDatabase": "/var/lib/openmuse-remote-agent/tasks.sqlite",
+  "cloudOrigin": "https://cn.openmuseai.com",
+  "sharedOrigin": "http://127.0.0.1:18753",
+  "agentSharedOrigin": "http://192.0.2.10:18753",
+  "issuerToken": "",
+  "brokerHost": "192.0.2.10",
+  "brokerPort": 18752,
+  "brokerOrigin": "http://192.0.2.10:18752",
+  "modelOrigin": "https://api.deepseek.com/anthropic",
+  "modelKey": "",
+  "modelRecipient": "DeepSeek",
+  "modelId": "deepseek-flash",
+  "allowedOrigins": ["https://app.openmuseai.com", "https://cn.openmuseai.com"],
+  "endpointOrigins": ["http://127.0.0.1:18755"],
+  "allowedSubjects": [],
+  "maxLeases": 2,
+  "ttlSeconds": 900,
+  "provider": {
+    "endpoint": "http://127.0.0.1:18754/v1",
+    "ingressOrigin": "http://127.0.0.1:18755",
+    "apiKey": "",
+    "image": "registry.example/openmuse-agent@sha256:REPLACE_WITH_LINUX_AMD64_DIGEST",
+    "allowedEgress": ["192.0.2.10"]
+  }
+}

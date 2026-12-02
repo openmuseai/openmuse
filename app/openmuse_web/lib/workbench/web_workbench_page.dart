@@ -26,6 +26,7 @@ final class WebWorkbenchPage extends StatefulWidget {
     this.workspaceStatus,
     this.onReconnect,
     this.workspaceActions = const [],
+    this.navigationBuilder,
   });
 
   final String? desktopRef;
@@ -39,6 +40,7 @@ final class WebWorkbenchPage extends StatefulWidget {
   final Widget? workspaceStatus;
   final VoidCallback? onReconnect;
   final List<Widget> workspaceActions;
+  final Widget Function(BuildContext, Widget)? navigationBuilder;
 
   @override
   State<WebWorkbenchPage> createState() => _WebWorkbenchPageState();
@@ -257,6 +259,30 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
   Widget _pane(BuildContext context, String paneId, SurfaceBinding? binding) {
     final ref = binding?.surfaceRef;
     if (ref == 'host.workspaceExplorer') {
+      final workspaceTree = widget.workspaceStatus == null
+          ? WorkspaceMirrorTree(
+              controller: _mirror,
+              disconnectedView: widget.disconnectedWorkspace,
+              onRetry: widget.onReconnect ?? _connectMirror,
+              onFileSelected: _openFile,
+              onContextMenu: (node, position) =>
+                  unawaited(_treeMenu(node, position)),
+            )
+          : Column(
+              children: [
+                widget.workspaceStatus!,
+                Expanded(
+                  child: WorkspaceMirrorTree(
+                    controller: _mirror,
+                    disconnectedView: widget.disconnectedWorkspace,
+                    onRetry: widget.onReconnect ?? _connectMirror,
+                    onFileSelected: _openFile,
+                    onContextMenu: (node, position) =>
+                        unawaited(_treeMenu(node, position)),
+                  ),
+                ),
+              ],
+            );
       return OpenMuseWorkspaceSidebar(
         onSettings: widget.onSettings,
         onAddWorkspace: widget.mirrorPort is WorkspaceActionPort && !_actionBusy
@@ -267,30 +293,9 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
             setState(() => _projectExpanded = !_projectExpanded),
         onToggleSidebar: () =>
             setState(() => _sidebarVisible = !_sidebarVisible),
-        tree: widget.workspaceStatus == null
-            ? WorkspaceMirrorTree(
-                controller: _mirror,
-                disconnectedView: widget.disconnectedWorkspace,
-                onRetry: widget.onReconnect ?? _connectMirror,
-                onFileSelected: _openFile,
-                onContextMenu: (node, position) =>
-                    unawaited(_treeMenu(node, position)),
-              )
-            : Column(
-                children: [
-                  widget.workspaceStatus!,
-                  Expanded(
-                    child: WorkspaceMirrorTree(
-                      controller: _mirror,
-                      disconnectedView: widget.disconnectedWorkspace,
-                      onRetry: widget.onReconnect ?? _connectMirror,
-                      onFileSelected: _openFile,
-                      onContextMenu: (node, position) =>
-                          unawaited(_treeMenu(node, position)),
-                    ),
-                  ),
-                ],
-              ),
+        tree:
+            widget.navigationBuilder?.call(context, workspaceTree) ??
+            workspaceTree,
       );
     }
     if (ref?.startsWith('host.editorGroup:') == true) {
@@ -337,9 +342,11 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
   void _openFile(WorkspaceMirrorNode node) => setState(() {
     if (!_tabs.any((tab) => tab.nodeRef == node.nodeRef)) _tabs.add(node);
     _selectedFile = node;
-    final editor = _layout.snapshot.bindings.entries.where(
-      (entry) => entry.value.surfaceRef.startsWith('host.editorGroup:'),
-    ).firstOrNull;
+    final editor = _layout.snapshot.bindings.entries
+        .where(
+          (entry) => entry.value.surfaceRef.startsWith('host.editorGroup:'),
+        )
+        .firstOrNull;
     if (editor != null) _layout.focus(editor.key);
   });
 

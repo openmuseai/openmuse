@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "body": {
+    "accepted": true
+  },
+  "request": {
+    "sessionId": "session-f9bb713b-9bee-48fd-97e2-773f8bef4a40",
+    "requestId": "flutter-1796196197289000-0",
+    "mode": "queue",
+    "content": [
+      {
+        "type": "text",
+        "text": "Use Bash to run exactly: sleep 45; printf WEBDESKTOPU08CONTINUED > web-desktop-u08.txt; cat web-desktop-u08.txt. Reply exactly WEBDESKTOPU08CONTINUED."
+      }
+    ]
+  },
+  "time": 1796196197406
+}

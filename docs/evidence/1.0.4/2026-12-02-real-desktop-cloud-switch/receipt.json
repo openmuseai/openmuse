@@ -1,0 +1,471 @@
+{
+  "schema": "openmuse.real-desktop-cloud-switch/1",
+  "observedAt": 1796198362.7614532,
+  "clients": {
+    "web": {
+      "subjectHash": "b076b9633e934e8e95b41b0273fbc0bcc30926fa6b0bd5f5db688de4900e8519",
+      "realDesktop": true,
+      "locationDrafts": true,
+      "taskDrafts": true,
+      "workspaceRestored": true,
+      "workspaceNames": {
+        "desktop": "Workspace",
+        "cloud": "My Workspace"
+      },
+      "continuation": {
+        "desktop": {
+          "taskId": "session-f9bb713b-9bee-48fd-97e2-773f8bef4a40",
+          "accepted": true,
+          "runningWhenAway": true,
+          "completed": true,
+          "sameTask": true,
+          "marker": "WEBDESKTOPU08CONTINUED",
+          "evidencePrefix": "web216-desktop"
+        },
+        "cloud": {
+          "taskId": "81e0e22c04645fdf54e18caeddf8778f25386a2daa4eebfb809ca1ca96e1bd18",
+          "accepted": true,
+          "runningWhenAway": true,
+          "completed": true,
+          "sameTask": true,
+          "marker": "WEBCLOUDU08CONTINUED",
+          "evidencePrefix": "web216-cloud"
+        }
+      }
+    },
+    "mobile": {
+      "subjectHash": "dc3fb853e125060c9f1750be8daa59524074407048525c6dd98ac764dae4fcb3",
+      "realDesktop": true,
+      "locationDrafts": true,
+      "taskDrafts": true,
+      "workspaceRestored": true,
+      "workspaceNames": {
+        "desktop": "Workspace",
+        "cloud": "My Workspace"
+      },
+      "continuation": {
+        "desktop": {
+          "taskId": "session-f0410dd4-d031-4057-8483-0d1693daefdd",
+          "accepted": true,
+          "runningWhenAway": true,
+          "completed": true,
+          "sameTask": true,
+          "marker": "MOBILEDESKTOPU08CONTINUED",
+          "evidencePrefix": "mobile217-desktop"
+        },
+        "cloud": {
+          "taskId": "a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40",
+          "accepted": true,
+          "runningWhenAway": true,
+          "completed": true,
+          "sameTask": true,
+          "marker": "MOBILECLOUDU08CONTINUED",
+          "evidencePrefix": "mobile217-cloud"
+        }
+      }
+    }
+  },
+  "webRequestAudit": {
+    "captured": 20,
+    "navigationCaptured": 3,
+    "navigationCancellationRequests": 0,
+    "evidence": "web216-live-switch-traffic.json"
+  },
+  "tests": [
+    {
+      "log": "mobile-selection-tests-r3.log",
+      "exitCode": 0,
+      "passed": 16,
+      "scope": "targeted actual Flutter test execution, not GUI replay"
+    },
+    {
+      "log": "web-consent-tests.log",
+      "exitCode": 0,
+      "passed": 2,
+      "scope": "targeted actual Flutter test execution, not GUI replay"
+    },
+    {
+      "log": "mobile-selection-analyze.log",
+      "exitCode": 0,
+      "scope": "analyzer"
+    },
+    {
+      "log": "web-analyze-final.log",
+      "exitCode": 0,
+      "scope": "analyzer"
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/attempts.json",
+      "sha256": "2bfd0d09b5c055ea258b52d9599d9bf68dae57322f7672cf96e12af85fefe4ed"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/candidate.json",
+      "sha256": "67b7c98dfc1c822e3fc3956b95e781c3e309add44409ce2debfa25e2c0b40755"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/change-map.html",
+      "sha256": "61ef10987775259f4cdc4cb5874a44dbf2f0bef39ed2f3d4d7f318ac6cc2550e"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/deploy-web.log",
+      "sha256": "e36726adb50bc038ffde251d3606742abab4760fcaa2d7867847294037ec0758"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/desktop-build.log",
+      "sha256": "7ce663f85a1a7bb82cd15894bd636548b0b33481c04e0e67a737b2d21a677e17"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/desktop-mobile-completed.ax.txt",
+      "sha256": "f4f69a4329805df59d6cf0e8b51fecf8d17e69d50e4953b1db6bdc724900ca15"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/desktop-mobile-completed.png",
+      "sha256": "48ed87ce4d03d56660dac9bd81fa7aa0be55f5437ee2e1409aa659723baa326b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/desktop-web-completed.ax.txt",
+      "sha256": "b48c4488299f3a189cdb521865434dfe6fbfeca289c0f3a0d57b531e8dfc241a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/desktop-web-completed.png",
+      "sha256": "5bf0b58830e20e3bd430cfc904cde70f399584a1d320a997ab4f539f795725bb"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-build-217.log",
+      "sha256": "d9f3f626515e982bb029696ff2d9144ceb1bb2c7bee4d726941971a1b83873c9"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-install-217.log",
+      "sha256": "781a31c82430c97897af612ece5e0ca2205e301cb5ff121ce2660541ea5182c7"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-regressions.log",
+      "sha256": "94154f2d8aa51fbfa2a79d64a008a5f491b3120bfee16b5e88d0702b61d8e232"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-selection-analyze.log",
+      "sha256": "309ab6d8a81d960317e0a3b0f307dee389bc51e931d01c23024c30f1c0b20334"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-selection-tests-r2.log",
+      "sha256": "0ca5215c0e0b1152008d37f2ee10f67fae9d794a5bbaff83df4c7fdc8dbc407b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-selection-tests-r3.log",
+      "sha256": "f33c33a40f02b4548536af7bd26c9e943fa21edbb9fa8d282a934ddf120f3dfc"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile-selection-tests.log",
+      "sha256": "ce806eed749c7c7fc6686f88b52b650b111d97c63219be67c4d1f005a4074a10"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-accepted-running.json",
+      "sha256": "5601c98c624e71667e58161683aebc6e25f7d680fccef3081a9b6160cdf5921e"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-completed-after-switch.json",
+      "sha256": "b0267cff98b11ef6e44e939b81f2f5cce3f0a4dc6972bf06a9de7c06198b43b3"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-completed-after-switch.png",
+      "sha256": "4ee2aff97f1ca50b00c3594b1d1e9b1303ccaebee5d30030b18ffdf55ba593a1"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-completion.json",
+      "sha256": "65fa7fb54025d14d5c3ace975314b8228d11c13041e379a35367f3787ab6e644"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-draft.json",
+      "sha256": "12c3b8e4fab8150a75d33da08bd0630dfcfac281cf6d9339e23c64c3e53e71f8"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-draft.png",
+      "sha256": "e64138c3d51545c214110f29482cbd98d361fce9739aef1f76187e345ced21c3"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-restored.json",
+      "sha256": "32b73035f06c7b5984f0057c014e4b3fed38e7e020fa5cec102663d8ff81d280"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-restored.png",
+      "sha256": "b224bc3447ddfc6b7e3f6ace9ec2921d5be871d82147391bb9a37c22634c48ed"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-returned.json",
+      "sha256": "706caa20020a3e0d4421490f7f6227d777b46ab92b7e1785c5e035f8ba3a18f7"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-returned.png",
+      "sha256": "41c2869b134b4b4b1445521467cded76fa87a1f9acbc20b33fa77ebfe0fe3e3a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-running-offstage.json",
+      "sha256": "da3c261b3bfb3c73a8c1b46ada2b7276a295cc0de52b455d00daf15b089b8e72"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-sidebar.json",
+      "sha256": "b6b53bbdac83506116ef0ca086d24538d9bdd725c5f00ec692cce9b16a32ee78"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-cloud-sidebar.png",
+      "sha256": "ef7363dd77722a2f819034a183b3350747935b489d248dfb362ca90747d44357"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-accepted-running.json",
+      "sha256": "764695e149669ced85131477a625b16540c8d0d9f83c2f95dce94bd02b68cd6b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-completed-after-switch.json",
+      "sha256": "a072a926d29da1b83b99d2950eb2e3eb39860c7917fbb6df4c1c150bddc36a46"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-completed-after-switch.png",
+      "sha256": "f0d6a7730f9028f7f761988ba70a0b387e95d2e4e894e8dd6ed4fba9a6ff3e11"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-completion-file.json",
+      "sha256": "96f852ca7901d739c24ff6f2f923980c84f8a193867d9cb2e356d430ca12f38f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-draft.json",
+      "sha256": "a0184f1f391f7d6a501b805bb33606bbe8f643f484339a5f89f9eda7ab2ae2d7"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-draft.png",
+      "sha256": "7ec1d101bcd5ac6727ce945702cad1a1996ff6c512ea6c3d75b17f86ff537159"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-restored.json",
+      "sha256": "b9e21ebc54d83484171413cb461ba37ebaa447969ec8d11fb1eee7553008f0ad"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-restored.png",
+      "sha256": "87c2c3cc36154076866522df6f72c6ff9772d999cc0159a94bb1a0df0643209b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-running-offstage.json",
+      "sha256": "7ed301515068bb9865d117e1ef30274e2d9cf45b078852b5fbe8457fec2c194a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-sidebar.json",
+      "sha256": "6523c8ee21cf613a5b3ab1dea73619ca2b8a32a28478b4400d5fbf1b11a05d74"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-sidebar.png",
+      "sha256": "fd6e700180dc1a9f8350fc6728dcb43766dfe048ff9633c2e25c1555f32f6342"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-task-restored.json",
+      "sha256": "03a6a2ecab2257bad4e456d5daafdccce126c6b192e448034cb20000c4d0edfc"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-desktop-task-restored.png",
+      "sha256": "ec74befcf4e6fc3fb4052cb3c8a0f924a7e47f42935b45971a45e6bddc5aeb65"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-dsh-filtered.log",
+      "sha256": "040f7fbaa518f202fe58371f61739904bedcd5522f7cf2c50a1412130d650e9b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-left-running-cloud.json",
+      "sha256": "7e65500832df07a64035ce759a045391e298ea152c4df5d150c0b8837161fbf7"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-left-running-cloud.png",
+      "sha256": "f0d6a7730f9028f7f761988ba70a0b387e95d2e4e894e8dd6ed4fba9a6ff3e11"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-left-running-desktop.json",
+      "sha256": "2ab9490f01938e7d7044fe082012d4d3f7ac6c4222853bbb20931e4aa518643c"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-left-running-desktop.png",
+      "sha256": "5ca6a6b924560087f187994fe69a182cedcc0109dd604e77e139c7fa5220f931"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-other-task-draft.json",
+      "sha256": "01518a5dbfba6005b74e273f79c420640a590931d6a1b2864fd9c1d6c16adbfd"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/mobile217-other-task-draft.png",
+      "sha256": "20cf2fc1346d443b2bb970c2b3aa5ef1d009eaad07632f181d7ddffd842ea579"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-analyze-final.log",
+      "sha256": "96d62540349ff82b83f80e89ebda66b0fd17c8454ee9c44b38d4c8f24b5b1539"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-analyze.log",
+      "sha256": "4dfe74d61e7e0f86480fd225fac1cd56578c5dc4c7708b9c9cd3ffd1efbabdb5"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-before-fix-final.png",
+      "sha256": "b22a859320fc16603734453e8dcb78d83bbb1ba9de932b5f9369ac7f897ae10e"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-before-fix-traffic.json",
+      "sha256": "eadd057364bd570bf70c18987a66d5ca82cefd73048d95ee98aa00c98676956a"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-build.log",
+      "sha256": "65971b2c0b2993250b0314623fe6cac61ead0e325a3de022144f7a024b077a49"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-consent-tests.log",
+      "sha256": "0a537c630d6e6c8e5bfff4cf883c719888aff4c3d16214fb0c47828f548296c1"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web-states.json",
+      "sha256": "3c8dfb40e995a96ddf7d3c5f1b07ca73e88fb3a0ed1c37e630867775d8f47be8"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-completed-after-switch.png",
+      "sha256": "57dcd4fc819cb0b1a9bdd06ae3a23dd44eed0de663c567fc65b412560e6d81d3"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-completion.json",
+      "sha256": "8c2fe7b1f5e521a6388866204836bcafe389df76c4af0f9f65a267f9946489f8"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-continuation.json",
+      "sha256": "4efd781efbec6d54ff3e44413ec731e1701464af125bfb1c3f58b5b5ec99810f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-draft.png",
+      "sha256": "ecd357744247c8431b852753037af3297e8167a26591f7d91f9d8e2d24cd08b2"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-left.json",
+      "sha256": "3842bba32dda968e067ffa17093783c31dd16ca71a71654ef91992629fd8fa3b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-prompt-accepted.json",
+      "sha256": "3ad3a98b7dd60d59fc057feb923c01dec597039f4510db462c50b2ca1655d563"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-restored.png",
+      "sha256": "e5504e84e892d74b89b406e50155909fc643913ac13bf99b9863bb9058ccf085"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-running-offstage.json",
+      "sha256": "201d5aa418d4a0796cd24c4788137eb67f24fba449ab4b1fa109084cea847909"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-cloud-task-running.png",
+      "sha256": "237a5f106be5a65bd1d28f314d96e05133e3f6aa40080b4ed429400afe5a4e83"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-completed-after-switch.png",
+      "sha256": "f710e8da04c5fbf10352ed943aa87e23267a4b93a68a0eb76f7c60578e4a6db7"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-completion-file.json",
+      "sha256": "157e6e3bb90f3cd5460eff4d255d221292fada965b5abe0411e15db20f00f5ee"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-continuation.json",
+      "sha256": "8493cf588b02e47f54a0bc66e38faf5b005ce118556c361e42e1d458de7fa38b"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-draft.png",
+      "sha256": "6a8bedbb09e62771c8ae662343fb30649c28994cd2cade1390ab4083e8408272"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-left.json",
+      "sha256": "3ff6ce403d996d7ccfc18b6d2054f4a3c1e3df3df14a2542e236d85e1f7f9e0e"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-other-task.png",
+      "sha256": "00382aeb67a7d0f1525c1b4a1888c164c980549dffb888bc515f3160fbe5ab37"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-prompt-accepted.json",
+      "sha256": "62abe2df7df9781e72486c56a2e9d4feba229317f286c1f965179c21e1678e4e"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-restored.png",
+      "sha256": "6a8bedbb09e62771c8ae662343fb30649c28994cd2cade1390ab4083e8408272"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-running-offstage.json",
+      "sha256": "9918dbfba105274c9af2dbd6f28eae8bba488ebcb8dab16f4e179342a0a6bdec"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-desktop-task-running.png",
+      "sha256": "975d0ea846c2724db6fde1dd019ef2d80083f46642fa96e3b2c2148eb6ccaebc"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-left-accepted-cloud-task.png",
+      "sha256": "d22775bbc603734262aeb640ba21d0bf1bea0c8d98a3e9cce1b9488db0b8dffd"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-left-accepted-desktop-task.png",
+      "sha256": "a7fa1e4108bb6c44d42df90c93c65662e2b7b9febf8c571b7ec2027aff122427"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-live-switch-traffic-final.json",
+      "sha256": "4c70dd3ef5add60432517a25f9b5d77e71099c7a0d63ae67acbc63a556a383e2"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-live-switch-traffic.json",
+      "sha256": "ae10528836364017d163bf2fce6f13eaf56cb00d15b8ab72212553372f10d69d"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-navigation-traffic.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-task-return-observed.png",
+      "sha256": "6a8bedbb09e62771c8ae662343fb30649c28994cd2cade1390ab4083e8408272"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-trace-prompt-accepted.json",
+      "sha256": "d36a530f6aca69ae939f1985753080700684404fe3bd1e6cc30943e9ad5f3595"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-traced-live-switch.png",
+      "sha256": "052950dd25b985aa1cee56ced30bedc0f28847a3c5465eed6e4d9ee1d4aaa00f"
+    },
+    {
+      "path": "docs/evidence/1.0.4/2026-12-02-real-desktop-cloud-switch/web216-traced-task-completed.png",
+      "sha256": "4e5ec23b61be439c5551bd5b15a83c8839ebdf92402b38793d63042e3be107b7"
+    },
+    {
+      "path": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+      "sha256": "f7252149fd4bb13890f5b5737a111c2cd73fb831dce6a27ee2f26bcbe901e728"
+    },
+    {
+      "path": "app/openmuse_mobile/test/unified_agent_shell_test.dart",
+      "sha256": "e0039ffee63aad76e1107bed0e0aa2214e1c95d8bd8ebbe8c321de5d72b106da"
+    },
+    {
+      "path": "app/openmuse_web/lib/workbench/native_conversation.dart",
+      "sha256": "0ca79f00f37ad64dc621a68d7e46c38fb872b22d82602edff7af9a699922db29"
+    },
+    {
+      "path": "app/openmuse_web/lib/workbench/web_session_page.dart",
+      "sha256": "a3ec425ea098e4eeb1ec1263e80f26a1606c9653b395a21bc7e2fe64bc05dbee"
+    },
+    {
+      "path": "app/openmuse_web/test/native_conversation_browser_test.dart",
+      "sha256": "dde74fad73f80fbea8c221b699808ad005b1445b5d345c854b1f97b3c8a60470"
+    },
+    {
+      "path": "scripts/ci/verify_real_desktop_switch.dart",
+      "sha256": "0263fb69c7c70e46838edaaa86c2762723baa5e8bb93f967ccee1572337023f9"
+    },
+    {
+      "path": "scripts/ci/verify_real_desktop_switch.mjs",
+      "sha256": "56ef9ee4e26fc5805bc8f7736e3b4771e4e8d33a573a9ccac5453214eaeab70f"
+    },
+    {
+      "path": "scripts/ci/verify_cloud_runtime.dart",
+      "sha256": "58463f1757a7b13cd76b1d1c3f293665bb35207ae6912a93a3d40ae88c60d0d9"
+    }
+  ],
+  "guiReplayByVerifier": false,
+  "newPerformanceBenchmark": false,
+  "formalRelease": false
+}

@@ -1,0 +1,121 @@
+{
+  "clients": {
+    "web": {
+      "taskId": "81e0e22c04645fdf54e18caeddf8778f25386a2daa4eebfb809ca1ca96e1bd18",
+      "workspaceId": "ff57119d-fd5f-426d-964b-ca6ec1ee9998",
+      "subjectHash": "b076b9633e934e8e95b41b0273fbc0bcc30926fa6b0bd5f5db688de4900e8519",
+      "reply": true,
+      "methods": [
+        "user.text",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "assistant.text",
+        "session.idle",
+        "lease.closed",
+        "user.text",
+        "assistant.text",
+        "session.idle",
+        "lease.closed",
+        "user.text",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "assistant.text",
+        "session.idle",
+        "lease.closed",
+        "user.text",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "assistant.text",
+        "session.idle",
+        "lease.closed",
+        "user.text",
+        "tool.call",
+        "tool.result",
+        "tool.call",
+        "tool.result",
+        "tool.call",
+        "tool.result",
+        "assistant.text",
+        "session.idle"
+      ],
+      "resourceRef": "e457233f1c3cc1a9da59bad2cca3ed38be1f76d428e8c1f514e5e0372650ba8b"
+    },
+    "mobile": {
+      "taskId": "e14bc0ed22e4b0a1f20422e8aededcfe435ea871b417c37bb26e8f47c94bb16e",
+      "workspaceId": "9de84a4b-59bd-4cce-a003-bf0f804debdc",
+      "subjectHash": "dc3fb853e125060c9f1750be8daa59524074407048525c6dd98ac764dae4fcb3",
+      "reply": true,
+      "methods": [
+        "user.text",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "tool.call",
+        "tool.result",
+        "artifact.ready",
+        "assistant.text",
+        "session.idle"
+      ],
+      "resourceRef": "3ec6880c4cf3c5b162c7fc7d5c4b6a8ab48855a05a50318da246a10ec87d2958"
+    }
+  },
+  "isolation": [
+    {
+      "caller": "web",
+      "owner": "mobile",
+      "method": "GET",
+      "pathKind": "foreign-task",
+      "status": 404
+    },
+    {
+      "caller": "web",
+      "owner": "mobile",
+      "method": "GET",
+      "pathKind": "foreign-task-resource",
+      "status": 404
+    },
+    {
+      "caller": "web",
+      "owner": "mobile",
+      "method": "POST",
+      "pathKind": "foreign-workspace",
+      "status": 404
+    },
+    {
+      "caller": "mobile",
+      "owner": "web",
+      "method": "GET",
+      "pathKind": "foreign-task",
+      "status": 404
+    },
+    {
+      "caller": "mobile",
+      "owner": "web",
+      "method": "GET",
+      "pathKind": "foreign-task-resource",
+      "status": 404
+    },
+    {
+      "caller": "mobile",
+      "owner": "web",
+      "method": "POST",
+      "pathKind": "foreign-workspace",
+      "status": 404
+    }
+  ]
+}

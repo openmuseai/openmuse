@@ -1,0 +1,41 @@
+{
+  "version": "1.0.4",
+  "region": "CN",
+  "baseHead": "6331e72b341af844b0ee08efc4f890c78aade5a0",
+  "branch": "muse/headless-runtime-1.0.4",
+  "dirtyWorkingTree": true,
+  "formalRelease": false,
+  "web": {
+    "build": 120216,
+    "url": "https://cn.openmuseai.com/cloud104/",
+    "mainJsSha256": "86bea5335c1e17a852cc28293626d3f6ffe44a28a5d8b7ac3ce44961840fc5b4",
+    "archive": "/Users/mac/src/openmuse-io/Muse-Client/target/real-desktop-cloud-switch-1.0.4/web-120216.tar.gz",
+    "archiveSha256": "1a1c5b14a7b22b7cc1d91e2202388bd72edf2b9b82d7e9e26e7a6e1bf994ddeb"
+  },
+  "mobile": {
+    "build": 120217,
+    "package": "com.openmuseai.mobile.cloud104cn",
+    "device": "PKM110",
+    "android": 16,
+    "serial": "3B65BB01B4H00000",
+    "apk": "/Users/mac/src/openmuse-io/Muse-Client/target/real-desktop-cloud-switch-1.0.4/openmuse-cn-120217.apk",
+    "sha256": "48023e863647ab5b91a3f2f68a268a594e4ed34673797ccc32b4e4b18fad3690"
+  },
+  "desktop": {
+    "build": 120215,
+    "mode": "debug QA, real Host and DSH runtime",
+    "originalDesktopPreserved": true,
+    "copies": [
+      {
+        "role": "mobile",
+        "path": "/Users/mac/src/openmuse-io/Muse-Client/target/cloud104-real-desktop/OpenMuseCloudMobileQA.app",
+        "executableSha256": "80d19cd9783831a06ce212fe7cb800368fcf0286df4f11b8becfdc7e7e3ddb11"
+      },
+      {
+        "role": "web",
+        "path": "/Users/mac/src/openmuse-io/Muse-Client/target/cloud104-real-desktop/OpenMuseCloudWebQA.app",
+        "executableSha256": "611c69ec84724fa6922be60cfb87ca537f4c58930b6afc3993dc52d6e1e4ca10"
+      }
+    ]
+  }
+}

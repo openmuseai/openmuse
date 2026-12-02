@@ -1,0 +1,34 @@
+00:00 +0: loading /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart
+00:00 +0: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_controller_test.dart: workspace selection keeps the catalog and restores its last task
+00:00 +1: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart: Cloud uses Host sidebar/composer and location/task drafts restore without cancellation
+00:00 +2: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart: Cloud uses Host sidebar/composer and location/task drafts restore without cancellation
+OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+OpenMuse store: snapshot session=t1 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t1 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t1 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t1 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t2 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t2 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t2 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t1 cursor=2 records=1 pending=0 last=assistant/message@1
+OpenMuse store: snapshot session=t1 cursor=2 records=1 pending=0 last=assistant/message@1
+00:00 +3: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/unified_agent_shell_test.dart: Cloud uses Host sidebar/composer and location/task drafts restore without cancellation
+00:01 +4: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: landing shell never manufactures Desktop workspaces or replies
+00:01 +5: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: home stays within the viewport when the keyboard is open
+00:01 +6: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: workspace chooser scrolls instead of overflowing
+00:01 +7: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: My tab login opens the sign-in screen
+OpenMuse mobile: pushing login route phase=signedOut
+OpenMuse mobile: login route popped
+00:01 +8: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: restored account does not reopen Desktop binding
+00:01 +9: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: reopen keeps the last bound desktop and skips the bind sheet
+00:01 +10: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: selected Desktop without a grant keeps the draft and shows disconnected
+00:01 +11: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: device list uses a presence dot and bind state
+00:01 +12: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: speech partials replace one draft segment and final stays editable
+OPENMUSE_ASR_E2E_FINAL=今天天气很好。
+00:01 +13: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: input mode toggle hides keyboard and voice hold shows cancellable waveform
+00:01 +14: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: voice result becomes visible and editable without opening keyboard
+00:02 +15: /Users/mac/src/openmuse-io/Muse-Client/app/openmuse_mobile/test/workbuddy_shell_test.dart: microphone purpose is shown before the system permission
+00:02 +16: All tests passed!

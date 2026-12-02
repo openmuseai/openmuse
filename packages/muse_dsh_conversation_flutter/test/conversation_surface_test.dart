@@ -8,6 +8,72 @@ import 'package:muse_dsh_conversation_flutter/muse_dsh_conversation_flutter.dart
 import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.dart';
 
 void main() {
+  testWidgets('switched session continues following newly arriving replies', (
+    tester,
+  ) async {
+    final first = DshConversationStore(), second = DshConversationStore();
+    Future<void> show(DshConversationStore store) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DshConversationSurface(
+              store: store,
+              showComposer: false,
+              onSend: (text, {mode = 'queue'}) async {},
+              onCancel: () async {},
+              onFallbackRequested: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void apply(DshConversationStore store, int count) {
+      store.apply(
+        DshSnapshotFrame(
+          header: const {'id': 'switched'},
+          cursor: count,
+          records: [
+            for (var i = 1; i <= count; i++)
+              DshWireEvent.fromJson({
+                'seq': i,
+                'time': 0,
+                'type': 'assistant/message',
+                'data': {
+                  'message': {
+                    'content': [
+                      {
+                        'type': 'text',
+                        'text': 'Reply $i with a long readable line.',
+                      },
+                    ],
+                  },
+                },
+              }),
+          ],
+          hasMore: false,
+          projections: const {},
+        ),
+      );
+    }
+
+    apply(first, 1);
+    await show(first);
+    await show(second);
+    apply(second, 12);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    final list = tester.widget<ListView>(find.byType(ListView).first);
+    expect(list.controller!.position.extentAfter, lessThan(2));
+    apply(second, 14);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(list.controller!.position.extentAfter, lessThan(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await first.dispose();
+    await second.dispose();
+  });
   testWidgets(
     'AI notice appears once at top only after a reply and resets with session',
     (tester) async {

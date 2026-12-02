@@ -1,0 +1,311 @@
+12-02 02:36:08.286 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.286 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.612 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.647 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.745 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.746 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.777 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.777 19506 19506 I flutter : OpenMuse store: snapshot session=cloud-draft cursor=1 records=0 pending=0 last=-
+12-02 02:36:08.917 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:36:08.917 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:36:08.917 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:36:08.917 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:36:08.917 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:36:08.917 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:39:16.214 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:39:16.214 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:39:16.214 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:39:16.214 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:39:16.214 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:39:16.215 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:39:16.215 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:39:16.215 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:39:16.215 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:39:16.215 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:39:16.215 19506 19506 I flutter : OpenMuse follow: start session=session-f0410dd4-d031-4057-8483-0d1693daefdd attempt=0
+12-02 02:39:16.470 19506 19506 I flutter : OpenMuse follow: snapshot cursor=35 records=36
+12-02 02:39:16.470 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:39:16.470 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:39:16.470 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:39:16.470 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:39:16.470 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:41:07.781 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:07.782 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:08.119 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:08.119 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:08.251 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:08.252 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:08.252 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:08.252 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:08.401 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:08.402 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:08.402 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:08.402 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:08.402 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:41:08.402 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:41:50.289 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:41:50.289 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:41:50.289 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:41:50.289 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:41:50.289 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:41:50.290 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:41:50.290 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:41:50.290 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:41:50.290 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:41:50.290 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:41:50.290 19506 19506 I flutter : OpenMuse follow: start session=session-f0410dd4-d031-4057-8483-0d1693daefdd attempt=0
+12-02 02:41:50.685 19506 19506 I flutter : OpenMuse follow: snapshot cursor=35 records=36
+12-02 02:41:50.685 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:41:50.685 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:41:50.685 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:41:50.685 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:41:50.685 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: retire rpc=98bbf626-290f-4e23-89f7-35846a4b675a removed=false pending=0
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: snapshot session=session-0d4a6d7f-d78b-42d5-8871-5793d5b4f9d2 cursor=19 records=20 pending=0 last=session/end-seed@19
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: retire rpc=98bbf626-290f-4e23-89f7-35846a4b675a removed=false pending=0
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse store: snapshot session=session-0d4a6d7f-d78b-42d5-8871-5793d5b4f9d2 cursor=19 records=20 pending=0 last=session/end-seed@19
+12-02 02:43:14.228 19506 19506 I flutter : OpenMuse follow: start session=session-0d4a6d7f-d78b-42d5-8871-5793d5b4f9d2 attempt=0
+12-02 02:43:14.476 19506 19506 I flutter : OpenMuse follow: snapshot cursor=19 records=20
+12-02 02:43:14.476 19506 19506 I flutter : OpenMuse store: retire rpc=98bbf626-290f-4e23-89f7-35846a4b675a removed=false pending=0
+12-02 02:43:14.476 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:43:14.476 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:43:14.476 19506 19506 I flutter : OpenMuse store: snapshot session=session-0d4a6d7f-d78b-42d5-8871-5793d5b4f9d2 cursor=19 records=20 pending=0 last=session/end-seed@19
+12-02 02:43:32.142 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:43:32.143 19506 19506 I flutter : OpenMuse follow: start session=session-f0410dd4-d031-4057-8483-0d1693daefdd attempt=0
+12-02 02:43:32.386 19506 19506 I flutter : OpenMuse follow: snapshot cursor=35 records=36
+12-02 02:43:32.386 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:43:32.386 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:43:32.386 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:43:32.386 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:43:32.386 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:46:08.289 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.289 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:46:08.640 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.640 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:46:08.798 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.798 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:46:08.799 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.799 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:46:08.941 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.941 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:46:08.942 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.942 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:46:08.943 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:46:08.943 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:08.594 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:08.595 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:09.142 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:09.143 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:09.290 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:09.290 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:09.290 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:09.290 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:09.440 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:09.440 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:09.441 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:09.441 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:09.441 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:51:09.441 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:51:20.523 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:51:20.523 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:51:20.523 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:51:20.523 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:51:20.523 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:51:20.524 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:51:20.524 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:51:20.524 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:51:20.524 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:51:20.524 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:51:20.524 19506 19506 I flutter : OpenMuse follow: start session=session-f0410dd4-d031-4057-8483-0d1693daefdd attempt=0
+12-02 02:51:20.917 19506 19506 I flutter : OpenMuse follow: snapshot cursor=35 records=36
+12-02 02:51:20.918 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:51:20.918 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:51:20.918 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:51:20.918 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:51:20.918 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=35 records=36 pending=0 last=turn/end@35
+12-02 02:53:00.563 19506 19506 I flutter : OpenMuse prompt: session=session-f0410dd4-d031-4057-8483-0d1693daefdd request=flutter-1796197980563836-0 chars=162 mode=queue
+12-02 02:53:00.783 19506 19506 I flutter : OpenMuse follow: event agent/inbox/spliced@36
+12-02 02:53:00.783 19506 19506 I flutter : OpenMuse store: event agent/inbox/spliced@36 pending=1
+12-02 02:53:00.783 19506 19506 I flutter : OpenMuse follow: event turn/start@37
+12-02 02:53:00.783 19506 19506 I flutter : OpenMuse store: event turn/start@37 pending=1
+12-02 02:53:00.783 19506 19506 I flutter : OpenMuse follow: event agent/inbox/spliced@38
+12-02 02:53:00.783 19506 19506 I flutter : OpenMuse store: event agent/inbox/spliced@38 pending=1
+12-02 02:53:00.786 19506 19506 I flutter : OpenMuse prompt: accepted request=flutter-1796197980563836-0
+12-02 02:53:00.810 19506 19506 I flutter : OpenMuse follow: event step/start@39
+12-02 02:53:00.810 19506 19506 I flutter : OpenMuse store: event step/start@39 pending=1
+12-02 02:53:00.810 19506 19506 I flutter : OpenMuse follow: event user/message@40
+12-02 02:53:00.810 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796197980563836-0 removed=true pending=0
+12-02 02:53:00.810 19506 19506 I flutter : OpenMuse store: event user/message@40 pending=0
+12-02 02:53:00.810 19506 19506 I flutter : OpenMuse follow: assistant-stream start
+12-02 02:53:04.879 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:04.880 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:04.881 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:04.914 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.438 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.439 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.441 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.441 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.441 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.441 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.442 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.442 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.442 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.442 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.442 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.443 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.477 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.478 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.478 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.496 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.496 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.498 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.499 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.499 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.499 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.500 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.500 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.517 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.518 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.520 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.521 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.521 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.521 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.521 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.521 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.574 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.575 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.575 19506 19506 I flutter : OpenMuse follow: assistant-stream chunk
+12-02 02:53:06.576 19506 19506 I flutter : OpenMuse follow: event assistant/message@41
+12-02 02:53:06.576 19506 19506 I flutter : OpenMuse store: event assistant/message@41 pending=0
+12-02 02:53:06.576 19506 19506 I flutter : OpenMuse follow: assistant-stream end
+12-02 02:53:06.576 19506 19506 I flutter : OpenMuse follow: event tool/call@42
+12-02 02:53:06.576 19506 19506 I flutter : OpenMuse store: event tool/call@42 pending=0
+12-02 02:54:22.337 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:22.337 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:54:44.657 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:44.658 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:54:47.479 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:47.480 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:54:47.481 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:47.481 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=9 pending=0 last=turn/end@9
+12-02 02:54:47.688 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:47.688 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:54:47.688 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=10 pending=0 last=user/message@11
+12-02 02:54:47.852 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:47.853 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:54:47.853 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=10 pending=0 last=user/message@11
+12-02 02:54:47.853 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:47.853 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:54:47.853 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=11 records=10 pending=0 last=user/message@11
+12-02 02:54:48.057 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:48.057 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:54:48.057 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=12 records=10 pending=0 last=user/message@11
+12-02 02:54:51.053 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:54:51.053 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:54:51.053 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796197980563836-0 removed=false pending=0
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=42 records=43 pending=0 last=tool/call@42
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796197980563836-0 removed=false pending=0
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=42 records=43 pending=0 last=tool/call@42
+12-02 02:55:06.157 19506 19506 I flutter : OpenMuse follow: start session=session-f0410dd4-d031-4057-8483-0d1693daefdd attempt=0
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse follow: snapshot cursor=48 records=49
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse store: retire rpc=110b22e6-f23c-4620-9b3f-407c4f0e47e1 removed=false pending=0
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse store: user/message seq=9 has no rpcId
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse store: user/message seq=10 has no rpcId
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796195590003291-0 removed=false pending=0
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse store: retire rpc=flutter-1796197980563836-0 removed=false pending=0
+12-02 02:55:06.562 19506 19506 I flutter : OpenMuse store: snapshot session=session-f0410dd4-d031-4057-8483-0d1693daefdd cursor=48 records=49 pending=0 last=turn/end@48
+12-02 02:56:09.015 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.015 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.015 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:09.361 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.361 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.361 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:09.500 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.500 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.500 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:09.500 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.500 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.500 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:09.638 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=13 records=11 pending=0 last=tool/call@12
+12-02 02:56:21.612 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:21.613 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:21.613 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=14 records=12 pending=0 last=tool/result@13
+12-02 02:56:23.864 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:23.864 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:23.864 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=15 records=13 pending=0 last=assistant/message@14
+12-02 02:56:23.866 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:23.866 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:23.866 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=16 records=14 pending=0 last=turn/end@15
+12-02 02:56:23.867 19506 19506 I flutter : OpenMuse store: user/message seq=1 has no rpcId
+12-02 02:56:23.867 19506 19506 I flutter : OpenMuse store: user/message seq=11 has no rpcId
+12-02 02:56:23.867 19506 19506 I flutter : OpenMuse store: snapshot session=a58979fbce6b9ecf08fd3b956c8e679af10a463819b516afaea802897a8abf40 cursor=16 records=14 pending=0 last=turn/end@15

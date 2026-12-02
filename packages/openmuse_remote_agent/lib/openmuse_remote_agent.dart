@@ -1,0 +1,831 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:openmuse_i18n/openmuse_i18n.dart';
+import 'package:muse_dsh_conversation_core/muse_dsh_conversation_core.dart';
+import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.dart';
+import 'package:muse_dsh_conversation_flutter/muse_dsh_conversation_flutter.dart';
+
+const remoteAgentEnabled = bool.fromEnvironment('OPENMUSE_REMOTE_AGENT');
+const _api = '/api/openmuse/remote-agent/v1';
+
+typedef RemoteAgentToken = Future<String?> Function({bool forceRefresh});
+
+final class RemoteAgentEndpoint {
+  RemoteAgentEndpoint(this.origin, this.accessToken, {this.networkGuard}) {
+    final local = {'127.0.0.1', 'localhost', '::1'}.contains(origin.host);
+    if (origin.host.isEmpty ||
+        origin.userInfo.isNotEmpty ||
+        (origin.scheme != 'https' &&
+            !(kDebugMode && local && origin.scheme == 'http'))) {
+      throw ArgumentError('Invalid remote Agent origin');
+    }
+  }
+
+  final Uri origin;
+  final RemoteAgentToken accessToken;
+  final void Function()? networkGuard;
+
+  Future<http.StreamedResponse> open(
+    http.Client client,
+    String method,
+    String path, {
+    Map<String, Object?>? data,
+    Map<String, String>? query,
+  }) async {
+    for (final refresh in [false, true]) {
+      networkGuard?.call();
+      final token = await accessToken(forceRefresh: refresh);
+      if (token == null || token.isEmpty) throw const _Failure(401);
+      networkGuard?.call();
+      final request =
+          http.Request(
+              method,
+              origin.replace(path: '$_api$path', queryParameters: query),
+            )
+            ..followRedirects = false
+            ..headers['Authorization'] = 'Bearer $token';
+      if (data != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(data);
+      }
+      final response = await client
+          .send(request)
+          .timeout(
+            Duration(seconds: method == 'POST' && path == '/leases' ? 90 : 40),
+          );
+      if (response.statusCode == 401 && !refresh) {
+        await response.stream.drain<void>();
+        continue;
+      }
+      return response;
+    }
+    throw const _Failure(401);
+  }
+
+  Future<Map<String, dynamic>> json(
+    http.Client client,
+    String method,
+    String path, [
+    Map<String, Object?>? data,
+  ]) async {
+    final stream = await open(client, method, path, data: data);
+    final response = await http.Response.fromStream(
+      stream,
+    ).timeout(const Duration(seconds: 10));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _Failure(response.statusCode);
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+}
+
+final class _Failure implements Exception {
+  const _Failure(this.status);
+  final int status;
+}
+
+/// Cloud transport and state; the Host owns navigation, header and composer.
+final class RemoteAgentController extends ChangeNotifier {
+  RemoteAgentController({required this.endpoint, this.workspaceId});
+  final RemoteAgentEndpoint endpoint;
+  final String? workspaceId;
+  final _client = http.Client();
+  http.Client? _eventsClient;
+  final _input = TextEditingController();
+  List<({String id, String title})> _workspaces = [];
+  String? _selected, _recipient, _lease, _task;
+  List<Map<String, dynamic>> _tasks = [];
+  final _records = <Map<String, dynamic>>[];
+  final _drafts = <String, String>{};
+  bool _switching = false;
+  int? _status;
+  int _cursor = 0;
+  int _epoch = 0;
+  bool _loading = true, _sending = false, _busy = false, _reconnecting = false;
+  bool _closed = false, _closing = false;
+
+  bool _disposed = false;
+  bool get mounted => !_disposed;
+  RemoteAgentEndpoint get _api => endpoint;
+  var _store = DshConversationStore();
+  DshConversationStore get store => _store;
+  List<({String id, String title})> get workspaces =>
+      List.unmodifiable(_workspaces);
+  List<Map<String, dynamic>> get tasks => List.unmodifiable(_tasks);
+  String? get selectedWorkspace => _selected;
+  String? get selectedTask => _task;
+  String? get recipient => _recipient;
+  int? get status => _status;
+  bool get loading => _loading || _switching;
+  bool get sending => _sending;
+  bool get running => _busy;
+  bool get runtimeRetired => _closed;
+  TextEditingController get draft => _input;
+  Future<bool> Function(String)? _approve;
+  int _approvalEpoch = 0;
+  void revokePendingSend() => _approvalEpoch++;
+  Future<void> load() => _load();
+  Future<void> refreshTasks() => _loadTasks();
+  Future<void> selectTask(Map<String, dynamic>? task, {String? workspace}) =>
+      _selectTask(task, workspace: workspace);
+  Future<void> cancel() => _stop();
+  Future<bool> send(
+    String text, {
+    required Future<bool> Function(String) approve,
+  }) async {
+    if (_loading || _switching || _sending || _busy) return false;
+    _approve = approve;
+    _input.text = text;
+    await _send();
+    return _input.text.isEmpty;
+  }
+
+  Future<bool> _consent(String recipient) async {
+    final epoch = _approvalEpoch;
+    final accepted = await (_approve?.call(recipient) ?? Future.value(false));
+    return mounted && epoch == _approvalEpoch && accepted;
+  }
+
+  void _jumpToLatest() {} // DSH's shared surface owns transcript scrolling.
+  void setState(VoidCallback update) {
+    if (!mounted) return;
+    update();
+    _projectTranscript();
+    notifyListeners();
+  }
+
+  bool _loadedOnce = false;
+  Future<void> _load() async {
+    final previousWorkspace = _selected, previousTask = _task;
+    setState(() {
+      _loading = true;
+      _status = null;
+    });
+    try {
+      final data = await _api.json(_client, 'GET', '/workspaces');
+      final items = (data['workspaces'] as List).cast<Map<String, dynamic>>();
+      final workspaces = [
+        for (final item in items)
+          if (workspaceId == null || workspaceId == item['id'])
+            (id: item['id'] as String, title: item['title'] as String),
+      ];
+      if (!mounted) return;
+      setState(() {
+        _workspaces = workspaces;
+        _selected = workspaces.any((w) => w.id == previousWorkspace)
+            ? previousWorkspace
+            : workspaces.length == 1
+            ? workspaces.single.id
+            : null;
+        _recipient = data['recipient'] as String;
+        _selected ??= workspaces.isEmpty ? null : workspaces.first.id;
+      });
+      await _loadTasks();
+      final activeTask = _tasks
+          .where((task) => task['active'] == true)
+          .firstOrNull;
+      final previous = _tasks
+          .where(
+            (task) =>
+                task['id'] == previousTask && task['workspaceId'] == _selected,
+          )
+          .firstOrNull;
+      if (_loadedOnce) {
+        await _selectTask(previous, workspace: _selected);
+      } else if (activeTask != null || _tasks.isNotEmpty) {
+        await _selectTask(activeTask ?? _tasks.first);
+      }
+      _loadedOnce = true;
+    } on Object catch (error) {
+      if (mounted)
+        setState(() => _status = error is _Failure ? error.status : 0);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _send({bool retryExpiredLease = true}) async {
+    final text = _input.text.trim();
+    final workspace = _selected;
+    final recipient = _recipient;
+    if (text.isEmpty ||
+        workspace == null ||
+        recipient == null ||
+        _sending ||
+        _busy)
+      return;
+    if (utf8.encode(text).length > 60000) {
+      setState(() => _status = 413);
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _status = null;
+    });
+    final approvalEpoch = _approvalEpoch;
+    String? attemptedLease;
+    var retry = false;
+    try {
+      if (_task == null) {
+        final task = await _api.json(_client, 'POST', '/tasks', {
+          'workspaceId': workspace,
+        });
+        if (!mounted) return;
+        _task = task['id'] as String;
+      }
+      if (approvalEpoch != _approvalEpoch) return;
+      var lease = _lease;
+      if (lease == null) {
+        if (!await _consent(recipient) || !mounted) return;
+        // Reconcile the transcript before opening another runtime. A closed
+        // runtime can append its final event after our last SSE cursor; replaying
+        // that historical event as live would close the replacement runtime UI.
+        final record = await _api.json(_client, 'GET', '/tasks/$_task');
+        if (!mounted) return;
+        if (record['id'] != _task || record['workspaceId'] != workspace) {
+          throw const _Failure(404);
+        }
+        final history = (record['events'] as List).cast<Map<String, dynamic>>();
+        setState(() {
+          _records
+            ..clear()
+            ..addAll(history);
+          _cursor = history.fold<int>(
+            0,
+            (cursor, event) =>
+                (event['seq'] as int) > cursor ? event['seq'] as int : cursor,
+          );
+        });
+        final value = await _api.json(_client, 'POST', '/leases', {
+          'workspaceId': workspace,
+          'recipient': recipient,
+          'taskId': _task,
+        });
+        lease = value['leaseRef'] as String;
+        if (!mounted) {
+          unawaited(_release(lease));
+          return;
+        }
+        setState(() {
+          _lease = lease;
+          _closed = false;
+        });
+      }
+      if (approvalEpoch != _approvalEpoch) {
+        if (lease != _lease) unawaited(_release(lease));
+        return;
+      }
+      final active = lease;
+      setState(() => _busy = true);
+      final promptCursor = _cursor;
+      attemptedLease = active;
+      await _api.json(_client, 'POST', '/leases/$active/prompt', {
+        'text': text,
+      });
+      if (!mounted || _lease != active) return;
+      setState(() {
+        if (!_records.any(
+          (event) =>
+              event['method'] == 'user.text' &&
+              (event['seq'] as int? ?? 0) > promptCursor &&
+              event['params']['text'] == text,
+        )) {
+          _records.add({
+            'method': 'user.text',
+            'pending': true,
+            'params': {'text': text},
+          });
+        }
+        _input.clear();
+      });
+      if (_eventsClient == null) unawaited(_watch(active, ++_epoch));
+      await _loadTasks();
+      _jumpToLatest();
+    } on Object catch (error) {
+      if (!mounted) return;
+      final status = error is _Failure ? error.status : 0;
+      if (retryExpiredLease &&
+          attemptedLease != null &&
+          (status == 404 || status == 410) &&
+          await _isRetiredLease(attemptedLease)) {
+        if (!mounted) return;
+        _forgetLease();
+        setState(() => _status = null);
+        retry = true;
+      } else {
+        if (!mounted) return;
+        if (status == 404 || status == 410) _forgetLease();
+        setState(() {
+          _status = status;
+          _busy = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+    // A rejected prompt was not delivered. Keep its draft and task, and obtain
+    // consent for a fresh runtime once; never replay an ambiguous network error.
+    if (retry && mounted) await _send(retryExpiredLease: false);
+  }
+
+  Future<bool> _isRetiredLease(String lease) async {
+    final task = _task;
+    if (task == null || (_lease != null && _lease != lease)) return false;
+    try {
+      final record = await _api.json(_client, 'GET', '/tasks/$task');
+      return mounted &&
+          _task == task &&
+          (_lease == null || _lease == lease) &&
+          record['id'] == task &&
+          record['workspaceId'] == _selected &&
+          record['activeLeaseRef'] == null;
+    } on Object {
+      // A missing/unauthorized task or an unavailable server is not evidence of
+      // normal expiry. Preserve the original failure in that case.
+      return false;
+    }
+  }
+
+  Future<void> _watch(String lease, int epoch) async {
+    final client = _eventsClient = http.Client();
+    var failures = 0;
+    try {
+      while (mounted && epoch == _epoch) {
+        try {
+          final response = await _api.open(
+            client,
+            'GET',
+            '/leases/$lease/events',
+            query: {'after': '$_cursor'},
+          );
+          if (response.statusCode != 200) {
+            await response.stream.drain<void>();
+            throw _Failure(response.statusCode);
+          }
+          if (mounted && epoch == _epoch && _reconnecting) {
+            setState(() => _reconnecting = false);
+          }
+          await for (final line
+              in response.stream
+                  .transform(utf8.decoder)
+                  .transform(const LineSplitter())
+                  .timeout(const Duration(seconds: 32))) {
+            if (!mounted || epoch != _epoch) return;
+            if (!line.startsWith('data: ')) continue;
+            final event = jsonDecode(line.substring(6)) as Map<String, dynamic>;
+            final seq = event['seq'] as int;
+            if (seq <= _cursor) continue;
+            _cursor = seq;
+            failures = 0;
+            _event(event);
+          }
+          failures = 0;
+        } on Object catch (error) {
+          if (!mounted || epoch != _epoch) return;
+          final status = error is _Failure ? error.status : 0;
+          if (_closing && (status == 404 || status == 410)) return;
+          if ((status == 404 || status == 410) &&
+              await _isRetiredLease(lease)) {
+            if (!mounted || epoch != _epoch || _lease != lease) return;
+            _forgetLease();
+            setState(() => _status = null);
+            return;
+          }
+          if (!mounted || epoch != _epoch) return;
+          if (status == 401 ||
+              status == 410 ||
+              status == 404 ||
+              status == 409 ||
+              ++failures >= 4) {
+            if (status == 409) unawaited(_release(lease));
+            _forgetLease();
+            setState(() => _status = status);
+            return;
+          }
+          setState(() => _reconnecting = true);
+          await Future<void>.delayed(Duration(milliseconds: 400 * failures));
+        }
+      }
+    } finally {
+      client.close();
+      if (identical(client, _eventsClient)) _eventsClient = null;
+    }
+  }
+
+  void _event(Map<String, dynamic> frame) {
+    if (!mounted) return;
+    setState(() {
+      // A successful new turn supersedes an earlier failure replayed from the
+      // persistent transcript; keep the old failure in history, not the banner.
+      if (frame['method'] == 'user.text' ||
+          frame['method'] == 'assistant.text') {
+        _status = null;
+      }
+      if (frame['method'] == 'user.text')
+        _records.removeWhere(
+          (event) =>
+              event['pending'] == true &&
+              event['params']['text'] == frame['params']['text'],
+        );
+      _records.add(frame);
+    });
+    switch (frame['method']) {
+      case 'lease.closed':
+        _forgetLease();
+      case 'session.idle':
+        setState(() => _busy = false);
+      case 'turn.failed':
+        setState(() {
+          _busy = false;
+          _status = 502;
+        });
+      case 'assistant.text':
+        final text = (frame['params'] as Map?)?['text'];
+        if (text is! String) return;
+        if (text.isEmpty) return;
+        _jumpToLatest();
+    }
+  }
+
+  Future<void> _loadTasks() async {
+    final data = await _api.json(_client, 'GET', '/tasks');
+    if (mounted)
+      setState(
+        () => _tasks = (data['tasks'] as List).cast<Map<String, dynamic>>(),
+      );
+  }
+
+  Future<void> _selectTask(
+    Map<String, dynamic>? task, {
+    String? workspace,
+  }) async {
+    revokePendingSend();
+    if (_sending || _switching) return;
+    setState(() => _switching = true);
+    final scope = _task ?? 'draft.${_selected ?? ''}';
+    _drafts[scope] = _input.text;
+    try {
+      // Navigation only detaches the observer; it never cancels accepted work.
+      _epoch++;
+      _eventsClient?.close();
+      _eventsClient = null;
+      if (!mounted) return;
+      final record = task == null
+          ? null
+          : await _api.json(_client, 'GET', '/tasks/${task['id']}');
+      if (!mounted) return;
+      setState(() {
+        final previousStore = _store;
+        _store = DshConversationStore();
+        unawaited(previousStore.dispose());
+        _task = task?['id'] as String?;
+        _selected = workspace ?? task?['workspaceId'] as String? ?? _selected;
+        _records.clear();
+        _cursor = 0;
+        _closed = false;
+        _busy = false;
+        _status = null;
+        final events =
+            (record?['events'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        _records.addAll(events);
+        for (final event in events) {
+          _cursor = event['seq'] as int;
+        }
+        _input.text = _drafts[_task ?? 'draft.${_selected ?? ''}'] ?? '';
+        _lease = record?['activeLeaseRef'] as String?;
+        if (_lease != null) {
+          final lastTurn = events
+              .where(
+                (event) => [
+                  'user.text',
+                  'session.idle',
+                  'turn.failed',
+                ].contains(event['method']),
+              )
+              .lastOrNull;
+          _busy = lastTurn?['method'] == 'user.text';
+        }
+      });
+      final active = _lease;
+      if (active != null) unawaited(_watch(active, ++_epoch));
+      _jumpToLatest();
+    } on Object catch (error) {
+      if (mounted)
+        setState(() => _status = error is _Failure ? error.status : 0);
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
+  }
+
+  void _forgetLease() {
+    _epoch++;
+    _eventsClient?.close();
+    _eventsClient = null;
+    setState(() {
+      _lease = null;
+      _busy = false;
+      _reconnecting = false;
+      _closed = true;
+    });
+  }
+
+  Future<void> _release(String lease) async {
+    final client = http.Client();
+    try {
+      await _api.json(client, 'DELETE', '/leases/$lease');
+    } on Object {
+      /* The server also expires the lease. */
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> _stop() async {
+    final lease = _lease;
+    if (lease == null || _sending) return;
+    setState(() {
+      _sending = true;
+      _closing = true;
+      _status = null;
+    });
+    try {
+      await _api.json(_client, 'DELETE', '/leases/$lease');
+      if (mounted) _forgetLease();
+    } on Object catch (error) {
+      if (!mounted) return;
+      final status = error is _Failure ? error.status : 0;
+      if (status == 404 || status == 410) {
+        _forgetLease();
+      } else {
+        setState(() => _status = status);
+        if (_eventsClient == null) unawaited(_watch(lease, ++_epoch));
+      }
+    } finally {
+      if (mounted)
+        setState(() {
+          _sending = false;
+          _closing = false;
+        });
+    }
+  }
+
+  Future<Map<String, dynamic>> preview(String resource) async {
+    final task = _task;
+    if (task == null) throw const _Failure(404);
+    return _api.json(_client, 'GET', '/tasks/$task/resources/$resource');
+  }
+
+  String? resourceAt(int seq) {
+    for (final record in _records) {
+      if (record['seq'] == seq && record['method'] == 'artifact.ready') {
+        return record['params']['resourceRef'] as String?;
+      }
+    }
+    return null;
+  }
+
+  void _projectTranscript() {
+    final events = <DshWireEvent>[];
+    var turn = 0;
+    for (final record in _records) {
+      final seq = record['seq'] as int? ?? (_cursor + 1);
+      final p =
+          (record['params'] as Map?)?.cast<String, Object?>() ??
+          <String, Object?>{};
+      String? type;
+      JsonMap data = {};
+      switch (record['method']) {
+        case 'user.text':
+          turn++;
+          type = 'user/message';
+          data = {
+            'turn': turn,
+            'source': {'kind': 'user'},
+            'content': [
+              {'type': 'text', 'text': p['text'] ?? ''},
+            ],
+          };
+        case 'assistant.text':
+          type = 'assistant/message';
+          data = {
+            'turn': turn,
+            'message': {
+              'content': [
+                {'type': 'text', 'text': p['text'] ?? ''},
+              ],
+            },
+          };
+        case 'tool.call':
+          type = 'tool/call';
+          // Preserve the SDK command JSON as arguments, not a second UI grammar.
+          data = {
+            'turn': turn,
+            'callId': p['callId'],
+            'name': p['name'],
+            'arguments': p['text'] ?? '',
+          };
+        case 'tool.result':
+          type = 'tool/result';
+          data = {
+            'turn': turn,
+            'message': {
+              'toolCallId': p['callId'],
+              'isError': p['failed'] == true,
+              'content': [
+                {'type': 'text', 'text': p['text'] ?? ''},
+              ],
+            },
+          };
+        case 'artifact.ready':
+          type = 'deliverables/presented';
+          data = {
+            'turn': turn,
+            'files': [
+              {'path': 'Document.docx', 'description': null},
+            ],
+          };
+        case 'session.idle':
+          type = 'turn/end';
+          data = {
+            'turn': turn,
+            'reason': {'kind': 'completed'},
+          };
+        case 'turn.failed':
+          type = 'turn/end';
+          data = {
+            'turn': turn,
+            'reason': {
+              'kind': 'error',
+              'error': {'code': 'TURN_FAILED'},
+            },
+          };
+      }
+      if (type != null)
+        events.add(
+          DshWireEvent.fromJson({
+            'seq': seq,
+            'time': 0,
+            'type': type,
+            'data': data,
+          }),
+        );
+    }
+    store.apply(
+      DshSnapshotFrame(
+        header: {'id': _task ?? 'cloud-draft'},
+        cursor: _cursor + 1,
+        records: events,
+        hasMore: false,
+        projections: {
+          'values': {
+            'title':
+                _tasks.where((x) => x['id'] == _task).firstOrNull?['title'] ??
+                '',
+            'modelSelection': {
+              'next': {'provider': _recipient ?? ''},
+            },
+          },
+        },
+      ),
+    );
+    store.setRunning(_busy);
+    if (_loading || _switching || _selected == null || _reconnecting)
+      store.connecting(_task ?? 'cloud-draft', reconnecting: _reconnecting);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    revokePendingSend();
+    _epoch++;
+    _eventsClient?.close();
+    _client.close();
+    _input.dispose();
+    unawaited(store.dispose());
+    // Unmounting a view must not cancel server-owned accepted work.
+    super.dispose();
+  }
+}
+
+Future<bool> approveRemoteAgentSend(
+  BuildContext context,
+  String recipient,
+) async {
+  final s = stringsOf(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(s.commonRemoteAgentConsentTitle()),
+          content: Text(
+            s.commonRemoteAgentConsentMessage(recipient: recipient),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(s.commonRemoteAgentDecline()),
+            ),
+            FilledButton(
+              key: const ValueKey('remote-agent-consent'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(s.commonRemoteAgentAllow()),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
+/// The exact DSH renderer used by Desktop. Navigation and composer belong to Host.
+final class RemoteAgentConversation extends StatelessWidget {
+  const RemoteAgentConversation({
+    super.key,
+    required this.controller,
+    this.showComposer = false,
+  });
+  final RemoteAgentController controller;
+  final bool showComposer;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => Column(
+      children: [
+        if (controller.loading) const LinearProgressIndicator(),
+        if (controller.status case final status?)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    status == 401
+                        ? stringsOf(context).commonRemoteAgentSignIn()
+                        : status == 429
+                        ? stringsOf(context).commonRemoteAgentCapacity()
+                        : stringsOf(context).commonRemoteAgentUnavailable(),
+                  ),
+                ),
+                TextButton(
+                  onPressed: controller.loading ? null : controller.load,
+                  child: Text(stringsOf(context).commonRemoteAgentRetry()),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: DshConversationSurface(
+            store: controller.store,
+            showHeader: false,
+            showComposer: showComposer,
+            composer: controller.draft,
+            composerModelLabel: controller.recipient,
+            allowPresentedReveal: false,
+            onSend: (text, {mode = 'queue'}) async {
+              final sent = await controller.send(
+                text,
+                approve: (recipient) =>
+                    approveRemoteAgentSend(context, recipient),
+              );
+              if (!sent) throw const DshSendDeclined();
+            },
+            onCancel: controller.cancel,
+            onFallbackRequested: () {},
+            onOpenPresentedFile: (seq, index, action) async {
+              final resource = controller.resourceAt(seq);
+              if (resource == null) throw StateError('Missing task resource');
+              final task = controller.selectedTask;
+              final data = await controller.preview(resource);
+              if (!context.mounted || controller.selectedTask != task) return;
+              final preview = data['preview'] as Map?;
+              await showDialog<void>(
+                context: context,
+                builder: (dialog) => AlertDialog(
+                  title: Text(stringsOf(context).commonCloudDocument()),
+                  content: SingleChildScrollView(
+                    child: SelectableText(
+                      (preview?['text'] ??
+                              (data['paragraphs'] as List?)?.join('\n\n') ??
+                              data['text'] ??
+                              '')
+                          .toString(),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: Text(
+                        MaterialLocalizations.of(dialog).closeButtonLabel,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}

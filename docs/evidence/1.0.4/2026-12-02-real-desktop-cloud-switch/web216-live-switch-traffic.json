@@ -1,0 +1,123 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196488779
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196490894
+    },
+    {
+      "method": "GET",
+      "path": "/api/openmuse/remote-agent/v1/leases/a224b62a1f25b97c793b089d7387e4828687121c2cb23d04860291d13cdda464/events",
+      "time": 1796196492264
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196493004
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196495114
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196497245
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196499360
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196501467
+    },
+    {
+      "method": "GET",
+      "path": "/api/muse/devices",
+      "time": 1796196502323
+    },
+    {
+      "method": "GET",
+      "path": "/api/openmuse/remote-agent/v1/leases/a224b62a1f25b97c793b089d7387e4828687121c2cb23d04860291d13cdda464/events",
+      "time": 1796196512438
+    },
+    {
+      "method": "GET",
+      "path": "/api/openmuse/remote-agent/v1/tasks/81e0e22c04645fdf54e18caeddf8778f25386a2daa4eebfb809ca1ca96e1bd18",
+      "time": 1796196512582
+    },
+    {
+      "method": "GET",
+      "path": "/api/muse/devices",
+      "time": 1796196533588
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/session/follow",
+      "time": 1796196534039
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196536040
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+      "time": 1796196538189
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/session/options",
+      "time": 1796196538380
+    },
+    {
+      "method": "POST",
+      "path": "/openmuse/dsh/openmuse-native/v1/session/prompt",
+      "time": 1796196538609
+    },
+    {
+      "method": "GET",
+      "path": "/api/muse/devices",
+      "time": 1796196538806
+    },
+    {
+      "method": "GET",
+      "path": "/api/muse/devices",
+      "time": 1796196639600
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/session/follow",
+      "time": 1796196640168
+    }
+  ],
+  "navigationStart": 17,
+  "navigation": [
+    {
+      "method": "GET",
+      "path": "/api/muse/devices",
+      "time": 1796196538806
+    },
+    {
+      "method": "GET",
+      "path": "/api/muse/devices",
+      "time": 1796196639600
+    },
+    {
+      "method": "GET",
+      "path": "/openmuse/dsh/openmuse-native/v1/session/follow",
+      "time": 1796196640168
+    }
+  ],
+  "passed": true
+}

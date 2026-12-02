@@ -224,6 +224,21 @@ final class OpenMuseStrings {
   String commonAiSharingTitle() => format("common.aiSharingTitle");
   String commonAiSharingUnknown() => format("common.aiSharingUnknown");
   String commonCancel() => format("common.cancel");
+  String commonCloudChooseDevice() => format("common.cloudChooseDevice");
+  String commonCloudCompleted() => format("common.cloudCompleted");
+  String commonCloudConnectHelp() => format("common.cloudConnectHelp");
+  String commonCloudDesktopError() => format("common.cloudDesktopError");
+  String commonCloudDevice() => format("common.cloudDevice");
+  String commonCloudDocument() => format("common.cloudDocument");
+  String commonCloudLoadingDesktop() => format("common.cloudLoadingDesktop");
+  String commonCloudName() => format("common.cloudName");
+  String commonCloudNewTask() => format("common.cloudNewTask");
+  String commonCloudNoDesktop() => format("common.cloudNoDesktop");
+  String commonCloudRunning() => format("common.cloudRunning");
+  String commonCloudSaved() => format("common.cloudSaved");
+  String commonCloudStart() => format("common.cloudStart");
+  String commonCloudTaskSettings() => format("common.cloudTaskSettings");
+  String commonCloudTasks() => format("common.cloudTasks");
   String commonConfigExpired() => format("common.configExpired");
   String commonConfigPending() => format("common.configPending");
   String commonConfigUnavailable() => format("common.configUnavailable");
@@ -261,6 +276,30 @@ final class OpenMuseStrings {
   String commonRegionLoading() => format("common.regionLoading");
   String commonRegionTitle() => format("common.regionTitle");
   String commonRegionUnavailable() => format("common.regionUnavailable");
+  String commonRemoteAgentAllow() => format("common.remoteAgentAllow");
+  String commonRemoteAgentCapacity() => format("common.remoteAgentCapacity");
+  String commonRemoteAgentClosed() => format("common.remoteAgentClosed");
+  String commonRemoteAgentConnected() => format("common.remoteAgentConnected");
+  String commonRemoteAgentConsentMessage({required String recipient}) =>
+      format("common.remoteAgentConsentMessage", {"recipient": recipient});
+  String commonRemoteAgentConsentTitle() =>
+      format("common.remoteAgentConsentTitle");
+  String commonRemoteAgentDecline() => format("common.remoteAgentDecline");
+  String commonRemoteAgentDenied() => format("common.remoteAgentDenied");
+  String commonRemoteAgentNoWorkspace() =>
+      format("common.remoteAgentNoWorkspace");
+  String commonRemoteAgentPrompt() => format("common.remoteAgentPrompt");
+  String commonRemoteAgentReconnecting() =>
+      format("common.remoteAgentReconnecting");
+  String commonRemoteAgentRetry() => format("common.remoteAgentRetry");
+  String commonRemoteAgentSend() => format("common.remoteAgentSend");
+  String commonRemoteAgentSignIn() => format("common.remoteAgentSignIn");
+  String commonRemoteAgentStop() => format("common.remoteAgentStop");
+  String commonRemoteAgentTitle() => format("common.remoteAgentTitle");
+  String commonRemoteAgentTooLong() => format("common.remoteAgentTooLong");
+  String commonRemoteAgentUnavailable() =>
+      format("common.remoteAgentUnavailable");
+  String commonRemoteAgentWorkspace() => format("common.remoteAgentWorkspace");
   String commonRetry() => format("common.retry");
   String commonRouteUnavailable() => format("common.routeUnavailable");
   String commonSave() => format("common.save");

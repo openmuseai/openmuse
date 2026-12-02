@@ -1,0 +1,787 @@
+[
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196488779
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196490894
+  },
+  {
+    "method": "GET",
+    "path": "/api/openmuse/remote-agent/v1/leases/a224b62a1f25b97c793b089d7387e4828687121c2cb23d04860291d13cdda464/events",
+    "time": 1796196492264
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196493004
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196495114
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196497245
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196499360
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196501467
+  },
+  {
+    "method": "GET",
+    "path": "/api/muse/devices",
+    "time": 1796196502323
+  },
+  {
+    "method": "GET",
+    "path": "/api/openmuse/remote-agent/v1/leases/a224b62a1f25b97c793b089d7387e4828687121c2cb23d04860291d13cdda464/events",
+    "time": 1796196512438
+  },
+  {
+    "method": "GET",
+    "path": "/api/openmuse/remote-agent/v1/tasks/81e0e22c04645fdf54e18caeddf8778f25386a2daa4eebfb809ca1ca96e1bd18",
+    "time": 1796196512582
+  },
+  {
+    "method": "GET",
+    "path": "/api/muse/devices",
+    "time": 1796196533588
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/session/follow",
+    "time": 1796196534039
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196536040
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196538189
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/session/options",
+    "time": 1796196538380
+  },
+  {
+    "method": "POST",
+    "path": "/openmuse/dsh/openmuse-native/v1/session/prompt",
+    "time": 1796196538609
+  },
+  {
+    "method": "GET",
+    "path": "/api/muse/devices",
+    "time": 1796196538806
+  },
+  {
+    "method": "GET",
+    "path": "/api/muse/devices",
+    "time": 1796196639600
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/session/follow",
+    "time": 1796196640168
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196642170
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196644291
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196646406
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196648524
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196650641
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196652772
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196654885
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196657001
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196659137
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196661248
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196663353
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196665457
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196667559
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196669662
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196671764
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196673864
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196675963
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196678065
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196680172
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196682277
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196684382
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196686503
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196688614
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196690715
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196692819
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196694933
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196697061
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196699169
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196701306
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196703424
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196705540
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196707685
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196709798
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196711919
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196714022
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196716123
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196718230
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196720341
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196722443
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196724548
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196726663
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196728771
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196730886
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196733013
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196735132
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196737238
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196739345
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196741501
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196743617
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196745728
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196747837
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196749949
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196752055
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196754179
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196756284
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196758432
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196760551
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196762665
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196764778
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196766885
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196769010
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196771149
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196773264
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196775396
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196777513
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196779642
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196781747
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196783853
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196785962
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196788068
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196790173
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196792282
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196794390
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196796518
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196798649
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196800760
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196802882
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196804999
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196807116
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196809243
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196811377
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196813490
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196815617
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196817733
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196819930
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196822040
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196824197
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196826326
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196828437
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196830563
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196832674
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196834799
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196836915
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196839027
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196841141
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196843245
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196845352
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196847463
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196849569
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196851673
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196853796
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196855913
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196858024
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196860133
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196862246
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196864361
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196866493
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196868599
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196870707
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196872841
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196874947
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196877052
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196879176
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196881277
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196883384
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196885508
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196887624
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196889740
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196891867
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196893981
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196896092
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196898197
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196900325
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196902441
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196904548
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196906661
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196908784
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196910909
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196913017
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196915143
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196917251
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196919356
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196921479
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196923592
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196925714
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196927856
+  },
+  {
+    "method": "GET",
+    "path": "/openmuse/dsh/openmuse-native/v1/sessions",
+    "time": 1796196929976
+  }
+]
