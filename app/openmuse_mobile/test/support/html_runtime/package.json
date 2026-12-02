@@ -1,0 +1,7 @@
+{
+  "name": "openmuse-client-html-tests",
+  "private": true,
+  "devDependencies": {
+    "linkedom": "^0.18.14"
+  }
+}

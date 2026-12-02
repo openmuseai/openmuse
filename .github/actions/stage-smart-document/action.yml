@@ -1,0 +1,37 @@
+name: Stage private SmartDoc
+description: Check out the pinned SmartDoc source and stage the packages for Flutter.
+inputs:
+  token:
+    required: true
+    description: Contents-read token for the private smartDocument repository.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Read SmartDoc source pin
+      id: source
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+        import re
+
+        pin = json.loads(Path('config/smart-document-source.json').read_text())
+        if pin['repository'] != 'openmuseai/smartDocument' or not re.fullmatch(r'[0-9a-f]{40}', pin['commit']):
+            raise SystemExit('Invalid SmartDoc source pin')
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+            print('commit=' + pin['commit'], file=output)
+        PY
+    - uses: actions/checkout@v4
+      with:
+        repository: openmuseai/smartDocument
+        ref: ${{ steps.source.outputs.commit }}
+        path: .private-components/smartDocument
+        token: ${{ inputs.token }}
+        persist-credentials: false
+    - shell: bash
+      run: python3 scripts/ci/prepare-smart-document.py

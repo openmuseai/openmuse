@@ -65,6 +65,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/stage-smart-document
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
 
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@stable

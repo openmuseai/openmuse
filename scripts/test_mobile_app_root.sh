@@ -14,7 +14,9 @@ export GRADLE_USER_HOME="$gradle_home"
 "$repo_root/scripts/build_paired_relay_mobile_artifacts.sh"
 
 (cd packages/openmuse_host_shell && flutter analyze && flutter test)
-(cd app/openmuse_mobile && flutter analyze && flutter test && flutter build apk --debug && flutter build ios --debug --no-codesign)
+(cd app/openmuse_mobile && flutter analyze)
+"$repo_root/scripts/test_mobile_app.sh"
+(cd app/openmuse_mobile && flutter build apk --debug && flutter build ios --debug --no-codesign)
 (cd app/openmuse_host && flutter analyze && flutter test)
 
 apk="app/openmuse_mobile/build/app/outputs/flutter-apk/app-debug.apk"

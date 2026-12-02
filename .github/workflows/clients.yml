@@ -20,19 +20,22 @@ jobs:
       FLUTTER_VERSION: "3.44.2"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/stage-smart-document
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/dsh-pane/package-lock.json
       - run: flutter config --enable-web
       - name: Test and build
-        working-directory: app/openmuse_web
-        run: |
-          flutter pub get
-          flutter analyze
-          flutter test
-          flutter build web --release --base-href /app/
+        run: bash scripts/ci/build-web.sh --region us
       - uses: actions/upload-artifact@v4
         with:
           name: OpenMuse-web
@@ -47,6 +50,9 @@ jobs:
       FLUTTER_VERSION: "3.44.2"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/stage-smart-document
+        with:
+          token: ${{ secrets.MUSE_PLUGIN_READ_TOKEN }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

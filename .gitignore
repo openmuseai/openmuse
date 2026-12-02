@@ -1,12 +1,9 @@
 # =============================================================================
 # OpenMuse local desktop — repository ignore rules
 #
-# Tracked on purpose: product source, workspace manifests and lockfiles, JSON
-# contracts and schemas, plugin manifests and their small assets, README.
-#
-# Ignored on purpose: build outputs, package-manager caches, native toolchain
-# scaffolding, generated runtime closures and release archives. Build scripts,
-# architecture/provenance docs and pinned third-party inputs are source assets.
+# Track product source, build tooling, lockfiles, contracts and schemas, plus
+# pinned build inputs, license notices, and assets shipped with the product.
+# Keep design and review material in Muse-CI. Publish build outputs separately.
 # =============================================================================
 
 # --- Build outputs -----------------------------------------------------------
@@ -99,13 +96,52 @@ app.*.map.json
 !/third_party/node/v22.19.0/*.tar.gz
 
 # --- Development-process material -------------------------------------------
-# Keep architecture and release scripts in the independent source repository.
 /tmp/
 /scratch/
 /notes/
-# Marketing and social write-ups with their screenshots, slide-build scripts
-# and a login QR image. Draft material, not product source or a release input.
-/docs/meterials/
+/artifacts/
+/reports/
+docs/
+README*.md
+/.agents/
+/.codex/
+.muse-project-*/
+/AGENTS.md
+SKILL.md
+/skills-lock.json
+/distribution/MOBILE-LAUNCH-COMPOSITION.zh-CN.md
+/scripts/make_openmuse_vs_dsh_figures.py
+/app/openmuse_resource_lab/
+/app/openmuse_mobile_office_lab/
+/app/openmuse_mobile/assets/pdf_product/pdf.mcpb
+/app/openmuse_mobile/assets/spreadsheet_product/spreadsheet.mcpb
+/app/openmuse_mobile/assets/word_product/word.mcpb
+/app/openmuse_host/assets/licenses/SiYuan-third-party.md
+/plugins/easel/
+/plugins/siyuan-client/
+/plugins/smart-document/
+/distribution/openmuse_smart_document_plugins/
+/.private-components/
+/services/config-control/
+/materials/
+*.fig
+*.sketch
+*.psd
+
+# Outputs reproducible by the Web build and local mobile acceptance inputs.
+/app/openmuse_web/web/dsh-pane.js
+/app/openmuse_web/web/dsh-pane.css
+/app/openmuse_web/web/dsh-pane-loader.js
+/app/openmuse_mobile/assets/launch/slides.mcpb
+*.apk
+*.aab
+
+# Tarballs retired by the current DSH lockfile.
+/third_party/dsh/tarballs/openmuse-code-navigation-service-0.1.0.tgz
+/third_party/dsh/tarballs/openmuse-dsh-bridge-0.1.16.tgz
+/third_party/dsh/tarballs/openmuse-dsh-bridge-0.1.17.tgz
+/third_party/dsh/tarballs/openmuse-dsh-bridge-0.1.22.tgz
+/third_party/dsh/tarballs/openmuse-dsh-bridge-0.1.24.tgz
 *.local.md
 *.draft.md
 *.tmp
@@ -128,6 +164,7 @@ migrate_working_dir/
 *.pyc
 
 # --- Local credentials (never commit) ----------------------------------------
+/.env.apple-review.local
 /chelsea-muse
 /chelsea-muse.pub
 id_rsa
@@ -138,3 +175,9 @@ id_rsa.pub
 .DS_Store
 ._*
 *.log
+
+# Optional language plugin artifacts are restored from the reviewed archives.
+/third_party/dsh/navigation-artifacts/
+# Local test login data.
+/.account
+!/third_party/node/v22.22.2/*.tar.gz
