@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.3+112501
+version: 1.0.4+120301
 
 environment:
   sdk: ^3.12.2
@@ -28,6 +28,8 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  openmuse_pdf_component:
+    path: ../../plugins/pdf-component
   openmuse_task_notifications:
     path: ../../plugins/task-notifications
   openmuse_mcp_app_runtime:
@@ -97,6 +99,9 @@ dependencies:
   webview_flutter: ^4.13.0
 
 dev_dependencies:
+  pdf_rebuild_flutter:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
+  pdfrx: ^2.4.8
   openmuse_appflowy_editor:
     path: ../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/vendor/openmuse_appflowy_editor
   openmuse_smart_document:
@@ -165,3 +170,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+dependency_overrides:
+  pdfrx:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfrx
+  pdfium_dart:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfium_dart

@@ -119,8 +119,6 @@ SKILL.md
 /app/openmuse_host/assets/licenses/SiYuan-third-party.md
 /plugins/easel/
 /plugins/siyuan-client/
-/plugins/smart-document/
-/distribution/openmuse_smart_document_plugins/
 /.private-components/
 /services/config-control/
 /materials/
@@ -183,3 +181,6 @@ id_rsa.pub
 !/third_party/node/v22.22.2/*.tar.gz
 /third_party/dsh/tarballs/deepseek-ai-dsh-client-ui-layout-0.2.0-rc.2-openmuse.1.tgz
 /third_party/dsh/tarballs/openmuse-dsh-bridge-0.1.29.tgz
+
+# Public publisher trust anchor required to verify the bundled PDF snapshot.
+!/plugins/pdf-component/assets/pdf_product/public.pem

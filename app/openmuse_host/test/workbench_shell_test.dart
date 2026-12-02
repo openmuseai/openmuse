@@ -607,6 +607,10 @@ void main() {
       await tester.tap(find.byTooltip('打开工作区'));
       await tester.pumpAndSettle();
       expect(find.byType(ResourceCenterView), findsOneWidget);
+      final homeSize = tester.getSize(find.byType(ResourceCenterView));
+      expect(homeSize.width, greaterThan(200));
+      expect(homeSize.height, greaterThan(100));
+      expect(find.byKey(const ValueKey('resource-section-local')).hitTestable(), findsOneWidget);
       expect(DshNativeOverlay.obscured, isFalse);
       await tester.tap(find.byKey(const ValueKey('activity-explorer')));
       await tester.pumpAndSettle();

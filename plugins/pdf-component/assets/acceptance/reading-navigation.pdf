@@ -1,0 +1,89 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /PageMode /UseOutlines >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 7 0 R /Annots [14 0 R 15 0 R 16 0 R] >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 8 0 R >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 9 0 R >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+7 0 obj
+<< /Length 160 >>
+stream
+BT /F1 18 Tf 72 720 Td (Reading acceptance alpha) Tj ET
+BT /F1 14 Tf 72 660 Td (Jump to chapter two) Tj ET
+BT /F1 14 Tf 72 620 Td (Open external website) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Length 48 >>
+stream
+BT /F1 18 Tf 72 720 Td (Chapter two beta) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Length 46 >>
+stream
+BT /F1 18 Tf 72 720 Td (Appendix gamma) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Outlines /First 11 0 R /Last 13 0 R /Count 3 >>
+endobj
+11 0 obj
+<< /Title <feff7b2c4e007ae0> /Parent 10 0 R /Next 13 0 R /First 12 0 R /Last 12 0 R /Count 1 /Dest [3 0 R /Fit] >>
+endobj
+12 0 obj
+<< /Title <feff7b2c4e8c8282> /Parent 11 0 R /Dest [4 0 R /Fit] >>
+endobj
+13 0 obj
+<< /Title <feff96445f55> /Parent 10 0 R /Prev 11 0 R /Dest [5 0 R /Fit] >>
+endobj
+14 0 obj
+<< /Type /Annot /Subtype /Link /Rect [72 650 300 680] /Border [0 0 0] /Dest [4 0 R /Fit] >>
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /Link /Rect [72 610 300 640] /Border [0 0 0] /A << /S /URI /URI (https://example.com/pdf-reading) >> >>
+endobj
+16 0 obj
+<< /Type /Annot /Subtype /Link /Rect [72 570 300 600] /A << /S /Launch /F (unsupported-action) >> >>
+endobj
+17 0 obj
+<< /Title <feff4ea754c10050004400460020002296058bfb00220020d83dde80> /Author <feff004f00700065006e004d00750073006500209a8c6536> /Subject <feff76ee5f55300194fe63a54e0e900962e9590d5236> /Keywords (PDF reading) /Producer (OpenMuse acceptance fixture) >>
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000015 00000 n 
+0000000104 00000 n 
+0000000173 00000 n 
+0000000330 00000 n 
+0000000456 00000 n 
+0000000582 00000 n 
+0000000652 00000 n 
+0000000862 00000 n 
+0000000959 00000 n 
+0000001054 00000 n 
+0000001128 00000 n 
+0000001259 00000 n 
+0000001341 00000 n 
+0000001432 00000 n 
+0000001540 00000 n 
+0000001685 00000 n 
+0000001802 00000 n 
+trailer
+<< /Size 18 /Root 1 0 R /Info 17 0 R >>
+startxref
+2069
+%%EOF

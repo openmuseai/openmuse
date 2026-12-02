@@ -1,0 +1,198 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+/Outlines 13 0 R
+/PageMode /UseOutlines
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Kids [ 3 0 R 7 0 R 11 0 R ]
+/Count 3
+>>
+endobj
+3 0 obj
+<<
+/Type /Page
+/Parent 2 0 R
+/MediaBox [ 0 0 612 792 ]
+/Resources <<
+/Font <<
+/F1 4 0 R
+>>
+>>
+/Contents 5 0 R
+/Annots [ 6 0 R 9 0 R 10 0 R ]
+>>
+endobj
+4 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+5 0 obj
+<<
+/Length 160
+>>
+stream
+BT /F1 18 Tf 72 720 Td (Reading acceptance alpha) Tj ET
+BT /F1 14 Tf 72 660 Td (Jump to chapter two) Tj ET
+BT /F1 14 Tf 72 620 Td (Open external website) Tj ET
+
+endstream
+endobj
+6 0 obj
+<<
+/Type /Annot
+/Subtype /Link
+/Rect [ 72 650 300 680 ]
+/Border [ 0 0 0 ]
+/Dest [ 7 0 R /Fit ]
+>>
+endobj
+7 0 obj
+<<
+/Type /Page
+/Parent 2 0 R
+/MediaBox [ 0 0 612 792 ]
+/Resources <<
+/Font <<
+/F1 4 0 R
+>>
+>>
+/Contents 8 0 R
+>>
+endobj
+8 0 obj
+<<
+/Length 48
+>>
+stream
+BT /F1 18 Tf 72 720 Td (Chapter two beta) Tj ET
+
+endstream
+endobj
+9 0 obj
+<<
+/Type /Annot
+/Subtype /Link
+/Rect [ 72 610 300 640 ]
+/Border [ 0 0 0 ]
+/A <<
+/S /URI
+/URI (https\072\057\057example\056com\057pdf\055reading)
+>>
+>>
+endobj
+10 0 obj
+<<
+/Type /Annot
+/Subtype /Link
+/Rect [ 72 570 300 600 ]
+/A <<
+/S /Launch
+/F (unsupported\055action)
+>>
+>>
+endobj
+11 0 obj
+<<
+/Type /Page
+/Parent 2 0 R
+/MediaBox [ 0 0 612 792 ]
+/Resources <<
+/Font <<
+/F1 4 0 R
+>>
+>>
+/Contents 12 0 R
+>>
+endobj
+12 0 obj
+<<
+/Length 46
+>>
+stream
+BT /F1 18 Tf 72 720 Td (Appendix gamma) Tj ET
+
+endstream
+endobj
+13 0 obj
+<<
+/Type /Outlines
+/First 14 0 R
+/Last 15 0 R
+/Count 3
+>>
+endobj
+14 0 obj
+<<
+/Next 15 0 R
+/Title (\376\377\173\054N\000z\340)
+/Parent 13 0 R
+/First 16 0 R
+/Last 16 0 R
+/Count 1
+/Dest [ 3 0 R /Fit ]
+>>
+endobj
+15 0 obj
+<<
+/Prev 14 0 R
+/Title (\376\377\226D\137U)
+/Parent 13 0 R
+/Dest [ 11 0 R /Fit ]
+/Next 14 0 R
+>>
+endobj
+16 0 obj
+<<
+/Title (\376\377\173\054N\214\202\202)
+/Parent 14 0 R
+/Dest [ 7 0 R /Fit ]
+>>
+endobj
+17 0 obj
+<<
+/Title (\376\377N\247T\301\000P\000D\000F\000 \000\042\226\005\213\373\000\042\000 \330\075\336\200)
+/Author (\376\377\000O\000p\000e\000n\000M\000u\000s\000e\000 \232\214e6)
+/Subject (\376\377v\356\137U0\001\224\376c\245N\016\220\011b\351Y\015R6)
+/Keywords (PDF reading)
+/Producer (OpenMuse acceptance fixture)
+>>
+endobj
+xref
+0 18
+0000000000 65535 f 
+0000000015 00000 n 
+0000000104 00000 n 
+0000000176 00000 n 
+0000000335 00000 n 
+0000000405 00000 n 
+0000000616 00000 n 
+0000000729 00000 n 
+0000000857 00000 n 
+0000000955 00000 n 
+0000001121 00000 n 
+0000001243 00000 n 
+0000001373 00000 n 
+0000001470 00000 n 
+0000001544 00000 n 
+0000001687 00000 n 
+0000001800 00000 n 
+0000001897 00000 n 
+trailer
+<<
+/Size 18
+/Root 1 0 R
+/Info 17 0 R
+>>
+startxref
+2231
+%%EOF

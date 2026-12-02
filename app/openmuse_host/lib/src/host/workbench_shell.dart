@@ -651,6 +651,7 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
               sidebar: (context) => ListView(
                 children: [
                   ListTile(
+                    key: const ValueKey('desktop-resource-center'),
                     leading: const DesktopIcon('home', size: 18),
                     title: Text(stringsOf(context).resourcecenterHome()),
                     onTap: () => _openHome(context),
@@ -1569,6 +1570,7 @@ final class _BoundSurface extends StatelessWidget {
     const editorPrefix = 'host.editorGroup:';
     if (binding.surfaceRef.startsWith(editorPrefix)) {
       final editor = Stack(
+        fit: StackFit.expand,
         children: [
           Offstage(
             offstage: workspaceContentVisible,

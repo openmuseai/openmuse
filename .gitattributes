@@ -1,2 +1,6 @@
 *.sh text eol=lf
 *.yml text eol=lf
+
+# Preserve PDF byte offsets and signed product snapshots.
+/plugins/pdf-component/assets/acceptance/*.pdf binary
+/plugins/pdf-component/assets/pdf_product/*.mcpb binary

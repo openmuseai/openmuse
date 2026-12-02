@@ -13,6 +13,6 @@
     if (event.composedPath().some(node => node.tagName === "FLUTTER-VIEW")) event.preventDefault();
   });</script>
   <script src="dsh-pane-loader.js"></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script type="module">await import("./ksp_product_bridge.mjs");await import("./flutter_bootstrap.js");</script>
 </body>
 </html>

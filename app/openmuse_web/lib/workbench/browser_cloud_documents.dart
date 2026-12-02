@@ -1,3 +1,4 @@
+import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_resource_center/openmuse_resource_center.dart';
@@ -62,6 +63,7 @@ final class BrowserCloudDocuments {
     final value = BrowserCloudDocuments._(cloud, documents, registry, center);
     try {
       registry.install(cloud);
+      registry.install(await OpenMusePdfComponent.loadBundled());
       for (final plugin in await createBrowserSmartDocumentPlugins(
         cloudDocuments: documents,
       )) {

@@ -385,14 +385,16 @@ final class ResourceCenterController extends ChangeNotifier {
             .describe(identity.resource, hub.access('resource-row')),
       );
 
-  Future<OpenedResource> resolve(ResourceReference reference) =>
-      _readCurrentSource(
-        reference.identity,
-        () => hub.resolve(
-          reference,
-          hub.access('resource-center', allowOfflineReplica: true),
-        ),
-      );
+  Future<OpenedResource> resolve(
+    ResourceReference reference, {
+    bool allowOfflineReplica = true,
+  }) => _readCurrentSource(
+    reference.identity,
+    () => hub.resolve(
+      reference,
+      hub.access('resource-center', allowOfflineReplica: allowOfflineReplica),
+    ),
+  );
   ResourceProvider? get creationTarget {
     final current = selectedSource;
     if (current != null && current.available && current.source.canCreate)
@@ -541,6 +543,8 @@ final class ResourceCenterController extends ChangeNotifier {
     session = ResourceEditorSession(
       opened: opened,
       lifetime: editorLifetime,
+      requestedEditing:
+          !readOnly && choice.spec.editable && !opened.fromSnapshot,
       allowEditing:
           !readOnly &&
           choice.spec.editable &&
@@ -576,6 +580,66 @@ final class ResourceCenterController extends ChangeNotifier {
       onOpened: (record) => unawaited(this.opened(record, choice.key)),
       onChanged: (record) => unawaited(hub.refreshRecord(record)),
     );
+    session.saveCopyContent = (name, bytes) async {
+      if (!session.isPresentationActive ||
+          registry.stateOf(choice.plugin.descriptor.id) !=
+              OpenMusePluginState.active) {
+        throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
+      }
+      final target = hub.visibleProviders
+          .where((p) => p.source.local && p.available && p.source.canCreate)
+          .firstOrNull;
+      if (target == null) throw const ResourceFailure('SOURCE_UNAVAILABLE');
+      final copy = await target.create(
+        parentRef: 'root',
+        name: checkedName(name),
+        mediaType: session.record.mediaType,
+        bytes: bytes,
+        idempotencyKey: resourceOperationKey('editor-copy'),
+        access: hub.access('editor-copy:${choice.plugin.descriptor.id}'),
+      );
+      await hub.refreshRecord(copy);
+      return copy;
+    };
+    if (opened.sourceOffline &&
+        !opened.fromSnapshot &&
+        !opened.versionPinned &&
+        session.requestedEditing &&
+        choice.spec.supportsSharedPresentations &&
+        choice.contributor is OpenMuseResourceRecoveryContributor) {
+      session.configureSourceRecovery(
+        builder: (context, next) => choice.contributor.buildResourceEditor(
+          context,
+          choice.spec.id,
+          next,
+        ),
+        reload: () async {
+          if (!session.isPresentationActive ||
+              !editorLifetime.active ||
+              registry.stateOf(choice.plugin.descriptor.id) !=
+                  OpenMusePluginState.active)
+            throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
+          final fresh = await resolve(
+            ResourceReference(identity: record.identity),
+            allowOfflineReplica: false,
+          );
+          if (!session.isPresentationActive ||
+              !editorLifetime.active ||
+              fresh.content.record.identity != record.identity ||
+              fresh.sourceOffline ||
+              fresh.fromSnapshot ||
+              registry.stateOf(choice.plugin.descriptor.id) !=
+                  OpenMusePluginState.active)
+            throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
+          final next = createEditorSession(fresh, choice, readOnly: readOnly);
+          if (!next.allowEditing) {
+            next.dispose();
+            throw const ResourceFailure('READ_ONLY');
+          }
+          return next;
+        },
+      );
+    }
     _editorSessions.add(session);
     unawaited(session.released.then((_) => _editorSessions.remove(session)));
     return session;

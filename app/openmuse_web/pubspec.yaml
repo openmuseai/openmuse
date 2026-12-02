@@ -1,10 +1,13 @@
 name: openmuse_web
 description: OpenMuse browser entry with shared Flutter UI and a direct DSH Web route.
-version: 0.1.0+1
+version: 1.0.4+120301
 publish_to: none
 environment:
   sdk: ^3.12.2
 dependencies:
+  file_picker: ^10.3.10
+  openmuse_pdf_component:
+    path: ../../plugins/pdf-component
   openmuse_i18n:
     path: ../../packages/openmuse_i18n
   openmuse_runtime_config:
@@ -39,8 +42,20 @@ dependencies:
   web: ^1.1.1
   http: ^1.6.0
 dev_dependencies:
+  pdf_rebuild_flutter:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
+  pdfrx: ^2.4.8
+  crypto: ^3.0.6
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+
+dependency_overrides:
+  pdfrx:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfrx
+  pdfium_dart:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfium_dart

@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -123,6 +126,53 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
   late final _locale = widget.localeController ?? OpenMuseUiLocale();
   BrowserGoTrueProvider? _provider;
   late final GoTrueAuthenticationController _authentication;
+  final _pdfNavigator = GlobalKey<NavigatorState>();
+  OpenMusePluginRegistry? _pdfRegistry;
+  Future<void> openLocalPdf(Uint8List bytes, String name) async {
+    if (bytes.isEmpty ||
+        bytes.length > 64 * 1024 * 1024 ||
+        !name.toLowerCase().endsWith('.pdf')) {
+      throw ArgumentError('Invalid local PDF');
+    }
+    var registry = _pdfRegistry;
+    if (registry == null) {
+      registry = OpenMusePluginRegistry(
+        context: OpenMusePluginContext(
+          executeHostCommand: (_, _) async =>
+              throw UnsupportedError('Unavailable command'),
+        ),
+      );
+      final plugin = await OpenMusePdfComponent.loadBundled();
+      registry.install(plugin);
+      await registry.activate(plugin.descriptor.id);
+      _pdfRegistry = registry;
+    }
+    final resource = OpenMuseResource(
+      uri: Uri.dataFromBytes(bytes, mimeType: 'application/pdf'),
+      displayName: name,
+      mediaType: 'application/pdf',
+    );
+    final candidate = registry.editorCandidates(resource).first;
+    await _pdfNavigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(name)),
+          body: candidate.plugin.buildEditor(context, resource),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickLocalPdf() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+      withData: true,
+    );
+    if (picked == null || !mounted) return;
+    final file = picked.files.single;
+    if (file.bytes != null) await openLocalPdf(file.bytes!, file.name);
+  }
 
   @override
   void initState() {
@@ -166,6 +216,7 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
     builder: (context, _) => OpenMuseUiLocaleScope(
       controller: _locale,
       child: MaterialApp(
+        navigatorKey: _pdfNavigator,
         locale: _locale.locale,
         supportedLocales: _locale.supportedLocales,
         builder: (context, child) =>
@@ -228,16 +279,30 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
       if (snapshot.phase == OpenMuseAuthenticationPhase.restoring) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
-      return OpenMuseLoginScreen(
-        authentication: _authentication,
-        cloudLabel:
-            widget.regionLabels[_locale.tag] ??
-            widget.regionLabels.values.firstOrNull ??
-            'OpenMuse',
-        termsUri: (RuntimeConfigScope.maybeOf(context) ?? widget.config)
-            ?.linkUri(LinkId.terms, locale: _locale.tag),
-        privacyUri: (RuntimeConfigScope.maybeOf(context) ?? widget.config)
-            ?.linkUri(LinkId.privacy, locale: _locale.tag),
+      return Column(
+        children: [
+          Expanded(
+            child: OpenMuseLoginScreen(
+              authentication: _authentication,
+              cloudLabel:
+                  widget.regionLabels[_locale.tag] ??
+                  widget.regionLabels.values.firstOrNull ??
+                  'OpenMuse',
+              termsUri: (RuntimeConfigScope.maybeOf(context) ?? widget.config)
+                  ?.linkUri(LinkId.terms, locale: _locale.tag),
+              privacyUri: (RuntimeConfigScope.maybeOf(context) ?? widget.config)
+                  ?.linkUri(LinkId.privacy, locale: _locale.tag),
+            ),
+          ),
+          SafeArea(
+            child: TextButton.icon(
+              key: const ValueKey('web-open-local-pdf'),
+              onPressed: _pickLocalPdf,
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('PDF'),
+            ),
+          ),
+        ],
       );
     },
   );

@@ -33,6 +33,7 @@ android {
 
     sourceSets.getByName("main").jniLibs.setSrcDirs(listOf(
         rootProject.file("../../../target/paired-relay/android"),
+        rootProject.file("../../../target/pdf-product-mobile/android"),
     ))
 
     // OpenMuse's paired bridge currently ships only arm64. Some

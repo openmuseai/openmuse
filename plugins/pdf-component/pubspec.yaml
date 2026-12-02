@@ -1,0 +1,18 @@
+name: openmuse_pdf_component
+publish_to: none
+version: 1.0.4
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  openmuse_plugin_sdk:
+    path: ../../packages/openmuse_plugin_sdk
+  openmuse_pdf_product:
+    path: ../../packages/openmuse_pdf_product
+  pdf_rebuild_flutter:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
+flutter:
+  assets:
+    - assets/pdf_product/
+    - assets/acceptance/

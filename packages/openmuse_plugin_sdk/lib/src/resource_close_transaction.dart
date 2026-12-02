@@ -43,21 +43,29 @@ final class ResourceCloseParticipant {
 }
 
 Map<ResourceEditorSession, Set<ResourceEditorSession>> _resourceCloseGraph(
-  ResourceEditorSession root,
-) {
+  ResourceEditorSession root, {
+  bool closing = false,
+}) {
   final graph = <ResourceEditorSession, Set<ResourceEditorSession>>{};
   void visit(ResourceEditorSession session) {
     if (graph.containsKey(session)) return;
+    if (closing) session._recovery?.beginClose();
     if (graph.length >= 64)
       throw const ResourceFailure('RESOURCE_DEPENDENCY_LIMIT');
     final children = Set<ResourceEditorSession>.of(session._dependents);
     graph[session] = children;
+    for (final member
+        in session._recovery?.members.toList() ?? <ResourceEditorSession>[]) {
+      visit(member);
+    }
     for (final child in children) {
       visit(child);
     }
   }
 
-  visit(root);
+  for (final member in root._recovery?.members ?? [root]) {
+    visit(member);
+  }
   return graph;
 }
 
@@ -81,6 +89,8 @@ final class _PreparedResourceTree {
       !_finished &&
       root._closePreparationEpoch == epoch &&
       owners.every((owner) => owner.isActive) &&
+      _resourceCloseGraph(root).keys.toSet().containsAll(graph.keys) &&
+      _resourceCloseGraph(root).length == graph.length &&
       graph.entries.every(
         (e) =>
             !e.key._disposed &&
@@ -99,34 +109,45 @@ final class _PreparedResourceTree {
     }
     for (final session in graph.keys) {
       session._closePrepared = false;
+      session._recovery?.cancelClose();
     }
   }
 
   Future<void> commit() async {
     if (!isCurrent)
       throw const ResourceFailure('RESOURCE_CLOSE_PREPARATION_EXPIRED');
-    for (final owner in owners) {
-      if (privateRecoveryOnly) {
-        await (owner as PreparedPrivateRecoveryClose).commitPrivateRecovery();
-      } else {
-        await owner.commit();
-      }
-    }
-    _finished = true;
-    for (final hold in holds.reversed) {
-      if (privateRecoveryOnly &&
-          hold is ResourcePrivateRecoveryCheckpointHold) {
-        hold.resumeAfterPrivateRecovery();
-      } else {
-        hold.resume();
-      }
-    }
+    // Fence every alias and dependent before the first irreversible commit.
     for (final session in graph.keys) {
-      // Ended accounts close from their original private recovery checkpoint;
-      // this does not advance a resource version or acknowledge a Cloud write.
-      if (!session.isActive) session.dirty = false;
-      session._closePrepared = true;
-      session._closeFinalized = true;
+      session._closeCommitting = true;
+    }
+    try {
+      for (final owner in owners) {
+        if (privateRecoveryOnly) {
+          await (owner as PreparedPrivateRecoveryClose).commitPrivateRecovery();
+        } else {
+          await owner.commit();
+        }
+      }
+      _finished = true;
+      for (final hold in holds.reversed) {
+        if (privateRecoveryOnly &&
+            hold is ResourcePrivateRecoveryCheckpointHold) {
+          hold.resumeAfterPrivateRecovery();
+        } else {
+          hold.resume();
+        }
+      }
+      for (final session in graph.keys) {
+        // Ended accounts close from their original private recovery checkpoint;
+        // this does not advance a resource version or acknowledge a Cloud write.
+        if (!session.isActive) session.dirty = false;
+        session._closePrepared = true;
+        session._closeFinalized = true;
+      }
+    } finally {
+      for (final session in graph.keys) {
+        session._closeCommitting = false;
+      }
     }
   }
 }

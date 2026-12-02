@@ -377,6 +377,7 @@ final class ResourceCenterHub {
         version: content.record.version,
       ),
       content: content,
+      versionPinned: ref.pinned,
     );
   }
 
