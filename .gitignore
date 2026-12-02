@@ -181,3 +181,5 @@ id_rsa.pub
 # Local test login data.
 /.account
 !/third_party/node/v22.22.2/*.tar.gz
+/third_party/dsh/tarballs/deepseek-ai-dsh-client-ui-layout-0.2.0-rc.2-openmuse.1.tgz
+/third_party/dsh/tarballs/openmuse-dsh-bridge-0.1.29.tgz
