@@ -25,6 +25,7 @@ final class WebWorkbenchPage extends StatefulWidget {
     this.workspaceStatus,
     this.onReconnect,
     this.workspaceActions = const [],
+    this.navigationBuilder,
   });
 
   final String? desktopRef;
@@ -38,6 +39,7 @@ final class WebWorkbenchPage extends StatefulWidget {
   final Widget? workspaceStatus;
   final VoidCallback? onReconnect;
   final List<Widget> workspaceActions;
+  final Widget Function(BuildContext, Widget)? navigationBuilder;
 
   @override
   State<WebWorkbenchPage> createState() => _WebWorkbenchPageState();
@@ -256,17 +258,7 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
   Widget _pane(BuildContext context, String paneId, SurfaceBinding? binding) {
     final ref = binding?.surfaceRef;
     if (ref == 'host.workspaceExplorer') {
-      return OpenMuseWorkspaceSidebar(
-        onSettings: widget.onSettings,
-        onAddWorkspace: widget.mirrorPort is WorkspaceActionPort && !_actionBusy
-            ? () => unawaited(_addWorkspace())
-            : null,
-        projectExpanded: _projectExpanded,
-        onToggleProject: () =>
-            setState(() => _projectExpanded = !_projectExpanded),
-        onToggleSidebar: () =>
-            setState(() => _sidebarVisible = !_sidebarVisible),
-        tree: Column(
+      final workspaceTree = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.workspaceActions.isNotEmpty)
@@ -283,7 +275,18 @@ final class _WebWorkbenchPageState extends State<WebWorkbenchPage> {
               ),
             ),
           ],
-        ),
+        );
+      return OpenMuseWorkspaceSidebar(
+        onSettings: widget.onSettings,
+        onAddWorkspace: widget.mirrorPort is WorkspaceActionPort && !_actionBusy
+            ? () => unawaited(_addWorkspace())
+            : null,
+        projectExpanded: _projectExpanded,
+        onToggleProject: () =>
+            setState(() => _projectExpanded = !_projectExpanded),
+        onToggleSidebar: () =>
+            setState(() => _sidebarVisible = !_sidebarVisible),
+        tree: widget.navigationBuilder?.call(context, workspaceTree) ?? workspaceTree,
       );
     }
     if (ref?.startsWith('host.editorGroup:') == true) {

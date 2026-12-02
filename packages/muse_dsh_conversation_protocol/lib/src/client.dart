@@ -2,7 +2,7 @@ import 'network_policy.dart';
 import 'connection_trace.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'native_http.dart';
 
 import 'models.dart';
 import 'native_ui.dart';
@@ -24,14 +24,12 @@ final class DshNativeGatewayClient {
     this.allowInsecurePrivateNetworkForTesting = false,
     this.requestTimeout = const Duration(seconds: 20),
     Map<String, String> headers = const {},
-    HttpClient? client,
+    Object? client,
+    this.pathPrefix = '',
     ConnectionTrace? trace,
   }) : trace = trace ?? ConnectionTrace(),
        headers = Map.unmodifiable(headers),
-       _client = client ?? HttpClient() {
-    _client.connectionTimeout = requestTimeout;
-    _client.idleTimeout = const Duration(minutes: 2);
-  }
+       _client = DshNativeHttp(client);
 
   final ConnectionTrace trace;
   final Uri origin;
@@ -40,8 +38,9 @@ final class DshNativeGatewayClient {
   final bool allowInsecurePrivateNetworkForTesting;
   final Duration requestTimeout;
   final Map<String, String> headers;
-  final HttpClient _client;
-  final Map<String, Cookie> _cookies = {};
+  final DshNativeHttp _client;
+  final String pathPrefix;
+  Uri _url(String path) => origin.resolve('$pathPrefix$path');
   bool _bootstrapped = false;
 
   Future<DshGatewayHello>? _initialization;
@@ -114,16 +113,17 @@ final class DshNativeGatewayClient {
   Stream<DshFollowFrame> follow(String sessionId) async* {
     final span = trace.start('dsh.follow_first_frame');
     try {
-      final uri = origin
-          .resolve('/openmuse-native/v1/session/follow')
-          .replace(queryParameters: {'sessionId': sessionId});
-      final request = await _client.getUrl(uri).timeout(requestTimeout);
-      _applyHeaders(request, span: span);
-      span.mark('connected');
-      final response = await request.close().timeout(requestTimeout);
+      final uri = _url(
+        '/openmuse-native/v1/session/follow',
+      ).replace(queryParameters: {'sessionId': sessionId});
+      final response = await _client.send(
+        'GET',
+        uri,
+        headers: _headers(span),
+        timeout: requestTimeout,
+      );
       span.mark('headers', status: response.statusCode);
-      _rememberCookies(response.cookies);
-      if (response.statusCode != HttpStatus.ok) {
+      if (response.statusCode != 200) {
         throw DshNativeGatewayException(
           await _failureMessage(response),
           statusCode: response.statusCode,
@@ -132,7 +132,7 @@ final class DshNativeGatewayClient {
       String? eventName;
       final data = StringBuffer();
       await for (final line
-          in response
+          in response.stream
               .transform(utf8.decoder)
               .transform(const LineSplitter())
               .timeout(const Duration(seconds: 45))) {
@@ -349,20 +349,21 @@ final class DshNativeGatewayClient {
     }
   }
 
-  void close() => _client.close(force: true);
+  void close() => _client.close();
 
   Future<void> _bootstrap() async {
     if (_bootstrapped || bootstrapPath.isEmpty) return;
     return trace.measure('dsh.bootstrap', (span) async {
       var target = origin.resolve(bootstrapPath);
       for (var redirect = 0; redirect < 4; redirect++) {
-        final request = await _client.getUrl(target).timeout(requestTimeout);
-        request.followRedirects = false;
-        _applyHeaders(request, span: span);
-        final response = await request.close().timeout(requestTimeout);
-        _rememberCookies(response.cookies);
-        await response.drain<void>();
-        if (!response.isRedirect) {
+        final response = await _client.send(
+          'GET',
+          target,
+          headers: _headers(span),
+          timeout: requestTimeout,
+        );
+        await response.stream.drain<void>();
+        if (![301, 302, 303, 307, 308].contains(response.statusCode)) {
           if (response.statusCode >= 400) {
             throw DshNativeGatewayException(
               'DSH bootstrap failed (${response.statusCode})',
@@ -372,7 +373,7 @@ final class DshNativeGatewayClient {
           _bootstrapped = true;
           return;
         }
-        final location = response.headers.value(HttpHeaders.locationHeader);
+        final location = response.headers['location'];
         if (location == null) {
           throw const DshNativeGatewayException(
             'DSH bootstrap redirect has no location',
@@ -396,19 +397,18 @@ final class DshNativeGatewayClient {
     JsonMap? body,
   }) async {
     return trace.measure('http.${ConnectionTrace.route(path)}', (span) async {
-      final request = await _client
-          .openUrl(method, origin.resolve(path))
-          .timeout(requestTimeout);
-      _applyHeaders(request, span: span);
-      span.mark('connected');
-      if (body != null) {
-        request.headers.contentType = ContentType.json;
-        request.add(utf8.encode(jsonEncode(body)));
-      }
-      final response = await request.close().timeout(requestTimeout);
+      final response = await _client.send(
+        method,
+        _url(path),
+        headers: {
+          ..._headers(span),
+          if (body != null) 'Content-Type': 'application/json',
+        },
+        body: body == null ? null : utf8.encode(jsonEncode(body)),
+        timeout: requestTimeout,
+      );
       span.mark('headers', status: response.statusCode);
-      _rememberCookies(response.cookies);
-      final bytes = await response
+      final bytes = await response.stream
           .fold<List<int>>(<int>[], (value, chunk) => value..addAll(chunk))
           .timeout(requestTimeout);
       span.mark('body', bytes: bytes.length);
@@ -430,25 +430,14 @@ final class DshNativeGatewayClient {
     });
   }
 
-  void _applyHeaders(HttpClientRequest request, {ConnectionSpan? span}) {
-    if (span != null) request.headers.set('traceparent', span.traceparent);
-    for (final entry in headers.entries) {
-      request.headers.set(entry.key, entry.value);
-    }
-    if (_cookies.isNotEmpty) {
-      request.cookies.addAll(_cookies.values);
-    }
-  }
+  Map<String, String> _headers(ConnectionSpan? span) => {
+    if (span != null) 'traceparent': span.traceparent,
+    ...headers,
+  };
 
-  void _rememberCookies(List<Cookie> cookies) {
-    for (final cookie in cookies) {
-      _cookies[cookie.name] = cookie;
-    }
-  }
-
-  Future<String> _failureMessage(HttpClientResponse response) async {
+  Future<String> _failureMessage(DshHttpResponse response) async {
     try {
-      final decoded = jsonDecode(await utf8.decodeStream(response));
+      final decoded = jsonDecode(await utf8.decodeStream(response.stream));
       final value = jsonMap(decoded);
       return value['detail'] as String? ??
           value['error'] as String? ??
@@ -471,7 +460,12 @@ final class DshNativeGatewayClient {
         (origin.scheme == 'http' &&
             allowInsecurePrivateNetworkForTesting &&
             isPrivateNativeTransportHost(origin.host));
-    if (!safe || origin.userInfo.isNotEmpty) {
+    if (!safe ||
+        origin.userInfo.isNotEmpty ||
+        (pathPrefix.isNotEmpty &&
+            (!RegExp(r'^/[A-Za-z0-9_/-]+$').hasMatch(pathPrefix) ||
+                pathPrefix.contains('..') ||
+                pathPrefix.endsWith('/')))) {
       throw const DshNativeGatewayException('Unsafe DSH origin');
     }
   }

@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
+import { createGateway } from '../gateway.mjs';
+
+test('task API denies another account and revoked workspace; restores a live lease and reclaims a closed agent', async () => {
+  const ids = { a: '00000000-0000-0000-0000-000000000001', b: '00000000-0000-0000-0000-000000000002' };
+  const workspaces = { a: '10000000-0000-0000-0000-000000000001', b: '10000000-0000-0000-0000-000000000002' };
+  let member = true, removed = 0, stream, availableMiB = 2048, delegated = 0;
+  const upstream = http.createServer((req, res) => {
+    const account = req.headers.authorization === 'Bearer ' + 'a'.repeat(32) ? 'a' : 'b';
+    const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
+    if (req.url === '/gotrue/user') return json({ id: ids[account] });
+    if (req.url.startsWith('/api/workspace')) return json({ code: 0, data: member ? [{ workspace_id: workspaces[account], workspace_name: account, role: 'Owner' }] : [] });
+    if (req.url === '/internal/v1/leases') { delegated++; return json({ leaseRef: randomBytes(32).toString('hex'), capability: 'e'.repeat(64), expiresAtMs: Date.now() + 60000 }); }
+    if (req.url.endsWith('/release')) return json({ state: 'released' });
+    if (req.url === '/health') return json({ ready: true });
+    if (req.url === '/v1/prompt') { res.statusCode = 401; return json({ error: 'INTERNAL_AGENT_AUTH' }); }
+    if (req.url.startsWith('/v1/events')) {
+      res.writeHead(200, { 'content-type': 'text/event-stream' }); res.flushHeaders(); stream = res;
+      return;
+    }
+    res.writeHead(404); res.end();
+  });
+  upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
+  const origin = 'http://127.0.0.1:' + upstream.address().port;
+  const service = createGateway({ cloudOrigin: origin, sharedOrigin: origin, brokerOrigin: origin,
+    modelOrigin: origin, modelKey: 'server-secret', issuerToken: 'i'.repeat(64), modelRecipient: 'Test',
+    endpointOrigins: [origin], hostMemoryReserveMiB: 256 }, { create: async () => ({ sandboxId: 'sandbox', endpoint: origin, headers: {} }),
+    delete: async () => { removed++; stream?.end(); } }, async () => availableMiB);
+  service.gateway.listen(0, '127.0.0.1'); await once(service.gateway, 'listening');
+  const endpoint = 'http://127.0.0.1:' + service.gateway.address().port + '/api/openmuse/remote-agent/v1';
+  const request = (account, path, data) => fetch(endpoint + path, { method: data ? 'POST' : 'GET',
+    headers: { authorization: 'Bearer ' + account.repeat(32), 'content-type': 'application/json' },
+    body: data && JSON.stringify(data) });
+  try {
+    const created = await request('a', '/tasks', { workspaceId: workspaces.a });
+    assert.equal(created.status, 201); const task = await created.json();
+    assert.equal((await request('b', '/tasks/' + task.id)).status, 404);
+    assert.deepEqual((await (await request('b', '/tasks')).json()).tasks, []);
+    assert.equal((await request('b', '/tasks', { workspaceId: workspaces.a })).status, 404);
+    assert.equal((await request('a', '/tasks/' + task.id + '/resources/' + 'a'.repeat(64))).status, 404);
+    assert.equal((await request('b', '/leases', { workspaceId: workspaces.b, recipient: 'Test', taskId: task.id })).status, 404);
+    const lease = await (await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', taskId: task.id })).json();
+    assert.equal((await (await request('a', '/tasks/' + task.id)).json()).activeLeaseRef, lease.leaseRef);
+    assert.equal((await (await request('a', '/tasks')).json()).tasks[0].active, true);
+    availableMiB = 200;
+    assert.equal((await request('b', '/leases', { workspaceId: workspaces.b, recipient: 'Test' })).status, 429);
+    assert.equal(delegated, 1, 'capacity rejection must not mint a capability or allocate another sandbox');
+    availableMiB = 2048;
+    assert.equal((await request('a', '/leases/' + lease.leaseRef + '/prompt', { text: 'Internal auth failure must not sign out the valid account.' })).status, 502);
+    member = false;
+    assert.equal((await request('a', '/tasks/' + task.id)).status, 404);
+    assert.deepEqual((await (await request('a', '/tasks')).json()).tasks, []);
+    member = true;
+    for (let i = 0; !stream && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.ok(stream);
+    stream.write('data: {"seq":1,"method":"lease.closed"}\n\n');
+    for (let i = 0; !removed && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(removed, 1);
+    const restored = await (await request('a', '/tasks/' + task.id)).json();
+    assert.equal(restored.activeLeaseRef, undefined);
+    assert.equal(restored.events.at(-1).method, 'lease.closed');
+    const next = await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', taskId: task.id });
+    assert.equal(next.status, 201);
+  } finally {
+    await service.close(); upstream.closeAllConnections(); upstream.close();
+  }
+});

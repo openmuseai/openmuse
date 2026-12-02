@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -127,6 +128,75 @@ void main() {
       expect(connection.desktopRef, 'desktop.fixture');
       expect(connection.workspaceRef, 'openmuse.local.default');
       expect(connection.bootstrapPath, '/openmuse/dsh/');
+    },
+  );
+  test(
+    'Desktop bootstrap grants complete in selection order across one cookie jar',
+    () async {
+      final store = MemoryAuthSessionStore();
+      await store.write(
+        GoTrueSession(
+          accessToken: 'fixture',
+          refreshToken: 'fixture-refresh',
+          expiresAt: DateTime.now().add(const Duration(hours: 1)),
+          user: const GoTrueUser(id: 'fixture', email: 'test@example.test'),
+        ),
+      );
+      final auth = GoTrueAuthenticationController(
+        provider: BrowserGoTrueProvider(
+          origin: Uri.parse('https://auth.example.test'),
+        ),
+        store: store,
+      );
+      await auth.restore();
+      final firstBootstrap = Completer<http.Response>(),
+          entered = Completer<void>(),
+          order = <String>[];
+      final client = BrowserPairedClient(
+        authentication: auth,
+        origin: Uri.parse('https://web.example.test'),
+        client: MockClient((request) async {
+          if (request.url.path.startsWith('/u/')) {
+            order.add(
+              request.url.path.endsWith('a' * 64)
+                  ? 'bootstrap-a'
+                  : 'bootstrap-b',
+            );
+            if (order.last == 'bootstrap-a') {
+              entered.complete();
+              return firstBootstrap.future;
+            }
+            return http.Response('', 200);
+          }
+          final target =
+              (jsonDecode(request.body) as Map)['targetDeviceRef'] as String;
+          order.add(target);
+          return http.Response(
+            jsonEncode({
+              'deviceRef': target,
+              'workspaceRef': 'workspace',
+              'session': {
+                'path': '/u/${(target == 'desktop-a' ? 'a' : 'b') * 64}',
+              },
+            }),
+            200,
+          );
+        }),
+      );
+      final a = client.connect(
+        const BrowserDesktopDevice(ref: 'desktop-a', name: 'A'),
+      );
+      final b = client.connect(
+        const BrowserDesktopDevice(ref: 'desktop-b', name: 'B'),
+      );
+      await entered.future;
+      expect(order, ['desktop-a', 'bootstrap-a']);
+      firstBootstrap.complete(http.Response('', 200));
+      expect((await a).desktopRef, 'desktop-a');
+      expect((await b).desktopRef, 'desktop-b');
+      expect(order, ['desktop-a', 'bootstrap-a', 'desktop-b', 'bootstrap-b']);
+      client.close();
+      auth.dispose();
     },
   );
 }

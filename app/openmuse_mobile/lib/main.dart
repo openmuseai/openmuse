@@ -26,6 +26,7 @@ import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
 import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart';
 import 'package:openmuse_host_shell/openmuse_host_shell.dart';
 import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:openmuse_mobile_core/openmuse_mobile_core.dart';
 import 'package:openmuse_mobile_plugin_runtime/openmuse_mobile_plugin_runtime.dart';
 import 'package:openmuse_mobile_plugin_market/openmuse_mobile_plugin_market.dart';
@@ -994,6 +995,7 @@ final class OpenMuseMobileApplicationState
             authentication: widget.authenticationPlugin.authentication,
             cloudLabel: widget.authenticationPlugin.cloudLabel,
             cloudService: widget.cloudWorkspacePlugin.service,
+            networkGuard: widget.runtime?.checkNetwork,
             smartDocuments: widget.smartDocuments,
             pairedDesktop: widget.pairedDesktopPlugin.controller,
             speechRecognition: widget.speechInputPlugin,
@@ -1017,6 +1019,7 @@ final class _WorkBuddyHost extends StatefulWidget {
     required this.onThemeMode,
     required this.authentication,
     required this.cloudService,
+    this.networkGuard,
     this.smartDocuments,
     required this.pairedDesktop,
     this.speechRecognition,
@@ -1027,6 +1030,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   });
 
   final OpenMuseAuthenticationController authentication;
+  final VoidCallback? networkGuard;
   final OpenMusePluginRegistry plugins;
   final String welcomeRegion;
   final Future<bool> Function(ResourceRecord)? canOpenResource;
@@ -1329,6 +1333,13 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       pairedDesktop: widget.pairedDesktop,
       deviceSelectionStore: const FlutterSecureValueStore(),
       catalog: _composition.workspaceCatalog,
+      remoteAgentEndpoint: remoteAgentEnabled && _accountSubject != null
+          ? RemoteAgentEndpoint(
+              widget.cloudService.baseUri,
+              widget.authentication.accessToken,
+              networkGuard: widget.networkGuard,
+            )
+          : null,
       speechRecognition: widget.speechRecognition,
       debugSpeechSource: widget.debugSpeechSource,
       remoteWorkbench: _acceptance?.controller,

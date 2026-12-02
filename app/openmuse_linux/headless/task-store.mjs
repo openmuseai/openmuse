@@ -1,0 +1,45 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes } from 'node:crypto';
+
+// The gateway is the only writer. SQLite transactions preserve task/event ordering.
+export class TaskStore {
+  constructor(path = ':memory:') {
+    this.db = new DatabaseSync(path);
+    this.db.exec(`PRAGMA journal_mode=WAL;
+      CREATE TABLE IF NOT EXISTS tasks (
+        id TEXT PRIMARY KEY, subject TEXT NOT NULL, workspace TEXT NOT NULL,
+        title TEXT NOT NULL, updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS task_events (
+        task TEXT NOT NULL REFERENCES tasks(id), seq INTEGER NOT NULL,
+        body TEXT NOT NULL, PRIMARY KEY(task, seq));`);
+  }
+  list(subject, workspaces) {
+    return this.db.prepare('SELECT id, workspace AS workspaceId, title, updated FROM tasks WHERE subject=? ORDER BY updated DESC LIMIT 100')
+      .all(subject).filter(task => workspaces.includes(task.workspaceId));
+  }
+  create(subject, workspace) {
+    if (this.db.prepare('SELECT count(*) AS n FROM tasks WHERE subject=?').get(subject).n >= 100) throw Error('TASK_LIMIT');
+    const id = randomBytes(32).toString('hex');
+    this.db.prepare('INSERT INTO tasks VALUES(?,?,?,?,?)').run(id, subject, workspace, '', Date.now());
+    return { id, workspaceId: workspace, title: '' };
+  }
+  get(id, subject) {
+    return this.db.prepare('SELECT id, workspace AS workspaceId, title, updated FROM tasks WHERE id=? AND subject=?').get(id, subject);
+  }
+  events(id) {
+    return this.db.prepare('SELECT body FROM task_events WHERE task=? ORDER BY seq').all(id).map(row => JSON.parse(row.body));
+  }
+  append(id, event) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const { n } = this.db.prepare('SELECT count(*) AS n FROM task_events WHERE task=?').get(id);
+      if (n >= 2048) throw Error('TASK_EVENT_LIMIT');
+      this.db.prepare('INSERT INTO task_events VALUES(?,?,?)').run(id, n + 1, JSON.stringify({ ...event, seq: n + 1 }));
+      this.db.prepare('UPDATE tasks SET updated=? WHERE id=?').run(Date.now(), id);
+      if (event.method === 'user.text') this.db.prepare("UPDATE tasks SET title=? WHERE id=? AND title=''").run(event.params.text.slice(0, 80), id);
+      this.db.exec('COMMIT');
+      return { seq: n + 1, ...event };
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  close() { this.db.close(); }
+}

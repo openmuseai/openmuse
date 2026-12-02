@@ -5,6 +5,14 @@ publish_to: none
 environment:
   sdk: ^3.12.2
 dependencies:
+  muse_dsh_conversation_core:
+    path: ../../packages/muse_dsh_conversation_core
+  muse_dsh_conversation_protocol:
+    path: ../../packages/muse_dsh_conversation_protocol
+  muse_dsh_conversation_flutter:
+    path: ../../packages/muse_dsh_conversation_flutter
+  openmuse_remote_agent:
+    path: ../../packages/openmuse_remote_agent
   openmuse_i18n:
     path: ../../packages/openmuse_i18n
   openmuse_runtime_config:
@@ -44,3 +52,20 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/Roboto-LICENSE.txt
+    - assets/fonts/NotoSansHK-OFL.txt
+    - assets/fonts/NotoSansSymbols-OFL.txt
+    - assets/fonts/NotoSansCJKsc-OFL.txt
+  # Flutter's bundled Roboto, Apache-2.0. Register the default fallback locally
+  # so CanvasKit does not depend on an external font origin under strict CSP.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+    - family: OpenMuse Web Han
+      fonts:
+        - asset: assets/fonts/OpenMuseWebHan-UI.otf
+    - family: OpenMuse Web Symbols
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols.woff2
