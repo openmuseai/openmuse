@@ -1,0 +1,144 @@
+--- a/pdf-flutter-app/lib/main.dart
++++ b/pdf-flutter-app/lib/main.dart
+@@ -61,6 +61,7 @@
+     this.controller,
+     this.onUnsavedChangesChanged,
+     this.saveDocument,
++    this.saveCopyDocument,
+     this.openDocument,
+   });
+   final Uint8List? initialBytes;
+@@ -80,6 +81,8 @@
+   /// Bounded Host port. Present only when the resource session grants editing.
+   final Future<void> Function(Uint8List bytes)? saveDocument;
+ 
++  /// Host-authorized copy destination; no platform filesystem authority leaks.
++  final Future<void> Function(Uint8List bytes, String name)? saveCopyDocument;
+   final Future<void> Function(Uint8List bytes, String name)? openDocument;
+ 
+   @override
+@@ -135,6 +138,7 @@
+           controller: widget.controller,
+           onUnsavedChangesChanged: widget.onUnsavedChangesChanged,
+           saveDocument: widget.saveDocument,
++          saveCopyDocument: widget.saveCopyDocument,
+           openDocument: widget.openDocument,
+         );
+       },
+@@ -159,6 +163,7 @@
+     this.controller,
+     this.onUnsavedChangesChanged,
+     this.saveDocument,
++    this.saveCopyDocument,
+     this.openDocument,
+   });
+   final Uint8List? initialBytes;
+@@ -180,6 +185,8 @@
+   /// Bounded Host port. Present only when the resource session grants editing.
+   final Future<void> Function(Uint8List bytes)? saveDocument;
+ 
++  /// Host-authorized copy destination; no platform filesystem authority leaks.
++  final Future<void> Function(Uint8List bytes, String name)? saveCopyDocument;
+   final Future<void> Function(Uint8List bytes, String name)? openDocument;
+ 
+   @override
+@@ -1074,6 +1081,11 @@
+   }
+ 
+   Future<bool> _savePdfBytes(Uint8List data, String name) async {
++    final saveCopy = widget.saveCopyDocument;
++    if (saveCopy != null) {
++      await saveCopy(data, name);
++      return true;
++    }
+     Future<void> writeCopy(String path) async {
+       if (await savePdfCopyDesktop(path, data)) return;
+       await XFile.fromData(
+@@ -1184,7 +1196,10 @@
+         if (!mounted || generation != _sessionGeneration) return false;
+         setState(() {
+           _copySavePhase = PdfCopySavePhase.saved;
+-          _savedStateRevision = exported.stateRevision;
++          // A Host copy is a separate resource, not an original checkpoint.
++          if (widget.saveCopyDocument == null || widget.saveDocument == null) {
++            _savedStateRevision = exported.stateRevision;
++          }
+         });
+         _reportUnsavedChanges();
+         _clearCopySaveFeedbackLater();
+--- /dev/null
++++ b/pdf-flutter-app/test/pdf_host_copy_save_test.dart
+@@ -0,0 +1,73 @@
++import 'dart:convert';
++import 'dart:io';
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:pdf_rebuild_flutter/main.dart';
++import 'package:pdf_rebuild_flutter/pdf_document_status.dart';
++import 'package:pdf_rebuild_flutter/pdf_product_backend.dart';
++import 'package:pdf_rebuild_flutter/pdf_product_chrome.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++import 'package:pdfrx/pdfrx.dart';
++
++void main() {
++  testWidgets('Host copy preserves original dirty checkpoint and propagates failure', (tester) async {
++    SharedPreferences.setMockInitialValues({});
++    tester.view.physicalSize = const Size(1280, 900);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.resetPhysicalSize);
++    addTearDown(tester.view.resetDevicePixelRatio);
++    final controller = PdfWorkspaceController();
++    final backend = PdfProductBackend();
++    var dirty = false, fail = true, originals = 0;
++    final copies = <Uint8List>[];
++    await tester.pumpWidget(PdfRebuildApp(
++      chrome: PdfChromeDefinition.fromJson(jsonDecode(File('assets/product/chrome.json').readAsStringSync())),
++      initialBytes: File('assets/test/editable-two-page.pdf').readAsBytesSync(), initialName: 'host.pdf',
++      controller: controller, productBackend: backend,
++      onUnsavedChangesChanged: (value) => dirty = value,
++      saveDocument: (_) async { originals++; dirty = false; },
++      saveCopyDocument: (bytes, name) async {
++        expect(name, 'host.pdf');
++        if (fail) throw StateError('HOST_COPY_UNAVAILABLE');
++        copies.add(Uint8List.fromList(bytes));
++      },
++    ));
++    PdfProductShell shell() => tester.widget<PdfProductShell>(find.byType(PdfProductShell));
++    Future<void> until(bool Function() ready) async {
++      for (var i = 0; i < 300 && !ready(); i++) {
++        await tester.pump(const Duration(milliseconds: 50));
++        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
++      }
++      expect(ready(), isTrue);
++    }
++    await until(() => find.byType(PdfViewer).evaluate().isNotEmpty && tester.widget<PdfViewer>(find.byType(PdfViewer)).controller!.isReady);
++    await tester.tap(find.byKey(const ValueKey('pdf-control-home-editText')));
++    await until(() => find.byKey(const ValueKey('pdf-edit-domain-0')).evaluate().isNotEmpty);
++    await tester.tapAt(tester.getRect(find.byKey(const ValueKey('pdf-edit-domain-0'))).center);
++    final input = find.byKey(const ValueKey('pdf-inline-editor'));
++    await until(() => input.evaluate().isNotEmpty);
++    await tester.enterText(input, 'Host copy retains original dirty');
++    var flushed = false;
++    final flush = controller.flushPendingChanges().then((_) => flushed = true);
++    await until(() => flushed); await flush;
++    expect(dirty, isTrue);
++    await tester.tap(find.byKey(const ValueKey('pdf-quick-saveCopy')));
++    await until(() => shell().documentStatus.copySavePhase == PdfCopySavePhase.failed);
++    expect(dirty, isTrue); expect(copies, isEmpty); expect(originals, 0);
++    fail = false;
++    await tester.tap(find.byKey(const ValueKey('pdf-quick-saveCopy')));
++    await until(() => shell().documentStatus.copySavePhase == PdfCopySavePhase.saved);
++    expect(dirty, isTrue); expect(shell().documentStatus.hasPendingChanges, isTrue);
++    expect(originals, 0); expect(copies, hasLength(1));
++    final readback = PdfProductBackend();
++    try {
++      await readback.open(copies.single, 'copy.pdf');
++      expect((await readback.readPageText(0)).text.replaceAll(RegExp(r'\s+'), ' '), contains('Host copy retains original dirty'));
++    } finally { readback.close(); }
++    await tester.tap(find.byKey(const ValueKey('pdf-quick-save')));
++    await until(() => originals == 1 && !dirty);
++    await tester.pumpWidget(const SizedBox.shrink());
++    await tester.pump(const Duration(seconds: 1));
++  }, skip: !Platform.isMacOS);
++}

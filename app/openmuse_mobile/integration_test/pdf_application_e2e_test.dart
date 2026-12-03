@@ -79,25 +79,38 @@ void main() {
       Future<void> revealResource(String name) async {
         // Commit the source selection frame before inspecting its retained list.
         await tester.pump(const Duration(milliseconds: 300));
-        final scroller = find.descendant(
-          of: find.byType(ResourceCenterView),
-          matching: find.byWidgetPredicate((w) =>
-              w is Scrollable && w.axisDirection == AxisDirection.down),
-        ).hitTestable().first;
-        await until(() => scroller.evaluate().isNotEmpty, 'actual resource list scrollable');
+        final scroller = find
+            .descendant(
+              of: find.byType(ResourceCenterView),
+              matching: find.byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              ),
+            )
+            .hitTestable()
+            .first;
+        await until(
+          () => scroller.evaluate().isNotEmpty,
+          'actual resource list scrollable',
+        );
         // Position the retained list before driving the real resource row.
         // This is test viewport setup; opening and zooming use app controls.
         tester.state<ScrollableState>(scroller).position.jumpTo(0);
         await tester.pump(const Duration(milliseconds: 300));
         await tester.scrollUntilVisible(
-          find.text(name), 240, scrollable: scroller, maxScrolls: 40,
+          find.text(name),
+          240,
+          scrollable: scroller,
+          maxScrolls: 40,
         );
       }
 
       final release = await tester.runAsync(loadInstalledRelease);
-      final app = await tester.runAsync(() => application.bootOpenMuseMobile(
-        release!.regions.firstWhere((r) => r.available).bundle!, 'en',
-      ));
+      final app = await tester.runAsync(
+        () => application.bootOpenMuseMobile(
+          release!.regions.firstWhere((r) => r.available).bundle!,
+          'en',
+        ),
+      );
       await tester.pumpWidget(app!);
       await until(
         () => find
@@ -217,7 +230,12 @@ void main() {
             find.byType(PdfProductShell),
           );
           expect(pdfShell.pageCount, expectedPages);
-          expect(pdfShell.isCommandAvailable('pdf.edit.text'), isFalse);
+          expect(
+            pdfShell.isCommandAvailable('pdf.edit.text'),
+            isTrue,
+            reason:
+                'Writable Host sessions now enable text editing; read-only denial is covered by pdf_edit_application_e2e_test.dart',
+          );
           final controller = tester
               .widget<PdfViewer>(find.byType(PdfViewer))
               .controller!;
@@ -436,7 +454,8 @@ void main() {
         'corruptRejected': true,
         'recoveredAfterCorrupt': true,
         'fullApplication': true,
-        'entry': 'openmuse_mobile production boot factory + actual Home resource UI',
+        'entry':
+            'openmuse_mobile production boot factory + actual Home resource UI',
         'firstRunConsent':
             'not exercised; boot factory used without modifying user consent state',
         'pluginId': 'io.openmuse/pdf',

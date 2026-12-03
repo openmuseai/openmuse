@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:openmuse_pdf_product/openmuse_pdf_product.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
-import 'package:pdf_rebuild_flutter/main.dart' show PdfWorkspace;
+import 'package:pdf_rebuild_flutter/main.dart'
+    show PdfWorkspace, PdfWorkspaceController;
 
 /// Optional compiled application contribution. Resource authority stays in Host.
 final class OpenMusePdfComponent extends ChangeNotifier
@@ -37,7 +37,10 @@ final class OpenMusePdfComponent extends ChangeNotifier
     version: snapshot.product['version'] as String,
     runtime: OpenMusePluginRuntime.builtIn,
     activationEvents: const ['onFileType:pdf'],
-    permissions: const {'filesystem.workspace.read'},
+    permissions: const {
+      'filesystem.workspace.read',
+      'filesystem.workspace.write',
+    },
     editors: const [
       OpenMuseEditorContribution(
         id: 'io.openmuse/pdf.native',
@@ -54,7 +57,7 @@ final class OpenMusePdfComponent extends ChangeNotifier
       title: 'PDF',
       mediaTypes: const {'application/pdf'},
       extensions: const {'pdf'},
-      editable: false,
+      editable: true,
       priority: 110,
     ),
   ];
@@ -64,7 +67,8 @@ final class OpenMusePdfComponent extends ChangeNotifier
     ResourceOpenIntent intent,
   ) async =>
       _active &&
-      intent == ResourceOpenIntent.view &&
+      (intent == ResourceOpenIntent.view ||
+          intent == ResourceOpenIntent.edit) &&
       resourceHandlers.single.accepts(record);
   Widget _surface(Uint8List bytes, String name) => ListenableBuilder(
     listenable: this,
@@ -90,7 +94,11 @@ final class OpenMusePdfComponent extends ChangeNotifier
   ) {
     if (handlerId != resourceHandlers.single.id)
       throw StateError('Unknown PDF resource handler');
-    return _surface(Uint8List.fromList(session.bytes), session.record.name);
+    return _PdfSessionSurface(
+      key: ObjectKey(session),
+      plugin: this,
+      session: session,
+    );
   }
 
   @override
@@ -115,4 +123,125 @@ final class OpenMusePdfComponent extends ChangeNotifier
 
   @override
   Widget? buildPanel(BuildContext context, String panelId) => null;
+}
+
+/// The Host owns resource authority and persistence. The product owns editing.
+class _PdfSessionSurface extends StatefulWidget {
+  const _PdfSessionSurface({
+    super.key,
+    required this.plugin,
+    required this.session,
+  });
+  final OpenMusePdfComponent plugin;
+  final ResourceEditorSession session;
+  @override
+  State<_PdfSessionSurface> createState() => _PdfSessionSurfaceState();
+}
+
+class _PdfSessionSurfaceState extends State<_PdfSessionSurface> {
+  final _controller = PdfWorkspaceController();
+  late final Future<void> Function() _flush = _controller.flushPendingChanges;
+  late final Future<bool> Function() _back = _requestBack;
+
+  @override
+  void initState() {
+    super.initState();
+    final session = widget.session;
+    if (session.flushPendingChanges != null ||
+        session.onNavigationBack != null) {
+      throw StateError('PDF resource already owns a close barrier');
+    }
+    session.flushPendingChanges = _flush;
+    session.onNavigationBack = _back;
+  }
+
+  Future<bool> _requestBack() async {
+    if (!_controller.isAttached) return widget.session.dirty;
+    if (!await _controller.requestClose()) return true;
+    // requestClose returns true only after a successful save or explicit discard.
+    if (widget.session.dirty) widget.session.discardChangesForClose();
+    return false;
+  }
+
+  void _dirtyChanged(bool dirty) => widget.session.markDirty(dirty);
+
+  Future<void> _saveOriginal(Uint8List bytes) async {
+    final session = widget.session;
+    if (!widget.plugin._active ||
+        !session.isPresentationActive ||
+        !session.allowEditing ||
+        session.opened.fromSnapshot) {
+      throw const ResourceFailure('READ_ONLY');
+    }
+    session.enterEditing();
+    await session.commit(bytes);
+  }
+
+  Future<void> _saveCopy(Uint8List bytes, String name) async {
+    final session = widget.session;
+    final save = session.saveCopyContent;
+    if (!widget.plugin._active ||
+        !session.isPresentationActive ||
+        save == null) {
+      throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
+    }
+    var stem = name.toLowerCase().endsWith('.pdf')
+        ? name.substring(0, name.length - 4)
+        : name;
+    if (stem.length > 120) stem = stem.substring(0, 120);
+    await save(
+      '$stem-copy-${DateTime.now().microsecondsSinceEpoch}.pdf',
+      bytes,
+    );
+  }
+
+  @override
+  void dispose() {
+    final session = widget.session;
+    if (session.flushPendingChanges == _flush)
+      session.flushPendingChanges = null;
+    if (session.onNavigationBack == _back) session.onNavigationBack = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.plugin,
+    builder: (context, _) => Stack(
+      fit: StackFit.expand,
+      children: [
+        // Keep the editing session mounted when disabled, including dirty input.
+        Offstage(
+          offstage: !widget.plugin._active,
+          child: PdfWorkspace(
+            controller: _controller,
+            onUnsavedChangesChanged: _dirtyChanged,
+            saveDocument: widget.session.allowEditing ? _saveOriginal : null,
+            saveCopyDocument: widget.session.saveCopyContent == null
+                ? null
+                : _saveCopy,
+            chrome: widget.plugin.snapshot.chrome,
+            commands: {
+              for (final entry in widget.plugin.snapshot.commands.entries)
+                if (widget.session.allowEditing || entry.key != 'pdf.file.save')
+                  entry.key: entry.value,
+            },
+            enabledFeatures: widget.plugin.snapshot.enabledFeatures
+                .intersection({
+                  'pdf.read',
+                  'pdf.view',
+                  if (widget.session.allowEditing &&
+                      !widget.session.opened.fromSnapshot)
+                    'pdf.textEdit',
+                }),
+            initialBytes: Uint8List.fromList(widget.session.bytes),
+            initialName: widget.session.record.name,
+            openExternalLink: widget.plugin.openExternalLink,
+          ),
+        ),
+        if (!widget.plugin._active)
+          const Center(child: Text('PDF plugin disabled')),
+      ],
+    ),
+  );
 }

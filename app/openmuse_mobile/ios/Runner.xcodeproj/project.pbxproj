@@ -352,7 +352,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\nif [ \"$PLATFORM_NAME\" = \"iphonesimulator\" ]; then\n  input=\"$PROJECT_DIR/../../../target/pdf-product-mobile/ios-simulator\"\n  output=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"\n  mkdir -p \"$output\"\n  for name in libksp_product.dylib libpdfium.dylib; do\n    cp \"$input/$name\" \"$output/$name\"\n    codesign --force --sign - \"$output/$name\"\n  done\nfi\n";
+			shellScript = "set -eu\ncase \"$PLATFORM_NAME\" in\n  iphonesimulator) mode=simulator ;;\n  iphoneos) mode=device ;;\n  *) exit 0 ;;\nesac\ninput=\"$PROJECT_DIR/../../../target/pdf-product-mobile/ios-$mode\"\noutput=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"\nmkdir -p \"$output\"\nfor name in libksp_product.dylib libpdfium.dylib; do\n  cp \"$input/$name\" \"$output/$name\"\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$output/$name\"\ndone\n";
 		};
 		7FD16A729DFE53D385D3B114 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -722,7 +722,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				OPENMUSE_DEBUG_BUNDLE_IDENTIFIER = com.openmuseai.mobile;
+				OPENMUSE_DEBUG_BUNDLE_IDENTIFIER = com.openmuseai.mobile.acceptance;
 				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(OPENMUSE_DEBUG_BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = "$(TARGET_NAME)";

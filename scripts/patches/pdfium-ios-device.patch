@@ -1,0 +1,22 @@
+--- a/pdf-rebuild/scripts/build_product_pdfium.sh
++++ b/pdf-rebuild/scripts/build_product_pdfium.sh
+@@ -45,13 +45,18 @@
+     ARGS="$COMMON target_os=\"android\" default_min_sdk_version=23 ksp_pdfium_viewer=true"
+     LIB=libpdfium_viewer.so
+     ;;
++  ios-device-arm64)
++    OUT=ksp-ios-device
++    ARGS="$COMMON target_os=\"ios\" target_environment=\"device\" ios_deployment_target=\"13.0\" use_system_xcode=true use_blink=true"
++    LIB=libpdfium.dylib
++    ;;
+   ios-simulator-arm64)
+     OUT=ksp-ios-simulator
+     ARGS="$COMMON target_os=\"ios\" target_environment=\"simulator\" ios_deployment_target=\"13.0\" use_system_xcode=true use_blink=true"
+     LIB=libpdfium.dylib
+     ;;
+   *)
+-    echo "Usage: $0 {macos-arm64|macos-viewer-arm64|android-arm64|android-viewer-arm64|ios-simulator-arm64}" >&2
++    echo "Usage: $0 {macos-arm64|macos-viewer-arm64|android-arm64|android-viewer-arm64|ios-simulator-arm64|ios-device-arm64}" >&2
+     exit 2
+     ;;
+ esac
