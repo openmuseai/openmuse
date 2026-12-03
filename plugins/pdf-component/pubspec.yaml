@@ -16,3 +16,4 @@ flutter:
   assets:
     - assets/pdf_product/
     - assets/acceptance/
+    - assets/fonts/

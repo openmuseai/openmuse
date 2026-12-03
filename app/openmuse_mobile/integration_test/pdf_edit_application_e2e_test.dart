@@ -21,6 +21,11 @@ import 'package:pdfrx/pdfrx.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('PDF_NATIVE_IME')) {
+    // XCTest/UiAutomation request native accessibility midway through the test.
+    // Establish the platform semantics handle before the test records its baseline.
+    binding.platformDispatcher.semanticsEnabledTestValue = true;
+  }
   final errors = <String>[];
   final previous = reportTestException;
   reportTestException = (details, description) {
@@ -275,8 +280,11 @@ void main() {
       expect(session().dirty, isTrue);
     }
 
-    tester.testTextInput.register();
-    addTearDown(tester.testTextInput.unregister);
+    const nativeIme = bool.fromEnvironment('PDF_NATIVE_IME');
+    if (!nativeIme) {
+      tester.testTextInput.register();
+      addTearDown(tester.testTextInput.unregister);
+    }
     await open(record);
     expect(session().allowEditing, isTrue);
     expect(shell().isCommandAvailable('pdf.edit.text'), isTrue);
@@ -302,6 +310,165 @@ void main() {
     );
     await screenshot('selection');
     await viewer().textSelectionDelegate.clearTextSelection();
+    if (nativeIme) {
+      binding.reportData!['inputMethod'] =
+          'Actual system Pinyin keyboard touches; no TestTextInput registration or editing-value injection';
+      final tab = find.byKey(const ValueKey('pdf-tab-edit'));
+      await tester.ensureVisible(tab);
+      await tester.tap(tab);
+      await tester.pump(const Duration(milliseconds: 300));
+      final control = find.byKey(const ValueKey('pdf-control-edit-editText'));
+      await tester.ensureVisible(control);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(control);
+      final domain = find.byKey(const ValueKey('pdf-edit-domain-0'));
+      await until(
+        () => domain.evaluate().isNotEmpty,
+        'native IME editable domain',
+      );
+      await tester.tapAt(tester.getRect(domain).center);
+      final input = find.byKey(const ValueKey('pdf-inline-editor'));
+      await until(
+        () => input.evaluate().isNotEmpty,
+        'native IME input focused',
+      );
+      await tester.showKeyboard(input);
+      await tester.pump(const Duration(milliseconds: 500));
+      final textController = tester.widget<TextField>(input).controller!;
+      final imeBackend = document().backend;
+      final baseline = (await imeBackend.readPageText(0)).text;
+      final events = <Map<String, Object?>>[];
+      binding.reportData!['platformEditingEvents'] = events;
+      final composingNativeText = <String>[];
+      void recordPlatformValue() {
+        final value = textController.value;
+        debugPrint(
+          'PDF_NATIVE_IME_VALUE=${jsonEncode({'text': value.text, 'start': value.composing.start, 'end': value.composing.end})}',
+        );
+        events.add({
+          'text': value.text,
+          'composingStart': value.composing.start,
+          'composingEnd': value.composing.end,
+        });
+        if (value.composing.isValid && !value.composing.isCollapsed) {
+          unawaited(
+            imeBackend
+                .readPageText(0)
+                .then((page) => composingNativeText.add(page.text)),
+          );
+        }
+      }
+
+      textController.addListener(recordPlatformValue);
+      addTearDown(() {
+        if (input.evaluate().isNotEmpty) {
+          textController.removeListener(recordPlatformValue);
+        }
+      });
+      Future<void> stage(String value) async {
+        await File(
+          '${support.path}/pdf-native-ime-stage',
+        ).writeAsString(value, flush: true);
+        debugPrint('PDF_NATIVE_IME_STAGE=$value');
+      }
+
+      await stage('ready');
+      const internalPreedit = bool.fromEnvironment(
+        'PDF_NATIVE_IME_INTERNAL_PREEDIT',
+      );
+      if (internalPreedit) {
+        final preedit = File('${support.path}/pdf-native-ime-preedit-ready');
+        if (preedit.existsSync()) preedit.deleteSync();
+        await until(
+          preedit.existsSync,
+          'native IME candidate window verified by UiAutomation',
+          seconds: 240,
+        );
+        expect(
+          (await imeBackend.readPageText(0)).text,
+          baseline,
+          reason:
+              'IME-internal Pinyin must not mutate the PDF before candidate selection',
+        );
+        expect(
+          events,
+          isEmpty,
+          reason:
+              'This IME mode manages preedit internally and sends only confirmed text',
+        );
+      } else {
+        await until(
+          () => composingNativeText.isNotEmpty,
+          'native keyboard emits live composing range',
+          seconds: 240,
+        );
+        expect(
+          composingNativeText.every((text) => text == baseline),
+          isTrue,
+          reason: 'uncommitted Pinyin must not mutate the PDF',
+        );
+      }
+      await screenshot('native-ime-composing');
+      await stage('composing-verified');
+      await until(
+        () =>
+            textController.text.contains('中文') &&
+            (!textController.value.composing.isValid ||
+                textController.value.composing.isCollapsed),
+        'system candidate commits Chinese text',
+        seconds: 240,
+      );
+      final workspace = tester.widget<PdfWorkspace>(find.byType(PdfWorkspace));
+      var flushed = false;
+      final flush = workspace.controller!.flushPendingChanges().then(
+        (_) => flushed = true,
+      );
+      await until(() => flushed, 'native Chinese edit flushed');
+      await flush;
+      expect((await document().backend.readPageText(0)).text, contains('中文'));
+      expect(session().dirty, isTrue);
+      await tester.tap(find.byKey(const ValueKey('pdf-quick-undo')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        (await document().backend.readPageText(0)).text,
+        baseline,
+        reason: 'composition is a single undo operation',
+      );
+      expect(document().backend.edit.canUndo, isFalse);
+      await tester.tap(find.byKey(const ValueKey('pdf-quick-redo')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect((await document().backend.readPageText(0)).text, contains('中文'));
+      await tester.tap(find.byKey(const ValueKey('pdf-quick-save')));
+      await until(
+        () =>
+            !session().dirty &&
+            shell().documentStatus.copySavePhase == PdfCopySavePhase.saved,
+        'native IME original save succeeds',
+      );
+      final saved = session().record;
+      await screenshot('native-ime-save-success');
+      textController.removeListener(recordPlatformValue);
+      await back();
+      await closed();
+      await open(saved);
+      expect((await document().backend.readPageText(0)).text, contains('中文'));
+      await screenshot('native-ime-reopen-success');
+      binding.reportData!.addAll({
+        'nativeIme': true,
+        'imeInternalPreedit': internalPreedit,
+        'composingRangeObserved': composingNativeText.isNotEmpty,
+        'platformEditingEvents': events,
+        'compositionDeferredNativeMutation': true,
+        'oneUndoPerComposition': true,
+        'actualHostCommit': true,
+        'reopenedChineseText': true,
+        'resource': saved.identity.resource,
+      });
+      await back();
+      await closed();
+      await stage('complete');
+      return;
+    }
     await edit('OMsave-$marker');
     await tester.tap(
       find.byKey(const ValueKey('pdf-quick-undo')).hitTestable().first,

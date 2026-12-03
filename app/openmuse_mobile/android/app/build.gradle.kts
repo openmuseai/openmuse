@@ -85,9 +85,19 @@ val verifyOpenMusePairedNative by tasks.registering {
     }
 }
 
+val verifyOpenMusePdfNative by tasks.registering(Exec::class) {
+    val script = rootProject.file("../../../scripts/release/verify-android-16k.py")
+    val native = rootProject.file("../../../target/pdf-product-mobile/android")
+    inputs.files(script, native.resolve("arm64-v8a/libkspfreetext.so"), native.resolve("arm64-v8a/libpdfium.so"))
+    val report = native.resolve("16k-verification.json")
+    outputs.file(report)
+    commandLine("python3", script.absolutePath, native.absolutePath, "--output", report.absolutePath)
+}
+
 tasks.named("preBuild").configure {
     dependsOn(
         verifyOpenMusePairedNative,
+        verifyOpenMusePdfNative,
     )
 }
 

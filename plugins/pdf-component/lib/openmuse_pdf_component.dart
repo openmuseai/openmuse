@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:pdf_rebuild_flutter/pdf_edit_backend.dart'
+    show registerPdfFallbackFont;
 import 'package:openmuse_pdf_product/openmuse_pdf_product.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:pdf_rebuild_flutter/main.dart'
@@ -13,9 +16,32 @@ final class OpenMusePdfComponent extends ChangeNotifier
   final Future<void> Function(Uri)? openExternalLink;
   final VerifiedPdfProduct snapshot;
   bool _active = false;
+  static bool _fontLicenseRegistered = false;
   static Future<OpenMusePdfComponent> loadBundled({
     Future<void> Function(Uri)? openExternalLink,
   }) async {
+    if (!_fontLicenseRegistered) {
+      LicenseRegistry.addLicense(() async* {
+        const fonts = 'packages/openmuse_pdf_component/assets/fonts/';
+        yield LicenseEntryWithLineBreaks(
+          ['Noto Sans CJK SC'],
+          '${await rootBundle.loadString('${fonts}NOTICE.txt')}\n${await rootBundle.loadString('${fonts}OFL.txt')}',
+        );
+      });
+      _fontLicenseRegistered = true;
+    }
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      final font = await rootBundle.load(
+        'packages/openmuse_pdf_component/assets/fonts/NotoSansCJKsc-Regular.otf',
+      );
+      if (!registerPdfFallbackFont(Uint8List.sublistView(font))) {
+        throw StateError(
+          'PDF bundled CJK fallback font could not be registered',
+        );
+      }
+    }
     const prefix = 'packages/openmuse_pdf_component/assets/pdf_product/';
     final identity = jsonDecode(
       await rootBundle.loadString('${prefix}identity.json'),

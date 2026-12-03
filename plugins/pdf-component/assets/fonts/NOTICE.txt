@@ -1,0 +1,4 @@
+Noto Sans CJK SC Regular · Sans2.004
+© 2014-2021 Adobe (http://www.adobe.com/).
+Source: https://github.com/notofonts/noto-cjk/tree/523d033d6cb47f4a80c58a35753646f5c3608a78
+Unmodified font. Licensed under SIL Open Font License 1.1; see OFL.txt.

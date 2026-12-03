@@ -1,0 +1,12 @@
+--- a/pdf-rebuild/scripts/build_freetext_android.sh
++++ b/pdf-rebuild/scripts/build_freetext_android.sh
+@@ -58,7 +58,8 @@
+   "$ROOT/src/ksp/jni/TextPageJNI.cpp" \
+   "$ROOT/build/structure-rust/aarch64-linux-android/release/libksp_structure.a" \
+   -L"$PREBUILT/lib" -lpdfium -llog \
+-  -static-libstdc++ -Wl,-soname,libkspfreetext.so \
++  -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
++  -Wl,-soname,libkspfreetext.so \
+   -o "$OUT/libkspfreetext.so"
+ 
+ echo "==[ verify ]=="

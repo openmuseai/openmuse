@@ -1,0 +1,12 @@
+{
+  "family": "Noto Sans CJK SC",
+  "release": "Sans2.004",
+  "repository": "https://github.com/notofonts/noto-cjk",
+  "revision": "523d033d6cb47f4a80c58a35753646f5c3608a78",
+  "sourcePath": "Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+  "licensePath": "LICENSE",
+  "license": "SIL Open Font License 1.1",
+  "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+  "licenseSha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+  "modified": false
+}

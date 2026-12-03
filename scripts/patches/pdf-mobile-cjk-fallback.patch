@@ -1,0 +1,272 @@
+--- a/pdf-rebuild/src/ksp/runtime/FontRuntime.cpp
++++ b/pdf-rebuild/src/ksp/runtime/FontRuntime.cpp
+@@ -33,11 +33,13 @@
+     std::string path;
+     std::shared_ptr<std::vector<uint8_t>> bytes;
+     int pdfiumType = FPDF_FONT_TRUETYPE;
++    bool automaticFallback = false;
+ };
+ 
+ struct FontRegistry {
+     std::mutex mutex;
+     std::vector<PrivateFont> fonts;
++    std::vector<PrivateFont> fallbackFonts;
+     std::unordered_set<std::string> supportedReplacementNames;
+     std::unordered_map<std::string, std::string> replacements;
+ };
+@@ -132,6 +134,25 @@
+ 
+ }  // namespace
+ 
++bool registerFallbackFontBytes(const uint8_t* bytes, size_t length) {
++    if (!bytes || length < 12 || length > 32 * 1024 * 1024) return false;
++    const bool openType = bytes[0] == 'O' && bytes[1] == 'T' && bytes[2] == 'T' && bytes[3] == 'O';
++    const bool trueType = bytes[0] == 0 && bytes[1] == 1 && bytes[2] == 0 && bytes[3] == 0;
++    if (!openType && !trueType) return false;
++    FontRegistry& value = registry();
++    std::lock_guard<std::mutex> lock(value.mutex);
++    for (const PrivateFont& existing : value.fallbackFonts) {
++        if (existing.bytes->size() == length && std::equal(existing.bytes->begin(), existing.bytes->end(), bytes)) return true;
++    }
++    if (value.fallbackFonts.size() >= 8) return false;
++    PrivateFont font;
++    font.bytes = std::make_shared<std::vector<uint8_t>>(bytes, bytes + length);
++    font.pdfiumType = openType ? FPDF_FONT_TYPE1 : FPDF_FONT_TRUETYPE;
++    font.automaticFallback = true;
++    value.fallbackFonts.push_back(std::move(font));
++    return true;
++}
++
+ bool loadPrivateFont(const std::string& path) {
+     if (path.empty()) return false;
+     std::error_code error;
+@@ -185,11 +206,12 @@
+         FontRegistry& value = registry();
+         std::lock_guard<std::mutex> lock(value.mutex);
+         const std::string original = normalized(originalName);
+-        if (value.supportedReplacementNames.count(original) == 0) return nullptr;
+         auto mapped = value.replacements.find(original);
+-        if (mapped == value.replacements.end()) return nullptr;
+-        replacement = normalized(mapped->second);
+-        fonts = value.fonts;
++        if (value.supportedReplacementNames.count(original) != 0 && mapped != value.replacements.end()) {
++            replacement = normalized(mapped->second);
++            fonts = value.fonts;
++        }
++        fonts.insert(fonts.end(), value.fallbackFonts.begin(), value.fallbackFonts.end());
+     }
+     for (const PrivateFont& candidate : fonts) {
+         if (!candidate.bytes || candidate.bytes->empty()) continue;
+@@ -197,7 +219,7 @@
+                                            static_cast<uint32_t>(candidate.bytes->size()),
+                                            candidate.pdfiumType, true);
+         if (!font) continue;
+-        const bool nameMatches = sameFontName(baseFontName(font), replacement);
++        const bool nameMatches = candidate.automaticFallback || sameFontName(baseFontName(font), replacement);
+         const bool encodes = nameMatches && canEncode(font, unicode);
+         if (encodes) return font;
+         FPDFFont_Close(font);
+--- a/pdf-rebuild/src/ksp/runtime/FontRuntime.h
++++ b/pdf-rebuild/src/ksp/runtime/FontRuntime.h
+@@ -7,6 +7,8 @@
+ #include <vector>
+ 
+ namespace ksp::runtime {
++
++bool registerFallbackFontBytes(const uint8_t* bytes, size_t length);
+ 
+ bool loadPrivateFont(const std::string& path);
+ bool loadPrivateFonts(const std::string& directory);
+--- a/pdf-rebuild/src/ksp/product/ProductEditBridge.cpp
++++ b/pdf-rebuild/src/ksp/product/ProductEditBridge.cpp
+@@ -1,6 +1,7 @@
+ #include "ProductEditBridge.h"
+ 
+ #include "ProductSession.h"
++#include "../runtime/FontRuntime.h"
+ #include "../runtime/PdfiumLifecycle.h"
+ 
+ #include <mutex>
+@@ -19,6 +20,10 @@
+ extern "C" {
+ 
+ uint32_t ksp_product_edit_abi_version(void) { return 6; }
++int ksp_product_edit_register_fallback_font(const uint8_t* bytes, uint64_t length) {
++    KSP_PRODUCT_LOCK;
++    return ksp::runtime::registerFallbackFontBytes(bytes, static_cast<size_t>(length)) ? 1 : 0;
++}
+ KspProductEditSession* ksp_product_edit_open(const char* path, int* error) {
+     KSP_PRODUCT_LOCK;
+     return productHandle(ksp::product::openSession(path, error));
+--- a/pdf-rebuild/src/ksp/product/ProductEditBridge.h
++++ b/pdf-rebuild/src/ksp/product/ProductEditBridge.h
+@@ -12,6 +12,7 @@
+ // borrowed for the duration of each call; page indexes are zero-based.
+ typedef struct KspProductEditSession KspProductEditSession;
+ 
++int ksp_product_edit_register_fallback_font(const uint8_t* bytes, uint64_t length);
+ uint32_t ksp_product_edit_abi_version(void);
+ KspProductEditSession* ksp_product_edit_open(const char* path, int* error);
+ KspProductEditSession* ksp_product_edit_open_bytes(const uint8_t* bytes,
+--- a/pdf-flutter-app/lib/pdf_edit_backend.dart
++++ b/pdf-flutter-app/lib/pdf_edit_backend.dart
+@@ -175,3 +175,7 @@
+ }
+ 
+ PdfEditBackend createPdfEditBackend() => backend_factory.createPdfEditBackend();
++
++/// Register trusted bundled font bytes, without granting a filesystem path.
++bool registerPdfFallbackFont(Uint8List bytes) =>
++    backend_factory.registerPdfFallbackFont(bytes);
+--- a/pdf-flutter-app/lib/pdf_edit_backend_factory_io.dart
++++ b/pdf-flutter-app/lib/pdf_edit_backend_factory_io.dart
+@@ -998,3 +998,20 @@
+     _session = nullptr;
+   }
+ }
++
++bool registerPdfFallbackFont(Uint8List bytes) {
++  final backend = NativePdfEditBackend();
++  backend._bind();
++  final register = backend._library!
++      .lookupFunction<
++        Int32 Function(Pointer<Uint8>, Uint64),
++        int Function(Pointer<Uint8>, int)
++      >('ksp_product_edit_register_fallback_font');
++  final buffer = calloc<Uint8>(bytes.length);
++  try {
++    buffer.asTypedList(bytes.length).setAll(0, bytes);
++    return register(buffer, bytes.length) == 1;
++  } finally {
++    calloc.free(buffer);
++  }
++}
+--- a/pdf-flutter-app/lib/pdf_edit_backend_factory_stub.dart
++++ b/pdf-flutter-app/lib/pdf_edit_backend_factory_stub.dart
+@@ -79,3 +79,5 @@
+   @override
+   void close() {}
+ }
++
++bool registerPdfFallbackFont(Uint8List bytes) => false;
+--- a/pdf-flutter-app/lib/pdf_edit_backend_factory_web.dart
++++ b/pdf-flutter-app/lib/pdf_edit_backend_factory_web.dart
+@@ -280,3 +280,5 @@
+     _activePage = -1;
+   }
+ }
++
++bool registerPdfFallbackFont(Uint8List bytes) => false;
+--- a/pdf-flutter-app/lib/main.dart
++++ b/pdf-flutter-app/lib/main.dart
+@@ -264,6 +264,8 @@
+   int? _pendingPageRequest;
+   bool _reportedUnsaved = false;
+   Object? _inlineEditError;
++  Object? _lastInlineQueueToken;
++  TextEditingValue? _lastQueuedInlineValue;
+ 
+   bool get _hasUnsavedChanges =>
+       _productBackend.stateRevision != _savedStateRevision ||
+@@ -1433,6 +1435,8 @@
+   void _queueInlineValue(TextEditingValue target) {
+     final focus = _textFocus;
+     if (focus == null || !target.selection.isValid) return;
++    if (_lastInlineQueueToken != null && target == _lastQueuedInlineValue)
++      return;
+     final changesText = target.text != focus.text;
+     if (!changesText &&
+         target.selection.start == focus.start &&
+@@ -1441,6 +1445,9 @@
+       _reportUnsavedChanges();
+       return;
+     }
++    final token = Object();
++    _lastInlineQueueToken = token;
++    _lastQueuedInlineValue = target;
+     if (changesText) _pendingTextEdits++;
+     _reportUnsavedChanges();
+     _editQueue = _editQueue
+@@ -1450,6 +1457,10 @@
+           if (mounted) _showMessage('原地编辑失败：$error');
+         })
+         .whenComplete(() {
++          if (identical(_lastInlineQueueToken, token)) {
++            _lastInlineQueueToken = null;
++            _lastQueuedInlineValue = null;
++          }
+           if (changesText) _pendingTextEdits--;
+           if (mounted) {
+             setState(() {});
+--- /dev/null
++++ b/pdf-flutter-app/test/pdf_inline_flush_deduplication_test.dart
+@@ -0,0 +1,69 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:pdf_rebuild_flutter/main.dart';
++import 'package:pdf_rebuild_flutter/pdf_edit_backend.dart';
++import 'package:pdf_rebuild_flutter/pdf_edit_backend_factory_io.dart';
++import 'package:pdf_rebuild_flutter/pdf_product_chrome.dart';
++import 'package:pdfrx/pdfrx.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++class _DelayedNative extends NativePdfEditBackend {
++  final gate = Completer<void>();
++  int writes = 0;
++  @override
++  Future<PdfEditFocus> replaceRange(int start, int end, String text) async {
++    writes++;
++    await gate.future;
++    return super.replaceRange(start, end, text);
++  }
++}
++void main() {
++  testWidgets('close flush does not replay pending text after native line reflow', (tester) async {
++    SharedPreferences.setMockInitialValues({});
++    tester.view.physicalSize = const Size(1280, 900);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.resetPhysicalSize);
++    addTearDown(tester.view.resetDevicePixelRatio);
++    final backend = _DelayedNative();
++    final controller = PdfWorkspaceController();
++    await tester.pumpWidget(PdfRebuildApp(
++      chrome: PdfChromeDefinition.fromJson(jsonDecode(File('assets/product/chrome.json').readAsStringSync())),
++      initialBytes: File('../pdf-rebuild/harness/assets/complex-text-corpus.pdf').readAsBytesSync(),
++      initialName: 'pending-reflow.pdf', editBackend: backend, controller: controller,
++    ));
++    Future<void> until(bool Function() ready) async {
++      for (var i = 0; i < 400 && !ready(); i++) {
++        await tester.pump(const Duration(milliseconds: 50));
++        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
++      }
++      expect(ready(), isTrue);
++    }
++    await until(() => find.byType(PdfViewer).evaluate().isNotEmpty && tester.widget<PdfViewer>(find.byType(PdfViewer)).controller!.isReady);
++    final original = (await backend.readPageText(0)).text;
++    await tester.tap(find.byKey(const ValueKey('pdf-control-home-editText')));
++    final domain = find.byKey(const ValueKey('pdf-edit-domain-0'));
++    await until(() => domain.evaluate().isNotEmpty);
++    await tester.tapAt(tester.getRect(domain).center);
++    final input = find.byKey(const ValueKey('pdf-inline-editor'));
++    await until(() => input.evaluate().isNotEmpty);
++    final text = List.filled(3, '中文新增内容字体回退').join();
++    await tester.enterText(input, text);
++    await until(() => backend.writes == 1);
++    var flushed = false;
++    final barrier = controller.flushPendingChanges().then((_) => flushed = true);
++    await tester.pump(const Duration(milliseconds: 100));
++    expect(flushed, isFalse);
++    backend.gate.complete();
++    await until(() => flushed); await barrier;
++    expect(backend.writes, 1, reason: 'reflow must not be followed by a stale duplicate platform target');
++    expect((await backend.readPageText(0)).text.replaceAll(RegExp(r'\s+'), ''), contains(text));
++    await backend.undo();
++    expect((await backend.readPageText(0)).text, original);
++    expect(backend.canUndo, isFalse);
++    await tester.pumpWidget(const SizedBox.shrink());
++    await tester.pump(const Duration(seconds: 1));
++  }, skip: !Platform.isMacOS);
++}
