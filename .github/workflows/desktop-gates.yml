@@ -45,6 +45,9 @@ jobs:
           cache-dependency-path: Muse-Client/third_party/dsh/package-lock.json
       - name: Bootstrap
         run: ./scripts/ci/bootstrap-macos.sh --expected-flutter-version "${{ env.FLUTTER_VERSION }}"
+      # Package analysis also validates platform-specific asset declarations.
+      - name: Generate pinned browser cores
+        uses: ./Muse-Client/.github/actions/prepare-plugin-assets
       - name: Build, test and package
         run: ./scripts/ci/build-macos.sh
       - uses: actions/upload-artifact@v4
@@ -95,6 +98,8 @@ jobs:
       - name: Bootstrap
         shell: pwsh
         run: pwsh scripts/ci/bootstrap-windows.ps1 -ExpectedFlutterVersion '${{ env.FLUTTER_VERSION }}'
+      - name: Generate pinned browser cores
+        uses: ./Muse-Client/.github/actions/prepare-plugin-assets
       - name: Build, test and package
         shell: pwsh
         run: pwsh scripts/ci/build-windows.ps1

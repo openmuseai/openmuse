@@ -99,6 +99,9 @@ jobs:
         run: |
           pwsh scripts/ci/bootstrap-windows.ps1 -RustTargets '${{ inputs.rust_targets || 'x86_64-pc-windows-msvc' }}' -ExpectedFlutterVersion '${{ env.FLUTTER_VERSION }}'
 
+      - name: Generate pinned browser cores
+        uses: ./Muse-Client/.github/actions/prepare-plugin-assets
+
       # Fingerprints are computed here, after every toolchain is on PATH, because
       # the Flutter SDK, the Rust toolchain and the MSVC toolset are part of what
       # a domain depends on. build-windows.ps1 computes the same values, so the

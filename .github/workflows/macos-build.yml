@@ -84,6 +84,8 @@ jobs:
 
       - name: Enable macOS desktop
         run: flutter config --enable-macos-desktop
+      - name: Generate pinned browser cores
+        uses: ./Muse-Client/.github/actions/prepare-plugin-assets
 
       - name: Node.js
         uses: actions/setup-node@v4
