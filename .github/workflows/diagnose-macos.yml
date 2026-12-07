@@ -69,7 +69,7 @@ jobs:
         if: inputs.run_bootstrap
         run: |
           ./scripts/ci/bootstrap-macos.sh \
-            --rust-targets aarch64-apple-darwin \
+            --rust-targets aarch64-apple-darwin,x86_64-apple-darwin \
             --expected-flutter-version "$FLUTTER_VERSION" \
             --skip-precache
 

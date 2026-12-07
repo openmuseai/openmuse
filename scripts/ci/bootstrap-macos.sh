@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare a Mac (developer machine or GitHub macos-14) for the OpenMuse build.
+# Prepare a Mac (developer machine or GitHub macos-15) for the OpenMuse build.
 #
 # The workflow installs Rust, Flutter and Node. This script only makes that
 # toolchain usable: rustup targets, the macOS desktop artifacts, and a check
@@ -9,7 +9,8 @@
 #   ./scripts/ci/bootstrap-macos.sh --expected-flutter-version 3.44.2
 set -euo pipefail
 
-RUST_TARGETS="aarch64-apple-darwin"
+# Direct release archives are universal; native asset hooks compile both ABIs.
+RUST_TARGETS="aarch64-apple-darwin,x86_64-apple-darwin"
 EXPECTED_FLUTTER=""
 SKIP_PRECACHE=0
 

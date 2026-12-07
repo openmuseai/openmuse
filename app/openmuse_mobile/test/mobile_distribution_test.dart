@@ -160,8 +160,9 @@ void main() {
       );
       final capabilities =
           snapshot['compatibility']['requiredCapabilities'] as List;
-      if (!capabilities.contains('settings.v1'))
+      if (!capabilities.contains('settings.v1')) {
         capabilities.add('settings.v1');
+      }
       snapshot['settings'] = {
         'features': {'plugins.market.enabled': false},
         'parameters': {'runtime.refreshIntervalSeconds': 60},

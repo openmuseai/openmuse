@@ -79,6 +79,7 @@ $BuildInfo = Join-Path $DistRoot 'build-info.txt'
 # up (or drops).
 $DartPackages = @(
     'packages/openmuse_plugin_sdk',
+    'packages/muse_appflowy_realtime',
     'packages/muse_resource_contract',
     'packages/muse_engine_adapter',
     'packages/muse_engine_tck',

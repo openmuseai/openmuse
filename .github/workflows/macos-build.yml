@@ -19,9 +19,9 @@ on:
           - debug
         default: release
       rust_targets:
-        description: Comma-separated rustup targets (the runner arch is packaged)
+        description: Comma-separated rustup targets for the universal desktop archive
         type: string
-        default: aarch64-apple-darwin
+        default: aarch64-apple-darwin,x86_64-apple-darwin
       skip_tests:
         description: Skip the Dart and Rust test suites
         type: boolean
@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 180
     env:
       PROFILE: ${{ inputs.profile || 'release' }}
-      RUST_TARGETS: ${{ inputs.rust_targets || 'aarch64-apple-darwin' }}
+      RUST_TARGETS: ${{ inputs.rust_targets || 'aarch64-apple-darwin,x86_64-apple-darwin' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
