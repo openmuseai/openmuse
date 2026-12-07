@@ -1,10 +1,16 @@
-# Alternative sign-in deployment contract (UX104)
+# Domestic sign-in increment (UX104-CN)
+
+This PR depends on the overseas/shared foundation in PR #20. It adds CN-only
+WeChat/broker policy, +86 OTP UI and transports, the server-side SMS hook, and CN
+acceptance entry points. The shared Google/Apple PKCE adapters are inherited;
+they are not a second implementation in this PR. SMS delivery and WeChat live
+acceptance remain outstanding. The full compatibility contract follows.
 
 This adds an optional SDK capability. Existing email-only providers remain valid.
 All methods use the existing GoTrue session store and account bootstrap. A phone
 identity carries its actual phone and stable subject; no synthetic email is created.
-Contactless OAuth identities are accepted only when GoTrue's server-owned
-`app_metadata` declares a supported provider.
+Contactless WeChat/broker identities are accepted only when GoTrue's server-owned
+`app_metadata` declares `wechat`, `google`, `apple`, or a valid `custom:<id>` provider.
 That marker survives session round-trips; a bare malformed user still fails. It is
 not an authorization grant. Real tokens and cloud bootstrap remain authoritative.
 UI uses the existing localized account label when contact details are absent,
@@ -15,19 +21,25 @@ keeps the internal subject out of contact labels, and hides an empty contact car
 Methods are disabled by default. In a **signed runtime snapshot** with the existing
 `settings.v1` capability, the deployment owner may configure boolean features:
 
+- `auth.wechat.enabled`
 - `auth.google.enabled`
 - `auth.apple.enabled`
+- `auth.phone.enabled`
 
 The client intersects these flags with GoTrue `/settings` capabilities **after the
 user explicitly checks the terms/privacy agreement**. Initial rendering, opening
 legal links, and unchecked login controls perform no authentication discovery,
-OAuth, or SMS requests. Language never selects a country. Google and Apple follow enabled deployment policy. An unavailable method is hidden; email remains usable if discovery fails.
+OAuth, or SMS requests. Language never selects a country. WeChat and +86 SMS are
+restricted to installed country `cn`; Google and Apple follow enabled deployment
+policy. An unavailable method is hidden; email remains usable if discovery fails.
 No production flags or identity-provider credentials are changed by this patch.
 
-This PR includes common consent/country/session interfaces and Google/Apple only.
-Domestic WeChat, +86 SMS UI, OTP transport, SMS server and their acceptance tests
-are delivered by the dependent domestic PR. Optional phone declarations remain
-SDK-compatible but reject as unavailable without network I/O in this branch.
+WeChat requires a GoTrue-compatible broker advertised by the actual service.
+Standard GoTrue must not be assumed to support it. The signed string parameter
+`auth.wechat.provider` accepts `wechat` (default) or `custom:<provider-id>` only;
+the exact provider identifier must also be returned as enabled by `/settings`.
+Other provider names/URLs are rejected. The broker and its app registration must
+be verified before enabling the WeChat flag.
 
 ## Service and callback setup
 
@@ -58,6 +70,16 @@ and replay are rejected. Web additionally validates message origin and source.
 Cancellation, sign-out and disposal invalidate old responses; canceled results
 cannot bootstrap, persist or publish a session. Temporary loopback listeners,
 popup listeners/timers and native auth sessions are closed.
+
+SMS uses GoTrue `/otp` with `phone`, `channel: sms`, `create_user: true`, followed by
+`/verify` with `type: sms`, `phone`, `token`. Only +86 mobile numbers and six-digit
+codes are accepted by this version. A code challenge expires locally after five
+minutes; the server may enforce a shorter lifetime. Client resend cooldown is
+60 seconds and survives changing the number within that controller. Server-side
+rate limits, abuse checks, code lifetime and replay prevention remain authoritative.
+No SMS reading permission is requested. Sending requires configured SMS credentials,
+approved templates/signature and quota; none are bundled. Phone-only and contactless OAuth account
+bootstrap compatibility must be verified against the deployment's actual cloud API.
 
 ## Dependencies and rollback
 

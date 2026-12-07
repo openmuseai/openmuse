@@ -1,8 +1,14 @@
 {
   "schema": "openmuse.ux104-regional-review/1",
-  "region": "us",
-  "includesSharedFoundation": true,
+  "region": "cn",
+  "dependsOn": {
+    "url": "https://github.com/openmuseai/openmuse/pull/20",
+    "branch": "codex/ux104-overseas",
+    "headSha": "6c9c1dc15686fc108c0c3485ad080810b4868712",
+    "retargetToMainAfterMerge": true
+  },
   "splitFromCommit": "d2786fcf2c2b1ad686809fb12ef8273d70767782",
+  "productionSourceMatchesOriginalCombinedCandidate": true,
   "localValidation": {
     "passed": true,
     "checks": [
@@ -51,79 +57,26 @@
         "exitCode": 0
       },
       {
+        "id": "sms-hook-tests",
+        "exitCode": 0
+      },
+      {
         "id": "diff-check",
         "exitCode": 0
       }
-    ],
-    "resolvedDuringSplit": {
-      "id": "auth-analyze",
-      "issue": "unused phone navigation helper after domestic UI was split",
-      "resolved": true
-    }
+    ]
   },
-  "historicalCombinedCandidateResults": {
-    "scope": "Earlier combined candidate before regional source split; no new split binary is claimed as live-verified.",
-    "mobile": [
-      {
-        "platform": "ios",
-        "provider": "google",
-        "build": 120722,
-        "completed": true,
-        "nativePassed": true,
-        "sha256": "04d4fadb85386197e69d4cf46df464416a4e18c7ca9830929bfa621ba67e7447",
-        "callbackElapsedSeconds": 161
-      },
-      {
-        "platform": "ios",
-        "provider": "apple",
-        "build": 120723,
-        "completed": true,
-        "nativePassed": true,
-        "sha256": "d82d814287e4fd161904d5b989eb1b87fd5a083b2f22a342c84809371521631b",
-        "callbackElapsedSeconds": 66
-      },
-      {
-        "platform": "android",
-        "provider": "google",
-        "build": 120722,
-        "completed": true,
-        "nativePassed": true,
-        "sha256": "480bbb0d1a7ad01a0a1c2cb6b638a823de539e02c13ca629af04d4b4d2ed5b97",
-        "callbackElapsedSeconds": 170
-      },
-      {
-        "platform": "android",
-        "provider": "apple",
-        "build": 120723,
-        "completed": true,
-        "nativePassed": true,
-        "sha256": "dc8022ce804e1ce8b04ba5556d4089d8ff21b59952ac2194c329341c35f05d14",
-        "callbackElapsedSeconds": 40
-      }
-    ],
-    "web": {
-      "mainJsSha256": "3ce1e49a0aed5d848578b4215de0c26ca736de86fe231a79bd0578ed44b8e4e3",
-      "google": {
-        "realSignIn": true,
-        "cloudWorkspace": true,
-        "sameTabReloadRestoresSession": true,
-        "logoutThenReloadClearsSession": true
-      },
-      "apple": {
-        "realSignIn": false,
-        "phase": "awaiting-provider-authorization",
-        "priorCandidatePassed": true
-      },
-      "productionPublished": false
-    }
+  "domesticLiveValidation": {
+    "smsDelivery": "blocked-upstream-operator",
+    "smsRegistrationAndLogin": "not-completed",
+    "wechat": "not-configured"
   },
-  "splitCandidateLiveRetest": "not-run",
   "remaining": [
-    "Current Web Apple candidate final authorization and split-binary live retest.",
-    "Inherited GitHub runner / globalization checks remain separate.",
-    "Production signed feature flags and final distribution are not included."
+    "SMS operator ticket and actual delivery / OTP registration and login verification.",
+    "WeChat approved application and broker setup, followed by real verification.",
+    "Remote CI and reviewed globalization exceptions.",
+    "Production signed flags and final release packaging."
   ],
-  "domesticImplementationIncluded": false,
-  "sharedOptionalPhonePorts": "Declared for SDK compatibility; return unavailable with zero network I/O.",
+  "workflowId": "e8b6e3e045492ed587d8d3c1361ecbd6",
   "published": false
 }

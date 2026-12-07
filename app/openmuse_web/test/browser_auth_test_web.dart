@@ -11,73 +11,72 @@ import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue_web.dart';
 import 'package:openmuse_web/auth/browser_auth.dart';
 
 void main() {
-  test(
-    'browser PKCE adapter preserves contracts and sends no domestic requests',
-    () async {
-      final bodies = <Map<String, dynamic>>[];
-      final provider = BrowserGoTrueProvider(
-        origin: Uri.parse('https://auth.test/gotrue'),
-        client: MockClient((request) async {
-          bodies.add({
-            'path': request.url.path,
-            'query': request.url.queryParameters,
-            'body': request.body.isEmpty ? null : jsonDecode(request.body),
-          });
-          return http.Response(
-            jsonEncode(
-              request.url.path.endsWith('/settings')
-                  ? {
-                      'external': {
-                        'phone': true,
-                        'google': true,
-                        'apple': false,
-                        'email': true,
-                      },
-                    }
-                  : request.url.path.endsWith('/otp')
-                  ? {}
-                  : {
-                      'access_token': 'fixture',
-                      'refresh_token': 'refresh',
-                      'expires_in': 3600,
-                      'user': {
-                        'id': 'p',
-                        'phone': '8613812345678',
-                        'email': '',
-                      },
+  test('browser PKCE/SMS adapter preserves exact GoTrue contracts', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final provider = BrowserGoTrueProvider(
+      origin: Uri.parse('https://auth.test/gotrue'),
+      client: MockClient((request) async {
+        bodies.add({
+          'path': request.url.path,
+          'query': request.url.queryParameters,
+          'body': request.body.isEmpty ? null : jsonDecode(request.body),
+        });
+        return http.Response(
+          jsonEncode(
+            request.url.path.endsWith('/settings')
+                ? {
+                    'external': {
+                      'phone': true,
+                      'google': true,
+                      'apple': false,
+                      'email': true,
                     },
-            ),
-            200,
-          );
-        }),
-      );
-      addTearDown(provider.close);
-      final settings = await provider.settings();
-      expect(settings.phoneEnabled, true);
-      expect(settings.providers, {'google'});
-      final url = provider.authorizationUri(
-        provider: 'google',
-        redirectTo: Uri.parse('https://app.test/auth-callback.html'),
-        challenge: 'challenge',
-      );
-      expect(url.queryParameters['code_challenge_method'], 's256');
-      await provider.exchangeAuthorizationCode('one-use-code', 'verifier');
-      await expectLater(
-        provider.requestPhoneCode('+8613812345678'),
-        throwsA(isA<AuthFailure>()),
-      );
-      await expectLater(
-        provider.verifyPhoneCode('+8613812345678', '123456'),
-        throwsA(isA<AuthFailure>()),
-      );
-      expect(bodies, hasLength(2));
-      expect(bodies[1]['query'], {'grant_type': 'pkce'});
-      expect(bodies[1]['body'], {
-        'auth_code': 'one-use-code',
-        'code_verifier': 'verifier',
-      });
-    },
-  );
+                  }
+                : request.url.path.endsWith('/otp')
+                ? {}
+                : {
+                    'access_token': 'fixture',
+                    'refresh_token': 'refresh',
+                    'expires_in': 3600,
+                    'user': {'id': 'p', 'phone': '8613812345678', 'email': ''},
+                  },
+          ),
+          200,
+        );
+      }),
+    );
+    addTearDown(provider.close);
+    final settings = await provider.settings();
+    expect(settings.phoneEnabled, true);
+    expect(settings.providers, {'google'});
+    final url = provider.authorizationUri(
+      provider: 'google',
+      redirectTo: Uri.parse('https://app.test/auth-callback.html'),
+      challenge: 'challenge',
+    );
+    expect(url.queryParameters['code_challenge_method'], 's256');
+    await provider.exchangeAuthorizationCode('one-use-code', 'verifier');
+    await provider.requestPhoneCode('+8613812345678');
+    expect(
+      (await provider.verifyPhoneCode('+8613812345678', '123456')).user.phone,
+      '+8613812345678',
+    );
+    expect(bodies[1]['query'], {'grant_type': 'pkce'});
+    expect(bodies[1]['body'], {
+      'auth_code': 'one-use-code',
+      'code_verifier': 'verifier',
+    });
+    expect(bodies[2]['body'], {
+      'phone': '+8613812345678',
+      'channel': 'sms',
+      'create_user': true,
+    });
+    expect(bodies[3]['body'], {
+      'phone': '+8613812345678',
+      'token': '123456',
+      'type': 'sms',
+    });
+  });
   test(
     'popup ignores forged origin/source, accepts same-origin callback and closes',
     () async {

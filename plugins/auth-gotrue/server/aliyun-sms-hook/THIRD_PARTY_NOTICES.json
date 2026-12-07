@@ -1,0 +1,368 @@
+[
+  {
+    "name": "@alicloud/credentials",
+    "version": "2.4.7",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/aliyun/nodejs-credentials.git"
+    }
+  },
+  {
+    "name": "@alicloud/darabonba-array",
+    "version": "0.1.2",
+    "license": "ISC",
+    "repository": "https://github.com/aliyun/darabonba-array.git"
+  },
+  {
+    "name": "@alicloud/darabonba-encode-util",
+    "version": "0.0.2",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/darabonba-map",
+    "version": "0.0.1",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/darabonba-signature-util",
+    "version": "0.0.4",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/darabonba-encode-util",
+    "version": "0.0.1",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/darabonba-string",
+    "version": "1.0.3",
+    "license": "Apache-2.0",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/dysmsapi20170525",
+    "version": "5.0.1",
+    "license": "Apache-2.0",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/endpoint-util",
+    "version": "0.0.1",
+    "license": "Apache-2.0",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/gateway-pop",
+    "version": "0.0.8",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/gateway-spi",
+    "version": "0.0.8",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/openapi-client",
+    "version": "0.4.15",
+    "license": "ISC",
+    "repository": "git@github.com:aliyun/darabonba-openapi.git"
+  },
+  {
+    "name": "@alicloud/tea-util",
+    "version": "1.4.9",
+    "license": "Apache-2.0",
+    "repository": "git@github.com:aliyun/tea-util.git"
+  },
+  {
+    "name": "@alicloud/openapi-core",
+    "version": "1.0.10",
+    "license": "ISC",
+    "repository": "git@github.com:aliyun/darabonba-openapi.git"
+  },
+  {
+    "name": "@alicloud/gateway-pop",
+    "version": "0.0.6",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/openapi-util",
+    "version": "0.3.3",
+    "license": "ISC",
+    "repository": null
+  },
+  {
+    "name": "@alicloud/tea-typescript",
+    "version": "1.8.0",
+    "license": "ISC",
+    "repository": {
+      "type": "git",
+      "url": "git@github.com:aliyun/tea-typescript.git"
+    }
+  },
+  {
+    "name": "@alicloud/tea-util",
+    "version": "1.4.11",
+    "license": "Apache-2.0",
+    "repository": "git@github.com:aliyun/tea-util.git"
+  },
+  {
+    "name": "@alicloud/tea-xml",
+    "version": "0.0.3",
+    "license": "Apache-2.0",
+    "repository": null
+  },
+  {
+    "name": "@darabonba/typescript",
+    "version": "1.0.7",
+    "license": "Apache License 2.0",
+    "repository": {
+      "type": "git",
+      "url": "git@github.com:aliyun/typescript.git"
+    }
+  },
+  {
+    "name": "@stablelib/base64",
+    "version": "1.0.1",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/StableLib/stablelib"
+    }
+  },
+  {
+    "name": "@types/node",
+    "version": "12.20.55",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+      "directory": "types/node"
+    }
+  },
+  {
+    "name": "@types/xml2js",
+    "version": "0.4.14",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+      "directory": "types/xml2js"
+    }
+  },
+  {
+    "name": "agent-base",
+    "version": "6.0.2",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git://github.com/TooTallNate/node-agent-base.git"
+    }
+  },
+  {
+    "name": "debug",
+    "version": "4.4.3",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git://github.com/debug-js/debug.git"
+    }
+  },
+  {
+    "name": "fast-sha256",
+    "version": "1.3.0",
+    "license": "Unlicense",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/dchest/fast-sha256-js"
+    }
+  },
+  {
+    "name": "https-proxy-agent",
+    "version": "5.0.1",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git://github.com/TooTallNate/node-https-proxy-agent.git"
+    }
+  },
+  {
+    "name": "httpx",
+    "version": "2.3.3",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/JacksonTian/httpx.git"
+    }
+  },
+  {
+    "name": "@types/node",
+    "version": "20.19.43",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+      "directory": "types/node"
+    }
+  },
+  {
+    "name": "ini",
+    "version": "1.3.8",
+    "license": "ISC",
+    "repository": {
+      "type": "git",
+      "url": "git://github.com/isaacs/ini.git"
+    }
+  },
+  {
+    "name": "ip-address",
+    "version": "10.7.7",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/beaugunderson/ip-address.git"
+    }
+  },
+  {
+    "name": "kitx",
+    "version": "2.2.0",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/JacksonTian/kitx.git"
+    }
+  },
+  {
+    "name": "@types/node",
+    "version": "22.20.7",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+      "directory": "types/node"
+    }
+  },
+  {
+    "name": "lodash",
+    "version": "4.18.1",
+    "license": "MIT",
+    "repository": "lodash/lodash"
+  },
+  {
+    "name": "moment",
+    "version": "2.31.0",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "github:moment/moment"
+    }
+  },
+  {
+    "name": "moment-timezone",
+    "version": "0.5.48",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/moment/moment-timezone.git"
+    }
+  },
+  {
+    "name": "ms",
+    "version": "2.1.3",
+    "license": "MIT",
+    "repository": "vercel/ms"
+  },
+  {
+    "name": "sax",
+    "version": "1.6.1",
+    "license": "BlueOak-1.0.0",
+    "repository": {
+      "type": "git",
+      "url": "git+ssh://git@github.com/isaacs/sax-js.git"
+    }
+  },
+  {
+    "name": "sm3",
+    "version": "1.0.3",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/jiaxingzheng/JavaScript-SM3.git"
+    }
+  },
+  {
+    "name": "smart-buffer",
+    "version": "4.2.0",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/JoshGlazebrook/smart-buffer.git"
+    }
+  },
+  {
+    "name": "socks",
+    "version": "2.8.11",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/JoshGlazebrook/socks.git"
+    }
+  },
+  {
+    "name": "socks-proxy-agent",
+    "version": "6.2.1",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git://github.com/TooTallNate/node-socks-proxy-agent.git"
+    }
+  },
+  {
+    "name": "standardwebhooks",
+    "version": "1.3.0",
+    "license": "MIT",
+    "repository": "https://github.com/standard-webhooks/standard-webhooks"
+  },
+  {
+    "name": "undici-types",
+    "version": "6.21.0",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/nodejs/undici.git"
+    }
+  },
+  {
+    "name": "ws",
+    "version": "8.23.1",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/websockets/ws.git"
+    }
+  },
+  {
+    "name": "xml2js",
+    "version": "0.6.2",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/Leonidas-from-XIV/node-xml2js.git"
+    }
+  },
+  {
+    "name": "xmlbuilder",
+    "version": "11.0.1",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "git://github.com/oozcitak/xmlbuilder-js.git"
+    }
+  }
+]

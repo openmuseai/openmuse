@@ -56,8 +56,8 @@ Future<void> main() async {
         'lib/workbuddy/workbuddy_shell.dart',
         'lib/workbuddy/workbuddy_controller.dart',
         'lib/mobile_plugins/mobile_my_page.dart',
-        'integration_test/ux104_us_social_live_test.dart',
-        'test_driver/ux104_us_social_driver.dart',
+        'integration_test/ux104_cn_login_live_test.dart',
+        'test_driver/ux104_cn_login_driver.dart',
       ],
     ),
     (
@@ -117,6 +117,22 @@ Future<void> main() async {
       );
     }
   }
+  final smsTimer = Stopwatch()..start();
+  final sms = await Process.run(
+    'npm',
+    ['test'],
+    workingDirectory: '$root/plugins/auth-gotrue/server/aliyun-sms-hook',
+  ).timeout(const Duration(minutes: 1));
+  await File(
+    '${evidence.path}/sms-hook-tests.log',
+  ).writeAsString('${sms.stdout}\n${sms.stderr}');
+  checks.add({
+    'id': 'sms-hook-tests',
+    'command': ['npm', 'test'],
+    'exitCode': sms.exitCode,
+    'elapsedMs': smsTimer.elapsedMilliseconds,
+  });
+  stdout.writeln('sms-hook-tests: exit ${sms.exitCode}');
   final diff = await Process.run('git', ['diff', '--check']);
   checks.add({
     'id': 'diff-check',
@@ -130,11 +146,12 @@ Future<void> main() async {
     'branch': branch,
     'baseHead': head,
     'scope':
-        'Overseas/shared login, opt-in capabilities, PKCE contracts and cancellation, real Chrome popup boundaries, country UI, consent denial, composer, model groups, workspace projection, configuration UI and Host/Web static compatibility. Tests use fixtures; not live-service or device acceptance.',
+        'Shared login, opt-in capabilities, PKCE/SMS contracts and cancellation, real Chrome popup boundaries, country UI, consent denial, composer, model groups, workspace projection, configuration UI and Host/Web static compatibility. Tests use fixtures; not live-service or device acceptance.',
     'checks': checks,
     'passed': passed,
     'notExecuted': [
-      'Google/Apple live callbacks in this local runner',
+      'WeChat/Google/Apple live callbacks',
+      '+86 SMS delivery',
       'Physical-device UX acceptance',
       'Signed release package and store approval',
     ],

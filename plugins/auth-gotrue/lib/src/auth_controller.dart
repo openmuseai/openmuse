@@ -64,6 +64,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Set<OpenMuseSignInMethod> _methods = const {};
   Future<void>? _discovery;
   Future<void> _persistenceTail = Future.value();
+  String? _phoneChallenge;
+  DateTime? _phoneChallengeAt, _nextPhoneCodeAt;
   @override
   Set<OpenMuseSignInMethod> get signInMethods => _methods;
   @override
@@ -75,7 +77,10 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   }
 
   @override
-  Duration get phoneCodeCooldown => Duration.zero;
+  Duration get phoneCodeCooldown {
+    final remaining = (_nextPhoneCodeAt ?? _clock()).difference(_clock());
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
 
   @override
   Future<void> prepareSignInMethods() => _discoverMethods();
@@ -83,20 +88,17 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Future<void> signInWithProvider(OpenMuseSignInMethod method) =>
       _socialSignIn(method);
   @override
-  Future<void> requestPhoneCode(String phone) async => _publishFailure(
-    const AuthFailure(
-      AuthFailureKind.unavailable,
-      'Phone sign-in is unavailable.',
-    ),
-  );
+  Future<void> requestPhoneCode(String phone) => _sendPhoneCode(phone);
   @override
   Future<void> verifyPhoneCode(String phone, String code) =>
-      requestPhoneCode(phone);
+      _verifyPhoneCode(phone, code);
   @override
   void cancelAlternativeSignIn() {
     _alternativeRevision++;
     final wasActive = _alternativeActive;
     _alternativeActive = false;
+    _phoneChallenge = null;
+    _phoneChallengeAt = null;
     _methods = const {};
     _methodsFailed = false;
     _discoveringMethods = false;
