@@ -8,6 +8,8 @@ on:
       - config/smart-document-source.json
       - scripts/ci/prepare-smart-document.py
       - scripts/ci/test_prepare_smart_document.py
+      - app/openmuse_linux/tool/package.py
+      - scripts/ci/test_linux_package_provenance.py
       - scripts/release/pipeline.py
       - scripts/release/test_pipeline.py
       - scripts/release/verify-mobile-closure.py
@@ -39,5 +41,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 scripts/ci/test_prepare_smart_document.py
+      - run: python3 scripts/ci/test_linux_package_provenance.py
       - run: python3 scripts/release/test_pipeline.py
       - run: python3 scripts/release/test_mobile_closure.py
