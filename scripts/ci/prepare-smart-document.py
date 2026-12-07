@@ -2,7 +2,7 @@
 """Materialize the pinned private SmartDoc packages in the Flutter workspace."""
 import argparse
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -15,6 +15,31 @@ PACKAGE_DIRS = (
     Path('plugins/smart-document'),
     Path('distribution/openmuse_smart_document_plugins'),
 )
+
+
+def unpack_sources(archive, directory):
+    """Extract plain Git source files on every supported Python version."""
+    members = archive.getmembers()
+    if len(members) > 5000 or sum(member.size for member in members) > 64 * 1024 * 1024:
+        raise ValueError('SmartDoc source archive exceeds the source budget.')
+    seen = set()
+    for member in members:
+        name = PurePosixPath(member.name)
+        if (name.is_absolute() or not name.parts or '..' in name.parts or
+                '\\' in member.name or ':' in member.name or
+                not (member.isdir() or member.isfile()) or name in seen):
+            raise ValueError('Unsafe SmartDoc source archive entry.')
+        seen.add(name)
+    # Links, devices and traversal were rejected before writing any content.
+    for member in members:
+        target = directory.joinpath(*PurePosixPath(member.name).parts)
+        if member.isdir():
+            target.mkdir(parents=True, exist_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.extractfile(member) as source, target.open('xb') as output:
+                shutil.copyfileobj(source, output)
+            target.chmod(0o755 if member.mode & 0o111 else 0o644)
 
 
 def stage(source, fetch=False):
@@ -55,7 +80,7 @@ def stage(source, fetch=False):
             subprocess.run([*git, 'archive', pin,
                             *(p.as_posix() for p in PACKAGE_DIRS)], stdout=output, check=True)
         with tarfile.open(archive) as sources:
-            sources.extractall(directory, filter='data')
+            unpack_sources(sources, directory)
 
         for package in PACKAGE_DIRS:
             incoming = directory / package

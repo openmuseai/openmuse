@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Exercise private composition from an empty Client checkout."""
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+import tarfile
 import unittest
 from unittest.mock import patch
 
@@ -17,6 +19,27 @@ SPEC.loader.exec_module(bootstrap)
 
 
 class SmartDocumentBootstrapTest(unittest.TestCase):
+    def test_archive_rejects_traversal_and_links_before_writing(self):
+        for name, kind in [('../outside', tarfile.REGTYPE),
+                           ('plugins/link', tarfile.SYMTYPE),
+                           ('C:/outside', tarfile.REGTYPE),
+                           ('plugins/link', tarfile.LNKTYPE)]:
+            with tempfile.TemporaryDirectory() as temporary:
+                output = Path(temporary)
+                data = io.BytesIO()
+                with tarfile.open(fileobj=data, mode='w') as archive:
+                    good = tarfile.TarInfo('plugins/good')
+                    archive.addfile(good, io.BytesIO())
+                    unsafe = tarfile.TarInfo(name)
+                    unsafe.type = kind
+                    unsafe.linkname = '../outside'
+                    archive.addfile(unsafe, io.BytesIO())
+                data.seek(0)
+                with tarfile.open(fileobj=data) as archive:
+                    with self.assertRaisesRegex(ValueError, 'Unsafe'):
+                        bootstrap.unpack_sources(archive, output)
+                self.assertEqual(list(output.iterdir()), [])
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
