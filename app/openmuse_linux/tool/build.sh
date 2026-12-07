@@ -24,7 +24,7 @@ case $(uname -m) in
   aarch64|arm64) ARCH=arm64; DEB_ARCH=arm64 ;;
   *) echo 'Supported architectures: x86_64, aarch64' >&2; exit 1 ;;
 esac
-for command in flutter cargo rustup python3 curl tar sha256sum rsync dpkg-deb dpkg-shlibdeps file; do
+for command in flutter cargo rustup python3 curl tar sha256sum rsync dpkg-deb dpkg-shlibdeps file llvm-ar; do
   command -v "$command" >/dev/null || { echo "Missing $command; read README.md" >&2; exit 1; }
 done
 pkg-config --atleast-version=2.40 webkit2gtk-4.1
