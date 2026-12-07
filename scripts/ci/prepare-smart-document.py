@@ -17,12 +17,32 @@ PACKAGE_DIRS = (
 )
 
 
-def stage(source):
-    pin = json.loads((ROOT / 'config/smart-document-source.json').read_text())['commit']
+def stage(source, fetch=False):
+    identity = json.loads((ROOT / 'config/smart-document-source.json').read_text())
+    if identity['repository'] != 'openmuseai/smartDocument':
+        raise ValueError('Unrecognized private SmartDoc source repository.')
+    pin = identity['commit']
     if not re.fullmatch(r'[0-9a-f]{40}', pin):
         raise ValueError('SmartDoc source must be pinned to a full Git commit.')
     if not (source / '.git').exists():
-        raise ValueError(f'Clone the private smartDocument Git repository at {source}.')
+        if not fetch or source != COMPONENT_CACHE / 'smartDocument':
+            raise ValueError(f'Clone the private smartDocument Git repository at {source}, or use --fetch.')
+        if source.exists():
+            raise ValueError(f'Refusing to initialize an existing source directory: {source}')
+        source.mkdir(parents=True)
+        subprocess.run(['git', 'init', '--quiet', str(source)], check=True)
+    available = subprocess.run(
+        ['git', '-C', str(source), 'cat-file', '-e', pin + '^{commit}'],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+    if not available:
+        if not fetch or source != COMPONENT_CACHE / 'smartDocument':
+            raise ValueError(f'SmartDoc source {source} does not contain the pinned commit {pin}.')
+        subprocess.run(
+            ['git', '-C', str(source), 'fetch', '--no-tags', '--depth=1',
+             'https://github.com/' + identity['repository'] + '.git', pin],
+            check=True,
+        )
     COMPONENT_CACHE.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=COMPONENT_CACHE) as temporary:
         directory = Path(temporary)
@@ -55,8 +75,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     cached = COMPONENT_CACHE / 'smartDocument'
     local = ROOT.parent / 'componets/smartDocument'
-    parser.add_argument('--source', type=Path, default=cached if cached.exists() else local)
+    parser.add_argument('--source', type=Path, default=cached if cached.exists() or not local.exists() else local)
+    parser.add_argument('--fetch', action='store_true',
+                        help='Fetch the immutable private source into the local cache using Git authentication.')
     try:
-        stage(parser.parse_args().source)
+        args = parser.parse_args()
+        stage(args.source, fetch=args.fetch)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'{error}\n')

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 evidence_dir="$repo_root/target/ios-beta"
 rm -rf "$evidence_dir"
 mkdir -p "$evidence_dir"
