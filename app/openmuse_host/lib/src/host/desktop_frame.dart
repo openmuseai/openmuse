@@ -219,7 +219,7 @@ final class DesktopFrame extends StatelessWidget {
                                     'market',
                                     stringsOf(
                                       context,
-                                    ).format('desktop.plugin.marketplace'),
+                                    ).format('shell.plugin.marketplace'),
                                     'market',
                                     false,
                                     onMarket,
@@ -239,9 +239,7 @@ final class DesktopFrame extends StatelessWidget {
                                   _button(
                                     context,
                                     'account',
-                                    stringsOf(
-                                      context,
-                                    ).format('desktop.account'),
+                                    stringsOf(context).format('shell.account'),
                                     'user',
                                     false,
                                     onAccount,
@@ -309,7 +307,7 @@ final class DesktopFrame extends StatelessWidget {
                                                   IconButton(
                                                     tooltip: stringsOf(context)
                                                         .format(
-                                                          'desktop.open.workspace',
+                                                          'shell.open.workspace',
                                                         ),
                                                     icon: const DesktopIcon(
                                                       'arrowout',
@@ -362,9 +360,7 @@ final class DesktopFrame extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            stringsOf(
-                              context,
-                            ).format('desktop.local.workspace'),
+                            stringsOf(context).format('shell.local.workspace'),
                             style: const TextStyle(fontSize: 10),
                           ),
                           const SizedBox(width: 20),
@@ -482,8 +478,9 @@ final class _DesktopSidebarDeckState extends State<_DesktopSidebarDeck> {
   Widget build(BuildContext context) {
     final available = {'explorer', ...widget.items.map((item) => item.id)};
     _visited.removeWhere((id) => !available.contains(id));
-    if (widget.selected != null && available.contains(widget.selected))
+    if (widget.selected != null && available.contains(widget.selected)) {
       _visited.add(widget.selected!);
+    }
     final ids = _visited.toList();
     return Stack(
       children: [

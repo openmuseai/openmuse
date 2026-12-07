@@ -15,7 +15,7 @@ import 'package:word_editor/word_editor.dart';
 
 import 'package:openmuse_host/src/host/mcp_market.dart';
 import 'package:openmuse_host/src/host/resource_inspector.dart';
-import 'package:openmuse_host/src/host/word_product_plugin.dart';
+import 'package:openmuse_native_office/src/word_product_plugin.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

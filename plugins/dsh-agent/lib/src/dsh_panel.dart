@@ -92,13 +92,13 @@ final class _DshPanelState extends State<DshPanel> {
                                 Text(
                                   stringsOf(
                                     context,
-                                  ).format('agent.ai.data.sharing'),
+                                  ).format('dsh.ai.data.sharing'),
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
                                   stringsOf(context).format(
-                                    'agent.your.messages.attachments.and.file.content.you.ask.the.assistant',
+                                    'dsh.your.messages.attachments.and.file.content.you.ask.the.assistant',
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -111,7 +111,7 @@ final class _DshPanelState extends State<DshPanel> {
                                   child: Text(
                                     stringsOf(
                                       context,
-                                    ).format('agent.allow.ai.sharing'),
+                                    ).format('dsh.allow.ai.sharing'),
                                   ),
                                 ),
                               ],

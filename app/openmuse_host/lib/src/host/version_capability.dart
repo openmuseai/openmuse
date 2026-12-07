@@ -21,8 +21,9 @@ final class HostVersionCapability {
   final bool writable;
   final bool Function()? authorized;
   void _guard() {
-    if (authorized != null && !authorized!())
+    if (authorized != null && !authorized!()) {
       throw StateError('VERSION_ACCOUNT_REVOKED');
+    }
   }
 
   Future<void> _tail = Future.value();
@@ -95,20 +96,24 @@ final class HostVersionCapability {
     if (relative == null ||
         p.isAbsolute(relative) ||
         p.split(relative).any((v) => v == '..' || v == '.git') ||
-        relative.contains('\\'))
+        relative.contains('\\')) {
       throw StateError('VERSION_RESOURCE_NOT_GRANTED');
+    }
     final root = await Directory(workspace.rootPath).resolveSymbolicLinks();
     var current = root;
     for (final part in p.split(relative)) {
       current = p.join(current, part);
       if (await FileSystemEntity.type(current, followLinks: false) ==
-          FileSystemEntityType.link)
+          FileSystemEntityType.link) {
         throw StateError('VERSION_SYMLINK_DENIED');
+      }
     }
-    if (!p.isWithin(root, await File(current).resolveSymbolicLinks()))
+    if (!p.isWithin(root, await File(current).resolveSymbolicLinks())) {
       throw StateError('VERSION_RESOURCE_NOT_GRANTED');
-    if (await File(current).length() > _limit)
+    }
+    if (await File(current).length() > _limit) {
       throw StateError('VERSION_FILE_BUDGET_EXCEEDED');
+    }
     return OpenMuseResource(
       uri: Uri.file(current),
       displayName: p.basename(current),
@@ -125,8 +130,9 @@ final class HostVersionCapability {
     final properties = schema['properties'] as Map;
     if (arguments.keys.any((k) => !properties.containsKey(k)) ||
         (schema['required'] as List).any((k) => arguments[k] is! String) ||
-        arguments.values.any((v) => v is! String || (v as String).length > 256))
+        arguments.values.any((v) => v is! String || (v).length > 256)) {
       throw StateError('VERSION_ARGUMENT_INVALID');
+    }
     final next = _tail.then((_) {
       // Queued calls and metadata enumeration share the same account gate.
       _guard();
@@ -173,7 +179,7 @@ final class HostVersionCapability {
     _guard();
     final resource = await _resource(args['resourceId'] as String);
     _guard();
-    if (name == 'host_versions_list')
+    if (name == 'host_versions_list') {
       return {
         'versions': [
           for (final version in await workspace.versions(resource))
@@ -185,6 +191,7 @@ final class HostVersionCapability {
             },
         ],
       };
+    }
     if (name == 'host_versions_capture') {
       final s = await workspace.captureVersion(resource);
       return {
@@ -201,23 +208,27 @@ final class HostVersionCapability {
               t.kind == WorkspaceTabKind.resource &&
               t.resource.uri == resource.uri,
         ),
-      ))
+      )) {
         throw StateError('VERSION_CLOSE_EDITOR_BEFORE_RESTORE');
+      }
       final expected = args['expectedSha256'];
       final file = File.fromUri(resource.uri);
-      if (sha256.convert(await file.readAsBytes()).toString() != expected)
+      if (sha256.convert(await file.readAsBytes()).toString() != expected) {
         throw StateError('VERSION_CURRENT_CHANGED');
+      }
       final restored = await workspace.readVersionBytes(
         resource,
         args['versionId'] as String,
       );
-      if (restored.length > _limit)
+      if (restored.length > _limit) {
         throw StateError('VERSION_FILE_BUDGET_EXCEEDED');
+      }
       _guard();
       final backup = await workspace.captureVersion(resource);
       _guard();
-      if (sha256.convert(await file.readAsBytes()).toString() != expected)
+      if (sha256.convert(await file.readAsBytes()).toString() != expected) {
         throw StateError('VERSION_CURRENT_CHANGED');
+      }
       final temporary = File(
         '${file.path}.openmuse-restore-${DateTime.now().microsecondsSinceEpoch}',
       );
@@ -259,7 +270,7 @@ final class HostVersionCapability {
       'sha256': sha256.convert(bytes).toString(),
       'byteLength': bytes.length,
       'binary': text == null,
-      if (text != null) 'text': text,
+      'text': ?text,
       if (text == null) 'base64': base64Encode(bytes),
     };
   }

@@ -22,7 +22,7 @@ void main() {
       }))!;
       final registry = OpenMusePluginRegistry(
         context: OpenMusePluginContext(
-          executeHostCommand: (_, __) async => null,
+          executeHostCommand: (_, _) async => null,
         ),
       );
       final plugin = _ContextPlugin();
@@ -98,7 +98,7 @@ void main() {
       ))!;
       final registry = OpenMusePluginRegistry(
         context: OpenMusePluginContext(
-          executeHostCommand: (_, __) async => null,
+          executeHostCommand: (_, _) async => null,
         ),
       );
       final agent = _ContextPlugin(), plugin = _WorkspacePlugin();

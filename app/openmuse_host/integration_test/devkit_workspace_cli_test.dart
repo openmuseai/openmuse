@@ -1,3 +1,5 @@
+// Requires independently built, versioned DevKit and Office plugin bundles.
+// Run through the explicit Desktop plugin integration target.
 import 'dart:convert';
 import 'dart:io';
 import 'package:archive/archive.dart';

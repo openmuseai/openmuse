@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:spreadsheet_editor/spreadsheet_editor.dart';
 
-import 'package:openmuse_host/src/host/spreadsheet_product_plugin.dart';
+import 'package:openmuse_native_office/src/spreadsheet_product_plugin.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

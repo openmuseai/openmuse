@@ -60,7 +60,14 @@ class SmartDocumentBootstrapTest(unittest.TestCase):
         self.assertFalse(missing.exists())
 
     def test_bind_mounted_checkout_with_different_owner_uses_only_exact_trust(self):
-        with patch.dict(os.environ, {'GIT_TEST_ASSUME_DIFFERENT_OWNER': '1'}):
+        # Hosted runners may inherit broad safe.directory entries. Isolate the
+        # fixture from those entries so the negative check tests ownership.
+        with patch.dict(os.environ, {
+            'GIT_TEST_ASSUME_DIFFERENT_OWNER': '1',
+            'GIT_CONFIG_GLOBAL': os.devnull,
+            'GIT_CONFIG_NOSYSTEM': '1',
+            'GIT_CONFIG_COUNT': '0',
+        }):
             rejected = subprocess.run(
                 ['git', '-C', str(self.source), 'cat-file', '-e', self.commit],
                 capture_output=True,

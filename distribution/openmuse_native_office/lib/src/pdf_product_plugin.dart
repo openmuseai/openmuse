@@ -8,8 +8,7 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdf_rebuild_flutter/main.dart' show PdfWorkspace;
 
-import 'mcp_market.dart';
-import 'local_settings.dart';
+import 'package:openmuse_host/openmuse_host_desktop_composition.dart';
 
 const pdfProductId = 'io.openmuse/pdf';
 

@@ -1,3 +1,4 @@
+import 'src/host/desktop_plugin_assembly.dart';
 import 'package:crypto/crypto.dart';
 import 'src/host/version_capability.dart';
 import 'dart:async';
@@ -48,13 +49,13 @@ import 'src/host/plugin_market.dart';
 import 'src/host/code_navigation_market.dart';
 import 'src/host/workspace_controller.dart';
 import 'src/host/workspace_mirror_service.dart';
-import 'src/host/word_product_plugin.dart';
-import 'src/host/pdf_product_plugin.dart';
-import 'src/host/pdf_generated_document_port.dart';
-import 'src/host/spreadsheet_product_plugin.dart';
 import 'src/host/scheduled_task_service.dart';
 
-Future<void> main() async {
+Future<void> main() => launchOpenMuseHost();
+
+Future<void> launchOpenMuseHost({
+  List<DesktopPluginAssemblyFactory> pluginAssemblies = const [],
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   // Paint immediately. Waiting on workspace/plugin boot before runApp leaves
   // Finder-launched windows blank while Dart is still in main().
@@ -67,8 +68,11 @@ Future<void> main() async {
           File('${support.path}/region-${release.id}.json'),
         );
       },
-      boot: (bundle, language) =>
-          bootOpenMuseHost(installation: bundle, initialLanguage: language),
+      boot: (bundle, language) => bootOpenMuseHost(
+        installation: bundle,
+        initialLanguage: language,
+        pluginAssemblies: pluginAssemblies,
+      ),
     ),
   );
 }
@@ -76,6 +80,7 @@ Future<void> main() async {
 Future<Widget> bootOpenMuseHost({
   DeploymentBundle? installation,
   String? initialLanguage,
+  List<DesktopPluginAssemblyFactory> pluginAssemblies = const [],
 }) async {
   final deploymentBundle = installation ?? await loadDeploymentBundle();
   var runtimeConfig = deploymentBundle.snapshot;
@@ -172,8 +177,6 @@ Future<Widget> bootOpenMuseHost({
     mountStore: mountStore,
     additionalMountPaths: savedMounts,
   );
-  Future<void> openGeneratedPdfDocument(String path) =>
-      openGeneratedPdfInWorkspace(controller, path);
   unawaited(
     controller.initialize().catchError((Object error) {
       debugPrint('Workspace scan deferred/failed: $error');
@@ -226,42 +229,18 @@ Future<Widget> bootOpenMuseHost({
   McpRegistryMarket? selectedMarket() =>
       providers.selected == null ? null : makeMarket(providers.selected!);
   final receiptMarket = makeMarket(Uri());
-  final bundledWordRoot = Directory(
-    p.normalize(
-      p.join(
-        p.dirname(Platform.resolvedExecutable),
-        '../Resources/openmuse/word-product',
-      ),
-    ),
+  late final assemblyContext = DesktopPluginAssemblyContext(
+    registry: registry,
+    receipts: receiptMarket,
+    settings: settings,
+    workspace: controller,
   );
-  final bundledWordIdentity = File(
-    p.join(bundledWordRoot.path, 'identity.json'),
-  );
-  final bundledWordKey = File(p.join(bundledWordRoot.path, 'public.pem'));
-  final bundledPdfRoot = Directory(
-    p.normalize(
-      p.join(
-        p.dirname(Platform.resolvedExecutable),
-        '../Resources/openmuse/pdf-product',
-      ),
-    ),
-  );
-  final bundledPdfIdentity = File(p.join(bundledPdfRoot.path, 'identity.json'));
-  final bundledPdfKey = File(p.join(bundledPdfRoot.path, 'public.pem'));
-  final bundledSpreadsheetRoot = Directory(
-    p.normalize(
-      p.join(
-        p.dirname(Platform.resolvedExecutable),
-        '../Resources/openmuse/spreadsheet-product',
-      ),
-    ),
-  );
-  final bundledSpreadsheetIdentity = File(
-    p.join(bundledSpreadsheetRoot.path, 'identity.json'),
-  );
-  final bundledSpreadsheetKey = File(
-    p.join(bundledSpreadsheetRoot.path, 'public.pem'),
-  );
+  late final assemblies = [
+    for (final factory in pluginAssemblies) factory(assemblyContext),
+  ];
+  late final assembledPluginIds = {
+    for (final assembly in assemblies) ...assembly.pluginIds,
+  };
   final bundledPptxRoot = Directory(
     p.normalize(
       p.join(
@@ -314,86 +293,11 @@ Future<Widget> bootOpenMuseHost({
     }
     final existing = registry.plugin(entry.name);
     if (existing?.descriptor.version == entry.version) return;
-    if (entry.name == wordProductId) {
-      final keyPath =
-          (kDebugMode ? Platform.environment['WORD_STACK_PUBLIC_KEY'] : null) ??
-          Platform.environment['OPENMUSE_WORD_PRODUCT_PUBLIC_KEY'] ??
-          (await bundledWordKey.exists() ? bundledWordKey.path : null);
-      final bundledIdentity = await bundledWordIdentity.exists()
-          ? jsonDecode(await bundledWordIdentity.readAsString()) as Map
-          : null;
-      final keyId =
-          (kDebugMode ? Platform.environment['WORD_STACK_KEY_ID'] : null) ??
-          Platform.environment['OPENMUSE_WORD_PRODUCT_KEY_ID'] ??
-          bundledIdentity?['keyId'] as String?;
-      if (keyPath == null || keyId == null) {
-        debugPrint('Word product trust key unavailable; editor not registered');
+    for (final assembly in assemblies) {
+      if (assembly.pluginIds.contains(entry.name)) {
+        await assembly.registerInstalled(entry);
         return;
       }
-      final word = await OpenMuseWordProductPlugin.load(
-        entry: entry,
-        installedDirectory: receiptMarket.directoryFor(entry),
-        trustedPublicKeyPem: await File(keyPath).readAsString(),
-        expectedKeyId: keyId,
-      );
-      if (existing != null) await registry.uninstall(entry.name);
-      registry.install(word);
-      return;
-    }
-    if (entry.name == pdfProductId) {
-      final keyPath =
-          Platform.environment['OPENMUSE_PDF_PRODUCT_PUBLIC_KEY'] ??
-          (await bundledPdfKey.exists() ? bundledPdfKey.path : null);
-      final identity = await bundledPdfIdentity.exists()
-          ? jsonDecode(await bundledPdfIdentity.readAsString()) as Map
-          : null;
-      final keyId =
-          Platform.environment['OPENMUSE_PDF_PRODUCT_KEY_ID'] ??
-          identity?['keyId'] as String?;
-      if (keyPath == null || keyId == null) {
-        debugPrint('PDF product trust key unavailable; editor not registered');
-        return;
-      }
-      final pdf = await OpenMusePdfProductPlugin.load(
-        entry: entry,
-        installedDirectory: receiptMarket.directoryFor(entry),
-        trustedPublicKeyPem: await File(keyPath).readAsString(),
-        expectedKeyId: keyId,
-        settings: settings,
-        openGeneratedDocument: openGeneratedPdfDocument,
-      );
-      if (existing != null) await registry.uninstall(entry.name);
-      registry.install(pdf);
-      await registry.activate(pdf.descriptor.id);
-      return;
-    }
-    if (entry.name == spreadsheetProductId) {
-      final keyPath =
-          Platform.environment['OPENMUSE_SPREADSHEET_PRODUCT_PUBLIC_KEY'] ??
-          (await bundledSpreadsheetKey.exists()
-              ? bundledSpreadsheetKey.path
-              : null);
-      final identity = await bundledSpreadsheetIdentity.exists()
-          ? jsonDecode(await bundledSpreadsheetIdentity.readAsString()) as Map
-          : null;
-      final keyId =
-          Platform.environment['OPENMUSE_SPREADSHEET_PRODUCT_KEY_ID'] ??
-          identity?['keyId'] as String?;
-      if (keyPath == null || keyId == null) {
-        debugPrint(
-          'Spreadsheet product trust key unavailable; editor not registered',
-        );
-        return;
-      }
-      final spreadsheet = await OpenMuseSpreadsheetProductPlugin.load(
-        entry: entry,
-        installedDirectory: receiptMarket.directoryFor(entry),
-        trustedPublicKeyPem: await File(keyPath).readAsString(),
-        expectedKeyId: keyId,
-      );
-      if (existing != null) await registry.uninstall(entry.name);
-      registry.install(spreadsheet);
-      return;
     }
     final node = resolveMarketDshRuntime(
       executablePath: Platform.resolvedExecutable,
@@ -1241,7 +1145,7 @@ Future<Widget> bootOpenMuseHost({
       throw StateError('APP_ACCOUNT_SCOPE_REVOKED');
     }
     final body = request.body;
-    if (body['method'] == 'apps/list')
+    if (body['method'] == 'apps/list') {
       return {
         'apps': [
           for (final app in remoteApps)
@@ -1255,10 +1159,12 @@ Future<Widget> bootOpenMuseHost({
             },
         ],
       };
+    }
     final app = remoteApps.singleWhere((app) => app.id == body['appId']);
     final params = Map<String, Object?>.from(body['params'] as Map? ?? {});
-    if (body['method'] == 'data/read')
+    if (body['method'] == 'data/read') {
       return app.readDataResource(params['uri'] as String);
+    }
     return app.request(body['method'] as String, params);
   };
   resourceAgents.appToolCall = appRouter.call;
@@ -1383,88 +1289,25 @@ Future<Widget> bootOpenMuseHost({
   final installedMcpEntries = macAppStoreDistribution
       ? [?fixedBundledPptx]
       : await receiptMarket.installedEntries();
-  // The native Word editor must be available for a restored DOCX tab. Other
-  // MCP servers are probed after the Host has painted its first frame: an
-  // unresponsive installed plugin must never hold the entire window on the
-  // launch spinner.
+  // Restore explicitly composed editors before reopening their resource tabs.
   for (final entry in installedMcpEntries.where(
     (entry) =>
-        entry.name == wordProductId ||
-        entry.name == pdfProductId ||
-        entry.name == spreadsheetProductId ||
+        assembledPluginIds.contains(entry.name) ||
         entry.name == 'io.openmuse/genoffice-pptx',
   )) {
     try {
       await registerMcp(entry);
     } catch (error) {
-      debugPrint('Word product registration failed: $error');
+      debugPrint('Composed plugin registration failed: ${error.runtimeType}');
     }
   }
-  if (registry.plugin(wordProductId) == null &&
-      await bundledWordIdentity.exists() &&
-      await bundledWordKey.exists()) {
-    try {
-      final identity =
-          jsonDecode(await bundledWordIdentity.readAsString()) as Map;
-      registry.install(
-        await OpenMuseWordProductPlugin.loadBundled(
-          bundleFile: File(p.join(bundledWordRoot.path, 'word.mcpb')),
-          trustedPublicKeyPem: await bundledWordKey.readAsString(),
-          expectedKeyId: identity['keyId'] as String,
-          expectedVersion: identity['version'] as String,
-        ),
-      );
-    } catch (error) {
-      debugPrint('Bundled Word product registration failed: $error');
-    }
-  }
-  if (registry.plugin(pdfProductId) == null &&
-      await bundledPdfIdentity.exists() &&
-      await bundledPdfKey.exists()) {
-    try {
-      final identity =
-          jsonDecode(await bundledPdfIdentity.readAsString()) as Map;
-      final pdf = await OpenMusePdfProductPlugin.loadBundled(
-        bundleFile: File(p.join(bundledPdfRoot.path, 'pdf.mcpb')),
-        trustedPublicKeyPem: await bundledPdfKey.readAsString(),
-        expectedKeyId: identity['keyId'] as String,
-        expectedVersion: identity['version'] as String,
-        settings: settings,
-        openGeneratedDocument: openGeneratedPdfDocument,
-      );
-      registry.install(pdf);
-      await registry.activate(pdf.descriptor.id);
-    } catch (error) {
-      debugPrint('Bundled PDF product registration failed: $error');
-    }
-  }
-  if (registry.plugin(spreadsheetProductId) == null &&
-      await bundledSpreadsheetIdentity.exists() &&
-      await bundledSpreadsheetKey.exists()) {
-    try {
-      final identity =
-          jsonDecode(await bundledSpreadsheetIdentity.readAsString()) as Map;
-      registry.install(
-        await OpenMuseSpreadsheetProductPlugin.loadBundled(
-          bundleFile: File(
-            p.join(bundledSpreadsheetRoot.path, 'spreadsheet.mcpb'),
-          ),
-          trustedPublicKeyPem: await bundledSpreadsheetKey.readAsString(),
-          expectedKeyId: identity['keyId'] as String,
-          expectedVersion: identity['version'] as String,
-        ),
-      );
-    } catch (error) {
-      debugPrint('Bundled Spreadsheet product registration failed: $error');
-    }
+  for (final assembly in assemblies) {
+    await assembly.restoreBundled();
   }
   unawaited(
     Future<void>(() async {
       for (final entry in installedMcpEntries.where(
-        (entry) =>
-            entry.name != wordProductId &&
-            entry.name != pdfProductId &&
-            entry.name != spreadsheetProductId,
+        (entry) => !assembledPluginIds.contains(entry.name),
       )) {
         try {
           await registerMcp(entry).timeout(const Duration(seconds: 10));
@@ -1474,53 +1317,6 @@ Future<Widget> bootOpenMuseHost({
       }
     }),
   );
-  final wordE2eDocument = kDebugMode && supportOverride != null
-      ? Platform.environment['OPENMUSE_E2E_OPEN_DOCX']
-      : null;
-  if (wordE2eDocument != null) {
-    final document = File(wordE2eDocument).absolute;
-    if (await document.exists() && registry.plugin(wordProductId) != null) {
-      controller.openResource(
-        OpenMuseResource(
-          uri: document.uri,
-          displayName: p.basename(document.path),
-          mediaType: wordDocxMediaType,
-        ),
-      );
-    }
-  }
-  final pdfE2eDocument = kDebugMode && supportOverride != null
-      ? Platform.environment['OPENMUSE_E2E_OPEN_PDF']
-      : null;
-  if (pdfE2eDocument != null) {
-    final document = File(pdfE2eDocument).absolute;
-    if (await document.exists() && registry.plugin(pdfProductId) != null) {
-      controller.openResource(
-        OpenMuseResource(
-          uri: document.uri,
-          displayName: p.basename(document.path),
-          mediaType: 'application/pdf',
-        ),
-      );
-    }
-  }
-  final spreadsheetE2eDocument = kDebugMode && supportOverride != null
-      ? Platform.environment['OPENMUSE_E2E_OPEN_XLSX']
-      : null;
-  if (spreadsheetE2eDocument != null) {
-    final document = File(spreadsheetE2eDocument).absolute;
-    if (await document.exists() &&
-        registry.plugin(spreadsheetProductId) != null) {
-      controller.openResource(
-        OpenMuseResource(
-          uri: document.uri,
-          displayName: p.basename(document.path),
-          mediaType:
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ),
-      );
-    }
-  }
   unawaited(() async {
     try {
       await registry.activate(authenticationPlugin.descriptor.id);

@@ -99,14 +99,6 @@
     "common.cloudConnectHelp": "如何连接",
     "common.cloudNoDesktop": "暂无在线 Desktop。",
     "common.cloudLoadingDesktop": "正在查找 Desktop…",
-    "common.cloudDesktopError": "暂时无法加载设备，请重新打开。",
-    "desktop.plugin.marketplace": "插件市场",
-    "desktop.account": "账号",
-    "desktop.open.workspace": "打开工作区",
-    "desktop.local.workspace": "本地工作区",
-    "document.sign.in.to.edit.smartdocument": "登录以编辑智能文档",
-    "document.smartdocument.read.only": "智能文档 · 只读浏览",
-    "document.this.document.is.not.shared.or.sharing.has.ended": "此文档未开启分享或已停止分享。",
-    "document.live.content.read.only": "实时内容 · 只读"
+    "common.cloudDesktopError": "暂时无法加载设备，请重新打开。"
   }
 }

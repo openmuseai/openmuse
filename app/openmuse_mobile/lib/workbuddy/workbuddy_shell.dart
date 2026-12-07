@@ -286,6 +286,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   @override
   void initState() {
     super.initState();
+    _draftScope = _currentDraftScope;
+    _draftDevice = controller.selectedDeviceId;
     controller.beforeLeavingApps = () async =>
         await _workbenchKey.currentState?.requestLeave() ?? true;
     WidgetsBinding.instance.addObserver(this);

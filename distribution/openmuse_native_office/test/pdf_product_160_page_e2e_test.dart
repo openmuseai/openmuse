@@ -14,7 +14,7 @@ import 'package:pdf_rebuild_flutter/main.dart' show PdfWorkspace;
 import 'package:pdf_rebuild_flutter/pdf_product_backend.dart';
 import 'package:pdf_rebuild_flutter/pdf_page_operations.dart';
 
-import 'package:openmuse_host/src/host/pdf_product_plugin.dart';
+import 'package:openmuse_native_office/src/pdf_product_plugin.dart';
 import 'package:openmuse_host/src/host/local_settings.dart';
 
 void main() {

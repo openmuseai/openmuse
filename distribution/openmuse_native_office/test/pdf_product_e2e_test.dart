@@ -15,9 +15,9 @@ import 'package:pdf_rebuild_flutter/pdf_product_backend.dart';
 import 'package:pdf_rebuild_flutter/pdf_product_chrome.dart';
 import 'package:pdf_rebuild_flutter/pdf_document_status.dart';
 
-import 'package:openmuse_host/src/host/pdf_product_plugin.dart';
+import 'package:openmuse_native_office/src/pdf_product_plugin.dart';
 import 'package:openmuse_host/src/host/local_settings.dart';
-import 'package:openmuse_host/src/host/pdf_generated_document_port.dart';
+import 'package:openmuse_native_office/src/pdf_generated_document_port.dart';
 import 'package:openmuse_host/src/host/workspace_controller.dart';
 
 void main() {

@@ -11,6 +11,10 @@
     "shell.signInCloud": "Sign in to access Cloud workspaces",
     "shell.workspacesFailed": "Unable to load workspaces",
     "shell.noWorkspaces": "No workspaces available",
-    "shell.desktopDirect": "Desktop · same-account connection"
+    "shell.desktopDirect": "Desktop · same-account connection",
+    "shell.plugin.marketplace": "Plugin Marketplace",
+    "shell.account": "Account",
+    "shell.open.workspace": "Open workspace",
+    "shell.local.workspace": "Local workspace"
   }
 }

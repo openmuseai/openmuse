@@ -165,7 +165,7 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
             authentication: auth,
             cloudLabel: stringsOf(
               context,
-            ).format('document.sign.in.to.edit.smartdocument'),
+            ).format('files.sign.in.to.edit.smartdocument'),
             termsUri: widget.config?.linkUri(
               LinkId.terms,
               locale: stringsOf(context).locale,
@@ -182,9 +182,7 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(
-          stringsOf(context).format('document.smartdocument.read.only'),
-        ),
+        title: Text(stringsOf(context).format('files.smartdocument.read.only')),
         actions: [
           TextButton.icon(
             key: const ValueKey('public-document-edit'),
@@ -203,7 +201,7 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
                 children: [
                   Text(
                     stringsOf(context).format(
-                      'document.this.document.is.not.shared.or.sharing.has.ended',
+                      'files.this.document.is.not.shared.or.sharing.has.ended',
                     ),
                   ),
                   TextButton(
@@ -221,7 +219,7 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
               media: _media,
               statusLabel: stringsOf(
                 context,
-              ).format('document.live.content.read.only'),
+              ).format('files.live.content.read.only'),
             ),
     );
   }

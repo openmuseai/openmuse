@@ -15572,7 +15572,7 @@
       "sourceRevision": 3,
       "sources": []
     },
-    "agent.confirm.ai.data.sharing.in.the.agent.pane": {
+    "dsh.confirm.ai.data.sharing.in.the.agent.pane": {
       "parameters": [],
       "messages": {
         "en": "Confirm AI data sharing in the Agent pane.",
@@ -15582,7 +15582,7 @@
       "sourceRevision": 3,
       "sources": []
     },
-    "agent.unable.to.connect.to.dsh.sidebar": {
+    "dsh.unable.to.connect.to.dsh.sidebar": {
       "parameters": [],
       "messages": {
         "en": "Unable to connect to DSH sidebar",
@@ -15592,7 +15592,7 @@
       "sourceRevision": 3,
       "sources": []
     },
-    "agent.ai.data.sharing": {
+    "dsh.ai.data.sharing": {
       "parameters": [],
       "messages": {
         "en": "AI data sharing",
@@ -15602,7 +15602,7 @@
       "sourceRevision": 3,
       "sources": []
     },
-    "agent.your.messages.attachments.and.file.content.you.ask.the.assistant": {
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": {
       "parameters": [],
       "messages": {
         "en": "Your messages, attachments and file content you ask the assistant to use are sent to DeepSeek or the other model provider you configure. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
@@ -15612,7 +15612,7 @@
       "sourceRevision": 3,
       "sources": []
     },
-    "agent.allow.ai.sharing": {
+    "dsh.allow.ai.sharing": {
       "parameters": [],
       "messages": {
         "en": "Allow AI sharing",
@@ -15682,83 +15682,83 @@
       "sourceRevision": 3,
       "sources": []
     },
-    "desktop.plugin.marketplace": {
+    "shell.plugin.marketplace": {
       "parameters": [],
       "messages": {
         "en": "Plugin Marketplace",
         "zh-Hans": "插件市场"
       },
-      "namespace": "common",
+      "namespace": "shell",
       "sourceRevision": 3,
       "sources": []
     },
-    "desktop.account": {
+    "shell.account": {
       "parameters": [],
       "messages": {
         "en": "Account",
         "zh-Hans": "账号"
       },
-      "namespace": "common",
+      "namespace": "shell",
       "sourceRevision": 3,
       "sources": []
     },
-    "desktop.open.workspace": {
+    "shell.open.workspace": {
       "parameters": [],
       "messages": {
         "en": "Open workspace",
         "zh-Hans": "打开工作区"
       },
-      "namespace": "common",
+      "namespace": "shell",
       "sourceRevision": 3,
       "sources": []
     },
-    "desktop.local.workspace": {
+    "shell.local.workspace": {
       "parameters": [],
       "messages": {
         "en": "Local workspace",
         "zh-Hans": "本地工作区"
       },
-      "namespace": "common",
+      "namespace": "shell",
       "sourceRevision": 3,
       "sources": []
     },
-    "document.sign.in.to.edit.smartdocument": {
+    "files.sign.in.to.edit.smartdocument": {
       "parameters": [],
       "messages": {
         "en": "Sign in to edit SmartDocument",
         "zh-Hans": "登录以编辑智能文档"
       },
-      "namespace": "common",
+      "namespace": "files",
       "sourceRevision": 3,
       "sources": []
     },
-    "document.smartdocument.read.only": {
+    "files.smartdocument.read.only": {
       "parameters": [],
       "messages": {
         "en": "SmartDocument · Read only",
         "zh-Hans": "智能文档 · 只读浏览"
       },
-      "namespace": "common",
+      "namespace": "files",
       "sourceRevision": 3,
       "sources": []
     },
-    "document.this.document.is.not.shared.or.sharing.has.ended": {
+    "files.this.document.is.not.shared.or.sharing.has.ended": {
       "parameters": [],
       "messages": {
         "en": "This document is not shared or sharing has ended.",
         "zh-Hans": "此文档未开启分享或已停止分享。"
       },
-      "namespace": "common",
+      "namespace": "files",
       "sourceRevision": 3,
       "sources": []
     },
-    "document.live.content.read.only": {
+    "files.live.content.read.only": {
       "parameters": [],
       "messages": {
         "en": "Live content · Read only",
         "zh-Hans": "实时内容 · 只读"
       },
-      "namespace": "common",
+      "namespace": "files",
       "sourceRevision": 3,
       "sources": []
     }

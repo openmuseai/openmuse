@@ -4,6 +4,10 @@
   "namespace": "files",
   "sourceRevision": 3,
   "messages": {
-    "files.count": "{count, plural, =0 {No files} one {# file} other {# files}}"
+    "files.count": "{count, plural, =0 {No files} one {# file} other {# files}}",
+    "files.sign.in.to.edit.smartdocument": "Sign in to edit SmartDocument",
+    "files.smartdocument.read.only": "SmartDocument · Read only",
+    "files.this.document.is.not.shared.or.sharing.has.ended": "This document is not shared or sharing has ended.",
+    "files.live.content.read.only": "Live content · Read only"
   }
 }

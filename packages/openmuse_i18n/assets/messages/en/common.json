@@ -99,14 +99,6 @@
     "common.cloudConnectHelp": "How to connect",
     "common.cloudNoDesktop": "No desktops online.",
     "common.cloudLoadingDesktop": "Looking for desktops…",
-    "common.cloudDesktopError": "Couldn’t load devices. Reopen to try again.",
-    "desktop.plugin.marketplace": "Plugin Marketplace",
-    "desktop.account": "Account",
-    "desktop.open.workspace": "Open workspace",
-    "desktop.local.workspace": "Local workspace",
-    "document.sign.in.to.edit.smartdocument": "Sign in to edit SmartDocument",
-    "document.smartdocument.read.only": "SmartDocument · Read only",
-    "document.this.document.is.not.shared.or.sharing.has.ended": "This document is not shared or sharing has ended.",
-    "document.live.content.read.only": "Live content · Read only"
+    "common.cloudDesktopError": "Couldn’t load devices. Reopen to try again."
   }
 }

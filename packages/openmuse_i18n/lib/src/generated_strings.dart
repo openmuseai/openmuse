@@ -120,16 +120,6 @@ final class OpenMuseStrings {
   String adminValidate() => format("admin.validate");
   String adminValidateStep() => format("admin.validateStep");
   String adminWorkspace() => format("admin.workspace");
-  String agentAiDataSharing() => format("agent.ai.data.sharing");
-  String agentAllowAiSharing() => format("agent.allow.ai.sharing");
-  String agentConfirmAiDataSharingInTheAgentPane() =>
-      format("agent.confirm.ai.data.sharing.in.the.agent.pane");
-  String agentUnableToConnectToDshSidebar() =>
-      format("agent.unable.to.connect.to.dsh.sidebar");
-  String
-  agentYourMessagesAttachmentsAndFileContentYouAskTheAssistant() => format(
-    "agent.your.messages.attachments.and.file.content.you.ask.the.assistant",
-  );
   String authAccountSectionTitle() => format("auth.accountSectionTitle");
   String authAgreementConjunction() => format("auth.agreementConjunction");
   String authAgreementPrefix() => format("auth.agreementPrefix");
@@ -596,23 +586,13 @@ final class OpenMuseStrings {
   String commonRouteUnavailable() => format("common.routeUnavailable");
   String commonSave() => format("common.save");
   String commonServiceRegion() => format("common.serviceRegion");
-  String desktopAccount() => format("desktop.account");
-  String desktopLocalWorkspace() => format("desktop.local.workspace");
-  String desktopOpenWorkspace() => format("desktop.open.workspace");
-  String desktopPluginMarketplace() => format("desktop.plugin.marketplace");
-  String documentLiveContentReadOnly() =>
-      format("document.live.content.read.only");
-  String documentSignInToEditSmartdocument() =>
-      format("document.sign.in.to.edit.smartdocument");
-  String documentSmartdocumentReadOnly() =>
-      format("document.smartdocument.read.only");
-  String documentThisDocumentIsNotSharedOrSharingHasEnded() =>
-      format("document.this.document.is.not.shared.or.sharing.has.ended");
   String dshActiveCount({required Object? count}) =>
       format("dsh.activeCount", {"count": count});
   String dshAddContent() => format("dsh.addContent");
+  String dshAiDataSharing() => format("dsh.ai.data.sharing");
   String dshAllFiles({required Object? count}) =>
       format("dsh.allFiles", {"count": count});
+  String dshAllowAiSharing() => format("dsh.allow.ai.sharing");
   String dshAnswerRequired() => format("dsh.answerRequired");
   String dshAnswerResult() => format("dsh.answerResult");
   String dshAnswerSent() => format("dsh.answerSent");
@@ -630,6 +610,8 @@ final class OpenMuseStrings {
   String dshCompletedCount({required Object? count}) =>
       format("dsh.completedCount", {"count": count});
   String dshComposer() => format("dsh.composer");
+  String dshConfirmAiDataSharingInTheAgentPane() =>
+      format("dsh.confirm.ai.data.sharing.in.the.agent.pane");
   String dshConnecting() => format("dsh.connecting");
   String dshContinue() => format("dsh.continue");
   String dshConversation() => format("dsh.conversation");
@@ -705,6 +687,8 @@ final class OpenMuseStrings {
   String dshTrail() => format("dsh.trail");
   String dshTurnSteps({required Object? turns, required Object? steps}) =>
       format("dsh.turnSteps", {"turns": turns, "steps": steps});
+  String dshUnableToConnectToDshSidebar() =>
+      format("dsh.unable.to.connect.to.dsh.sidebar");
   String dshUnifiedDiff() => format("dsh.unifiedDiff");
   String dshUnsupported() => format("dsh.unsupported");
   String dshUnsupportedNames({required Object? names}) =>
@@ -719,8 +703,18 @@ final class OpenMuseStrings {
   String dshWriteFiles() => format("dsh.writeFiles");
   String dshWriting() => format("dsh.writing");
   String dshWritten() => format("dsh.written");
+  String dshYourMessagesAttachmentsAndFileContentYouAskTheAssistant() => format(
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant",
+  );
   String filesCount({required Object? count}) =>
       format("files.count", {"count": count});
+  String filesLiveContentReadOnly() => format("files.live.content.read.only");
+  String filesSignInToEditSmartdocument() =>
+      format("files.sign.in.to.edit.smartdocument");
+  String filesSmartdocumentReadOnly() =>
+      format("files.smartdocument.read.only");
+  String filesThisDocumentIsNotSharedOrSharingHasEnded() =>
+      format("files.this.document.is.not.shared.or.sharing.has.ended");
   String htmlBack() => format("html.back");
   String htmlBrowseAuthorizedDesktopWorkspaces() =>
       format("html.browse_authorized_desktop_workspaces");
@@ -1652,10 +1646,14 @@ final class OpenMuseStrings {
       format("resourcecenter.versionUnavailable");
   String resourcecenterView() => format("resourcecenter.view");
   String resourcecenterWebLink() => format("resourcecenter.webLink");
+  String shellAccount() => format("shell.account");
   String shellAccountDevices() => format("shell.accountDevices");
   String shellDesktopDirect() => format("shell.desktopDirect");
+  String shellLocalWorkspace() => format("shell.local.workspace");
   String shellNoWorkspaces() => format("shell.noWorkspaces");
   String shellNotSignedIn() => format("shell.notSignedIn");
+  String shellOpenWorkspace() => format("shell.open.workspace");
+  String shellPluginMarketplace() => format("shell.plugin.marketplace");
   String shellRefreshWorkspaces() => format("shell.refreshWorkspaces");
   String shellSignInCloud() => format("shell.signInCloud");
   String shellSignOut() => format("shell.signOut");

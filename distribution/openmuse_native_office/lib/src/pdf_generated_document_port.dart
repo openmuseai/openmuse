@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:path/path.dart' as p;
 
-import 'workspace_controller.dart';
+import 'package:openmuse_host/openmuse_host_desktop_composition.dart';
 
 /// Host navigation adapter for a durable PDF product output.
 Future<void> openGeneratedPdfInWorkspace(

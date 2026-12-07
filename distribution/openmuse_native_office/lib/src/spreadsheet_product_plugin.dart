@@ -8,7 +8,7 @@ import 'package:openmuse_spreadsheet_product/openmuse_spreadsheet_product.dart';
 import 'package:path/path.dart' as p;
 import 'package:spreadsheet_editor/spreadsheet_editor.dart';
 
-import 'mcp_market.dart';
+import 'package:openmuse_host/openmuse_host_desktop_composition.dart';
 
 const spreadsheetProductId = 'io.openmuse/spreadsheet';
 

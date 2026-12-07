@@ -49,7 +49,7 @@ final class _DshNavigationState extends State<DshNavigation> {
           child: Text(
             stringsOf(
               context,
-            ).format('agent.confirm.ai.data.sharing.in.the.agent.pane'),
+            ).format('dsh.confirm.ai.data.sharing.in.the.agent.pane'),
           ),
         );
       }
@@ -78,7 +78,7 @@ final class _DshNavigationState extends State<DshNavigation> {
               Text(
                 stringsOf(
                   context,
-                ).format('agent.unable.to.connect.to.dsh.sidebar'),
+                ).format('dsh.unable.to.connect.to.dsh.sidebar'),
               ),
               TextButton(
                 onPressed: _start,

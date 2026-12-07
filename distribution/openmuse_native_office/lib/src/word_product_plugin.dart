@@ -8,7 +8,7 @@ import 'package:openmuse_word_product/openmuse_word_product.dart';
 import 'package:path/path.dart' as p;
 import 'package:word_editor/word_editor.dart';
 
-import 'mcp_market.dart';
+import 'package:openmuse_host/openmuse_host_desktop_composition.dart';
 
 const wordProductId = 'io.openmuse/word';
 const wordDocxMediaType =

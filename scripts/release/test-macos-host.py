@@ -45,12 +45,18 @@ def main():
         SPREADSHEET_PRODUCT_E2E_UI_FONT='/System/Library/Fonts/Supplemental/Arial Unicode.ttf',
         SPREADSHEET_PRODUCT_E2E_ICON_FONT=str(flutter / 'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     )
-    results = {'kind': 'host-automated-tests', 'signedReleaseAcceptance': False,
+    results = {'kind': 'explicit-native-office-automated-tests', 'signedReleaseAcceptance': False,
                'bundledProductVersions': versions, 'checks': {}}
-    for name, command in [('analyze', ['flutter', 'analyze', '--no-pub']),
-                          ('tests', ['flutter', 'test', '--no-pub', '--reporter', 'expanded'])]:
+    native = ROOT / 'distribution/openmuse_native_office'
+    for name, command, directory in [
+        ('analyze', ['flutter', 'analyze', '--no-pub'], ROOT / 'app/openmuse_host'),
+        ('tests', ['flutter', 'test', '--no-pub', '--reporter', 'expanded'], ROOT / 'app/openmuse_host'),
+        ('native-pub', ['flutter', 'pub', 'get'], native),
+        ('native-analyze', ['flutter', 'analyze', '--no-pub'], native),
+        ('native-tests', ['flutter', 'test', '--no-pub', '--reporter', 'expanded'], native),
+    ]:
         with (output / f'{name}.txt').open('w') as log:
-            result = subprocess.run(command, cwd=ROOT / 'app/openmuse_host', env=env,
+            result = subprocess.run(command, cwd=directory, env=env,
                                     stdout=log, stderr=subprocess.STDOUT)
         results['checks'][name] = {'exitCode': result.returncode, 'log': f'{name}.txt'}
         print(f'{name}: exit {result.returncode}', flush=True)

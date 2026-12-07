@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import '../../../scripts/ci/local_account_file.dart';
 import 'package:flutter/material.dart';

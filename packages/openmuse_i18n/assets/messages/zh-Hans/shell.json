@@ -11,6 +11,10 @@
     "shell.signInCloud": "请登录以访问 Cloud Workspace",
     "shell.workspacesFailed": "工作区加载失败",
     "shell.noWorkspaces": "没有可用的 Workspace",
-    "shell.desktopDirect": "Desktop · 同账号免码连接"
+    "shell.desktopDirect": "Desktop · 同账号免码连接",
+    "shell.plugin.marketplace": "插件市场",
+    "shell.account": "账号",
+    "shell.open.workspace": "打开工作区",
+    "shell.local.workspace": "本地工作区"
   }
 }

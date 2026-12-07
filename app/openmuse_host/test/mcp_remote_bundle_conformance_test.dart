@@ -74,8 +74,9 @@ void main() {
         (key) => key.contains('token'),
       )) {
         final token = configuration[key];
-        if (token is String && token.isNotEmpty)
+        if (token is String && token.isNotEmpty) {
           expect(text.contains(token), isFalse);
+        }
       }
     },
     skip: bundlePath == null || configurationText == null || toolName == null
