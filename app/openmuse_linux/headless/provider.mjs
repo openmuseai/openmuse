@@ -1,13 +1,18 @@
 // Backend-only lifecycle adapter. Never expose the lifecycle key to a tenant.
 import { randomBytes } from 'node:crypto';
 
-export function modelEnvironment({ modelEndpoint, modelKey, modelId, modelProtocol }) {
-  const selection = modelId ? { DSH_MODEL: modelId } : {};
-  if (modelProtocol === 'opencode-go') {
-    return { ...selection, OPENMUSE_MODEL_PROTOCOL: modelProtocol,
-      OPENMUSE_MODEL_BROKER: modelEndpoint, OPENMUSE_MODEL_TOKEN: modelKey };
-  }
-  return { ...selection, DEEPSEEK_BASE_URL: modelEndpoint, DEEPSEEK_API_KEY: modelKey };
+export function modelEnvironment({ brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit }) {
+  if (!brokerEndpoint || !/^[a-f0-9]{64}$/.test(brokerToken ?? '')
+      || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/.test(modelId ?? '')
+      || !Number.isSafeInteger(contextWindow) || !Number.isSafeInteger(outputLimit)
+      || outputLimit < 1 || contextWindow <= outputLimit) throw Error('MANAGED_MODEL_CONFIG_INVALID');
+  return {
+    OPENMUSE_MODEL_BROKER: brokerEndpoint,
+    OPENMUSE_MODEL_TOKEN: brokerToken,
+    OPENMUSE_MODEL_ALIAS: modelId,
+    OPENMUSE_MODEL_CONTEXT: String(contextWindow),
+    OPENMUSE_MODEL_OUTPUT: String(outputLimit),
+  };
 }
 
 export class OpenSandboxProvider {
@@ -27,8 +32,8 @@ export class OpenSandboxProvider {
     if (!response.ok) throw Error(`PROVIDER_HTTP_${response.status}`);
     return response.status === 204 ? undefined : response.json();
   }
-  async create({ leaseRef, capability, sharedEndpoint, modelEndpoint, modelKey, modelId, modelProtocol, ttlSeconds = 900, memoryMiB = 512, experimentalLowMemory = false }) {
-    if (!/^[a-f0-9]{64}$/.test(leaseRef) || !capability || !modelKey || !Number.isInteger(ttlSeconds) || ttlSeconds < 60 || ttlSeconds > 900 || ![192,256,512,768,1024].includes(memoryMiB) || (memoryMiB < 512 && !experimentalLowMemory)) throw Error('LEASE_CONFIG_INVALID');
+  async create({ leaseRef, capability, sharedEndpoint, brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit, ttlSeconds = 900, memoryMiB = 512, experimentalLowMemory = false }) {
+    if (!/^[a-f0-9]{64}$/.test(leaseRef) || !capability || !Number.isInteger(ttlSeconds) || ttlSeconds < 60 || ttlSeconds > 900 || ![192,256,512,768,1024].includes(memoryMiB) || (memoryMiB < 512 && !experimentalLowMemory)) throw Error('LEASE_CONFIG_INVALID');
     const accessToken = randomBytes(32).toString('hex');
     // Docker direct ingress does not support Kubernetes secureAccess. The backend
     // gateway is the only network caller and adds the per-lease agent bearer.
@@ -37,7 +42,7 @@ export class OpenSandboxProvider {
     // it is never an automatic fallback when a sidecar request fails.
     // OpenSandbox metadata follows Kubernetes' 63-character label limit.
     // This diagnostic prefix is never used for authorization or lease lookup.
-    const sandbox = await this.request('POST', '/sandboxes', { image: { uri: this.image }, timeout: ttlSeconds, resourceLimits: { cpu: '1000m', memory: `${memoryMiB}Mi` }, entrypoint: ['node','/opt/openmuse/agent.mjs'], metadata: { 'openmuse.lease': leaseRef.slice(0, 63), 'openmuse.version': '1.0.4' }, env: { OPENMUSE_ENDPOINT: sharedEndpoint, OPENMUSE_CAPABILITY: capability, AGENT_ACCESS_TOKEN: accessToken, AGENT_TTL_MS: String(ttlSeconds * 1000), ...modelEnvironment({ modelEndpoint, modelKey, modelId, modelProtocol }) }, ...(this.networkPolicyMode === 'sidecar' ? {networkPolicy: { defaultAction: 'deny', egress: this.allowedEgress.map(target => ({ action: 'allow', target })) }} : {}) });
+    const sandbox = await this.request('POST', '/sandboxes', { image: { uri: this.image }, timeout: ttlSeconds, resourceLimits: { cpu: '1000m', memory: `${memoryMiB}Mi` }, entrypoint: ['node','/opt/openmuse/agent.mjs'], metadata: { 'openmuse.lease': leaseRef.slice(0, 63), 'openmuse.version': '1.0.4' }, env: { OPENMUSE_ENDPOINT: sharedEndpoint, OPENMUSE_CAPABILITY: capability, AGENT_ACCESS_TOKEN: accessToken, AGENT_TTL_MS: String(ttlSeconds * 1000), ...modelEnvironment({ brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit }) }, ...(this.networkPolicyMode === 'sidecar' ? {networkPolicy: { defaultAction: 'deny', egress: this.allowedEgress.map(target => ({ action: 'allow', target })) }} : {}) });
     if (!sandbox?.id || !/^[\w-]{1,128}$/.test(sandbox.id)) throw Error('PROVIDER_INVALID_ID');
     try {
       const signed = this.serverProxy ? '?use_server_proxy=true' : this.ingressOrigin ? '?expires=' + (Math.floor(Date.now() / 1000) + ttlSeconds) : '';
@@ -71,7 +76,7 @@ export class OpenSandboxProvider {
 
 // Owns the delegated capability and provider allocation as a single lifecycle.
 export class LeaseCoordinator {
-  constructor({ provider, sharedEndpoint, tenantToken, modelEndpoint, modelKey }) { Object.assign(this, { provider, sharedEndpoint, tenantToken, modelEndpoint, modelKey }); this.leases = new Map(); }
+  constructor({ provider, sharedEndpoint, tenantToken, managedSelection }) { Object.assign(this, { provider, sharedEndpoint, tenantToken, managedSelection }); this.leases = new Map(); }
   async shared(path, body) {
     const response = await fetch(new URL(path, this.sharedEndpoint), { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000), headers: { authorization: `Bearer ${this.tenantToken}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (!response.ok) throw Error(`SHARED_HTTP_${response.status}`); return response.json();
@@ -79,7 +84,7 @@ export class LeaseCoordinator {
   async create(workspaceId, ttlSeconds = 900) {
     const lease = await this.shared('/v1/leases', { workspaceId, ttlMs: ttlSeconds * 1000 });
     try {
-      const allocation = await this.provider.create({ leaseRef: lease.leaseRef, capability: lease.capability, sharedEndpoint: this.sharedEndpoint, modelEndpoint: this.modelEndpoint, modelKey: this.modelKey, ttlSeconds });
+      const allocation = await this.provider.create({ leaseRef: lease.leaseRef, capability: lease.capability, sharedEndpoint: this.sharedEndpoint, ...this.managedSelection, ttlSeconds });
       const timer = setTimeout(() => this.release(lease.leaseRef).catch(() => {}), ttlSeconds * 1000); timer.unref();
       this.leases.set(lease.leaseRef, { ...allocation, timer });
       return { leaseRef: lease.leaseRef, expiresAtMs: lease.expiresAtMs, ...allocation };

@@ -4,15 +4,68 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+
+import 'managed_model.dart';
 
 enum DshSidecarState { stopped, configurationRequired, starting, ready, failed }
 
 final class DshSidecarSupervisor extends ChangeNotifier {
-  DshSidecarSupervisor({Map<String, String>? environment})
+  DshSidecarSupervisor({Map<String, String>? environment, this.managedAccount})
     : environment = environment ?? Platform.environment;
 
   final Map<String, String> environment;
+  final ManagedModelAccount? managedAccount;
+  ManagedQuote? managedQuote;
+  ({String available, String reserved, String plan, String membershipState})?
+  managedWallet;
+  ManagedModelBroker? _modelBroker;
+  Directory? _managedRunnerDirectory;
+  String? _modelOwner;
+  bool get managedApproved =>
+      _modelOwner != null && _modelOwner == managedAccount?.subject();
+
+  Future<void> approveManagedModel() async {
+    final account = managedAccount;
+    final quote = managedQuote;
+    final owner = account?.subject();
+    if (account == null || quote == null || owner == null) {
+      throw const ManagedModelFailure('SIGN_IN_REQUIRED');
+    }
+    final wallet = await account.enable(owner, quote);
+    if (owner != account.subject())
+      throw const ManagedModelFailure('SIGN_IN_REQUIRED');
+    _modelOwner = owner;
+    managedWallet = wallet;
+    notifyListeners();
+    await ensureStarted();
+  }
+
+  Future<void> _updateWallet(String owner) async {
+    final account = managedAccount;
+    if (_modelOwner != owner || account?.subject() != owner) return;
+    try {
+      final wallet = await account!.wallet(owner);
+      if (_modelOwner != owner || account.subject() != owner) return;
+      managedWallet = wallet;
+      notifyListeners();
+    } on Object {
+      // A wallet refresh failure must not replace a completed response.
+    }
+  }
+
+  Future<void> _renewManagedQuote(String owner) async {
+    if (_modelOwner != owner || managedAccount?.subject() != owner) return;
+    await stop();
+    if (managedAccount?.subject() != owner) return;
+    try {
+      await ensureStarted();
+    } on Object {
+      // The sidecar panel presents the new account or configuration status.
+    }
+  }
+
   static const requiresAiSharingConsent = bool.fromEnvironment(
     'OPENMUSE_MAC_APP_STORE',
   );
@@ -78,8 +131,6 @@ final class DshSidecarSupervisor extends ChangeNotifier {
     return patch.existsSync() ? patch.path : null;
   }
 
-  bool get hasModelKey => (environment['DEEPSEEK_API_KEY'] ?? '').isNotEmpty;
-
   Future<String> probeVersion() async {
     final cli = cliPath;
     if (cli == null || cli.isEmpty) {
@@ -125,6 +176,61 @@ final class DshSidecarSupervisor extends ChangeNotifier {
     logTail.clear();
     notifyListeners();
     try {
+      final managed = managedAccount;
+      final managedEnvironment = <String, String>{};
+      String? managedRunner;
+      if (managed != null) {
+        if (!managedApproved || managedQuote == null) {
+          final quote = await managed.quote();
+          if (generation != _generation) return;
+          managedQuote = quote;
+          state = DshSidecarState.configurationRequired;
+          notifyListeners();
+          return;
+        }
+        final owner = _modelOwner!;
+        final quote = managedQuote!;
+        final directory = await Directory.systemTemp.createTemp(
+          'openmuse-dsh-runtime-',
+        );
+        _managedRunnerDirectory = directory;
+        final runner = File(p.join(directory.path, 'runner.mjs'));
+        final asset = await rootBundle.load(
+          'packages/openmuse_dsh_plugin/assets/store-runner.mjs',
+        );
+        await runner.writeAsBytes(
+          asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes),
+        );
+        if (generation != _generation) {
+          if (await directory.exists()) await directory.delete(recursive: true);
+          return;
+        }
+        final broker = ManagedModelBroker(
+          managed,
+          quote,
+          owner,
+          onSettled: () => unawaited(_updateWallet(owner)),
+          onQuoteChanged: () => unawaited(_renewManagedQuote(owner)),
+        );
+        _modelBroker = broker;
+        final loopback = await broker.start();
+        if (generation != _generation) {
+          await broker.close();
+          if (await directory.exists()) await directory.delete(recursive: true);
+          return;
+        }
+        managedRunner = runner.path;
+        managedEnvironment.addAll({
+          'OPENMUSE_DSH_MANAGED': '1',
+          if (requiresAiSharingConsent) 'OPENMUSE_DSH_APP_STORE': '1',
+          'OPENMUSE_DSH_CLOSURE': dshClosureRoot(cli)!,
+          'OPENMUSE_DSH_BROKER_ORIGIN': loopback.toString(),
+          managedBrokerCredential: broker.capability,
+          'OPENMUSE_DSH_MODEL_ALIAS': quote.id,
+          'OPENMUSE_DSH_MODEL_CONTEXT': quote.contextWindow.toString(),
+          'OPENMUSE_DSH_MODEL_OUTPUT': quote.outputLimit.toString(),
+        });
+      }
       final runtime = resolveDshRuntime(
         executablePath: Platform.resolvedExecutable,
         environment: environment,
@@ -171,7 +277,18 @@ final class DshSidecarSupervisor extends ChangeNotifier {
           await Process.run('chmod', ['600', patch.path]);
         resourcePatches.add(patch.path);
       }
-      final command = const bool.fromEnvironment('OPENMUSE_MAC_APP_STORE')
+      final command = managedRunner != null
+          ? (
+              executable: runtime.nodeExecutable,
+              arguments: [
+                managedRunner,
+                for (final patch in [
+                  ...defaultPatchPaths,
+                  ...resourcePatches,
+                ]) ...['--patch', patch],
+              ],
+            )
+          : const bool.fromEnvironment('OPENMUSE_MAC_APP_STORE')
           ? (
               executable: runtime.nodeExecutable,
               arguments: [
@@ -208,8 +325,14 @@ final class DshSidecarSupervisor extends ChangeNotifier {
       final process = await Process.start(
         command.executable,
         command.arguments,
+        includeParentEnvironment: managed == null,
         environment: {
-          ...launchEnvironment,
+          if (managed == null)
+            ...launchEnvironment
+          else
+            for (final entry in launchEnvironment.entries)
+              if (_managedEnvAllowed(entry.key)) entry.key: entry.value,
+          ...managedEnvironment,
           'OPENMUSE_DSH_BRIDGE_TOKEN': bridgeToken,
         },
         workingDirectory: dshClosureRoot(cli),
@@ -255,7 +378,10 @@ final class DshSidecarSupervisor extends ChangeNotifier {
       if (generation != _generation) return;
       _process?.kill();
       _process = null;
-      state = DshSidecarState.failed;
+      await _closeManagedRuntime();
+      state = managedAccount != null && error is ManagedModelFailure
+          ? DshSidecarState.configurationRequired
+          : DshSidecarState.failed;
       lastError = error;
       debugPrint(
         'OpenMuse dsh: failed type=${error.runtimeType} error=$error tail=${logTail.join(' | ')}',
@@ -271,6 +397,10 @@ final class DshSidecarSupervisor extends ChangeNotifier {
     _process?.kill();
     _process = null;
     endpoint = null;
+    _modelOwner = null;
+    managedQuote = null;
+    managedWallet = null;
+    await _closeManagedRuntime();
     final directory = _resourcePatchDirectory;
     _resourcePatchDirectory = null;
     if (directory != null && await directory.exists())
@@ -296,23 +426,56 @@ final class DshSidecarSupervisor extends ChangeNotifier {
     });
   }
 
+  Future<void> _closeManagedRuntime() async {
+    final broker = _modelBroker;
+    final directory = _managedRunnerDirectory;
+    _modelBroker = null;
+    _managedRunnerDirectory = null;
+    await broker?.close();
+    if (directory != null && await directory.exists())
+      await directory.delete(recursive: true);
+  }
+
   String _redact(String value) {
-    final key = environment['DEEPSEEK_API_KEY'];
     final redacted = value.replaceAllMapped(
       RegExp(r'([?&]token=)[^\s&)]+'),
       (match) => '${match[1]}<redacted>',
     );
-    return key == null || key.isEmpty
+    final capability = _modelBroker?.capability;
+    return capability == null
         ? redacted
-        : redacted.replaceAll(key, '<redacted>');
+        : redacted.replaceAll(capability, '<redacted>');
   }
 
   @override
   void dispose() {
     _process?.kill();
+    unawaited(_closeManagedRuntime());
     super.dispose();
   }
 }
+
+bool _managedEnvAllowed(String key) => const {
+  'PATH',
+  'HOME',
+  'USERPROFILE',
+  'SYSTEMROOT',
+  'WINDIR',
+  'COMSPEC',
+  'TMPDIR',
+  'TMP',
+  'TEMP',
+  'LANG',
+  'LC_ALL',
+  'TERM',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'DSH_HOME',
+  'OPENMUSE_RESOURCE_MCP_URL',
+  'OPENMUSE_RESOURCE_MCP_TOKEN',
+  'OPENMUSE_CLI_BROKER_URL',
+  'OPENMUSE_CLI_BROKER_TOKEN',
+}.contains(key.toUpperCase());
 
 /// Only the authenticated readiness announcement belongs to the Web surface.
 /// Model hints and other startup diagnostics also contain clean loopback URLs.

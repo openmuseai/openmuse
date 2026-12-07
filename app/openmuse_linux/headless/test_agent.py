@@ -1,7 +1,7 @@
 """Authenticated remote HTTP/SSE transport and whole-lease lifecycle."""
 import json, os, pathlib, queue, secrets, socket, subprocess, threading, time, urllib.request, urllib.error
 from test_shared import Fixture, ROOT
-from test_dsh import Model, model_server
+from test_dsh import Model, managed_fixture_env, model_server
 from measure_linux import agent_api
 
 def run():
@@ -13,7 +13,7 @@ def run():
         directory=f.directory/'http-agent';directory.mkdir(); token=secrets.token_hex(32)
         launcher=directory/'openmuse';launcher.write_text('#!/bin/sh\nexec node '+str(pathlib.Path(__file__).parent/'openmuse.mjs')+' "$@"\n');launcher.chmod(0o700)
         with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
-        env={'PATH':str(directory)+':'+os.environ['PATH'],'LANG':'C.UTF-8','HOME':str(directory),'AGENT_PORT':str(port),'AGENT_ACCESS_TOKEN':token,'AGENT_WORKSPACE':str(directory),'DSH_BIN':str(ROOT/'target/dsh-closure/node_modules/@deepseek-ai/dsh/lib/bin.js'),'DEEPSEEK_API_KEY':'local-test-placeholder','DEEPSEEK_BASE_URL':'http://127.0.0.1:'+str(model.server_address[1]),'OPENMUSE_ENDPOINT':f.endpoint,'OPENMUSE_CAPABILITY':lease['capability'],'OPENMUSE_RESOURCE_REF':r['resourceRef'],'OPENMUSE_REVISION':r['revision'],'AGENT_TTL_MS':'30000'}
+        env={'PATH':str(directory)+':'+os.environ['PATH'],'LANG':'C.UTF-8','HOME':str(directory),'AGENT_PORT':str(port),'AGENT_ACCESS_TOKEN':token,'AGENT_WORKSPACE':str(directory),'DSH_BIN':str(ROOT/'target/dsh-closure/node_modules/@deepseek-ai/dsh/lib/bin.js'),**managed_fixture_env('http://127.0.0.1:'+str(model.server_address[1])),'OPENMUSE_ENDPOINT':f.endpoint,'OPENMUSE_CAPABILITY':lease['capability'],'OPENMUSE_RESOURCE_REF':r['resourceRef'],'OPENMUSE_REVISION':r['revision'],'AGENT_TTL_MS':'30000'}
         p=subprocess.Popen(['node',str(pathlib.Path(__file__).parent/'agent.mjs')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
         endpoint='http://127.0.0.1:'+str(port)
         for _ in range(100):

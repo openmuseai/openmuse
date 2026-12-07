@@ -6,7 +6,7 @@ until explicitly supplied; never describe these numbers as a production minimum.
 """
 import argparse, concurrent.futures, hashlib, json, os, pathlib, queue, secrets, socket, statistics, subprocess, threading, time, urllib.request, urllib.error
 from test_shared import Fixture
-from test_dsh import Model, model_server
+from test_dsh import Model, managed_fixture_env, model_server
 
 HERE=pathlib.Path(__file__).resolve().parent
 def docker(*args): return subprocess.check_output(['docker',*args],text=True).strip()
@@ -57,7 +57,7 @@ def run_case(f,model,profile,count,iteration,image,gvisor,tasks,limit,execd=None
             principal=['a','b'][i]
             r=f.upload(principal=principal);lease=f.api('POST','/v1/leases',{'workspaceId':'work','ttlMs':900000},principal=principal);lease_refs.append((lease['leaseRef'],principal))
             token=secrets.token_hex(32);name='om104-'+secrets.token_hex(5)
-            env={'AGENT_ACCESS_TOKEN':token,'AGENT_IDLE_MS':'900000','AGENT_TTL_MS':'900000','DEEPSEEK_API_KEY':'local-test-placeholder','DEEPSEEK_BASE_URL':'http://host.docker.internal:'+str(model.server_address[1]),'OPENMUSE_ENDPOINT':f.endpoint.replace('127.0.0.1','host.docker.internal'),'OPENMUSE_CAPABILITY':lease['capability'],'OPENMUSE_RESOURCE_REF':r['resourceRef'],'OPENMUSE_REVISION':r['revision']}
+            env={'AGENT_ACCESS_TOKEN':token,'AGENT_IDLE_MS':'900000','AGENT_TTL_MS':'900000',**managed_fixture_env('http://host.docker.internal:'+str(model.server_address[1])),'OPENMUSE_ENDPOINT':f.endpoint.replace('127.0.0.1','host.docker.internal'),'OPENMUSE_CAPABILITY':lease['capability'],'OPENMUSE_RESOURCE_REF':r['resourceRef'],'OPENMUSE_REVISION':r['revision']}
             exposed_port='44772' if execd else '8080'
             access_headers={}
             args=['run','-d','--platform','linux/arm64','--name',name,'--memory',str(limit)+'m','--memory-swap',str(limit)+'m','--cpus','1','--pids-limit','256','-p','127.0.0.1::'+exposed_port]

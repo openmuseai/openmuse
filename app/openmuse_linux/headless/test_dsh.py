@@ -7,6 +7,8 @@ class Model(http.server.BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_POST(self):
         request=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/v1/chat/completions':
+            return self.openai(request)
         last=request['messages'][-1]['content']
         has_result=isinstance(last,list) and any(block.get('type')=='tool_result' for block in last)
         if has_result:
@@ -23,6 +25,45 @@ class Model(http.server.BaseHTTPRequestHandler):
         frames=[{'type':'message_start','message':{'id':'msg-local','type':'message','role':'assistant','model':request['model'],'content':[],'usage':{'input_tokens':32,'output_tokens':0}}}, {'type':'content_block_start','index':0,'content_block':start}, {'type':'content_block_delta','index':0,'delta':delta}, {'type':'content_block_stop','index':0}, {'type':'message_delta','delta':{'stop_reason':reason,'stop_sequence':None},'usage':{'output_tokens':16}}, {'type':'message_stop'}]
         data=''.join('event: '+frame['type']+'\ndata: '+json.dumps(frame)+'\n\n' for frame in frames).encode()
         self.send_response(200); self.send_header('Content-Type','text/event-stream'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
+
+    def openai(self, request):
+        last = request['messages'][-1]
+        if last['role'] == 'tool':
+            Model.tool_results += 1
+            if 'resource' not in str(last['content']) or 'INVALID' in str(last['content']):
+                Model.failures += 1
+            delta, reason = {'content': 'Local tool roundtrip completed.'}, 'stop'
+        else:
+            Model.calls += 1
+            function = next(item['function'] for item in request.get('tools', [])
+                            if item['function']['name'] == 'bash' or item['function']['name'].endswith('__bash'))
+            command = 'openmuse inspect "$OPENMUSE_RESOURCE_REF" "$OPENMUSE_REVISION"'
+            delta, reason = {'tool_calls': [
+                {'index': 0, 'id': 'fixture_' + secrets.token_hex(6), 'type': 'function',
+                 'function': {'name': function['name'], 'arguments': json.dumps({'command': command})}}
+            ]}, 'tool_calls'
+        sample = {'id': 'chatcmpl-fixture', 'object': 'chat.completion.chunk', 'model': request['model'], 'created': 1}
+        events = [
+            {**sample, 'choices': [{'index': 0, 'delta': delta, 'finish_reason': None}]},
+            {**sample, 'choices': [{'index': 0, 'delta': {}, 'finish_reason': reason}]},
+            {**sample, 'choices': [], 'usage': {'prompt_tokens': 32, 'completion_tokens': 16, 'total_tokens': 48}}
+        ]
+        data = (''.join('data: ' + json.dumps(event) + '\n\n' for event in events) + 'data: [DONE]\n\n').encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def managed_fixture_env(origin):
+    return {
+        'OPENMUSE_MODEL_ALIAS': 'fixture-catalog-model',
+        'OPENMUSE_MODEL_BROKER': origin,
+        'OPENMUSE_MODEL_TOKEN': secrets.token_hex(32),
+        'OPENMUSE_MODEL_CONTEXT': '32768',
+        'OPENMUSE_MODEL_OUTPUT': '1024',
+    }
 
 def model_server(host='127.0.0.1'):
     server=socketserver.ThreadingTCPServer((host,0),Model)

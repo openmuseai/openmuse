@@ -8,10 +8,35 @@ import { createGateway } from '../gateway.mjs';
 test('task API denies another account and revoked workspace; restores a live lease and reclaims a closed agent', async () => {
   const ids = { a: '00000000-0000-0000-0000-000000000001', b: '00000000-0000-0000-0000-000000000002' };
   const workspaces = { a: '10000000-0000-0000-0000-000000000001', b: '10000000-0000-0000-0000-000000000002' };
+  const quote = { modelId: 'fixture', policyVersion: 'fixture-policy', priceVersion: 27, maxMicropoints: '5000000' };
+  const poolCredential = 'p'.repeat(64);
+  const runGrant = 'g'.repeat(64);
+  let issued = 0, revoked = 0;
   let member = true, removed = 0, stream, availableMiB = 2048, delegated = 0;
   const upstream = http.createServer((req, res) => {
     const account = req.headers.authorization === 'Bearer ' + 'a'.repeat(32) ? 'a' : 'b';
     const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
+    if (req.url === '/api/muse/model-platform/v1/bootstrap') return json({
+      capability: 'pilot', defaultModelId: quote.modelId, defaultRunMaxMicropoints: quote.maxMicropoints,
+      policy: { version: quote.policyVersion, noticeUrl: 'https://notice.example/policy' },
+    });
+    if (req.url === '/api/muse/model-platform/v1/models') return json({ items: [{
+      id: quote.modelId, displayName: 'Test', status: 'available', priceVersion: quote.priceVersion,
+      limits: { maxOutputTokens: 256, maxContextTokens: 2048 },
+    }] });
+    if (req.url.endsWith('/consents') || req.url.endsWith('/wallet/activate')) return json({});
+    if (req.url === '/internal/model-platform/v1/cloud/runs') {
+      assert.equal(req.headers['x-model-platform-pool'], poolCredential);
+      assert.equal(req.headers.authorization, 'Bearer ' + 'a'.repeat(32));
+      issued++;
+      return json({ run: { id: 'test-run' }, grant: { token: runGrant, expiresAt: new Date(Date.now()+80000) } });
+    }
+    if (req.url.endsWith('/revoke')) {
+      assert.equal(req.headers.authorization, 'Bearer ' + poolCredential);
+      revoked++;
+      res.writeHead(204);
+      return res.end();
+    }
     if (req.url === '/gotrue/user') return json({ id: ids[account] });
     if (req.url.startsWith('/api/workspace')) return json({ code: 0, data: member ? [{ workspace_id: workspaces[account], workspace_name: account, role: 'Owner' }] : [] });
     if (req.url === '/internal/v1/leases') { delegated++; return json({ leaseRef: randomBytes(32).toString('hex'), capability: 'e'.repeat(64), expiresAtMs: Date.now() + 60000 }); }
@@ -27,7 +52,7 @@ test('task API denies another account and revoked workspace; restores a live lea
   upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
   const origin = 'http://127.0.0.1:' + upstream.address().port;
   const service = createGateway({ cloudOrigin: origin, sharedOrigin: origin, brokerOrigin: origin,
-    modelOrigin: origin, modelKey: 'server-secret', issuerToken: 'i'.repeat(64), modelRecipient: 'Test',
+    modelPlatformOrigin: origin, modelPlatformPoolToken: poolCredential, issuerToken: 'i'.repeat(64),
     endpointOrigins: [origin], hostMemoryReserveMiB: 256 }, { create: async () => ({ sandboxId: 'sandbox', endpoint: origin, headers: {} }),
     delete: async () => { removed++; stream?.end(); } }, async () => availableMiB);
   service.gateway.listen(0, '127.0.0.1'); await once(service.gateway, 'listening');
@@ -42,8 +67,11 @@ test('task API denies another account and revoked workspace; restores a live lea
     assert.deepEqual((await (await request('b', '/tasks')).json()).tasks, []);
     assert.equal((await request('b', '/tasks', { workspaceId: workspaces.a })).status, 404);
     assert.equal((await request('a', '/tasks/' + task.id + '/resources/' + 'a'.repeat(64))).status, 404);
-    assert.equal((await request('b', '/leases', { workspaceId: workspaces.b, recipient: 'Test', taskId: task.id })).status, 404);
-    const lease = await (await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', taskId: task.id })).json();
+    assert.equal((await request('b', '/leases', { workspaceId: workspaces.b, recipient: 'Test', managedQuote: quote, taskId: task.id })).status, 404);
+    assert.equal((await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test',
+      managedQuote: { ...quote, priceVersion: quote.priceVersion - 1 }, taskId: task.id })).status, 409);
+    assert.equal(issued, 0);
+    const lease = await (await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', managedQuote: quote, taskId: task.id })).json();
     assert.equal((await (await request('a', '/tasks/' + task.id)).json()).activeLeaseRef, lease.leaseRef);
     assert.equal((await (await request('a', '/tasks')).json()).tasks[0].active, true);
     availableMiB = 200;
@@ -60,10 +88,12 @@ test('task API denies another account and revoked workspace; restores a live lea
     stream.write('data: {"seq":1,"method":"lease.closed"}\n\n');
     for (let i = 0; !removed && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 10));
     assert.equal(removed, 1);
+    assert.equal(revoked, 1);
+    assert.equal(issued, 1);
     const restored = await (await request('a', '/tasks/' + task.id)).json();
     assert.equal(restored.activeLeaseRef, undefined);
     assert.equal(restored.events.at(-1).method, 'lease.closed');
-    const next = await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', taskId: task.id });
+    const next = await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', managedQuote: quote, taskId: task.id });
     assert.equal(next.status, 201);
   } finally {
     await service.close(); upstream.closeAllConnections(); upstream.close();

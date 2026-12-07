@@ -6,6 +6,7 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'dsh_sidecar.dart';
 import 'dsh_web_view.dart';
+import 'managed_model.dart';
 import 'plugin_interaction.dart';
 
 final class DshPanel extends StatefulWidget {
@@ -29,6 +30,27 @@ final class DshPanel extends StatefulWidget {
 
 final class _DshPanelState extends State<DshPanel> {
   int _reloadToken = 0;
+  bool _approving = false;
+  String? _approvalError;
+
+  Future<void> _enableManaged() async {
+    setState(() {
+      _approving = true;
+      _approvalError = null;
+    });
+    try {
+      await widget.supervisor.approveManagedModel();
+    } on Object catch (error) {
+      if (mounted)
+        setState(
+          () => _approvalError = error is ManagedModelFailure
+              ? error.code
+              : 'MODEL_SERVICE_UNAVAILABLE',
+        );
+    } finally {
+      if (mounted) setState(() => _approving = false);
+    }
+  }
 
   @override
   void initState() {
@@ -79,6 +101,15 @@ final class _DshPanelState extends State<DshPanel> {
           children: [
             Column(
               children: [
+                if (widget.supervisor.managedWallet case final wallet?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 42, 8),
+                    child: Text(
+                      Localizations.localeOf(context).languageCode == 'zh'
+                          ? '会员 ${wallet.plan} · 可用 ${displayManagedPoints(wallet.available)} · 占用 ${displayManagedPoints(wallet.reserved)} 积分'
+                          : 'Plan ${wallet.plan} · ${displayManagedPoints(wallet.available)} available · ${displayManagedPoints(wallet.reserved)} reserved points',
+                    ),
+                  ),
                 Expanded(
                   child: !widget.supervisor.aiSharingAllowed
                       ? Center(
@@ -103,8 +134,8 @@ final class _DshPanelState extends State<DshPanel> {
                                             context,
                                           ).languageCode ==
                                           'zh'
-                                      ? '你发送的消息、附件，以及要求助手使用的文件内容，会传给 DeepSeek 或你配置的其他模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。'
-                                      : 'Your messages, attachments and file content you ask the assistant to use are sent to DeepSeek or the other model provider you configure. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.',
+                                      ? '你发送的消息、附件，以及要求助手使用的文件内容，会传给 托管模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。'
+                                      : 'Your messages, attachments and file content you ask the assistant to use are sent to the managed model provider. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.',
                                 ),
                                 const SizedBox(height: 20),
                                 FilledButton(
@@ -125,6 +156,14 @@ final class _DshPanelState extends State<DshPanel> {
                               ],
                             ),
                           ),
+                        )
+                      : widget.supervisor.managedQuote != null &&
+                            !widget.supervisor.managedApproved
+                      ? _ManagedConsent(
+                          quote: widget.supervisor.managedQuote!,
+                          busy: _approving,
+                          error: _approvalError,
+                          approve: _enableManaged,
                         )
                       : _PanelBody(
                           supervisor: widget.supervisor,
@@ -149,6 +188,62 @@ final class _DshPanelState extends State<DshPanel> {
     } catch (_) {
       // State and redacted diagnostics remain inside the plugin panel.
     }
+  }
+}
+
+final class _ManagedConsent extends StatelessWidget {
+  const _ManagedConsent({
+    required this.quote,
+    required this.busy,
+    required this.error,
+    required this.approve,
+  });
+  final ManagedQuote quote;
+  final bool busy;
+  final String? error;
+  final VoidCallback approve;
+
+  @override
+  Widget build(BuildContext context) {
+    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+    final points = displayManagedPoints(quote.budget);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(quote.title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Text(
+                chinese
+                    ? '消息与必要的任务内容会通过 OpenMuse 发送给托管模型供应商。每次模型调用最多预留 $points 积分，按实际用量结算。一个任务可能包含多次调用。'
+                    : 'OpenMuse sends your messages and the task content needed to respond to the managed model provider. Each call reserves up to $points points and settles actual usage. A task may make several calls.',
+              ),
+              const SizedBox(height: 8),
+              SelectableText(quote.notice.toString()),
+              if (error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  chinese
+                      ? '暂时无法启用托管 AI，请重试。'
+                      : 'Managed AI could not be enabled. Try again.',
+                ),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const ValueKey('enable-managed-ai'),
+                onPressed: busy ? null : approve,
+                child: Text(chinese ? '启用托管 AI' : 'Enable managed AI'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -240,6 +335,12 @@ final class _PanelBody extends StatelessWidget {
 
 String? _friendlyError(Object? error) {
   if (error == null) return null;
+  if (error is ManagedModelFailure)
+    return switch (error.code) {
+      'SIGN_IN_REQUIRED' => '登录后使用托管 AI。',
+      'MODEL_DISABLED' => '当前账号或地区尚未开通托管 AI。',
+      _ => '托管 AI 暂时不可用。',
+    };
   return error.toString().replaceFirst(
     RegExp(r'^(Bad state|StateError):\s*'),
     '',
