@@ -10,3 +10,6 @@ export 'src/gotrue_client.dart';
 export 'src/login_screen.dart';
 export 'src/login_theme.dart';
 export 'src/secure_session_store.dart';
+
+export 'src/additional_auth_policy.dart';
+export 'src/oauth_browser_native.dart';

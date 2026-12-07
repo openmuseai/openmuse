@@ -1,0 +1,152 @@
+{
+  "schema": "openmuse.ux104-review-evidence/1",
+  "localValidation": {
+    "at": "2026-12-07T08:34:45.075014Z",
+    "passed": true,
+    "checks": [
+      {
+        "id": "auth-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "auth-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "sdk-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "sdk-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "runtime-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "runtime-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "mobile-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "mobile-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "host-consumer",
+        "exitCode": 0
+      },
+      {
+        "id": "web-consumer",
+        "exitCode": 0
+      },
+      {
+        "id": "browser-auth-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "sms-hook-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "diff-check",
+        "exitCode": 0
+      }
+    ]
+  },
+  "mobileLiveCandidateResults": [
+    {
+      "platform": "ios",
+      "provider": "google",
+      "build": 120722,
+      "completed": true,
+      "nativePassed": true,
+      "sha256": "04d4fadb85386197e69d4cf46df464416a4e18c7ca9830929bfa621ba67e7447",
+      "callbackElapsedSeconds": 161
+    },
+    {
+      "platform": "ios",
+      "provider": "apple",
+      "build": 120723,
+      "completed": true,
+      "nativePassed": true,
+      "sha256": "d82d814287e4fd161904d5b989eb1b87fd5a083b2f22a342c84809371521631b",
+      "callbackElapsedSeconds": 66
+    },
+    {
+      "platform": "android",
+      "provider": "google",
+      "build": 120722,
+      "completed": true,
+      "nativePassed": true,
+      "sha256": "480bbb0d1a7ad01a0a1c2cb6b638a823de539e02c13ca629af04d4b4d2ed5b97",
+      "callbackElapsedSeconds": 170
+    },
+    {
+      "platform": "android",
+      "provider": "apple",
+      "build": 120723,
+      "completed": true,
+      "nativePassed": true,
+      "sha256": "dc8022ce804e1ce8b04ba5556d4089d8ff21b59952ac2194c329341c35f05d14",
+      "callbackElapsedSeconds": 40
+    }
+  ],
+  "webLiveCandidateResults": {
+    "mainJsSha256": "3ce1e49a0aed5d848578b4215de0c26ca736de86fe231a79bd0578ed44b8e4e3",
+    "google": {
+      "realSignIn": true,
+      "cloudWorkspace": true,
+      "sameTabReloadRestoresSession": true,
+      "logoutThenReloadClearsSession": true
+    },
+    "apple": {
+      "realSignIn": false,
+      "phase": "awaiting-provider-authorization",
+      "priorCandidatePassed": true
+    },
+    "productionPublished": false
+  },
+  "nativeDocumentPins": {
+    "architecture": {
+      "documentId": "faa0977f-4d53-4f8c-a84b-18f5794d51f1",
+      "revision": 7,
+      "sha256": "7162a93a363755f10001974837fd01f4132af310a20b212c8a73e949e3bdc675"
+    },
+    "report": {
+      "documentId": "c8ccc78d-c128-4b94-8e16-dfca1ad72b0a",
+      "revision": 6,
+      "sha256": "37d530a8e271f73c5fa9a05594996b2900289eb22984fdc0866d3e0160c641e0"
+    },
+    "updated": {
+      "implementation": {
+        "documentId": "07f80931-d359-4c15-ba0f-3e04993beab6",
+        "revision": 22,
+        "sha256": "10fdef88758d93a53371eb8c1de8d6ea85836390b391bcfec4a4a8214b998fe9"
+      },
+      "feature-cases": {
+        "documentId": "61825793-1751-4f35-95ab-c4dacabae879",
+        "revision": 21,
+        "sha256": "f65fcf2777dfc8a7ac9b17039c26c39d31c936bfd1750e0ccc545244556d9e01"
+      },
+      "feature-report": {
+        "documentId": "34362eef-21f4-4eb8-864a-57d99532eb74",
+        "revision": 22,
+        "sha256": "3f98bbcb6c845af867a97dfc51ac42fa2b583bc7d26a18f0bf35b100bcf26145"
+      }
+    },
+    "assetSha256": "50cb448de809d682ad885e7b30f5428c4e5857d9b6bc55d5ba37516aba26a07e",
+    "allPlatformsPassed": false
+  },
+  "remaining": [
+    "Domestic SMS delivery and OTP completion remain unverified; upstream operator ticket outstanding.",
+    "WeChat app/broker setup and live verification remain outstanding.",
+    "Current Web Apple candidate awaits final authorization; previous Web Apple candidate passed.",
+    "Production signed feature flags, final release packaging and store distribution are outside this PR."
+  ],
+  "published": false
+}

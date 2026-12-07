@@ -56,6 +56,9 @@ String? openMuseAuthFailureMessage(
 }) {
   final localizations = openMuseAuthLocalizations(context);
   final message = switch (code) {
+    'invalid_phone' => stringsOf(context).format('auth.invalidPhone'),
+    'auth_unavailable' => stringsOf(context).format('auth.methodUnavailable'),
+    'auth_canceled' => null,
     'invalid_credentials' => localizations.errorInvalidCredentials,
     'invalid_response' => localizations.errorInvalidResponse,
     'session_expired' => localizations.errorSessionExpired,

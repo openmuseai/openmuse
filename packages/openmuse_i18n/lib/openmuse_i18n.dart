@@ -14,3 +14,5 @@ export 'src/plugin_localizations.dart';
 export 'src/mcp_presentation.dart';
 
 export 'src/builtin_names.dart';
+
+export 'src/service_connections_page.dart';

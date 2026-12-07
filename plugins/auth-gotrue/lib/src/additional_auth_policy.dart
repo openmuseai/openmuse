@@ -1,0 +1,149 @@
+import 'dart:convert';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
+import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
+import 'auth_models.dart';
+
+final class GoTrueSignInPolicy {
+  const GoTrueSignInPolicy({
+    this.methods = const {},
+    this.wechatProvider = 'wechat',
+  });
+  factory GoTrueSignInPolicy.fromConfig(RuntimeConfig config) {
+    final country = (config.json['scope'] as Map)['dataRegion'];
+    final flags = config.settings.features;
+    final methods = <OpenMuseSignInMethod>{};
+    for (final method in OpenMuseSignInMethod.values) {
+      if (flags['auth.${method.name}.enabled'] != true) continue;
+      if ((method == OpenMuseSignInMethod.phone ||
+              method == OpenMuseSignInMethod.wechat) &&
+          country != 'cn')
+        continue;
+      methods.add(method);
+    }
+    final wechat = config.settings.parameter<String>(
+      'auth.wechat.provider',
+      fallback: 'wechat',
+    );
+    if (!RegExp(r'^(wechat|custom:[a-zA-Z0-9_-]{1,80})$').hasMatch(wechat)) {
+      methods.remove(OpenMuseSignInMethod.wechat);
+    }
+    return GoTrueSignInPolicy(
+      methods: Set.unmodifiable(methods),
+      wechatProvider: wechat,
+    );
+  }
+  final Set<OpenMuseSignInMethod> methods;
+  final String wechatProvider;
+  String provider(OpenMuseSignInMethod method) => switch (method) {
+    OpenMuseSignInMethod.wechat => wechatProvider,
+    OpenMuseSignInMethod.google => 'google',
+    OpenMuseSignInMethod.apple => 'apple',
+    OpenMuseSignInMethod.phone => throw const AuthFailure(
+      AuthFailureKind.unavailable,
+      'This sign-in method is unavailable.',
+    ),
+  };
+}
+
+String normalizeChinaPhone(String value) {
+  var number = value.trim().replaceAll(RegExp(r'[\s-]'), '');
+  if (number.startsWith('+86')) number = number.substring(3);
+  if (!RegExp(r'^1[3-9][0-9]{9}$').hasMatch(number)) {
+    throw const AuthFailure(
+      AuthFailureKind.invalidPhone,
+      'Enter a valid +86 mobile number.',
+    );
+  }
+  return '+86$number';
+}
+
+/// In-memory PKCE transaction, bound to one precise callback and a random nonce.
+/// The server owns OAuth state; our nonce is preserved inside redirect_to.
+final class GoTruePkceTransaction {
+  static const maxAgeSeconds = 300;
+  static const maxAge = Duration(seconds: maxAgeSeconds);
+
+  GoTruePkceTransaction(Uri callback, {DateTime? now})
+    : verifier = _random(32),
+      nonce = _random(24),
+      createdAt = now ?? DateTime.now() {
+    final loopback =
+        callback.scheme == 'http' &&
+        {'127.0.0.1', 'localhost', '::1'}.contains(callback.host) &&
+        callback.hasPort;
+    if ((!loopback &&
+            callback.scheme != 'https' &&
+            callback.scheme != 'openmuse-auth') ||
+        callback.host.isEmpty ||
+        callback.userInfo.isNotEmpty ||
+        callback.hasQuery ||
+        callback.hasFragment ||
+        callback.path.isEmpty) {
+      throw const AuthFailure(
+        AuthFailureKind.invalidConfiguration,
+        'The sign-in callback is invalid.',
+      );
+    }
+    redirectTo = callback.replace(queryParameters: {'openmuse_state': nonce});
+  }
+  final String verifier, nonce;
+  final DateTime createdAt;
+  late final Uri redirectTo;
+  bool _consumed = false;
+  String get challenge => base64Url
+      .encode(sha256.convert(ascii.encode(verifier)).bytes)
+      .replaceAll('=', '');
+  static String _random(int length) {
+    final rng = Random.secure();
+    return base64Url
+        .encode(List.generate(length, (_) => rng.nextInt(256)))
+        .replaceAll('=', '');
+  }
+
+  String consume(Uri callback, {DateTime? now}) {
+    if (_consumed)
+      throw const AuthFailure(
+        AuthFailureKind.canceled,
+        'The sign-in request is no longer active.',
+      );
+    _consumed = true;
+    final age = (now ?? DateTime.now()).difference(createdAt);
+    final values = callback.queryParametersAll;
+    if (age.isNegative ||
+        age > maxAge ||
+        callback.scheme != redirectTo.scheme ||
+        callback.host != redirectTo.host ||
+        callback.port != redirectTo.port ||
+        callback.path != redirectTo.path ||
+        callback.userInfo.isNotEmpty ||
+        callback.fragment.isNotEmpty ||
+        values.values.any((v) => v.length != 1) ||
+        values.keys.any(
+          (key) => !{
+            'code',
+            'openmuse_state',
+            'error',
+            'error_code',
+            'error_description',
+          }.contains(key),
+        ) ||
+        callback.queryParameters['openmuse_state'] != nonce) {
+      throw const AuthFailure(
+        AuthFailureKind.invalidResponse,
+        'The sign-in callback could not be verified.',
+      );
+    }
+    if (values.containsKey('error'))
+      throw const AuthFailure(
+        AuthFailureKind.canceled,
+        'Sign-in was canceled or declined.',
+      );
+    final code = callback.queryParameters['code'];
+    if (code == null || !RegExp(r'^[A-Za-z0-9._~-]{1,2048}$').hasMatch(code)) {
+      throw const AuthFailure.invalidResponse();
+    }
+    return code;
+  }
+}

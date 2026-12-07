@@ -70,10 +70,18 @@ Future<Widget> bootOpenMuseMobile(
   String? initialLanguage,
 ) async {
   var runtimeConfig = deploymentBundle.snapshot;
-  if (runtimeConfig.serviceUri(ServiceId.cloud).host == 'cn.openmuseai.com') {
+  final cloudHost = runtimeConfig.serviceUri(ServiceId.cloud).host;
+  if (cloudHost == 'cn.openmuseai.com' || cloudHost == 'us.openmuseai.com') {
     installServiceDnsFallback(
-      origins: {runtimeConfig.serviceUri(ServiceId.cloud), runtimeConfig.serviceUri(ServiceId.auth)},
-      resolver: Uri.parse('https://dns.alidns.com/resolve'),
+      origins: {
+        runtimeConfig.serviceUri(ServiceId.cloud),
+        runtimeConfig.serviceUri(ServiceId.auth),
+      },
+      resolver: Uri.parse(
+        cloudHost == 'cn.openmuseai.com'
+            ? 'https://dns.alidns.com/resolve'
+            : 'https://1.1.1.1/dns-query',
+      ),
     );
   }
   final support = await getApplicationSupportDirectory();
@@ -116,6 +124,8 @@ Future<Widget> bootOpenMuseMobile(
   const secureValues = FlutterSecureValueStore();
   final deviceId = await _persistentMobileDeviceId(secureValues);
   final authentication = GoTrueAuthenticationController(
+    signInPolicy: GoTrueSignInPolicy.fromConfig(runtimeConfig),
+    oauthBrowser: NativeGoTrueOAuthBrowser(),
     networkGuard: runtime.checkNetwork,
     requirePersistedSession: true,
     provider: GoTrueHttpClient(
@@ -154,8 +164,11 @@ Future<Widget> bootOpenMuseMobile(
     onOpenDatabase: (page) => smartDocuments.databases.openDatabase(page),
   );
   smartDocuments = AppFlowyDocumentWorkspace(
-    authentication: authentication, service: cloudPlugin.service,
-    browserBaseUri: runtimeConfig.documentBrowserUri ?? deploymentBundle.snapshot.documentBrowserUri,
+    authentication: authentication,
+    service: cloudPlugin.service,
+    browserBaseUri:
+        runtimeConfig.documentBrowserUri ??
+        deploymentBundle.snapshot.documentBrowserUri,
   );
   final deviceDirectory = AccountDeviceDirectoryController(
     authentication: authentication,
@@ -203,10 +216,12 @@ Future<Widget> bootOpenMuseMobile(
   final launchPolicy = mcpReviewPolicy(
     debugBuild: kDebugMode,
     packagesJson: const String.fromEnvironment(
-      'OPENMUSE_MCP_PACKAGE_PINS', defaultValue: '{}',
+      'OPENMUSE_MCP_PACKAGE_PINS',
+      defaultValue: '{}',
     ),
     remotesJson: const String.fromEnvironment(
-      'OPENMUSE_MCP_REMOTE_PINS', defaultValue: '{}',
+      'OPENMUSE_MCP_REMOTE_PINS',
+      defaultValue: '{}',
     ),
   );
   await installBundledMcpPackages(
@@ -464,27 +479,73 @@ final class OpenMuseMobileApplicationState
   late final OpenMuseDshMobileAgent _agent;
   late final MobileResourceExtensions _extensions;
   String? _extensionIdentity, _extensionGrant;
-  final _pairedMcpApps=<String,RemoteMcpApp>{};
-  Future<void> _pairedMcpSync=Future.value();
-  Future<void> _syncPairedMcpApps(){
-    return _pairedMcpSync=_pairedMcpSync.then((_)async{
-      for(final app in _pairedMcpApps.values){await app.closeSession();await _plugins.uninstall(app.id);}
-      _pairedMcpApps.clear();
-      final connection=widget.pairedDesktopPlugin.controller.snapshot.connection;
-      if(!mounted||connection==null)return;
-      final account=widget.authenticationPlugin.authentication.snapshot.identity?.subject;
-      if(account==null)return;
-      final apps=await loadPairedMcpApps(origin:Uri.parse(connection.session.origin),grant:connection.grantRef,
-        scope:()=>widget.authenticationPlugin.authentication.snapshot.identity?.subject??'signed-out-local',
-        sessionCurrent:()=>mounted&&widget.pairedDesktopPlugin.controller.snapshot.connection?.grantRef==connection.grantRef);
-      if(!mounted||widget.pairedDesktopPlugin.controller.snapshot.connection?.grantRef!=connection.grantRef)return;
-      for(final app in apps){
-        final existing=_plugins.plugin(app.id);
-        if(existing!=null){if(existing is! RemoteMcpApp)continue;await existing.closeSession();await _plugins.uninstall(app.id);}
-        _pairedMcpApps[app.id]=app;_plugins.install(app);await _plugins.activate(app.id);
-      }
-    }).catchError((Object error){debugPrint('Paired Apps unavailable: ${error.runtimeType}');});
+  final _pairedMcpApps = <String, RemoteMcpApp>{};
+  Future<void> _pairedMcpSync = Future.value();
+  Future<void> _syncPairedMcpApps() {
+    return _pairedMcpSync = _pairedMcpSync
+        .then((_) async {
+          for (final app in _pairedMcpApps.values) {
+            await app.closeSession();
+            await _plugins.uninstall(app.id);
+          }
+          _pairedMcpApps.clear();
+          final connection =
+              widget.pairedDesktopPlugin.controller.snapshot.connection;
+          if (!mounted || connection == null) return;
+          final account = widget
+              .authenticationPlugin
+              .authentication
+              .snapshot
+              .identity
+              ?.subject;
+          if (account == null) return;
+          final apps = await loadPairedMcpApps(
+            origin: Uri.parse(connection.session.origin),
+            grant: connection.grantRef,
+            scope: () =>
+                widget
+                    .authenticationPlugin
+                    .authentication
+                    .snapshot
+                    .identity
+                    ?.subject ??
+                'signed-out-local',
+            sessionCurrent: () =>
+                mounted &&
+                widget
+                        .pairedDesktopPlugin
+                        .controller
+                        .snapshot
+                        .connection
+                        ?.grantRef ==
+                    connection.grantRef,
+          );
+          if (!mounted ||
+              widget
+                      .pairedDesktopPlugin
+                      .controller
+                      .snapshot
+                      .connection
+                      ?.grantRef !=
+                  connection.grantRef)
+            return;
+          for (final app in apps) {
+            final existing = _plugins.plugin(app.id);
+            if (existing != null) {
+              if (existing is! RemoteMcpApp) continue;
+              await existing.closeSession();
+              await _plugins.uninstall(app.id);
+            }
+            _pairedMcpApps[app.id] = app;
+            _plugins.install(app);
+            await _plugins.activate(app.id);
+          }
+        })
+        .catchError((Object error) {
+          debugPrint('Paired Apps unavailable: ${error.runtimeType}');
+        });
   }
+
   void _extensionScopeChanged() {
     final identity =
         widget.authenticationPlugin.authentication.snapshot.identity?.subject;
@@ -1122,7 +1183,11 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
           if (!mounted || epoch != _resourceEpoch) {
             throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
           }
-          await presentResourceEditor(context, resources.controller, presentation);
+          await presentResourceEditor(
+            context,
+            resources.controller,
+            presentation,
+          );
         };
         widget.smartDocuments?.attach(resources.controller);
         setState(() {
@@ -1231,7 +1296,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       strings: _buddy.strings,
       session: identity == null
           ? const MobileAccountSession.signedOut()
-          : MobileAccountSession.authenticated(identity.email),
+          : MobileAccountSession.authenticated(
+              identity.contactLabel ??
+                  _buddy.strings.format('auth.accountSectionTitle'),
+            ),
       apiOrigin: widget.cloudService.baseUri,
       accessToken: () => widget.authentication.accessToken(),
       refreshAccessToken: () =>

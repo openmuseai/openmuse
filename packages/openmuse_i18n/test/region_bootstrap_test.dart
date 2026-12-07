@@ -6,6 +6,43 @@ import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 
 void main() {
+  testWidgets(
+    'country switch disposes the previous scope before constructing the next',
+    (tester) async {
+      final installed = InstalledRelease.parse(
+        File(
+          '../openmuse_runtime_config/assets/releases/ios-app-store.json',
+        ).readAsStringSync(),
+      );
+      final store = MemoryConfigStore();
+      await RegionSelection(installed, store).choose('cn');
+      final booted = <String>[];
+      var disposed = false;
+      await tester.pumpWidget(
+        OpenMuseRegionBootstrap(
+          requiresLegalConsent: false,
+          loadRelease: () async => installed,
+          store: (_) async => store,
+          boot: (bundle, _) async {
+            final id =
+                (bundle.snapshot.json['scope'] as Map)['dataRegion'] as String;
+            if (booted.isNotEmpty) expect(disposed, isTrue);
+            booted.add(id);
+            return MaterialApp(
+              home: _CountryProbe(onDispose: () => disposed = true),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('switch-country')));
+      await tester.pumpAndSettle();
+      expect(booted, ['cn', 'us']);
+      expect(disposed, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final regionId in ['cn', 'us']) {
     testWidgets(
       'shared iOS release uses the $regionId consent language before boot',
@@ -348,4 +385,29 @@ final class _BrokenStore implements ConfigStore {
   @override
   Future<void> commit(String record) async =>
       throw StateError('storage unavailable');
+}
+
+final class _CountryProbe extends StatefulWidget {
+  const _CountryProbe({required this.onDispose});
+  final VoidCallback onDispose;
+  @override
+  State<_CountryProbe> createState() => _CountryProbeState();
+}
+
+final class _CountryProbeState extends State<_CountryProbe> {
+  @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: TextButton(
+      key: const ValueKey('switch-country'),
+      onPressed: () =>
+          OpenMuseServiceCountryScope.maybeOf(context)!.onSelect('us'),
+      child: const Text('Switch country'),
+    ),
+  );
 }

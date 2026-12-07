@@ -53,7 +53,8 @@ final class GoTrueClientConfig {
   }
 }
 
-final class GoTrueHttpClient implements GoTrueAuthProvider {
+final class GoTrueHttpClient
+    implements GoTrueAuthProvider, GoTrueAlternativeProvider {
   GoTrueHttpClient({
     required GoTrueClientConfig config,
     this.networkGuard,
@@ -211,20 +212,62 @@ final class GoTrueHttpClient implements GoTrueAuthProvider {
   }
 
   @override
-  Future<GoTrueSettings> settings() async {
-    final value = await _jsonRequest('GET', '/settings');
-    final providers = <String>{};
-    final external = value['external'];
-    if (external is Map) {
-      for (final entry in external.entries) {
-        if (entry.value == true) providers.add(entry.key.toString());
-      }
-    }
-    return GoTrueSettings(
-      emailEnabled: value['email'] != false,
-      providers: providers,
+  Future<GoTrueSettings> settings() async =>
+      GoTrueSettings.fromJson(await _jsonRequest('GET', '/settings'));
+
+  @override
+  Uri authorizationUri({
+    required String provider,
+    required Uri redirectTo,
+    required String challenge,
+  }) {
+    checkAuthNetwork(networkGuard);
+    return _origin.replace(
+      path: '${_origin.path}/authorize',
+      queryParameters: {
+        'provider': provider,
+        'redirect_to': redirectTo.toString(),
+        'code_challenge': challenge,
+        'code_challenge_method': 's256',
+      },
     );
   }
+
+  @override
+  Future<GoTrueSession> exchangeAuthorizationCode(
+    String code,
+    String verifier,
+  ) async => GoTrueSession.fromJson(
+    await _jsonRequest(
+      'POST',
+      '/token',
+      query: {'grant_type': 'pkce'},
+      body: {'auth_code': code, 'code_verifier': verifier},
+    ),
+    clock: _clock,
+  );
+
+  @override
+  Future<void> requestPhoneCode(String phone) async {
+    await _jsonRequest(
+      'POST',
+      '/otp',
+      body: {'phone': phone, 'channel': 'sms', 'create_user': true},
+      acceptEmpty: true,
+    );
+  }
+
+  @override
+  Future<GoTrueSession> verifyPhoneCode(String phone, String code) async =>
+      GoTrueSession.fromJson(
+        await _jsonRequest(
+          'POST',
+          '/verify',
+          body: {'phone': phone, 'token': code, 'type': 'sms'},
+          invalidCredentialsOnUnauthorized: true,
+        ),
+        clock: _clock,
+      );
 
   Future<Map<String, Object?>> _jsonRequest(
     String method,

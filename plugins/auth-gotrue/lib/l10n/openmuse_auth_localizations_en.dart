@@ -103,7 +103,7 @@ class OpenMuseAuthLocalizationsEn extends OpenMuseAuthLocalizations {
   String get passwordMismatch => 'Passwords do not match.';
 
   @override
-  String get agreementPrefix => 'By continuing, you agree to our ';
+  String get agreementPrefix => 'I have read and agree to the ';
 
   @override
   String get termsOfService => 'Terms of Service';

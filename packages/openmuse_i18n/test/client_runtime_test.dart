@@ -19,7 +19,7 @@ void main() {
   });
   for (final topInset in [0.0, 24.0, 59.0]) {
     testWidgets(
-      'runtime banner consumes top inset $topInset once above a document route',
+      'pending configuration stays silent and retains inset $topInset on a document route',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(428, 926);
@@ -81,9 +81,8 @@ void main() {
         expect(find.text('Document'), findsOneWidget);
         expect(
           tester.getSize(find.byType(AppBar)).height,
-          closeTo(kToolbarHeight, 0.1),
-          reason:
-              'The title must follow the banner without a second status-bar gap',
+          closeTo(kToolbarHeight + topInset, 0.1),
+          reason: 'Normal pending updates must not mount a global banner',
         );
         expect(
           tester.getTopLeft(find.text('editor toolbar')).dy,
@@ -244,6 +243,51 @@ void main() {
       await runtime.refresh();
       expect(runtime.lastError, isFormatException);
       expect(runtime.checkNetwork, throwsStateError);
+      runtime.dispose();
+      locale.dispose();
+    },
+  );
+  testWidgets(
+    'service settings check the verified runtime and retain configuration on failure',
+    (tester) async {
+      final locale = OpenMuseLocaleController();
+      final transport = _Transport()
+        ..use((fixture['frames'] as List).first as Map);
+      final runtime = OpenMuseClientRuntime(
+        bundle: DeploymentBundle.parse(jsonEncode(fixture['bundle'])),
+        transport: transport,
+        store: MemoryConfigStore(),
+        build: 1,
+        locale: locale,
+        clock: () => DateTime.parse(fixture['now'] as String),
+      );
+      await tester.pumpWidget(
+        OpenMuseRuntimeHost(
+          runtime: runtime,
+          disposeRuntime: false,
+          child: OpenMuseLocaleScope(
+            controller: locale,
+            child: MaterialApp(home: const OpenMuseServiceConnectionsPage()),
+          ),
+        ),
+      );
+      expect(transport.requests, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('service-check-config')));
+      await tester.pumpAndSettle();
+      expect(transport.requests, isNotEmpty);
+      expect(runtime.lastError, isNull);
+      expect(find.text(locale.strings.commonConfigLatest()), findsOneWidget);
+      final sequence = runtime.network.sequence;
+      transport.use({});
+      await tester.tap(find.byKey(const ValueKey('service-check-config')));
+      await tester.pumpAndSettle();
+      expect(runtime.lastError, isNotNull);
+      expect(runtime.network.sequence, sequence);
+      expect(
+        find.text(locale.strings.commonConfigCheckFailed()),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
       runtime.dispose();
       locale.dispose();
     },

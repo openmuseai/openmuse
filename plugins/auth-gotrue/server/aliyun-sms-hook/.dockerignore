@@ -1,0 +1,5 @@
+*
+!package.json
+!package-lock.json
+!src/**
+!THIRD_PARTY_NOTICES.json
