@@ -140,7 +140,7 @@ final class DshGeneration {
   Future<void> _start(_Task task, String text) async {
     try {
       await ready();
-      if (task.state != 'running') return;
+      if (!task.active) return;
       var conversation = _conversations[task.conversation];
       if (conversation == null) {
         final catalog = await _post('/openmuse-bridge/workspaces', {
@@ -149,6 +149,7 @@ final class DshGeneration {
         final workspace = (catalog['items'] as List)
             .whereType<Map>()
             .firstWhere((w) => w['path'] == task.mount);
+        if (!task.active) return;
         final created = await _post('/openmuse-native/v1/session/create', {
           'workspaceId': workspace['workspaceId'],
         });
@@ -159,7 +160,7 @@ final class DshGeneration {
           mount: task.mount,
           session: session,
         );
-        if (task.state != 'running') return;
+        if (!task.active) return;
         _conversations[task.conversation] = conversation;
       }
       task.session = conversation.session;
@@ -192,9 +193,7 @@ final class DshGeneration {
                   if (!snapshot.isCompleted) snapshot.complete();
                   return;
                 }
-                if (task.state != 'running' ||
-                    !task.submitted ||
-                    frame['type'] != 'event')
+                if (!task.active || !task.submitted || frame['type'] != 'event')
                   return;
                 final event = frame['event'] as Map,
                     data = event['data'] as Map? ?? {};
@@ -220,6 +219,7 @@ final class DshGeneration {
                   unawaited(_closeStream(task));
                 }
               } catch (_) {
+                if (!task.active) return;
                 task.error = 'DSH_STREAM_INVALID';
                 task.state = 'failed';
                 if (!snapshot.isCompleted)
@@ -228,7 +228,7 @@ final class DshGeneration {
               }
             },
             onError: (Object error) {
-              if (task.state == 'running') {
+              if (task.active) {
                 task.state = 'failed';
                 task.error = 'DSH_STREAM_DISCONNECTED';
               }
@@ -236,7 +236,7 @@ final class DshGeneration {
                 snapshot.completeError(StateError('DSH_STREAM_DISCONNECTED'));
             },
             onDone: () {
-              if (task.state == 'running') {
+              if (task.active) {
                 task.state = 'failed';
                 task.error = 'DSH_STREAM_CLOSED';
               }
@@ -245,13 +245,13 @@ final class DshGeneration {
             },
           );
       await snapshot.future.timeout(const Duration(seconds: 20));
-      if (task.state != 'running') {
+      if (!task.active) {
         await _closeStream(task);
         return;
       }
       task.phase = 'submitting_prompt';
       task.submitted = true;
-      final receipt = await _post('/openmuse-native/v1/session/prompt', {
+      task.promptReceipt = _post('/openmuse-native/v1/session/prompt', {
         'sessionId': task.session,
         'requestId': 'plugin-${task.ref}',
         'mode': 'queue',
@@ -259,15 +259,10 @@ final class DshGeneration {
           {'type': 'text', 'text': text},
         ],
       });
+      final receipt = await task.promptReceipt!;
       if (receipt['accepted'] != true)
         throw StateError('DSH_PROMPT_NOT_ACCEPTED');
-      if (task.state == 'cancelled') {
-        await _post('/openmuse-native/v1/session/cancel', {
-          'sessionId': task.session,
-        });
-        return;
-      }
-      if (task.state == 'running') {
+      if (task.active) {
         task.phase = 'generating';
         task.timer = Timer(
           const Duration(minutes: 3),
@@ -275,7 +270,7 @@ final class DshGeneration {
         );
       }
     } catch (error) {
-      if (task.state == 'running') {
+      if (task.active) {
         task.state = 'failed';
         task.error =
             error is StateError && RegExp(r'^[A-Z_]+$').hasMatch(error.message)
@@ -295,15 +290,29 @@ final class DshGeneration {
     task.client = null;
   }
 
-  Future<void> _cancel(_Task task, {bool timeout = false}) async {
-    if (task.state != 'running') return;
-    task.state = timeout ? 'failed' : 'cancelled';
-    if (timeout) task.error = 'GENERATION_TIMEOUT';
+  Future<void> _cancel(_Task task, {bool timeout = false}) {
+    if (task.cancellation != null) return task.cancellation!;
+    if (task.state != 'running') return Future<void>.value();
+    task.cancelRequested = true;
+    task.phase = 'cancelling';
+    return task.cancellation = _finishCancellation(task, timeout: timeout);
+  }
+
+  Future<void> _finishCancellation(_Task task, {required bool timeout}) async {
     try {
-      if (task.submitted && task.session != null)
+      if (task.submitted && task.session != null) {
+        // The prompt can be accepted after an earlier cancel request. Wait for
+        // its receipt, then send one shared cancellation after that boundary.
+        // A lost prompt receipt still requires a best-effort remote cancel.
+        try {
+          await task.promptReceipt;
+        } catch (_) {}
         await _post('/openmuse-native/v1/session/cancel', {
           'sessionId': task.session,
         });
+      }
+      task.state = timeout ? 'failed' : 'cancelled';
+      if (timeout) task.error = 'GENERATION_TIMEOUT';
     } catch (_) {
       task.state = 'failed';
       task.error = 'GENERATION_CANCEL_UNCONFIRMED';
@@ -332,6 +341,10 @@ final class _Task {
   _Task(this.ref, this.caller, this.mount, this.conversation);
   final String ref, caller, mount, conversation;
   String state = 'running';
+  bool cancelRequested = false;
+  Future<Map<String, dynamic>>? promptReceipt;
+  Future<void>? cancellation;
+  bool get active => state == 'running' && !cancelRequested;
   String phase = 'preparing';
   String? session, error;
   bool submitted = false, started = false;
