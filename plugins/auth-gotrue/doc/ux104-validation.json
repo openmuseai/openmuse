@@ -1,0 +1,129 @@
+{
+  "schema": "openmuse.ux104-regional-review/1",
+  "region": "us",
+  "includesSharedFoundation": true,
+  "splitFromCommit": "d2786fcf2c2b1ad686809fb12ef8273d70767782",
+  "localValidation": {
+    "passed": true,
+    "checks": [
+      {
+        "id": "auth-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "auth-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "sdk-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "sdk-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "runtime-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "runtime-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "mobile-analyze",
+        "exitCode": 0
+      },
+      {
+        "id": "mobile-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "host-consumer",
+        "exitCode": 0
+      },
+      {
+        "id": "web-consumer",
+        "exitCode": 0
+      },
+      {
+        "id": "browser-auth-tests",
+        "exitCode": 0
+      },
+      {
+        "id": "diff-check",
+        "exitCode": 0
+      }
+    ],
+    "resolvedDuringSplit": {
+      "id": "auth-analyze",
+      "issue": "unused phone navigation helper after domestic UI was split",
+      "resolved": true
+    }
+  },
+  "historicalCombinedCandidateResults": {
+    "scope": "Earlier combined candidate before regional source split; no new split binary is claimed as live-verified.",
+    "mobile": [
+      {
+        "platform": "ios",
+        "provider": "google",
+        "build": 120722,
+        "completed": true,
+        "nativePassed": true,
+        "sha256": "04d4fadb85386197e69d4cf46df464416a4e18c7ca9830929bfa621ba67e7447",
+        "callbackElapsedSeconds": 161
+      },
+      {
+        "platform": "ios",
+        "provider": "apple",
+        "build": 120723,
+        "completed": true,
+        "nativePassed": true,
+        "sha256": "d82d814287e4fd161904d5b989eb1b87fd5a083b2f22a342c84809371521631b",
+        "callbackElapsedSeconds": 66
+      },
+      {
+        "platform": "android",
+        "provider": "google",
+        "build": 120722,
+        "completed": true,
+        "nativePassed": true,
+        "sha256": "480bbb0d1a7ad01a0a1c2cb6b638a823de539e02c13ca629af04d4b4d2ed5b97",
+        "callbackElapsedSeconds": 170
+      },
+      {
+        "platform": "android",
+        "provider": "apple",
+        "build": 120723,
+        "completed": true,
+        "nativePassed": true,
+        "sha256": "dc8022ce804e1ce8b04ba5556d4089d8ff21b59952ac2194c329341c35f05d14",
+        "callbackElapsedSeconds": 40
+      }
+    ],
+    "web": {
+      "mainJsSha256": "3ce1e49a0aed5d848578b4215de0c26ca736de86fe231a79bd0578ed44b8e4e3",
+      "google": {
+        "realSignIn": true,
+        "cloudWorkspace": true,
+        "sameTabReloadRestoresSession": true,
+        "logoutThenReloadClearsSession": true
+      },
+      "apple": {
+        "realSignIn": false,
+        "phase": "awaiting-provider-authorization",
+        "priorCandidatePassed": true
+      },
+      "productionPublished": false
+    }
+  },
+  "splitCandidateLiveRetest": "not-run",
+  "remaining": [
+    "Current Web Apple candidate final authorization and split-binary live retest.",
+    "Inherited GitHub runner / globalization checks remain separate.",
+    "Production signed feature flags and final distribution are not included."
+  ],
+  "domesticImplementationIncluded": false,
+  "sharedOptionalPhonePorts": "Declared for SDK compatibility; return unavailable with zero network I/O.",
+  "published": false
+}

@@ -188,7 +188,11 @@ final class WorkBuddyController extends ChangeNotifier {
     _ => selectTab(WbTab.tasks),
   };
 
+  final _lastWorkspaceByDevice = <String, String>{};
+
   void selectDevice(String id) {
+    if (id == selectedDeviceId) return;
+    _lastWorkspaceByDevice[selectedDeviceId] = selectedWorkspaceId;
     if (!_devices.any((device) => device.id == id)) return;
     selectedDeviceId = id;
     final spaces = workspacesFor(id);
@@ -207,13 +211,17 @@ final class WorkBuddyController extends ChangeNotifier {
     } else if (!spaces.any(
       (workspace) => workspace.id == selectedWorkspaceId,
     )) {
-      selectedWorkspaceId = spaces.first.id;
+      final remembered = _lastWorkspaceByDevice[id];
+      selectedWorkspaceId = spaces.any((space) => space.id == remembered)
+          ? remembered!
+          : spaces.first.id;
     }
     openTaskId = null;
     notifyListeners();
   }
 
   void selectWorkspace(String id) {
+    if (id == selectedWorkspaceId) return;
     final match = _workspaces.where((workspace) => workspace.id == id);
     if (match.isEmpty) return;
     final workspace = match.first;
@@ -328,8 +336,11 @@ final class WorkBuddyController extends ChangeNotifier {
   /// Upsert only a session ID already acknowledged by Desktop session.create.
   void acceptCreatedPairedSession(WbTask session) {
     if (!session.id.startsWith('dsh.session.') ||
-        !_workspaces.any((workspace) => workspace.id == session.workspaceId &&
-            workspace.deviceId == session.deviceId)) {
+        !_workspaces.any(
+          (workspace) =>
+              workspace.id == session.workspaceId &&
+              workspace.deviceId == session.deviceId,
+        )) {
       throw StateError('Created session is outside the Desktop catalog');
     }
     _tasks = [session, ..._tasks.where((task) => task.id != session.id)];
@@ -411,6 +422,33 @@ final class WorkBuddyController extends ChangeNotifier {
           if (item.id == device.id) device else item,
       ];
     }
+    notifyListeners();
+  }
+
+  /// Drop account-owned projections, retaining installation-local workspaces.
+  /// No remote data is deleted and existing task resource identities never move.
+  void resetAccountWorkspaceProjection() {
+    bool accountDevice(String id) =>
+        id == kCloudDeviceId ||
+        id.startsWith('paired.') && id != kPendingDeviceId;
+    _lastWorkspaceByDevice.clear();
+    _lastTaskByWorkspace.clear();
+    _devices = _devices
+        .where((d) => !d.id.startsWith('paired.') || d.id == kPendingDeviceId)
+        .toList();
+    _workspaces = _workspaces.where((w) => !accountDevice(w.deviceId)).toList();
+    _tasks = _tasks.where((t) => !accountDevice(t.deviceId)).toList();
+    _workspaces.add(
+      WbWorkspace(
+        id: 'cloud.pending',
+        name: _strings.mobileSignInToLoadWorkspaces7d3d9897(),
+        deviceId: kCloudDeviceId,
+      ),
+    );
+    selectedDeviceId = kPendingDeviceId;
+    selectedWorkspaceId = 'paired.pending.workspace';
+    openTaskId = null;
+    expandedWorkspaces.removeWhere((id) => !_workspaces.any((w) => w.id == id));
     notifyListeners();
   }
 

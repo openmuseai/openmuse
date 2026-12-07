@@ -123,10 +123,15 @@ final class OpenMuseStrings {
   String authAccountSectionTitle() => format("auth.accountSectionTitle");
   String authAgreementConjunction() => format("auth.agreementConjunction");
   String authAgreementPrefix() => format("auth.agreementPrefix");
+  String authAgreementRequired() => format("auth.agreementRequired");
   String authAgreementSuffix() => format("auth.agreementSuffix");
   String authAnonymousMode() => format("auth.anonymousMode");
+  String authAppleSignIn() => format("auth.appleSignIn");
   String authBackToLogin() => format("auth.backToLogin");
+  String authCancelSignIn() => format("auth.cancelSignIn");
+  String authChangePhoneNumber() => format("auth.changePhoneNumber");
   String authCheckYourEmailTitle() => format("auth.checkYourEmailTitle");
+  String authCheckingMethods() => format("auth.checkingMethods");
   String authCloudLabel({required String label}) =>
       format("auth.cloudLabel", {"label": label});
   String authConfirmPassword() => format("auth.confirmPassword");
@@ -136,6 +141,7 @@ final class OpenMuseStrings {
   String authCreateAccount() => format("auth.createAccount");
   String authCreateAccountTitle() => format("auth.createAccountTitle");
   String authEmailHint() => format("auth.emailHint");
+  String authEmailSignIn() => format("auth.emailSignIn");
   String authEnterPasswordTitle() => format("auth.enterPasswordTitle");
   String authErrorAccountExists() => format("auth.errorAccountExists");
   String authErrorBootstrap() => format("auth.errorBootstrap");
@@ -151,14 +157,27 @@ final class OpenMuseStrings {
   String authErrorSessionExpired() => format("auth.errorSessionExpired");
   String authErrorWeakPassword() => format("auth.errorWeakPassword");
   String authForgotPassword() => format("auth.forgotPassword");
+  String authGoogleSignIn() => format("auth.googleSignIn");
+  String authHeroBody() => format("auth.heroBody");
+  String authHeroTitle() => format("auth.heroTitle");
   String authInvalidEmail() => format("auth.invalidEmail");
+  String authInvalidPhone() => format("auth.invalidPhone");
   String authLoginAsLabel() => format("auth.loginAsLabel");
+  String authMethodUnavailable() => format("auth.methodUnavailable");
+  String authMethodsLoadFailed() => format("auth.methodsLoadFailed");
   String authNewPassword() => format("auth.newPassword");
   String authNotSignedIn() => format("auth.notSignedIn");
   String authPasscodeHint() => format("auth.passcodeHint");
   String authPasswordHint() => format("auth.passwordHint");
   String authPasswordMismatch() => format("auth.passwordMismatch");
   String authPasswordTooShort() => format("auth.passwordTooShort");
+  String authPhoneCode() => format("auth.phoneCode");
+  String authPhoneCodeSent({required Object? phone}) =>
+      format("auth.phoneCodeSent", {"phone": phone});
+  String authPhoneNumber() => format("auth.phoneNumber");
+  String authPhoneResend({required Object? seconds}) =>
+      format("auth.phoneResend", {"seconds": seconds});
+  String authPhoneSignIn() => format("auth.phoneSignIn");
   String authPrivacyPolicy() => format("auth.privacyPolicy");
   String authRecoveryCodeSent({required String email}) =>
       format("auth.recoveryCodeSent", {"email": email});
@@ -166,6 +185,7 @@ final class OpenMuseStrings {
   String authResendCodeCountdown({required int seconds}) =>
       format("auth.resendCodeCountdown", {"seconds": seconds});
   String authResetPasswordTitle() => format("auth.resetPasswordTitle");
+  String authSendPhoneCode() => format("auth.sendPhoneCode");
   String authSetNewPassword() => format("auth.setNewPassword");
   String authSettings() => format("auth.settings");
   String authSignInCodeSent({required String email}) =>
@@ -173,8 +193,12 @@ final class OpenMuseStrings {
   String authSignOut() => format("auth.signOut");
   String authSignUpCodeSent({required String email}) =>
       format("auth.signUpCodeSent", {"email": email});
+  String authSigningIn() => format("auth.signingIn");
+  String authSkip() => format("auth.skip");
   String authTermsOfService() => format("auth.termsOfService");
+  String authVerifyPhoneCode() => format("auth.verifyPhoneCode");
   String authVerifying() => format("auth.verifying");
+  String authWechatSignIn() => format("auth.wechatSignIn");
   String authWelcomeTitle() => format("auth.welcomeTitle");
   String builtinAgent() => format("builtin.agent");
   String builtinAuth() => format("builtin.auth");
@@ -224,7 +248,14 @@ final class OpenMuseStrings {
   String commonAiSharingTitle() => format("common.aiSharingTitle");
   String commonAiSharingUnknown() => format("common.aiSharingUnknown");
   String commonCancel() => format("common.cancel");
+  String commonCheckConfig() => format("common.checkConfig");
+  String commonCheckingConfig() => format("common.checkingConfig");
+  String commonConfigAbout() => format("common.configAbout");
+  String commonConfigBundled() => format("common.configBundled");
+  String commonConfigCheckFailed() => format("common.configCheckFailed");
   String commonConfigExpired() => format("common.configExpired");
+  String commonConfigLatest() => format("common.configLatest");
+  String commonConfigNextLaunch() => format("common.configNextLaunch");
   String commonConfigPending() => format("common.configPending");
   String commonConfigUnavailable() => format("common.configUnavailable");
   String commonDesktopSetupGuide() => format("common.desktopSetupGuide");
@@ -254,7 +285,9 @@ final class OpenMuseStrings {
   String commonLegalTermsDetail() => format("common.legalTermsDetail");
   String commonLegalTitle() => format("common.legalTitle");
   String commonLegalWorkspace() => format("common.legalWorkspace");
+  String commonNoMatchingModels() => format("common.noMatchingModels");
   String commonOffline() => format("common.offline");
+  String commonPermissionMode() => format("common.permissionMode");
   String commonRegionContinue() => format("common.regionContinue");
   String commonRegionDescription() => format("common.regionDescription");
   String commonRegionFailed() => format("common.regionFailed");
@@ -264,7 +297,11 @@ final class OpenMuseStrings {
   String commonRetry() => format("common.retry");
   String commonRouteUnavailable() => format("common.routeUnavailable");
   String commonSave() => format("common.save");
+  String commonSearchModels() => format("common.searchModels");
+  String commonServiceConnections() => format("common.serviceConnections");
   String commonServiceRegion() => format("common.serviceRegion");
+  String commonSettings() => format("common.settings");
+  String commonTaskRunSettings() => format("common.taskRunSettings");
   String dshActiveCount({required Object? count}) =>
       format("dsh.activeCount", {"count": count});
   String dshAddContent() => format("dsh.addContent");

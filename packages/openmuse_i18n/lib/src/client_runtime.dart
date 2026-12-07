@@ -339,7 +339,6 @@ final class OpenMuseRuntimeNotice extends StatelessWidget {
         ?.notifier;
     if (runtime == null ||
         (!runtime.networkExpired &&
-            runtime.pendingRestart == null &&
             locale?.loadingLanguage == null &&
             locale?.languageError == null)) {
       return child;
@@ -363,11 +362,9 @@ final class OpenMuseRuntimeNotice extends StatelessWidget {
                           ? strings.commonLanguageDownloading()
                           : locale?.languageError != null
                           ? strings.commonLanguageDownloadFailed()
-                          : runtime.networkExpired
-                          ? (runtime.client.networkUnavailable
-                                ? strings.commonConfigUnavailable()
-                                : strings.commonConfigExpired())
-                          : strings.commonConfigPending(),
+                          : runtime.client.networkUnavailable
+                          ? strings.commonConfigUnavailable()
+                          : strings.commonConfigExpired(),
                     ),
                   ),
                   TextButton(

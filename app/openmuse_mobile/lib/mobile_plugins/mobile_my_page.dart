@@ -88,7 +88,10 @@ final class _MobileMyPageState extends State<MobileMyPage> {
               SettingsRow(
                 key: const ValueKey('my-account'),
                 leading: _AccountAvatar(email: identity?.email, size: 44),
-                title: identity?.email ?? s.mobileNotSignedIn3c4f1f91(),
+                title: identity == null
+                    ? s.mobileNotSignedIn3c4f1f91()
+                    : identity.contactLabel ??
+                          s.format('auth.accountSectionTitle'),
                 subtitle: identity == null
                     ? s.mobileSignInToSyncDevicesAndPlugins2fba3876()
                     : s.mobileAccountSettings(),
@@ -98,6 +101,7 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                         MaterialPageRoute(
                           builder: (_) => _AccountDetailsPage(
                             email: identity.email,
+                            phone: identity.phone,
                             onSignOut: widget.onSignOut,
                             onDelete: widget.onDeleteAccount,
                           ),
@@ -142,6 +146,20 @@ final class _MobileMyPageState extends State<MobileMyPage> {
             ],
           ),
           _SectionCaption(s.mobilePreferences()),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                key: const ValueKey('my-settings'),
+                icon: Icons.settings_outlined,
+                title: s.commonSettings(),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const _GeneralSettingsPage(),
+                  ),
+                ),
+              ),
+            ],
+          ),
           if (widget.onNotifications != null)
             SettingsGroup(
               children: [
@@ -509,10 +527,11 @@ final class MobileSettingsPage extends StatelessWidget {
 final class _AccountDetailsPage extends StatefulWidget {
   const _AccountDetailsPage({
     required this.email,
+    this.phone,
     this.onSignOut,
     this.onDelete,
   });
-  final String? email;
+  final String? email, phone;
   final VoidCallback? onSignOut;
   final Future<void> Function()? onDelete;
   @override
@@ -543,15 +562,24 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
           padding: const EdgeInsets.only(top: 16, bottom: 32),
           child: Center(child: _AccountAvatar(email: widget.email)),
         ),
-        SettingsGroup(
-          children: [
-            SettingsRow(
-              icon: Icons.alternate_email_rounded,
-              title: s.mobileEmailAddress(),
-              subtitle: widget.email,
-            ),
-          ],
-        ),
+        if (widget.email?.isNotEmpty == true ||
+            widget.phone?.isNotEmpty == true)
+          SettingsGroup(
+            children: [
+              if (widget.email?.isNotEmpty == true)
+                SettingsRow(
+                  icon: Icons.alternate_email_rounded,
+                  title: s.mobileEmailAddress(),
+                  subtitle: widget.email,
+                ),
+              if (widget.phone?.isNotEmpty == true)
+                SettingsRow(
+                  icon: Icons.phone_iphone_rounded,
+                  title: s.format('auth.phoneNumber'),
+                  subtitle: widget.phone,
+                ),
+            ],
+          ),
         const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
@@ -1002,4 +1030,32 @@ final class _MobileAboutPage extends StatelessWidget {
       ],
     );
   }
+}
+
+final class _GeneralSettingsPage extends StatelessWidget {
+  const _GeneralSettingsPage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(stringsOf(context).commonSettings())),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const ValueKey('settings-service-connections'),
+              icon: Icons.cloud_outlined,
+              title: stringsOf(context).commonServiceConnections(),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const OpenMuseServiceConnectionsPage(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

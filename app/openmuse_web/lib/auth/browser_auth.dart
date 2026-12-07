@@ -6,7 +6,8 @@ import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue_web.dart';
 import 'package:web/web.dart' as web;
 
 /// GoTrue is shared with the native apps; only the HTTP and storage ports differ.
-final class BrowserGoTrueProvider implements GoTrueAuthProvider {
+final class BrowserGoTrueProvider
+    implements GoTrueAuthProvider, GoTrueAlternativeProvider {
   BrowserGoTrueProvider({Uri? origin, http.Client? client, this.networkGuard})
     : origin = origin ?? Uri.base.resolve('/gotrue'),
       _client = client ?? BrowserClient();
@@ -24,14 +25,7 @@ final class BrowserGoTrueProvider implements GoTrueAuthProvider {
     bool emptyOk = false,
   }) async {
     checkAuthNetwork(networkGuard);
-    final loopback = {'localhost', '127.0.0.1', '::1'}.contains(origin.host);
-    if (origin.host.isEmpty ||
-        (origin.scheme != 'https' && !(loopback && origin.scheme == 'http'))) {
-      throw const AuthFailure(
-        AuthFailureKind.invalidConfiguration,
-        'The authentication endpoint must use HTTPS.',
-      );
-    }
+    _validateOrigin();
     final uri = origin.replace(
       path: '${origin.path}${path.startsWith('/') ? path : '/$path'}',
       queryParameters: query,
@@ -130,18 +124,67 @@ final class BrowserGoTrueProvider implements GoTrueAuthProvider {
 
   @override
   Future<GoTrueSettings> settings() async {
-    final body = await _request('GET', '/settings');
-    final external = body['external'];
-    return GoTrueSettings(
-      emailEnabled: body['email'] != false,
-      providers: external is Map
-          ? external.entries
-                .where((entry) => entry.value == true)
-                .map((entry) => entry.key.toString())
-                .toSet()
-          : const {},
+    return GoTrueSettings.fromJson(await _request('GET', '/settings'));
+  }
+
+  void _validateOrigin() {
+    final loopback = {'localhost', '127.0.0.1', '::1'}.contains(origin.host);
+    if (origin.host.isEmpty ||
+        origin.userInfo.isNotEmpty ||
+        origin.hasQuery ||
+        origin.hasFragment ||
+        (origin.scheme != 'https' && !(loopback && origin.scheme == 'http'))) {
+      throw const AuthFailure(
+        AuthFailureKind.invalidConfiguration,
+        'The authentication endpoint must use HTTPS.',
+      );
+    }
+  }
+
+  @override
+  Uri authorizationUri({
+    required String provider,
+    required Uri redirectTo,
+    required String challenge,
+  }) {
+    checkAuthNetwork(networkGuard);
+    _validateOrigin();
+    return origin.replace(
+      path: '${origin.path}/authorize',
+      queryParameters: {
+        'provider': provider,
+        'redirect_to': redirectTo.toString(),
+        'code_challenge': challenge,
+        'code_challenge_method': 's256',
+      },
     );
   }
+
+  @override
+  Future<GoTrueSession> exchangeAuthorizationCode(
+    String code,
+    String verifier,
+  ) async => GoTrueSession.fromJson(
+    await _request(
+      'POST',
+      '/token',
+      query: {'grant_type': 'pkce'},
+      body: {'auth_code': code, 'code_verifier': verifier},
+    ),
+  );
+  // The shared SDK retains the optional phone port for compatible consumers.
+  // Its domestic implementation belongs to the CN PR and performs no I/O here.
+  @override
+  Future<void> requestPhoneCode(String phone) async => throw const AuthFailure(
+    AuthFailureKind.unavailable,
+    'Phone sign-in is unavailable.',
+  );
+  @override
+  Future<GoTrueSession> verifyPhoneCode(String phone, String code) async =>
+      throw const AuthFailure(
+        AuthFailureKind.unavailable,
+        'Phone sign-in is unavailable.',
+      );
 
   @override
   Future<GoTrueSignUpResult> signUp(String email, String password) async {

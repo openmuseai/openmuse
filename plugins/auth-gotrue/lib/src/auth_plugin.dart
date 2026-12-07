@@ -173,7 +173,9 @@ final class OpenMuseGoTruePlugin
           ),
           const SizedBox(height: 8),
           Text(
-            identity?.email ?? l10n.notSignedIn,
+            identity == null
+                ? l10n.notSignedIn
+                : identity.contactLabel ?? l10n.accountSectionTitle,
             key: const ValueKey('account-email'),
           ),
           if (identity != null) ...[

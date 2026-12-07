@@ -2,21 +2,64 @@ import 'package:flutter/foundation.dart';
 
 @immutable
 final class GoTrueUser {
-  const GoTrueUser({required this.id, required this.email});
+  const GoTrueUser({
+    required this.id,
+    required this.email,
+    this.phone,
+    this.oauthProvider,
+  });
 
   factory GoTrueUser.fromJson(Map<String, Object?> json) {
     final id = json['id'];
     final email = json['email'];
-    if (id is! String || id.isEmpty || email is! String || email.isEmpty) {
+    final phone = json['phone'];
+    // Only GoTrue's server-owned provider metadata can admit a contactless
+    // OAuth identity. This marker grants no authorization and survives storage.
+    final metadata = json['app_metadata'];
+    String? oauthProvider;
+    if (metadata is Map) {
+      final providers = metadata['providers'];
+      for (final candidate in [
+        metadata['provider'],
+        if (providers is List) ...providers,
+      ]) {
+        if (candidate is String &&
+            RegExp(
+              r'^(google|apple|wechat|custom:[a-zA-Z0-9_-]{1,80})$',
+            ).hasMatch(candidate)) {
+          oauthProvider = candidate;
+          break;
+        }
+      }
+    }
+    final hasEmail = email is String && email.isNotEmpty;
+    final hasPhone =
+        phone is String && RegExp(r'^\+?[1-9][0-9]{6,14}$').hasMatch(phone);
+    if (id is! String ||
+        id.isEmpty ||
+        (!hasEmail && !hasPhone && oauthProvider == null) ||
+        email != null && email is! String ||
+        phone != null && phone is! String) {
       throw const AuthFailure.invalidResponse();
     }
-    return GoTrueUser(id: id, email: email);
+    return GoTrueUser(
+      id: id,
+      email: hasEmail ? email : '',
+      phone: hasPhone ? (phone.startsWith('+') ? phone : '+$phone') : null,
+      oauthProvider: oauthProvider,
+    );
   }
 
   final String id;
   final String email;
+  final String? phone, oauthProvider;
 
-  Map<String, Object?> toJson() => {'id': id, 'email': email};
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'email': email,
+    if (phone != null) 'phone': phone,
+    if (oauthProvider != null) 'app_metadata': {'provider': oauthProvider},
+  };
 }
 
 @immutable
@@ -89,6 +132,7 @@ final class GoTrueSignUpResult {
 
 enum AuthFailureKind {
   invalidCredentials,
+  invalidPhone,
   network,
   server,
   invalidResponse,
@@ -100,6 +144,8 @@ enum AuthFailureKind {
   weakPassword,
   rateLimited,
   sessionStorage,
+  unavailable,
+  canceled,
 }
 
 final class AuthFailure implements Exception {
@@ -129,6 +175,7 @@ final class AuthFailure implements Exception {
 
   String get code => switch (kind) {
     AuthFailureKind.invalidCredentials => 'invalid_credentials',
+    AuthFailureKind.invalidPhone => 'invalid_phone',
     AuthFailureKind.network => 'network',
     AuthFailureKind.server => 'server',
     AuthFailureKind.invalidResponse => 'invalid_response',
@@ -140,6 +187,8 @@ final class AuthFailure implements Exception {
     AuthFailureKind.weakPassword => 'weak_password',
     AuthFailureKind.rateLimited => 'rate_limited',
     AuthFailureKind.sessionStorage => 'session_storage',
+    AuthFailureKind.unavailable => 'auth_unavailable',
+    AuthFailureKind.canceled => 'auth_canceled',
   };
 
   @override
@@ -148,9 +197,30 @@ final class AuthFailure implements Exception {
 
 @immutable
 final class GoTrueSettings {
-  const GoTrueSettings({required this.emailEnabled, required this.providers});
-
+  const GoTrueSettings({
+    required this.emailEnabled,
+    required this.providers,
+    this.phoneEnabled = false,
+  });
+  factory GoTrueSettings.fromJson(Map<String, Object?> data) {
+    final external = data['external'];
+    final values = external is Map ? external : const <String, Object?>{};
+    return GoTrueSettings(
+      emailEnabled: (values['email'] ?? data['email']) != false,
+      phoneEnabled: (values['phone'] ?? data['phone']) == true,
+      providers: Set.unmodifiable(
+        values.entries
+            .where(
+              (entry) =>
+                  entry.value == true &&
+                  !{'email', 'phone'}.contains(entry.key),
+            )
+            .map((entry) => entry.key.toString()),
+      ),
+    );
+  }
   final bool emailEnabled;
+  final bool phoneEnabled;
   final Set<String> providers;
 }
 

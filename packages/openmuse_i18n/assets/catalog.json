@@ -4882,8 +4882,8 @@
       "parameterTypes": {},
       "sourceRevision": 1,
       "messages": {
-        "en": "By continuing, you agree to our ",
-        "zh-Hans": "继续即表示你同意我们的"
+        "en": "I have read and agree to the ",
+        "zh-Hans": "已阅读并同意 "
       },
       "sources": [
         {
@@ -6798,8 +6798,8 @@
       "parameters": [],
       "sourceRevision": 1,
       "messages": {
-        "en": "Choose your service region",
-        "zh-Hans": "选择服务地区"
+        "en": "Choose your service country",
+        "zh-Hans": "选择服务国家"
       },
       "sources": []
     },
@@ -6878,8 +6878,8 @@
       "parameters": [],
       "sourceRevision": 1,
       "messages": {
-        "en": "Service region",
-        "zh-Hans": "服务地区"
+        "en": "Service country",
+        "zh-Hans": "服务国家"
       },
       "sources": []
     },
@@ -12975,8 +12975,8 @@
       "parameters": [],
       "sourceRevision": 1,
       "messages": {
-        "en": "Service region",
-        "zh-Hans": "服务地区"
+        "en": "Service country",
+        "zh-Hans": "服务国家"
       },
       "sources": []
     },
@@ -13604,6 +13604,535 @@
         {
           "file": "app/openmuse_mobile/lib/legacy_plugin_notice.dart",
           "member": "LegacyPluginNotice"
+        }
+      ]
+    },
+    "common.settings": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Settings",
+        "zh-Hans": "设置"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.serviceConnections": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Services & connections",
+        "zh-Hans": "服务与连接"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.configAbout": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Configuration keeps service connections and available features up to date. Updates are checked automatically.",
+        "zh-Hans": "服务配置用于更新连接信息与可用功能，应用会自动检查更新。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.checkConfig": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Check configuration updates",
+        "zh-Hans": "检查配置更新"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.checkingConfig": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Checking…",
+        "zh-Hans": "正在检查…"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.configLatest": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Configuration is up to date",
+        "zh-Hans": "配置已是最新"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.configNextLaunch": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Connection update saved. It will apply the next time you open the app.",
+        "zh-Hans": "连接更新已保存，下次打开应用时生效。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.configCheckFailed": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Unable to check for updates. Please try again. Your saved configuration is unchanged.",
+        "zh-Hans": "暂时无法检查更新，请重试。已保存的配置不变。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.configBundled": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "This installation uses bundled configuration.",
+        "zh-Hans": "此安装版本使用内置配置。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.agreementRequired": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Please read and agree to the terms and privacy policy.",
+        "zh-Hans": "请阅读并同意服务协议和隐私政策。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.permissionMode": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Permission mode",
+        "zh-Hans": "权限模式"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.searchModels": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Search models…",
+        "zh-Hans": "搜索模型…"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.noMatchingModels": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "No matching models",
+        "zh-Hans": "未找到匹配的模型"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "common.taskRunSettings": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Task run settings",
+        "zh-Hans": "任务运行设置"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.skip": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Skip",
+        "zh-Hans": "跳过"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.heroTitle": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "From an idea\nto something done.",
+        "zh-Hans": "灵感到成果，\n与你一起。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/login_screen.dart",
+          "member": "_WelcomePage"
+        }
+      ]
+    },
+    "auth.heroBody": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "A little less busywork. A little more possibility.",
+        "zh-Hans": "让繁琐交给 OpenMuse"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/login_screen.dart",
+          "member": "_WelcomePage"
+        }
+      ]
+    },
+    "auth.emailSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in with email",
+        "zh-Hans": "邮箱登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/login_screen.dart",
+          "member": "_WelcomePage"
+        }
+      ]
+    },
+    "auth.googleSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Continue with Google",
+        "zh-Hans": "Google 登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.appleSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Continue with Apple",
+        "zh-Hans": "Apple 登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.wechatSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Continue with WeChat",
+        "zh-Hans": "微信登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.phoneSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Phone number",
+        "zh-Hans": "手机号登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.phoneNumber": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Mobile number",
+        "zh-Hans": "手机号码"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.phoneCode": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "6-digit verification code",
+        "zh-Hans": "6 位短信验证码"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.sendPhoneCode": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Send code",
+        "zh-Hans": "获取验证码"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.verifyPhoneCode": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Sign in",
+        "zh-Hans": "登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.phoneCodeSent": {
+      "namespace": "auth",
+      "parameters": [
+        "phone"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Code sent to {phone}",
+        "zh-Hans": "验证码已发送至 {phone}"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.phoneResend": {
+      "namespace": "auth",
+      "parameters": [
+        "seconds"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Resend in {seconds}s",
+        "zh-Hans": "{seconds} 秒后重新发送"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.changePhoneNumber": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Change number",
+        "zh-Hans": "更换手机号"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.invalidPhone": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Enter a valid +86 mobile number.",
+        "zh-Hans": "请输入有效的中国大陆手机号。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.methodUnavailable": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "This sign-in method is unavailable. Try another method.",
+        "zh-Hans": "此登录方式暂不可用，请选择其他方式。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.methodsLoadFailed": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Could not load sign-in methods.",
+        "zh-Hans": "登录方式加载失败。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.checkingMethods": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Loading sign-in methods…",
+        "zh-Hans": "正在加载登录方式…"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.cancelSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cancel sign-in",
+        "zh-Hans": "取消登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.signingIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Signing in…",
+        "zh-Hans": "正在登录…"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
         }
       ]
     }
