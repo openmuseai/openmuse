@@ -87,9 +87,9 @@ required=(
   "$ROOT/plugins/helix/assets/engines/helix/runtime/themes/openmuse_dark.toml"
   "$ROOT/third_party/dsh/package.json"
   "$ROOT/third_party/dsh/package-lock.json"
-  "$ROOT/third_party/node/v22.19.0/SHASUMS256.txt"
-  "$ROOT/third_party/node/v22.19.0/node-v22.19.0-darwin-arm64.tar.gz"
-  "$ROOT/third_party/node/v22.19.0/node-v22.19.0-darwin-x64.tar.gz"
+  "$ROOT/third_party/node/v22.22.2/SHASUMS256.txt"
+  "$ROOT/third_party/node/v22.22.2/node-v22.22.2-darwin-arm64.tar.gz"
+  "$ROOT/third_party/node/v22.22.2/node-v22.22.2-darwin-x64.tar.gz"
 )
 missing=0
 for path in "${required[@]}"; do

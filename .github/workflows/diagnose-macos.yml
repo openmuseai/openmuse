@@ -63,7 +63,7 @@ jobs:
       - name: Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.19.0
+          node-version: 22.22.2
 
       - name: Bootstrap
         if: inputs.run_bootstrap

@@ -36,7 +36,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.44.2"
-  NODE_VERSION: "22.19.0"
+  NODE_VERSION: "22.22.2"
   PYTHONUTF8: "1"
 
 jobs:

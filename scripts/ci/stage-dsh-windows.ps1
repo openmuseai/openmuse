@@ -1,4 +1,4 @@
-# Build the pinned DSH closure and copy it, with Node 22.19.0, next to the
+# Build the pinned DSH closure and copy it, with Node 22.22.2, next to the
 # Windows executable. The sidecar looks for openmuse/dsh/node/node.exe and
 # openmuse/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js.
 
@@ -64,16 +64,16 @@ function Find-OpenMusePython {
 function Install-OpenMuseNodeRuntime {
     param([Parameter(Mandatory)][string] $RepoRoot)
 
-    $sums = Join-Path $RepoRoot 'third_party\node\v22.19.0\SHASUMS256.txt'
-    $match = Select-String -Path $sums -Pattern '  node-v22.19.0-win-x64.zip$' | Select-Object -First 1
-    if (-not $match) { throw 'SHASUMS256.txt has no node-v22.19.0-win-x64.zip entry' }
+    $sums = Join-Path $RepoRoot 'third_party\node\v22.22.2\SHASUMS256.txt'
+    $match = Select-String -Path $sums -Pattern '  node-v22.22.2-win-x64.zip$' | Select-Object -First 1
+    if (-not $match) { throw 'SHASUMS256.txt has no node-v22.22.2-win-x64.zip entry' }
     $expected = ($match.Line -split '\s+')[0].ToLowerInvariant()
-    $zip = Join-Path $RepoRoot 'target\downloads\node-v22.19.0-win-x64.zip'
+    $zip = Join-Path $RepoRoot 'target\downloads\node-v22.22.2-win-x64.zip'
     Save-OpenMuseVerifiedDownload `
-        -Url 'https://nodejs.org/dist/v22.19.0/node-v22.19.0-win-x64.zip' `
+        -Url 'https://nodejs.org/dist/v22.22.2/node-v22.22.2-win-x64.zip' `
         -Destination $zip `
         -ExpectedHash $expected
-    $node = Join-Path $RepoRoot 'target\node-v22.19.0-win-x64\node.exe'
+    $node = Join-Path $RepoRoot 'target\node-v22.22.2-win-x64\node.exe'
     if (-not (Test-Path $node)) {
         $null = & tar.exe -xf $zip -C (Join-Path $RepoRoot 'target')
         if ($LASTEXITCODE -ne 0) { throw 'failed to extract Node.js' }

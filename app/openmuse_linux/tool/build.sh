@@ -32,7 +32,7 @@ python3 "$ROOT/scripts/ci/prepare-smart-document.py" --fetch
 STAGE="$ROOT/target/linux-$ARCH"
 DIST="$APP/build/dist/$DEB_ARCH/$REGION"
 mkdir -p "$STAGE" "$DIST"
-NODE_VERSION=22.19.0
+NODE_VERSION=22.22.2
 NODE_ARCHIVE="node-v$NODE_VERSION-linux-$ARCH.tar.gz"
 NODE_ROOT="$STAGE/node-v$NODE_VERSION-linux-$ARCH"
 if [[ ! -f "$STAGE/$NODE_ARCHIVE" ]]; then

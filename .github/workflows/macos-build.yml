@@ -88,7 +88,7 @@ jobs:
       - name: Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.19.0
+          node-version: 22.22.2
           cache: npm
           cache-dependency-path: Muse-Client/third_party/dsh/package-lock.json
 
