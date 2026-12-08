@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -42,14 +43,13 @@ final class _DshNavigationState extends State<DshNavigation> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.supervisor, widget.activeMount]),
     builder: (context, _) {
-      final zh = Localizations.localeOf(context).languageCode == 'zh';
       if (!widget.supervisor.aiSharingAllowed) {
         return Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
-            zh
-                ? '请在 Agent 主区确认 AI 数据共享。'
-                : 'Confirm AI data sharing in the Agent pane.',
+            stringsOf(
+              context,
+            ).format('agent.confirm.ai.data.sharing.in.the.agent.pane'),
           ),
         );
       }
@@ -75,8 +75,15 @@ final class _DshNavigationState extends State<DshNavigation> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(zh ? '无法连接 DSH 侧栏' : 'Unable to connect to DSH sidebar'),
-              TextButton(onPressed: _start, child: Text(zh ? '重试' : 'Retry')),
+              Text(
+                stringsOf(
+                  context,
+                ).format('agent.unable.to.connect.to.dsh.sidebar'),
+              ),
+              TextButton(
+                onPressed: _start,
+                child: Text(stringsOf(context).format('mobile.retry.4c2e361c')),
+              ),
             ],
           ),
         );

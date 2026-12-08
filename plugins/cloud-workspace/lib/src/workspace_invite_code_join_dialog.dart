@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
@@ -59,12 +60,10 @@ class _WorkspaceInviteCodeJoinDialogState
     super.dispose();
   }
 
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
   String role(AppFlowyWorkspaceRole role) => switch (role) {
-    AppFlowyWorkspaceRole.owner => tr('所有者', 'Owner'),
-    AppFlowyWorkspaceRole.member => tr('成员', 'Member'),
-    AppFlowyWorkspaceRole.guest => tr('访客', 'Guest'),
+    AppFlowyWorkspaceRole.owner => stringsOf(context).format('cloud.owner'),
+    AppFlowyWorkspaceRole.member => stringsOf(context).format('cloud.member'),
+    AppFlowyWorkspaceRole.guest => stringsOf(context).format('cloud.guest'),
   };
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -99,7 +98,9 @@ class _WorkspaceInviteCodeJoinDialogState
                     children: [
                       Expanded(
                         child: Text(
-                          tr('通过邀请码加入群组', 'Join a workspace by code'),
+                          stringsOf(
+                            context,
+                          ).format('cloud.join.a.workspace.by.code'),
                           style: Theme.of(context).textTheme.titleLarge,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -107,7 +108,9 @@ class _WorkspaceInviteCodeJoinDialogState
                       ),
                       IconButton(
                         key: const ValueKey('cloud-code-join.close'),
-                        tooltip: tr('关闭', 'Close'),
+                        tooltip: stringsOf(
+                          context,
+                        ).format('mobile.close.94058aa6'),
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close),
                       ),
@@ -133,7 +136,9 @@ class _WorkspaceInviteCodeJoinDialogState
                           enabled: !c.retired && !c.busy,
                           maxLength: 16,
                           decoration: InputDecoration(
-                            labelText: tr('邀请码', 'Invitation code'),
+                            labelText: stringsOf(
+                              context,
+                            ).format('cloud.invitation.code'),
                           ),
                           onChanged: (_) => c.draftChanged(),
                           onSubmitted: c.retired || c.busy
@@ -150,26 +155,26 @@ class _WorkspaceInviteCodeJoinDialogState
                             onPressed: c.retired || c.busy
                                 ? null
                                 : () => c.read(input.text),
-                            child: Text(tr('预览群组', 'Preview workspace')),
+                            child: Text(
+                              stringsOf(
+                                context,
+                              ).format('cloud.preview.workspace'),
+                            ),
                           ),
                         ),
                         if (c.failure != null)
                           Text(switch (c.failure) {
-                            'account_changed' => tr(
-                              '账号已切换，请关闭后重新打开。',
-                              'Account changed. Close and reopen.',
+                            'account_changed' => stringsOf(
+                              context,
+                            ).format('cloud.account.changed.close.and.reopen'),
+                            'unconfirmed' => stringsOf(context).format(
+                              'cloud.joining.is.unconfirmed.review.the.workspace.before.trying.again',
                             ),
-                            'unconfirmed' => tr(
-                              '加入结果尚未确认，请查询群组，暂不重复加入。',
-                              'Joining is unconfirmed. Review the workspace before trying again.',
+                            'catalog_unavailable' => stringsOf(context).format(
+                              'cloud.membership.confirmed.close.and.refresh.the.directory',
                             ),
-                            'catalog_unavailable' => tr(
-                              '成员角色已确认，暂时无法刷新目录，请关闭后刷新。',
-                              'Membership confirmed. Close and refresh the directory.',
-                            ),
-                            _ => tr(
-                              '邀请码不可用或暂时无法读取，请核对后重试。',
-                              'Code unavailable. Check the code and read again.',
+                            _ => stringsOf(context).format(
+                              'cloud.code.unavailable.check.the.code.and.read.again',
                             ),
                           }, key: const ValueKey('cloud-code-join.failure')),
                         if (preview != null) ...[
@@ -178,18 +183,19 @@ class _WorkspaceInviteCodeJoinDialogState
                             key: const ValueKey('cloud-code-join.workspace'),
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          Text('${tr('所有者', 'Owner')}: ${preview.ownerName}'),
                           Text(
-                            '${preview.memberCount} ${tr('位群组成员', 'workspace members')}',
+                            '${stringsOf(context).format('cloud.owner')}: ${preview.ownerName}',
+                          ),
+                          Text(
+                            '${preview.memberCount} ${stringsOf(context).format('cloud.workspace.members')}',
                           ),
                           if (preview.isMember || c.joinedRole != null)
                             Text(
                               c.joinedRole == null
-                                  ? tr(
-                                      '你已属于此群组。',
-                                      'You already belong to this workspace.',
+                                  ? stringsOf(context).format(
+                                      'cloud.you.already.belong.to.this.workspace',
                                     )
-                                  : '${tr('已加入，当前角色', 'Joined with role')}: ${role(c.joinedRole!)}',
+                                  : '${stringsOf(context).format('cloud.joined.with.role')}: ${role(c.joinedRole!)}',
                               key: const ValueKey('cloud-code-join.joined'),
                             ),
                           if (!preview.isMember && c.joinedRole == null)
@@ -201,7 +207,11 @@ class _WorkspaceInviteCodeJoinDialogState
                               onPressed: c.canJoin(preview)
                                   ? () => c.join(preview)
                                   : null,
-                              child: Text(tr('确认加入', 'Join workspace')),
+                              child: Text(
+                                stringsOf(
+                                  context,
+                                ).format('cloud.join.workspace'),
+                              ),
                             ),
                         ],
                       ],

@@ -123,11 +123,7 @@ final class OpenMuseCloudWorkspacePlugin
     TextButton.icon(
       key: const ValueKey('cloud-workspace.open'),
       icon: const Icon(Icons.group_outlined, size: 18),
-      label: Text(
-        Localizations.localeOf(context).languageCode == 'zh'
-            ? '协作工作区'
-            : 'Shared workspaces',
-      ),
+      label: Text(stringsOf(context).format('cloud.shared.workspaces')),
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: 'openmuse.cloud-workspaces'),
@@ -342,9 +338,7 @@ final class CloudWorkspacePluginPanel extends StatelessWidget {
                 ),
                 IconButton(
                   key: const ValueKey('cloud-workspace.join-code'),
-                  tooltip: Localizations.localeOf(context).languageCode == 'zh'
-                      ? '输入邀请码加入'
-                      : 'Join with code',
+                  tooltip: stringsOf(context).format('cloud.join.with.code'),
                   iconSize: 18,
                   constraints: const BoxConstraints(
                     minWidth: 44,
@@ -363,9 +357,9 @@ final class CloudWorkspacePluginPanel extends StatelessWidget {
                 ),
                 IconButton(
                   key: const ValueKey('cloud-workspace.invitations'),
-                  tooltip: Localizations.localeOf(context).languageCode == 'zh'
-                      ? '群组邀请'
-                      : 'Workspace invitations',
+                  tooltip: stringsOf(
+                    context,
+                  ).format('cloud.workspace.invitations'),
                   iconSize: 18,
                   icon: const Icon(Icons.mail_outline),
                   onPressed: !controller.authentication.snapshot.isAuthenticated
@@ -458,13 +452,9 @@ final class CloudWorkspacePluginPanel extends StatelessWidget {
                                     key: ValueKey(
                                       'cloud-workspace.members.${workspace.workspaceRef}',
                                     ),
-                                    tooltip:
-                                        Localizations.localeOf(
-                                              context,
-                                            ).languageCode ==
-                                            'zh'
-                                        ? '群组成员'
-                                        : 'Workspace members',
+                                    tooltip: stringsOf(context).format(
+                                      'cloud.workspace.members.4d6b4bae',
+                                    ),
                                     icon: const Icon(
                                       Icons.group_outlined,
                                       size: 18,
@@ -508,7 +498,6 @@ final class _CloudExplorer extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final zh = Localizations.localeOf(context).languageCode == 'zh';
       final state = controller.snapshot;
       return ExpansionTile(
         key: const PageStorageKey('explorer-shared-workspaces'),
@@ -516,7 +505,7 @@ final class _CloudExplorer extends StatelessWidget {
         tilePadding: const EdgeInsets.symmetric(horizontal: 12),
         dense: true,
         title: Text(
-          zh ? '共享工作区' : 'SHARED WORKSPACES',
+          stringsOf(context).format('cloud.shared.workspaces.762112be'),
           style: const TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
@@ -529,16 +518,22 @@ final class _CloudExplorer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                zh ? '登录后查看共享工作区' : 'Sign in to view shared workspaces',
+                stringsOf(
+                  context,
+                ).format('cloud.sign.in.to.view.shared.workspaces'),
                 style: const TextStyle(fontSize: 12),
               ),
             ),
           if (state.failureCode != null || state.failureMessage != null)
             ListTile(
               dense: true,
-              title: Text(zh ? '共享工作区暂不可用' : 'Shared workspaces unavailable'),
+              title: Text(
+                stringsOf(
+                  context,
+                ).format('cloud.shared.workspaces.unavailable'),
+              ),
               trailing: IconButton(
-                tooltip: zh ? '重试' : 'Retry',
+                tooltip: stringsOf(context).format('mobile.retry.4c2e361c'),
                 icon: const Icon(Icons.refresh, size: 16),
                 onPressed: controller.refresh,
               ),
@@ -586,7 +581,7 @@ final class _CloudExplorer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                zh ? '暂无共享工作区' : 'No shared workspaces',
+                stringsOf(context).format('cloud.no.shared.workspaces'),
                 style: const TextStyle(fontSize: 12),
               ),
             ),
@@ -594,7 +589,7 @@ final class _CloudExplorer extends StatelessWidget {
             TextButton.icon(
               onPressed: controller.refresh,
               icon: const Icon(Icons.refresh, size: 14),
-              label: Text(zh ? '刷新工作区' : 'Refresh workspaces'),
+              label: Text(stringsOf(context).format('shell.refreshWorkspaces')),
             ),
         ],
       );

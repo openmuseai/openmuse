@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
@@ -24,8 +25,6 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
   PageRenameController get c => widget.controller;
   late final input = TextEditingController(text: c.name)
     ..selection = TextSelection(baseOffset: 0, extentOffset: c.name.length);
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
   @override
   void initState() {
     super.initState();
@@ -60,23 +59,21 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
   }
 
   String error(String code) => switch (code) {
-    'readonly' => tr(
-      '当前工作区角色无法修改文档名称。',
-      'Your workspace role cannot rename documents.',
-    ),
-    'changed' => tr(
-      '页面或来源已变化，请刷新后核对。',
-      'The page or source changed. Refresh and review it.',
-    ),
-    'name' => tr(
-      '名称过长或含有不支持的换行，请修改。',
-      'Shorten the name or remove line breaks.',
-    ),
-    'review' => tr('请先核对上一次改名结果。', 'Review the previous rename first.'),
-    _ => tr(
-      '暂时无法读取原名称，请重试。',
-      'The current name is unavailable. Retry to refresh.',
-    ),
+    'readonly' => stringsOf(
+      context,
+    ).format('cloud.your.workspace.role.cannot.rename.documents'),
+    'changed' => stringsOf(
+      context,
+    ).format('cloud.the.page.or.source.changed.refresh.and.review.it'),
+    'name' => stringsOf(
+      context,
+    ).format('cloud.shorten.the.name.or.remove.line.breaks'),
+    'review' => stringsOf(
+      context,
+    ).format('cloud.review.the.previous.rename.first'),
+    _ => stringsOf(
+      context,
+    ).format('cloud.the.current.name.is.unavailable.retry.to.refresh'),
   };
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -92,15 +89,14 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
           canPop: !c.busy || c.retired,
           child: AlertDialog(
             key: const ValueKey('cloud-rename.dialog'),
-            title: Text(tr('重命名文档', 'Rename document')),
+            title: Text(stringsOf(context).format('cloud.rename.document')),
             content: SizedBox(
               width: 480,
               child: SingleChildScrollView(
                 child: c.retired
                     ? Text(
-                        tr(
-                          '账号或来源已变化，请关闭后重新打开。',
-                          'Account or source changed. Close and reopen.',
+                        stringsOf(context).format(
+                          'cloud.account.or.source.changed.close.and.reopen',
                         ),
                       )
                     : Column(
@@ -147,7 +143,9 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
                                   },
                               textInputAction: TextInputAction.done,
                               decoration: InputDecoration(
-                                labelText: tr('文档名称', 'Document name'),
+                                labelText: stringsOf(
+                                  context,
+                                ).format('cloud.document.name'),
                               ),
                               onChanged: c.setName,
                               onSubmitted: (_) {
@@ -155,14 +153,20 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
                               },
                             )
                           else ...[
-                            Text(tr('提交的名称', 'Submitted name')),
+                            Text(
+                              stringsOf(context).format('cloud.submitted.name'),
+                            ),
                             Text(
                               p.name,
                               key: const ValueKey('cloud-rename.submitted'),
                             ),
                             const SizedBox(height: 12),
                             if (p.observed != null) ...[
-                              Text(tr('目录中的当前名称', 'Current catalog name')),
+                              Text(
+                                stringsOf(
+                                  context,
+                                ).format('cloud.current.catalog.name'),
+                              ),
                               Text(
                                 p.observed!.name,
                                 key: const ValueKey('cloud-rename.observed'),
@@ -171,18 +175,15 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
                             ],
                             Text(
                               p.busy
-                                  ? tr(
-                                      '正在修改并核对目录…',
-                                      'Renaming and checking the catalog…',
+                                  ? stringsOf(context).format(
+                                      'cloud.renaming.and.checking.the.catalog',
                                     )
                                   : p.status == AppFlowyPageRenameStatus.ready
-                                  ? tr(
-                                      '名称已在原目录确认。',
-                                      'The name is confirmed in the original catalog.',
+                                  ? stringsOf(context).format(
+                                      'cloud.the.name.is.confirmed.in.the.original.catalog',
                                     )
-                                  : tr(
-                                      '本次名称尚未确认。请先核对，系统不会自动重发改名请求。',
-                                      'The requested name is not confirmed. Check the result; the rename will not be resent automatically.',
+                                  : stringsOf(context).format(
+                                      'cloud.the.requested.name.is.not.confirmed.check.the.result.the',
                                     ),
                               key: const ValueKey('cloud-rename.outcome'),
                             ),
@@ -196,7 +197,9 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
                 TextButton(
                   key: const ValueKey('cloud-rename.refresh'),
                   onPressed: c.busy ? null : c.load,
-                  child: Text(tr('刷新原名称', 'Refresh current name')),
+                  child: Text(
+                    stringsOf(context).format('cloud.refresh.current.name'),
+                  ),
                 ),
               if (!c.retired &&
                   p?.status == AppFlowyPageRenameStatus.unconfirmed) ...[
@@ -204,13 +207,15 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
                   key: const ValueKey('cloud-rename.review-finish'),
                   onPressed: c.busy ? null : () => c.finishReview(p!),
                   child: Text(
-                    tr('我已核对，结束本次处理', 'I reviewed the result; finish handling'),
+                    stringsOf(
+                      context,
+                    ).format('cloud.i.reviewed.the.result.finish.handling'),
                   ),
                 ),
                 FilledButton(
                   key: const ValueKey('cloud-rename.check'),
                   onPressed: c.busy ? null : () => c.check(p!),
-                  child: Text(tr('核对结果', 'Check result')),
+                  child: Text(stringsOf(context).format('cloud.check.result')),
                 ),
               ],
               TextButton(
@@ -227,14 +232,16 @@ class _PageRenameDialogState extends State<_PageRenameDialog> {
                         );
                       },
                 child: Text(
-                  tr(p == null ? '取消' : '关闭', p == null ? 'Cancel' : 'Close'),
+                  (p == null
+                      ? stringsOf(context).format('mobile.cancel.cda6010b')
+                      : stringsOf(context).format('mobile.close.94058aa6')),
                 ),
               ),
               if (!c.retired && p == null)
                 FilledButton(
                   key: const ValueKey('cloud-rename.submit'),
                   onPressed: c.canSubmit ? submit : null,
-                  child: Text(tr('保存名称', 'Save name')),
+                  child: Text(stringsOf(context).format('cloud.save.name')),
                 ),
             ],
           ),

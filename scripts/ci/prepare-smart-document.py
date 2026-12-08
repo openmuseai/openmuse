@@ -31,15 +31,19 @@ def stage(source, fetch=False):
             raise ValueError(f'Refusing to initialize an existing source directory: {source}')
         source.mkdir(parents=True)
         subprocess.run(['git', 'init', '--quiet', str(source)], check=True)
+    # This explicitly selected private checkout can be bind-mounted into a
+    # builder with a different uid. Trust only this path for these commands;
+    # never change global Git configuration or trust every mounted repository.
+    git = ['git', '-c', 'safe.directory=' + str(source.resolve()), '-C', str(source)]
     available = subprocess.run(
-        ['git', '-C', str(source), 'cat-file', '-e', pin + '^{commit}'],
+        [*git, 'cat-file', '-e', pin + '^{commit}'],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     ).returncode == 0
     if not available:
         if not fetch or source != COMPONENT_CACHE / 'smartDocument':
             raise ValueError(f'SmartDoc source {source} does not contain the pinned commit {pin}.')
         subprocess.run(
-            ['git', '-C', str(source), 'fetch', '--no-tags', '--depth=1',
+            [*git, 'fetch', '--no-tags', '--depth=1',
              'https://github.com/' + identity['repository'] + '.git', pin],
             check=True,
         )
@@ -48,7 +52,7 @@ def stage(source, fetch=False):
         directory = Path(temporary)
         archive = directory / 'sources.tar'
         with archive.open('wb') as output:
-            subprocess.run(['git', '-C', str(source), 'archive', pin,
+            subprocess.run([*git, 'archive', pin,
                             *(p.as_posix() for p in PACKAGE_DIRS)], stdout=output, check=True)
         with tarfile.open(archive) as sources:
             sources.extractall(directory, filter='data')

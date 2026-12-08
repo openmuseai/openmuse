@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
@@ -86,9 +87,8 @@ final class _BrowserLinkDialogState extends State<_BrowserLinkDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
     return AlertDialog(
-      title: Text(zh ? '浏览器只读链接' : 'Read-only browser link'),
+      title: Text(stringsOf(context).format('cloud.read.only.browser.link')),
       content: SizedBox(
         width: 440,
         child: Column(
@@ -96,29 +96,31 @@ final class _BrowserLinkDialogState extends State<_BrowserLinkDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              zh
-                  ? '开启后，获得链接的人无需登录即可浏览最新内容。编辑需要登录并有编辑权限。'
-                  : 'Anyone with the link can view live content. Editing requires sign-in and permission.',
+              stringsOf(context).format(
+                'cloud.anyone.with.the.link.can.view.live.content.editing.requires',
+              ),
             ),
             const SizedBox(height: 12),
             if (_published != null)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 key: const ValueKey('document-publication-switch'),
-                title: Text(zh ? '允许链接浏览' : 'Allow link viewing'),
+                title: Text(
+                  stringsOf(context).format('cloud.allow.link.viewing'),
+                ),
                 value: _published!,
                 onChanged: _busy || _error != null ? null : _change,
               ),
             if (_busy) const LinearProgressIndicator(),
             if (_error != null) ...[
               Text(
-                zh
-                    ? '无法确认分享状态，请重试。'
-                    : 'Could not confirm sharing status. Retry.',
+                stringsOf(
+                  context,
+                ).format('cloud.could.not.confirm.sharing.status.retry'),
               ),
               TextButton(
                 onPressed: _busy ? null : _read,
-                child: Text(zh ? '重试' : 'Retry'),
+                child: Text(stringsOf(context).format('mobile.retry.4c2e361c')),
               ),
             ],
             if (_published == true)
@@ -132,7 +134,7 @@ final class _BrowserLinkDialogState extends State<_BrowserLinkDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(zh ? '关闭' : 'Close'),
+          child: Text(stringsOf(context).format('mobile.close.94058aa6')),
         ),
         FilledButton.icon(
           key: const ValueKey('document-browser-link-copy'),
@@ -144,7 +146,7 @@ final class _BrowserLinkDialogState extends State<_BrowserLinkDialog> {
                   );
                 },
           icon: const Icon(Icons.copy),
-          label: Text(zh ? '复制链接' : 'Copy link'),
+          label: Text(stringsOf(context).format('cloud.copy.link')),
         ),
       ],
     );

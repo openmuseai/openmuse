@@ -2,6 +2,7 @@
 """Exercise private composition from an empty Client checkout."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -57,6 +58,17 @@ class SmartDocumentBootstrapTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Clone the private'):
             bootstrap.stage(missing, fetch=True)
         self.assertFalse(missing.exists())
+
+    def test_bind_mounted_checkout_with_different_owner_uses_only_exact_trust(self):
+        with patch.dict(os.environ, {'GIT_TEST_ASSUME_DIFFERENT_OWNER': '1'}):
+            rejected = subprocess.run(
+                ['git', '-C', str(self.source), 'cat-file', '-e', self.commit],
+                capture_output=True,
+            )
+            self.assertNotEqual(rejected.returncode, 0)
+            bootstrap.stage(self.source)
+        for package in bootstrap.PACKAGE_DIRS:
+            self.assertTrue((self.client / package / 'pubspec.yaml').is_file())
 
     def test_local_edits_block_preparation_before_other_packages_are_written(self):
         package = self.client / bootstrap.PACKAGE_DIRS[-1]

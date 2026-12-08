@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -53,19 +54,20 @@ class _WorkspaceInvitationsDialogState
     super.dispose();
   }
 
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
   String status(AppFlowyWorkspaceInvitation value) => switch (value.status) {
     AppFlowyWorkspaceInvitationStatus.pending =>
       c.unconfirmedIds.contains(value.id)
-          ? tr('结果待确认', 'Result unconfirmed')
-          : tr('待接受', 'Pending'),
-    AppFlowyWorkspaceInvitationStatus.accepted => tr('已接受', 'Accepted'),
-    AppFlowyWorkspaceInvitationStatus.rejected => tr('已关闭', 'Closed'),
-    AppFlowyWorkspaceInvitationStatus.unsupported => tr(
-      '暂不支持的邀请状态',
-      'Unsupported invitation status',
-    ),
+          ? stringsOf(context).format('cloud.result.unconfirmed')
+          : stringsOf(context).format('cloud.pending'),
+    AppFlowyWorkspaceInvitationStatus.accepted => stringsOf(
+      context,
+    ).format('cloud.accepted'),
+    AppFlowyWorkspaceInvitationStatus.rejected => stringsOf(
+      context,
+    ).format('cloud.closed'),
+    AppFlowyWorkspaceInvitationStatus.unsupported => stringsOf(
+      context,
+    ).format('cloud.unsupported.invitation.status'),
   };
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -88,7 +90,7 @@ class _WorkspaceInvitationsDialogState
                 children: [
                   Expanded(
                     child: Text(
-                      tr('群组邀请', 'Workspace invitations'),
+                      stringsOf(context).format('cloud.workspace.invitations'),
                       style: Theme.of(context).textTheme.titleLarge,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -96,7 +98,7 @@ class _WorkspaceInvitationsDialogState
                   ),
                   IconButton(
                     key: const ValueKey('cloud-invitations.close'),
-                    tooltip: tr('关闭', 'Close'),
+                    tooltip: stringsOf(context).format('mobile.close.94058aa6'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -115,21 +117,17 @@ class _WorkspaceInvitationsDialogState
                   vertical: 8,
                 ),
                 child: Text(switch (c.failure) {
-                  'account_changed' => tr(
-                    '账号已切换，请关闭后重新打开。',
-                    'Account changed. Close and reopen this dialog.',
+                  'account_changed' => stringsOf(context).format(
+                    'cloud.account.changed.close.and.reopen.this.dialog',
                   ),
-                  'unconfirmed' => tr(
-                    '接受结果尚未确认，请刷新核对。',
-                    'The result is unconfirmed. Refresh to check.',
-                  ),
-                  'invitation_changed' => tr(
-                    '邀请已变更，请刷新后重试。',
-                    'The invitation changed. Refresh to check.',
-                  ),
-                  _ => tr(
-                    '暂时无法读取邀请，请刷新重试。',
-                    'Invitations are unavailable. Refresh to retry.',
+                  'unconfirmed' => stringsOf(
+                    context,
+                  ).format('cloud.the.result.is.unconfirmed.refresh.to.check'),
+                  'invitation_changed' => stringsOf(
+                    context,
+                  ).format('cloud.the.invitation.changed.refresh.to.check'),
+                  _ => stringsOf(context).format(
+                    'cloud.invitations.are.unavailable.refresh.to.retry',
                   ),
                 }, key: const ValueKey('cloud-invitations.failure')),
               ),
@@ -138,10 +136,14 @@ class _WorkspaceInvitationsDialogState
                   ? Center(
                       child: Text(
                         c.busy
-                            ? tr('正在读取邀请…', 'Loading invitations…')
+                            ? stringsOf(
+                                context,
+                              ).format('cloud.loading.invitations')
                             : c.retired
                             ? ''
-                            : tr('暂无群组邀请', 'No workspace invitations'),
+                            : stringsOf(
+                                context,
+                              ).format('cloud.no.workspace.invitations'),
                         key: const ValueKey('cloud-invitations.empty'),
                       ),
                     )
@@ -159,7 +161,9 @@ class _WorkspaceInvitationsDialogState
                             children: [
                               Text(
                                 value.workspaceName ??
-                                    tr('未命名工作区', 'Untitled workspace'),
+                                    stringsOf(
+                                      context,
+                                    ).format('cloud.untitled.workspace'),
                                 style: Theme.of(context).textTheme.titleMedium,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -167,11 +171,10 @@ class _WorkspaceInvitationsDialogState
                               const SizedBox(height: 4),
                               Text(
                                 inviter == null
-                                    ? tr(
-                                        '邀请者信息暂不可用',
-                                        'Inviter details unavailable',
+                                    ? stringsOf(context).format(
+                                        'cloud.inviter.details.unavailable',
                                       )
-                                    : '${tr('邀请者', 'Invited by')}: $inviter',
+                                    : '${stringsOf(context).format('cloud.invited.by')}: $inviter',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -200,7 +203,9 @@ class _WorkspaceInvitationsDialogState
                                           ? () => c.accept(value.id)
                                           : null,
                                       child: Text(
-                                        tr('接受邀请', 'Accept invitation'),
+                                        stringsOf(
+                                          context,
+                                        ).format('cloud.accept.invitation'),
                                       ),
                                     ),
                                 ],
@@ -220,7 +225,9 @@ class _WorkspaceInvitationsDialogState
                   style: TextButton.styleFrom(minimumSize: const Size(80, 44)),
                   onPressed: c.busy || c.retired ? null : c.refresh,
                   icon: const Icon(Icons.refresh),
-                  label: Text(tr('刷新', 'Refresh')),
+                  label: Text(
+                    stringsOf(context).format('mobile.refresh.20ada9a3'),
+                  ),
                 ),
               ),
             ),

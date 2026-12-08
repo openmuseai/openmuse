@@ -1,0 +1,341 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
+
+RemoteAgentController controller() => RemoteAgentController(
+  endpoint: RemoteAgentEndpoint(
+    Uri.parse('https://agent.example.test'),
+    ({bool forceRefresh = false}) async => 'qa-token',
+  ),
+);
+Future<void> settle() async {
+  for (var i = 0; i < 12; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+void main() {
+  test(
+    'initial catalog loading does not enable sending or overwrite an early draft',
+    () async {
+      final gate = Completer<void>(), server = _Server(workspaceGate: gate);
+      await http.runWithClient(() async {
+        final c = controller();
+        c.draft.text = 'early unsent draft';
+        final load = c.load();
+        await settle();
+        expect(c.loading, true);
+        expect(c.store.snapshot.phase.toString(), isNot(contains('live')));
+        expect(
+          await c.send(
+            'must not send while loading',
+            approve: (_) async => true,
+          ),
+          false,
+        );
+        expect(server.createdLeases, 0);
+        expect(c.draft.text, 'early unsent draft');
+        gate.complete();
+        await load;
+        await settle();
+        c.dispose();
+      }, server.client);
+    },
+  );
+  test(
+    'task history selection disables sends until the selected context is loaded',
+    () async {
+      final server = _Server();
+      await http.runWithClient(() async {
+        final c = controller();
+        await c.load();
+        await settle();
+        server.taskGate = Completer<void>();
+        final selection = c.selectTask(server.task);
+        await settle();
+        expect(c.loading, true);
+        expect(
+          await c.send('wrong context', approve: (_) async => true),
+          false,
+        );
+        expect(server.delivered, isEmpty);
+        server.taskGate!.complete();
+        await selection;
+        expect(c.loading, false);
+        c.dispose();
+      }, server.client);
+    },
+  );
+  test(
+    'expired runtime retains DSH history and renews the same task after consent',
+    () async {
+      final server = _Server();
+      await http.runWithClient(() async {
+        final c = controller();
+        await c.load();
+        await settle();
+        expect(c.runtimeRetired, true);
+        expect(
+          c.store.snapshot.rows.any((r) => r.text == 'Earlier reply'),
+          true,
+        );
+        final approval = Completer<bool>();
+        final sent = c.send(
+          'Continue this task',
+          approve: (_) => approval.future,
+        );
+        await settle();
+        expect(server.createdLeases, 0);
+        approval.complete(true);
+        expect(await sent, true);
+        await settle();
+        expect(server.createdLeases, 1);
+        expect(server.createdTasks, 0);
+        expect(server.delivered, ['Continue this task']);
+        expect(
+          c.store.snapshot.rows.any((r) => r.text == 'Earlier reply'),
+          true,
+        );
+        expect(
+          c.store.snapshot.rows.any((r) => r.text == 'Continued reply'),
+          true,
+        );
+        c.dispose();
+      }, server.client);
+    },
+  );
+  test(
+    'send racing idle expiry retries only the rejected prompt once',
+    () async {
+      final server = _Server(expireOnWatch: false);
+      await http.runWithClient(() async {
+        final c = controller();
+        await c.load();
+        expect(
+          await c.send('Continue this task', approve: (_) async => true),
+          true,
+        );
+        await settle();
+        expect(server.rejectedPrompts, 1);
+        expect(server.createdLeases, 1);
+        expect(server.delivered, ['Continue this task']);
+        c.dispose();
+      }, server.client);
+    },
+  );
+  test('inaccessible task does not authorize expiry renewal', () async {
+    final server = _Server(denyTaskAfterExpiry: true);
+    await http.runWithClient(() async {
+      final c = controller();
+      await c.load();
+      await settle();
+      expect(c.status, 410);
+      expect(server.createdLeases, 0);
+      expect(server.delivered, isEmpty);
+      c.dispose();
+    }, server.client);
+  });
+  test('declined consent preserves draft and sends nothing', () async {
+    final server = _Server();
+    await http.runWithClient(() async {
+      final c = controller();
+      await c.load();
+      await settle();
+      expect(await c.send('Keep my draft', approve: (_) async => false), false);
+      expect(c.draft.text, 'Keep my draft');
+      expect(server.createdLeases, 0);
+      expect(server.delivered, isEmpty);
+      c.dispose();
+    }, server.client);
+  });
+  test(
+    'location change revokes a pending consent before allocating or sending',
+    () async {
+      final server = _Server();
+      await http.runWithClient(() async {
+        final c = controller();
+        await c.load();
+        await settle();
+        final approved = Completer<bool>();
+        final sent = c.send('Scoped draft', approve: (_) => approved.future);
+        await settle();
+        c.revokePendingSend();
+        approved.complete(true);
+        expect(await sent, false);
+        expect(c.draft.text, 'Scoped draft');
+        expect(server.createdLeases, 0);
+        expect(server.delivered, isEmpty);
+        c.dispose();
+      }, server.client);
+    },
+  );
+  test('repeated expiry is bounded rather than looping renewals', () async {
+    final server = _Server(expireOnWatch: false, rejectReplacement: true);
+    await http.runWithClient(() async {
+      final c = controller();
+      await c.load();
+      expect(
+        await c.send('Continue this task', approve: (_) async => true),
+        false,
+      );
+      expect(server.createdLeases, 1);
+      expect(server.rejectedPrompts, 2);
+      expect(server.delivered, isEmpty);
+      c.dispose();
+    }, server.client);
+  });
+  test(
+    'leaving a task or disposing its view never deletes accepted server work',
+    () async {
+      final server = _Server(expireOnWatch: false);
+      await http.runWithClient(() async {
+        final c = controller();
+        await c.load();
+        c.draft.text = 'Saved task draft';
+        await c.selectTask(null);
+        expect(server.deletedLeases, 0);
+        await c.selectTask(server.task.cast<String, dynamic>());
+        expect(c.draft.text, 'Saved task draft');
+        c.dispose();
+        await settle();
+        expect(server.deletedLeases, 0);
+      }, server.client);
+    },
+  );
+}
+
+class _Server {
+  _Server({
+    this.workspaceGate,
+    this.taskGate,
+    this.expireOnWatch = true,
+    this.denyTaskAfterExpiry = false,
+    this.rejectReplacement = false,
+  });
+  final Completer<void>? workspaceGate;
+  Completer<void>? taskGate;
+  final bool expireOnWatch, denyTaskAfterExpiry, rejectReplacement;
+  bool retired = false;
+  int createdLeases = 0,
+      createdTasks = 0,
+      rejectedPrompts = 0,
+      deletedLeases = 0;
+  final delivered = <String>[];
+
+  http.Client client() => _Transport(this);
+  Map<String, Object?> get task => {
+    'id': 'task-1',
+    'workspaceId': 'workspace-1',
+    'title': 'Stored task',
+    'active': !retired,
+    'activeLeaseRef': retired ? null : 'lease-1',
+    'events': [
+      {
+        'seq': 1,
+        'method': 'assistant.text',
+        'params': {'text': 'Earlier reply'},
+      },
+      {'seq': 2, 'method': 'session.idle', 'params': {}},
+      if (retired) {'seq': 3, 'method': 'lease.closed', 'params': {}},
+    ],
+  };
+
+  Future<http.StreamedResponse> serve(
+    http.BaseRequest request,
+    List<StreamController<List<int>>> streams,
+  ) async {
+    expect(request.headers['Authorization'], 'Bearer qa-token');
+    final path = request.url.path.replaceFirst(
+      '/api/openmuse/remote-agent/v1',
+      '',
+    );
+    http.StreamedResponse json(Object value, [int status = 200]) =>
+        http.StreamedResponse(
+          Stream.value(utf8.encode(jsonEncode(value))),
+          status,
+        );
+    if (path == '/workspaces') await workspaceGate?.future;
+    if (path == '/workspaces')
+      return json({
+        'workspaces': [
+          {'id': 'workspace-1', 'title': 'My Workspace'},
+        ],
+        'recipient': 'QA model recipient',
+      });
+    if (path == '/tasks' && request.method == 'GET')
+      return json({
+        'tasks': [task],
+      });
+    if (path == '/tasks' && request.method == 'POST') {
+      createdTasks++;
+      throw StateError('Renewal must retain the existing task');
+    }
+    if (path == '/tasks/task-1') {
+      await taskGate?.future;
+      if (retired && denyTaskAfterExpiry)
+        return json({'error': 'NOT_FOUND'}, 404);
+      return json(task);
+    }
+    if (path == '/leases' && request.method == 'POST') {
+      expect(jsonDecode((request as http.Request).body)['taskId'], 'task-1');
+      createdLeases++;
+      return json({'leaseRef': 'lease-2'});
+    }
+    if (request.method == 'DELETE') {
+      deletedLeases++;
+      return json({'released': true});
+    }
+    if (path.endsWith('/prompt')) {
+      if (path.contains('lease-1') || rejectReplacement) {
+        retired = true;
+        rejectedPrompts++;
+        return json({'error': 'LEASE_EXPIRED'}, 410);
+      }
+      delivered.add(
+        jsonDecode((request as http.Request).body)['text'] as String,
+      );
+      return json({'accepted': true});
+    }
+    if (path.endsWith('/events')) {
+      if (path.contains('lease-1') && expireOnWatch) {
+        retired = true;
+        return json({'error': 'LEASE_EXPIRED'}, 410);
+      }
+      final stream = StreamController<List<int>>();
+      streams.add(stream);
+      if (path.contains('lease-2')) {
+        for (final frame in [
+          if (int.parse(request.url.queryParameters['after'] ?? '0') < 3)
+            {'seq': 3, 'method': 'lease.closed', 'params': {}},
+          {
+            'seq': 4,
+            'method': 'assistant.text',
+            'params': {'text': 'Continued reply'},
+          },
+          {'seq': 5, 'method': 'session.idle', 'params': {}},
+        ]) {
+          stream.add(utf8.encode('data: ${jsonEncode(frame)}\n\n'));
+        }
+      }
+      return http.StreamedResponse(stream.stream, 200);
+    }
+    throw StateError('Unexpected route: ${request.method} $path');
+  }
+}
+
+class _Transport extends http.BaseClient {
+  _Transport(this.server);
+  final _Server server;
+  final streams = <StreamController<List<int>>>[];
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      server.serve(request, streams);
+  @override
+  void close() {
+    for (final stream in streams) {
+      if (!stream.isClosed) unawaited(stream.close());
+    }
+  }
+}

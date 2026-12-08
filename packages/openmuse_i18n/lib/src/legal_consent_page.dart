@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'generated_strings.dart';
@@ -26,6 +27,10 @@ ThemeData openMuseOnboardingTheme(Brightness brightness) {
         ? const Color(0xFF191C21)
         : const Color(0xFFF6F7F9),
     textTheme: ThemeData(brightness: brightness).textTheme.apply(
+      fontFamily: kIsWeb ? 'Roboto' : null,
+      fontFamilyFallback: kIsWeb
+          ? const ['OpenMuse Web Han', 'OpenMuse Web Symbols']
+          : null,
       bodyColor: colors.onSurface,
       displayColor: colors.onSurface,
     ),
@@ -33,14 +38,26 @@ ThemeData openMuseOnboardingTheme(Brightness brightness) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 54),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          fontFamilyFallback: kIsWeb
+              ? ['OpenMuse Web Han', 'OpenMuse Web Symbols']
+              : null,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        textStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          fontFamilyFallback: kIsWeb
+              ? ['OpenMuse Web Han', 'OpenMuse Web Symbols']
+              : null,
+        ),
       ),
     ),
   );

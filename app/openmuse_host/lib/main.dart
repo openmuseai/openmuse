@@ -79,12 +79,7 @@ Future<Widget> bootOpenMuseHost({
 }) async {
   final deploymentBundle = installation ?? await loadDeploymentBundle();
   var runtimeConfig = deploymentBundle.snapshot;
-  if (runtimeConfig.serviceUri(ServiceId.cloud).host == 'cn.openmuseai.com') {
-    installServiceDnsFallback(
-      origins: {runtimeConfig.serviceUri(ServiceId.cloud), runtimeConfig.serviceUri(ServiceId.auth)},
-      resolver: Uri.parse('https://dns.alidns.com/resolve'),
-    );
-  }
+  installConfiguredServiceDnsFallback(runtimeConfig);
   void bootPhase(String phase) => debugPrint('OpenMuse boot: $phase');
   final supportOverride = kDebugMode
       ? Platform.environment['OPENMUSE_E2E_SUPPORT_DIR']
@@ -1191,46 +1186,80 @@ Future<Widget> bootOpenMuseHost({
         )
       : <RemoteMcpApp>[];
   for (final app in remoteApps) {
-    final capabilities = (app.definition['hostCapabilities'] as List? ?? const []).cast<String>();
+    final capabilities =
+        (app.definition['hostCapabilities'] as List? ?? const [])
+            .cast<String>();
     if (capabilities.contains('versions.read')) {
-      final provider = HostVersionCapability(controller,
-        resources: (app.definition['hostResources'] as List? ?? const []).cast<String>(),
+      final provider = HostVersionCapability(
+        controller,
+        resources: (app.definition['hostResources'] as List? ?? const [])
+            .cast<String>(),
         writable: capabilities.contains('versions.write'),
-        authorized: () => readyAccount.value != null && app.definition['owner'] == sha256.convert(utf8.encode(readyAccount.value!)).toString());
+        authorized: () =>
+            readyAccount.value != null &&
+            app.definition['owner'] ==
+                sha256.convert(utf8.encode(readyAccount.value!)).toString(),
+      );
       app.hostTools = provider.tools;
       app.callHostTool = provider.call;
     }
   }
   // Generic Home directory capability, scoped by the installed App's grant.
   for (final app in remoteApps) {
-    final capabilities = app.definition['hostCapabilities'] as List? ?? const [];
+    final capabilities =
+        app.definition['hostCapabilities'] as List? ?? const [];
     if (!capabilities.contains('directories.read')) continue;
     final directories = HostDirectoryCapability(
       hub: () => resourceCenter.value?.hub,
-      sourceKeys: (app.definition['hostDirectorySources'] as List? ?? const []).cast<String>().toSet(),
-      bindings: [for (final b in app.definition['hostRepositoryBindings'] as List? ?? const [])
-        HostRepositoryBinding(sourceKey: b['sourceKey'] as String,
-          nodeRef: b['nodeRef'] as String, repositoryId: b['repositoryId'] as String)],
-      authorized: () => readyAccount.value != null &&
-        app.definition['owner'] == sha256.convert(utf8.encode(readyAccount.value!)).toString(),
+      sourceKeys: (app.definition['hostDirectorySources'] as List? ?? const [])
+          .cast<String>()
+          .toSet(),
+      bindings: [
+        for (final b
+            in app.definition['hostRepositoryBindings'] as List? ?? const [])
+          HostRepositoryBinding(
+            sourceKey: b['sourceKey'] as String,
+            nodeRef: b['nodeRef'] as String,
+            repositoryId: b['repositoryId'] as String,
+          ),
+      ],
+      authorized: () =>
+          readyAccount.value != null &&
+          app.definition['owner'] ==
+              sha256.convert(utf8.encode(readyAccount.value!)).toString(),
     );
     final previous = app.callHostTool;
     app.hostTools = [...app.hostTools, ...directories.tools];
-    app.callHostTool = (name, args) => HostDirectoryCapability.names.contains(name)
-      ? directories.call(name, args) : previous!(name, args);
+    app.callHostTool = (name, args) =>
+        HostDirectoryCapability.names.contains(name)
+        ? directories.call(name, args)
+        : previous!(name, args);
   }
   final appRouter = RemoteMcpAppsRouter(remoteApps);
   pairedGateway.mcpApps = (request) async {
-    if(request.accountRef!=readyAccount.value){throw StateError('APP_ACCOUNT_SCOPE_REVOKED');}
-    final body=request.body;
-    if(body['method']=='apps/list')return {'apps':[
-      for(final app in remoteApps){'id':app.id,'title':app.title,'version':app.descriptor.version,
-        'uiResourceUri':app.uiUri,'uiSha256':app.definition['uiSha256'],'html':app.html}
-    ]};
-    final app=remoteApps.singleWhere((app)=>app.id==body['appId']);
-    final params=Map<String,Object?>.from(body['params'] as Map? ?? {});
-    if(body['method']=='data/read')return app.readDataResource(params['uri'] as String);
-    return app.request(body['method'] as String,params);
+    if (request.accountRef != readyAccount.value) {
+      throw StateError('APP_ACCOUNT_SCOPE_REVOKED');
+    }
+    final body = request.body;
+    if (body['method'] == 'apps/list')
+      return {
+        'apps': [
+          for (final app in remoteApps)
+            {
+              'id': app.id,
+              'title': app.title,
+              'version': app.descriptor.version,
+              'uiResourceUri': app.uiUri,
+              'uiSha256': app.definition['uiSha256'],
+              'html': app.html,
+            },
+        ],
+      };
+    final app = remoteApps.singleWhere((app) => app.id == body['appId']);
+    final params = Map<String, Object?>.from(body['params'] as Map? ?? {});
+    if (body['method'] == 'data/read')
+      return app.readDataResource(params['uri'] as String);
+    return app.request(body['method'] as String, params);
   };
   resourceAgents.appToolCall = appRouter.call;
   for (final app in remoteApps) {

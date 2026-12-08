@@ -1,0 +1,10 @@
+**
+!third_party/
+!third_party/dsh/
+!third_party/dsh/package.json
+!third_party/dsh/package-lock.json
+!third_party/dsh/tarballs/**
+!third_party/dsh/plugins/**
+!app/
+!app/openmuse_linux/
+!app/openmuse_linux/headless/**

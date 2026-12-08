@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
@@ -39,9 +40,6 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
   PageRenameController? _renameController;
   StreamSubscription<void>? _renameSubscription;
   final _search = TextEditingController();
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
-
   @override
   void initState() {
     super.initState();
@@ -268,7 +266,7 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                 catalog.role != AppFlowyWorkspaceRole.guest)
               IconButton(
                 key: const ValueKey('cloud-pages.create'),
-                tooltip: tr('新建文档', 'New document'),
+                tooltip: stringsOf(context).format('cloud.new.document'),
                 icon: const Icon(Icons.note_add_outlined),
                 onPressed:
                     catalog.canCreateDocument &&
@@ -279,7 +277,7 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
               ),
             IconButton(
               key: const ValueKey('cloud-pages.refresh'),
-              tooltip: tr('刷新', 'Refresh'),
+              tooltip: stringsOf(context).format('mobile.refresh.20ada9a3'),
               onPressed: enabled ? catalog.refresh : null,
               icon: const Icon(Icons.refresh),
             ),
@@ -295,14 +293,18 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                 enabled: catalog.active,
                 maxLength: 256,
                 decoration: InputDecoration(
-                  labelText: tr('查找文档和数据库', 'Find documents and databases'),
+                  labelText: stringsOf(
+                    context,
+                  ).format('cloud.find.documents.and.databases'),
                   prefixIcon: const Icon(Icons.search),
                   counterText: '',
                   suffixIcon: catalog.query.isEmpty
                       ? null
                       : IconButton(
                           key: const ValueKey('cloud-pages.clear-search'),
-                          tooltip: tr('清空搜索', 'Clear search'),
+                          tooltip: stringsOf(
+                            context,
+                          ).format('cloud.clear.search'),
                           onPressed: () {
                             _search.clear();
                             catalog.search('');
@@ -316,7 +318,9 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
             if (creation != null)
               ListTile(
                 key: const ValueKey('cloud-pages.creation-pending'),
-                title: Text(tr('新建文档处理', 'Document creation')),
+                title: Text(
+                  stringsOf(context).format('cloud.document.creation'),
+                ),
                 subtitle: Text(
                   creation.name,
                   maxLines: 2,
@@ -327,7 +331,7 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                   onPressed: enabled && _creationController == null
                       ? () => _create(catalog)
                       : null,
-                  child: Text(tr('继续核对', 'Continue')),
+                  child: Text(stringsOf(context).format('cloud.continue')),
                 ),
               ),
             if (catalog.busy || catalog.openingId != null)
@@ -337,24 +341,20 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   catalog.failure == 'created_open'
-                      ? tr(
-                          '文档已创建，暂时无法打开，请刷新目录后重试。',
-                          'The document was created but could not be opened. Refresh the catalog to retry.',
+                      ? stringsOf(context).format(
+                          'cloud.the.document.was.created.but.could.not.be.opened.refresh',
                         )
                       : catalog.retired
-                      ? tr(
-                          '账号已切换，请重新打开工作区。',
-                          'Account changed. Reopen the workspace.',
-                        )
+                      ? stringsOf(
+                          context,
+                        ).format('cloud.account.changed.reopen.the.workspace')
                       : catalog.failure == 'open'
-                      ? tr(
-                          '无法打开此资源，请刷新后重试。',
-                          'Resource unavailable. Refresh to retry.',
-                        )
-                      : tr(
-                          '目录暂时不可用，请刷新。',
-                          'Catalog unavailable. Refresh to retry.',
-                        ),
+                      ? stringsOf(
+                          context,
+                        ).format('cloud.resource.unavailable.refresh.to.retry')
+                      : stringsOf(
+                          context,
+                        ).format('cloud.catalog.unavailable.refresh.to.retry'),
                 ),
               ),
             Expanded(
@@ -364,13 +364,11 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           catalog.query.isNotEmpty
-                              ? tr(
-                                  '没有匹配的文档或数据库',
-                                  'No matching documents or databases',
+                              ? stringsOf(context).format(
+                                  'cloud.no.matching.documents.or.databases',
                                 )
-                              : tr(
-                                  '此工作区暂无可用文档或数据库',
-                                  'No documents or databases available in this workspace',
+                              : stringsOf(context).format(
+                                  'cloud.no.documents.or.databases.available.in.this.workspace',
                                 ),
                         ),
                       ),
@@ -394,8 +392,12 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                                     'cloud-page.toggle.${page.viewId}',
                                   ),
                                   tooltip: entry.expanded
-                                      ? tr('收起子页面', 'Collapse child pages')
-                                      : tr('展开子页面', 'Expand child pages'),
+                                      ? stringsOf(
+                                          context,
+                                        ).format('cloud.collapse.child.pages')
+                                      : stringsOf(
+                                          context,
+                                        ).format('cloud.expand.child.pages'),
                                   onPressed: enabled && catalog.query.isEmpty
                                       ? () => catalog.toggle(page.viewId)
                                       : null,
@@ -450,8 +452,12 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                                             page.viewId,
                                           ) !=
                                           null
-                                      ? tr('核对改名结果', 'Review rename result')
-                                      : tr('重命名', 'Rename'),
+                                      ? stringsOf(
+                                          context,
+                                        ).format('cloud.review.rename.result')
+                                      : stringsOf(
+                                          context,
+                                        ).format('resourcecenter.rename'),
                                   icon: Icon(
                                     catalog.service.pendingPageRename(
                                               page.workspaceId,
@@ -472,7 +478,9 @@ class _CloudWorkspacePagesState extends State<CloudWorkspacePages> {
                                 key: ValueKey(
                                   'cloud-page.share.${page.viewId}',
                                 ),
-                                tooltip: tr('分享', 'Share'),
+                                tooltip: stringsOf(
+                                  context,
+                                ).format('cloud.share'),
                                 icon: const Icon(Icons.person_add_outlined),
                                 onPressed: enabled
                                     ? () => _share(catalog, page)

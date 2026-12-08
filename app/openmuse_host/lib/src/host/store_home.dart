@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,7 +36,10 @@ class _OpenMuseStoreHomeState extends State<OpenMuseStoreHome> {
     _menu.setMethodCallHandler((call) async {
       if (call.method == 'settings') await _account();
       if (call.method == 'help') {
-        await launchUrl(Uri.parse('https://us.openmuseai.com/en/guide/'));
+        if (!mounted) return;
+        final config = RuntimeConfigScope.maybeOf(context);
+        final help = config?.settings.parameters['navigation.helpUri'];
+        if (help is String) await launchUrl(Uri.parse(help));
       }
     });
   }
@@ -112,8 +117,13 @@ class _OpenMuseStoreHomeState extends State<OpenMuseStoreHome> {
         ),
         IconButton(
           tooltip: 'Privacy policy',
-          onPressed: () =>
-              launchUrl(Uri.parse('https://us.openmuseai.com/en/privacy/')),
+          onPressed: RuntimeConfigScope.maybeOf(context) == null
+              ? null
+              : () => launchUrl(
+                  RuntimeConfigScope.maybeOf(
+                    context,
+                  )!.linkUri(LinkId.privacy, locale: stringsOf(context).locale),
+                ),
           icon: const Icon(Icons.privacy_tip_outlined),
         ),
       ],

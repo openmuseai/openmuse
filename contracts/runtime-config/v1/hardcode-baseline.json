@@ -189,6 +189,69 @@
       "classification": "protocol",
       "owner": "client-platform",
       "reason": "Local transport, virtual origin, or protocol identifier; keep under code review."
+    },
+    {
+      "file": "app/openmuse_host/lib/src/host/desktop_icons.dart",
+      "rule": "absolute-url",
+      "value": "http://www.w3.org/2000/svg\\",
+      "count": 25,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "W3C SVG namespace in bundled inline icon markup. It is an XML identifier, not a network request or a configurable service recipient."
+    },
+    {
+      "file": "app/openmuse_linux/headless/agent.mjs",
+      "rule": "absolute-url",
+      "value": "http://local",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "URL parser base for local origin-form request targets only; never fetched and never used as an authorization identity."
+    },
+    {
+      "file": "app/openmuse_linux/headless/gateway.mjs",
+      "rule": "absolute-url",
+      "value": "https://opencode.ai/zen/go/v1",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "URL parser base or exact server-side protocol-origin validation. The provider trust boundary remains fixed; no arbitrary configured origin is granted this protocol."
+    },
+    {
+      "file": "app/openmuse_linux/headless/gateway.mjs",
+      "rule": "absolute-url",
+      "value": "http://localhost",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "URL parser base or exact server-side protocol-origin validation. The provider trust boundary remains fixed; no arbitrary configured origin is granted this protocol."
+    },
+    {
+      "file": "app/openmuse_linux/headless/tools/install-native.mjs",
+      "rule": "absolute-url",
+      "value": "https://registry.npmjs.org/",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "Build-time npm platform package download registry. The lockfile supplies fixed package version and integrity; this installer is not a business endpoint selector."
+    },
+    {
+      "file": "packages/openmuse_mcp_app_runtime/lib/src/remote_app.dart",
+      "rule": "absolute-url",
+      "value": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "A2UI versioned catalog identifier in the preview wire protocol, not an HTTP fetch destination."
+    },
+    {
+      "file": "packages/openmuse_mcp_app_runtime/lib/src/remote_app_view.dart",
+      "rule": "absolute-url",
+      "value": "https://mcp-app.invalid/",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "client-platform",
+      "reason": "Reserved .invalid origin for isolated embedded HTML; navigation is denied except local about/data documents, not a backend service."
     }
   ]
 }

@@ -47,7 +47,24 @@ List<String> configTexts(Object? value, String field) {
 }
 
 Uri configHttpsUri(Object? value, String field) {
-  final uri = Uri.parse(configText(value, field));
+  final source = configText(value, field);
+  // Check before Uri.parse normalizes away dot segments. Also reject encoded
+  // separators so a recipient cannot acquire a different path after decoding.
+  final segments = source
+      .split(RegExp(r'[?#]'))
+      .first
+      .split('/')
+      .map(Uri.decodeComponent);
+  if (segments.any(
+    (part) =>
+        part == '.' ||
+        part == '..' ||
+        part.contains('/') ||
+        part.contains('\\'),
+  )) {
+    throw FormatException('$field contains an unsafe path');
+  }
+  final uri = Uri.parse(source);
   if (uri.scheme != 'https' ||
       uri.host.isEmpty ||
       uri.authority.contains('@') ||

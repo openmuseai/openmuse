@@ -141,7 +141,6 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
 
   @override
   Widget build(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
     if (widget.initialEditing) {
       return AnimatedBuilder(
         animation: widget.authentication,
@@ -164,14 +163,16 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
           }
           return OpenMuseLoginScreen(
             authentication: auth,
-            cloudLabel: zh ? '登录以编辑智能文档' : 'Sign in to edit SmartDocument',
+            cloudLabel: stringsOf(
+              context,
+            ).format('document.sign.in.to.edit.smartdocument'),
             termsUri: widget.config?.linkUri(
               LinkId.terms,
-              locale: zh ? 'zh-Hans' : 'en',
+              locale: stringsOf(context).locale,
             ),
             privacyUri: widget.config?.linkUri(
               LinkId.privacy,
-              locale: zh ? 'zh-Hans' : 'en',
+              locale: stringsOf(context).locale,
             ),
           );
         },
@@ -181,13 +182,15 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(zh ? '智能文档 · 只读浏览' : 'SmartDocument · Read only'),
+        title: Text(
+          stringsOf(context).format('document.smartdocument.read.only'),
+        ),
         actions: [
           TextButton.icon(
             key: const ValueKey('public-document-edit'),
             onPressed: _edit,
             icon: const Icon(Icons.edit_outlined),
-            label: Text(zh ? '编辑' : 'Edit'),
+            label: Text(stringsOf(context).format('resourcecenter.edit')),
           ),
         ],
       ),
@@ -199,13 +202,15 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    zh
-                        ? '此文档未开启分享或已停止分享。'
-                        : 'This document is not shared or sharing has ended.',
+                    stringsOf(context).format(
+                      'document.this.document.is.not.shared.or.sharing.has.ended',
+                    ),
                   ),
                   TextButton(
                     onPressed: _open,
-                    child: Text(zh ? '重试' : 'Retry'),
+                    child: Text(
+                      stringsOf(context).format('mobile.retry.4c2e361c'),
+                    ),
                   ),
                 ],
               ),
@@ -214,7 +219,9 @@ final class _DocumentLinkPageState extends State<DocumentLinkPage> {
               controller: controller,
               title: _reader!.name,
               media: _media,
-              statusLabel: zh ? '实时内容 · 只读' : 'Live content · Read only',
+              statusLabel: stringsOf(
+                context,
+              ).format('document.live.content.read.only'),
             ),
     );
   }

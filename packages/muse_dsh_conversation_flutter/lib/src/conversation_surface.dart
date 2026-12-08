@@ -40,10 +40,16 @@ final class DshConversationSurface extends StatefulWidget {
     this.onLoadWorkspaceChangePreview,
     this.onOpenWorkspaceChange,
     this.onOpenPresentedFile,
+    this.allowPresentedReveal = true,
     this.onReportResponse,
     this.onLoadOlder,
     this.showHeader = true,
     this.showComposer = true,
+    this.composer,
+    this.composerModelLabel,
+    this.composerPermissionLabel,
+    this.onSelectModel,
+    this.onSelectPermission,
     this.compatibilityPlugins = const [],
   });
 
@@ -59,10 +65,14 @@ final class DshConversationSurface extends StatefulWidget {
   final DshWorkspaceChangePreviewLoader? onLoadWorkspaceChangePreview;
   final DshWorkspaceChangeOpener? onOpenWorkspaceChange;
   final DshPresentedFileOpener? onOpenPresentedFile;
+  final bool allowPresentedReveal;
   final ValueChanged<DshConversationRow>? onReportResponse;
   final Future<void> Function()? onLoadOlder;
   final bool showHeader;
   final bool showComposer;
+  final TextEditingController? composer;
+  final String? composerModelLabel, composerPermissionLabel;
+  final VoidCallback? onSelectModel, onSelectPermission;
   final List<JsonMap> compatibilityPlugins;
 
   @override
@@ -70,7 +80,7 @@ final class DshConversationSurface extends StatefulWidget {
 }
 
 final class _DshConversationSurfaceState extends State<DshConversationSurface> {
-  final TextEditingController _composer = TextEditingController();
+  late TextEditingController _composer;
   final ScrollController _scroll = ScrollController();
   StreamSubscription<void>? _changes;
   bool _sending = false;
@@ -79,31 +89,44 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
   @override
   void initState() {
     super.initState();
+    _composer = widget.composer ?? TextEditingController();
     _scroll.addListener(_onScroll);
     if (widget.store.snapshot.hasMore ||
-        widget.store.snapshot.rows.length > 10) {
+        widget.store.snapshot.rows.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients)
           _scroll.jumpTo(_scroll.position.maxScrollExtent);
       });
     }
-    _changes = widget.store.changes.listen((_) {
-      if (!mounted) return;
-      setState(() {});
-      if (!_loadingOlder &&
-          (!_scroll.hasClients || _scroll.position.extentAfter < 160)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToEnd());
-      }
-    });
+    _changes = widget.store.changes.listen(_onStoreChanged);
+  }
+
+  void _onStoreChanged(void _) {
+    if (!mounted) return;
+    final follow =
+        !_loadingOlder &&
+        (!_scroll.hasClients || _scroll.position.extentAfter < 160);
+    setState(() {});
+    if (follow) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToEnd();
+      });
+    }
   }
 
   @override
   void didUpdateWidget(covariant DshConversationSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.composer != widget.composer) {
+      if (oldWidget.composer == null) _composer.dispose();
+      _composer = widget.composer ?? TextEditingController();
+    }
     if (oldWidget.store != widget.store) {
       _changes?.cancel();
-      _changes = widget.store.changes.listen((_) {
-        if (mounted) setState(() {});
+      _changes = widget.store.changes.listen(_onStoreChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients)
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
       });
     }
   }
@@ -111,7 +134,7 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
   @override
   void dispose() {
     _changes?.cancel();
-    _composer.dispose();
+    if (widget.composer == null) _composer.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -121,10 +144,15 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
     if (text.isEmpty || _sending) return;
     setState(() {
       _sending = true;
-      _composer.clear();
     });
     try {
       await widget.onSend(text, mode: mode);
+      if (mounted && _composer.text == text) _composer.clear();
+    } on DshSendDeclined {
+      if (mounted && _composer.text.isEmpty) _composer.text = text;
+    } on Object catch (error) {
+      if (mounted && _composer.text.isEmpty) _composer.text = text;
+      widget.store.failed(error, reconnecting: false);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -265,6 +293,8 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
                                         widget.onOpenWorkspaceChange,
                                     onOpenPresentedFile:
                                         widget.onOpenPresentedFile,
+                                    allowPresentedReveal:
+                                        widget.allowPresentedReveal,
                                     onReportResponse: widget.onReportResponse,
                                     onFallbackRequested:
                                         widget.onFallbackRequested,
@@ -289,6 +319,10 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
               stepCount: snapshot.stepCount,
               onSubmit: _submit,
               onCancel: widget.onCancel,
+              modelLabel: widget.composerModelLabel,
+              permissionLabel: widget.composerPermissionLabel,
+              onSelectModel: widget.onSelectModel,
+              onSelectPermission: widget.onSelectPermission,
             ),
         ],
       ),
@@ -509,6 +543,7 @@ final class _ConversationRow extends StatelessWidget {
     this.onLoadWorkspaceChangePreview,
     this.onOpenWorkspaceChange,
     this.onOpenPresentedFile,
+    this.allowPresentedReveal = true,
     this.onReportResponse,
     required this.onFallbackRequested,
   });
@@ -523,6 +558,7 @@ final class _ConversationRow extends StatelessWidget {
   final DshWorkspaceChangePreviewLoader? onLoadWorkspaceChangePreview;
   final DshWorkspaceChangeOpener? onOpenWorkspaceChange;
   final DshPresentedFileOpener? onOpenPresentedFile;
+  final bool allowPresentedReveal;
   final ValueChanged<DshConversationRow>? onReportResponse;
   final VoidCallback onFallbackRequested;
 
@@ -641,6 +677,7 @@ final class _ConversationRow extends StatelessWidget {
                               item.cast<String, Object?>(),
                           ],
                           onOpen: onOpenPresentedFile,
+                          allowReveal: allowPresentedReveal,
                         ),
                       if (row.pending || row.failed) ...[
                         const SizedBox(height: 6),
@@ -668,10 +705,14 @@ final class _ConversationRow extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                _timeLabel(row.time),
-                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
-              ),
+              if (row.time > 0)
+                Text(
+                  _timeLabel(row.time),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               const SizedBox(width: 6),
               InkResponse(
                 key: ValueKey('dsh-native.copy:${row.key}'),
@@ -2315,6 +2356,10 @@ final class _Composer extends StatelessWidget {
     required this.stepCount,
     required this.onSubmit,
     required this.onCancel,
+    this.modelLabel,
+    this.permissionLabel,
+    this.onSelectModel,
+    this.onSelectPermission,
   });
 
   final TextEditingController controller;
@@ -2327,6 +2372,8 @@ final class _Composer extends StatelessWidget {
   final int stepCount;
   final Future<void> Function({String mode}) onSubmit;
   final Future<void> Function() onCancel;
+  final String? modelLabel, permissionLabel;
+  final VoidCallback? onSelectModel, onSelectPermission;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -2387,7 +2434,7 @@ final class _Composer extends StatelessWidget {
                             _ComposerControl(
                               icon: Icons.add,
                               tooltip: stringsOf(context).dshAddContent(),
-                              onPressed: enabled ? () {} : null,
+                              onPressed: null,
                             ),
                             const SizedBox(width: 4),
                             Icon(
@@ -2399,28 +2446,40 @@ final class _Composer extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(
-                                stringsOf(context).dshWorkspaceEdits(),
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                              child: InkWell(
+                                onTap: enabled ? onSelectPermission : null,
+                                child: Text(
+                                  permissionLabel ??
+                                      stringsOf(context).dshWorkspaceEdits(),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ),
                             const Spacer(),
                             Flexible(
-                              child: Text(
-                                _modelLabel(context, model, reasoningEffort),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                              child: InkWell(
+                                onTap: enabled ? onSelectModel : null,
+                                child: Text(
+                                  modelLabel ??
+                                      _modelLabel(
+                                        context,
+                                        model,
+                                        reasoningEffort,
+                                      ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ),

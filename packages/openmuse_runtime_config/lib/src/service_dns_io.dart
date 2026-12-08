@@ -1,6 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'model.dart';
+
+/// The installed or signature-verified configuration selects the resolver.
+/// Display language never selects a service or DNS recipient.
+void installConfiguredServiceDnsFallback(RuntimeConfig config) {
+  final endpoint = config.settings.parameters['network.dnsResolver'];
+  if (endpoint == null) return;
+  installServiceDnsFallback(
+    origins: {
+      config.serviceUri(ServiceId.cloud),
+      config.serviceUri(ServiceId.auth),
+    },
+    resolver: configHttpsUri(endpoint, 'network.dnsResolver'),
+  );
+}
 
 /// Process-scoped recovery for installed HTTPS service origins when system DNS
 /// fails. TLS still uses the original URL/SNI and default certificate checks.
