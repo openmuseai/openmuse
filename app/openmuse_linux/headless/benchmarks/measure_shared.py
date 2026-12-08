@@ -1,8 +1,9 @@
 """Shared service baseline, scoped leases and real on-demand Office work.
 Native macOS RSS only; Linux cgroup counterpart is reported separately.
 """
+import argparse
 import json, pathlib, statistics, subprocess, threading, time
-from test_shared import Fixture
+from test.support import Fixture
 def measure(iteration):
     f=Fixture();samples=[];done=threading.Event();phase='baseline';leases=[]
     def sample():
@@ -25,7 +26,8 @@ def measure(iteration):
         return result,samples
     finally:done.set();thread.join();f.close()
 if __name__=='__main__':
-    out=pathlib.Path(__file__).resolve().parents[3]/'docs/evidence/headless-runtime-1.0.4/2026-11-30'
+    parser=argparse.ArgumentParser();parser.add_argument('--output', type=pathlib.Path, required=True)
+    out=parser.parse_args().output;out.mkdir(parents=True, exist_ok=True)
     results=[]
     for iteration in range(1,4):
         result,samples=measure(iteration);results.append(result);(out/f'shared-native-{iteration}-samples.json').write_text(json.dumps(samples));print(json.dumps(result),flush=True)

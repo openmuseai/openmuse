@@ -1,49 +1,6 @@
 """Real HTTP/worker/store acceptance. No model or cloud credentials needed."""
-import base64, concurrent.futures, io, json, os, pathlib, secrets, socket, subprocess, tempfile, time, urllib.request, urllib.error, zipfile
-
-ROOT = pathlib.Path(__file__).resolve().parents[3]
-def docx():
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
-        z.writestr('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-        z.writestr('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>OpenMuse tenant document</w:t></w:r></w:p></w:body></w:document>')
-    return out.getvalue()
-
-class Fixture:
-    def __init__(self, binary=None, auto_start=True):
-        self.tmp = tempfile.TemporaryDirectory(prefix='openmuse104-')
-        self.directory = pathlib.Path(self.tmp.name)
-        self.binary = binary or str(ROOT / 'target/release/openmuse-shared-runtime')
-        self.tokens = {name: secrets.token_hex(32) for name in ['a','b','reader','admin']}
-        self.config = {'listen':'127.0.0.1:0','dataDir': str(self.directory/'data'), 'adminToken':self.tokens['admin'], 'tenants':[{'tenantId':n if n!='reader' else 'a','token':self.tokens[n],'workspaceIds':['work'],'permissions':['resource.read','resource.write'] if n!='reader' else ['resource.read']} for n in ['a','b']]}
-        # Read-only principal is a distinct tenant: duplicate tenant definitions fail closed.
-        self.config['tenants'].append({'tenantId':'reader','token':self.tokens['reader'],'workspaceIds':['work'],'permissions':['resource.read']})
-        self.config_file = self.directory/'config.json'; self.config_file.write_text(json.dumps(self.config)); self.config_file.chmod(0o600)
-        if auto_start:self.start()
-    def start(self):
-        self.log = open(self.directory/'stderr.log','a')
-        self.process = subprocess.Popen([self.binary,'--config',str(self.config_file)], stdout=subprocess.PIPE, stderr=self.log, text=True)
-        line = self.process.stdout.readline()
-        if not line: raise RuntimeError((self.directory/'stderr.log').read_text())
-        self.endpoint = 'http://' + json.loads(line)['address']
-    def stop(self):
-        self.process.terminate(); self.process.wait(timeout=8); self.log.close()
-    def close(self):
-        self.stop(); self.tmp.cleanup()
-    def api(self, method, path, payload=None, principal='a', expected=200):
-        token = self.tokens.get(principal, principal)
-        request = urllib.request.Request(self.endpoint+path, data=json.dumps(payload).encode() if payload is not None else None, method=method, headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
-        try:
-            with urllib.request.urlopen(request, timeout=20) as response: status=response.status; body=response.read()
-        except urllib.error.HTTPError as error: status=error.code; body=error.read()
-        result=json.loads(body)
-        assert (status in expected if isinstance(expected,tuple) else status==expected), (method,path,status,expected,result)
-        return result
-    def upload(self, data=None, principal='a'):
-        return self.api('POST','/v1/resources',{'workspaceId':'work','mediaType':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','contentBase64':base64.b64encode(data or docx()).decode()},principal)['resource']
-    def call(self, resource, method='inspect', **extra):
-        return {'protocolMajor':1,'requestId':secrets.token_hex(8),'idempotencyKey':secrets.token_hex(8),'pluginId':'com.openmuse.office-docx','method':method,'resourceRef':resource['resourceRef'],'expectedRevision':resource['revision'],'arguments':{},**extra}
+import base64, concurrent.futures, io, json, time, zipfile
+from .support import Fixture, docx
 
 def run(fixture_factory=Fixture):
     f=fixture_factory(); checks=[]

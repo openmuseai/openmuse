@@ -2,7 +2,7 @@
 ARG NODE_IMAGE=node:22.22.2-bookworm
 FROM ${NODE_IMAGE} AS closure
 WORKDIR /opt/dsh
-COPY app/openmuse_linux/headless/install-native.mjs ./install-native.mjs
+COPY app/openmuse_linux/headless/tools/install-native.mjs ./install-native.mjs
 COPY third_party/dsh/package.json third_party/dsh/package-lock.json ./
 COPY third_party/dsh/tarballs ./tarballs
 COPY third_party/dsh/plugins ./plugins

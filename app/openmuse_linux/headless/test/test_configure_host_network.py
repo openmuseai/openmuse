@@ -2,7 +2,7 @@ import importlib.util,json,types,unittest,io
 from pathlib import Path
 from contextlib import redirect_stdout
 from unittest.mock import patch
-p=Path(__file__).parent/'deploy/configure-host-network.py'
+p=Path(__file__).resolve().parents[1]/'deploy/configure-host-network.py'
 s=importlib.util.spec_from_file_location('net',p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 class NetworkBoundaryTest(unittest.TestCase):
  def verify(self,ipam):

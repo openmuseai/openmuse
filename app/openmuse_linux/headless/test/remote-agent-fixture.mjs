@@ -256,7 +256,7 @@ const provider = {
       '--platform', 'linux/arm64', '--memory', '512m', '--memory-swap', '512m',
       '--cpus', '1', '--pids-limit', '256', '-p', '127.0.0.1::44772', '--privileged',
       '-v', GVISOR_DIR + ':/opt/gvisor:ro', '-v', EXECD + ':/opt/execd:ro',
-      '-v', fileURLToPath(new URL('../oci-probe.mjs', import.meta.url)) + ':/opt/oci-probe.mjs:ro',
+      '-v', fileURLToPath(new URL('../benchmarks/oci-probe.mjs', import.meta.url)) + ':/opt/oci-probe.mjs:ro',
       ...Object.keys(environment).flatMap(key => ['-e', key]),
       '--user', '0', '--entrypoint', 'node', image, '/opt/oci-probe.mjs',
     ];

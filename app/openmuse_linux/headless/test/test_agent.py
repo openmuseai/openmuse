@@ -1,8 +1,6 @@
 """Authenticated remote HTTP/SSE transport and whole-lease lifecycle."""
-import json, os, pathlib, queue, secrets, socket, subprocess, threading, time, urllib.request, urllib.error
-from test_shared import Fixture, ROOT
-from test_dsh import Model, model_server
-from measure_linux import agent_api
+import json, os, queue, secrets, socket, subprocess, threading, time, urllib.request, urllib.error
+from .support import Fixture, ROOT, HEADLESS, Model, model_server, agent_api
 
 def run():
     Model.calls=0;Model.tool_results=0;Model.failures=0
@@ -11,10 +9,10 @@ def run():
     try:
         r=f.upload();lease=f.api('POST','/v1/leases',{'workspaceId':'work','ttlMs':30000})
         directory=f.directory/'http-agent';directory.mkdir(); token=secrets.token_hex(32)
-        launcher=directory/'openmuse';launcher.write_text('#!/bin/sh\nexec node '+str(pathlib.Path(__file__).parent/'openmuse.mjs')+' "$@"\n');launcher.chmod(0o700)
+        launcher=directory/'openmuse';launcher.write_text('#!/bin/sh\nexec node '+str(HEADLESS/'openmuse.mjs')+' "$@"\n');launcher.chmod(0o700)
         with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
-        env={'PATH':str(directory)+':'+os.environ['PATH'],'LANG':'C.UTF-8','HOME':str(directory),'AGENT_PORT':str(port),'AGENT_ACCESS_TOKEN':token,'AGENT_WORKSPACE':str(directory),'DSH_BIN':str(ROOT/'target/dsh-closure/node_modules/@deepseek-ai/dsh/lib/bin.js'),'DEEPSEEK_API_KEY':'local-test-placeholder','DEEPSEEK_BASE_URL':'http://127.0.0.1:'+str(model.server_address[1]),'OPENMUSE_ENDPOINT':f.endpoint,'OPENMUSE_CAPABILITY':lease['capability'],'OPENMUSE_RESOURCE_REF':r['resourceRef'],'OPENMUSE_REVISION':r['revision'],'AGENT_TTL_MS':'30000'}
-        p=subprocess.Popen(['node',str(pathlib.Path(__file__).parent/'agent.mjs')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        env={'PATH':str(directory)+':'+os.environ['PATH'],'LANG':'C.UTF-8','HOME':str(directory),'AGENT_PORT':str(port),'AGENT_ACCESS_TOKEN':token,'AGENT_WORKSPACE':str(directory),'DSH_BIN':os.environ.get('DSH_BIN', str(ROOT/'target/dsh-closure/node_modules/@deepseek-ai/dsh/lib/bin.js')),'DEEPSEEK_API_KEY':'local-test-placeholder','DEEPSEEK_BASE_URL':'http://127.0.0.1:'+str(model.server_address[1]),'OPENMUSE_ENDPOINT':f.endpoint,'OPENMUSE_CAPABILITY':lease['capability'],'OPENMUSE_RESOURCE_REF':r['resourceRef'],'OPENMUSE_REVISION':r['revision'],'AGENT_TTL_MS':'30000'}
+        p=subprocess.Popen(['node',str(HEADLESS/'agent.mjs')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
         endpoint='http://127.0.0.1:'+str(port)
         for _ in range(100):
             try:
@@ -52,7 +50,7 @@ def run():
         f.api('GET','/v1/resources/'+r['resourceRef'],principal=lease['capability'],expected=401)
         checks.append('capability-revoked-after-release')
         env['AGENT_TTL_MS']='1500';env['AGENT_IDLE_MS']='1000'
-        p=subprocess.Popen(['node',str(pathlib.Path(__file__).parent/'agent.mjs')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        p=subprocess.Popen(['node',str(HEADLESS/'agent.mjs')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
         assert p.wait(timeout=5)==0;checks.append('idle-or-ttl-reaps-runtime')
         return {'schema':'openmuse.agent-acceptance/1','environment':'native macOS ARM64; transport only, not isolation proof','model':'local deterministic SSE stub','checks':[{'id':x,'status':'pass'} for x in checks]}
     finally:

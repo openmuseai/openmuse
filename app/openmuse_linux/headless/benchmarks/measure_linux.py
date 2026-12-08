@@ -5,8 +5,7 @@ daemon. No Docker socket enters the guest. Excludes OpenSandbox CP/execd/egress
 until explicitly supplied; never describe these numbers as a production minimum.
 """
 import argparse, concurrent.futures, hashlib, json, os, pathlib, queue, secrets, socket, statistics, subprocess, threading, time, urllib.request, urllib.error
-from test_shared import Fixture
-from test_dsh import Model, model_server
+from test.support import Fixture, ROOT, HEADLESS, Model, model_server, agent_api
 
 HERE=pathlib.Path(__file__).resolve().parent
 def docker(*args): return subprocess.check_output(['docker',*args],text=True).strip()
@@ -29,10 +28,6 @@ class LinuxSharedFixture(Fixture):
         subprocess.run(['docker','stop','-t','5',self.container],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);self.process.wait(timeout=10)
     def close(self):
         self.stop();subprocess.run(['docker','rm',self.container],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);self.tmp.cleanup()
-def agent_api(endpoint,token,path,body=None,extra_headers=None):
-    r=urllib.request.Request(endpoint+path,data=None if body is None else json.dumps(body).encode(),headers={'authorization':'Bearer '+token,'content-type':'application/json',**(extra_headers or {})})
-    return urllib.request.urlopen(r,timeout=60)
-
 OBSERVER=r'''
 import sys,pathlib,json,time
 paths=[]
@@ -156,8 +151,8 @@ def run_case(f,model,profile,count,iteration,image,gvisor,tasks,limit,execd=None
 def main():
     p=argparse.ArgumentParser();p.add_argument('--image',default='openmuse-agent:1.0.4-calibration');p.add_argument('--gvisor',type=pathlib.Path,required=True);p.add_argument('--execd',type=pathlib.Path);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--profiles',default='runc,gvisor');p.add_argument('--iterations',type=int,default=3);p.add_argument('--tasks',type=int,default=5);p.add_argument('--limit',type=int,default=512);p.add_argument('--counts',default='1,2');p.add_argument('--shared-image');a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=True);f=LinuxSharedFixture(a.shared_image) if a.shared_image else Fixture();model=model_server('0.0.0.0')
-    root=HERE.parents[2]
-    paths=[root/'Cargo.toml',root/'Cargo.lock',root/'third_party/dsh/package-lock.json',root/'crates/openmuse-shared-runtime/Cargo.toml',root/'crates/openmuse-shared-runtime/Dockerfile',*sorted((root/'crates/openmuse-shared-runtime').rglob('*.rs')),*sorted(HERE.glob('*.mjs')),*sorted(HERE.glob('*.py')),*sorted((HERE/'test').glob('*.mjs')),HERE/'Dockerfile',HERE/'package.json',HERE/'manifest.json']
+    root=ROOT
+    paths=[root/'Cargo.toml',root/'Cargo.lock',root/'third_party/dsh/package-lock.json',root/'crates/openmuse-shared-runtime/Cargo.toml',root/'crates/openmuse-shared-runtime/Dockerfile',*sorted((root/'crates/openmuse-shared-runtime').rglob('*.rs')),*sorted(HEADLESS.glob('*.mjs')),*sorted(HERE.glob('*.mjs')),*sorted(HERE.glob('*.py')),*sorted((HEADLESS/'test').glob('*.mjs')),*sorted((HEADLESS/'test').glob('*.py')),*sorted((HEADLESS/'tools').glob('*.mjs')),HEADLESS/'Dockerfile',HEADLESS/'package.json',HEADLESS/'manifest.json']
     source={str(path.relative_to(root)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (a.output/'source-manifest.json').write_text(json.dumps({'branch':subprocess.check_output(['git','branch','--show-current'],cwd=root,text=True).strip(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'workingTreeFiles':source},indent=2))
     # Docker-to-host traffic needs a non-loopback listener. Still local synthetic data.
