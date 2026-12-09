@@ -50,6 +50,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <!-- Scoped OAuth return resolves this launcher with MATCH_DEFAULT_ONLY. -->
+                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
