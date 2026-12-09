@@ -1,0 +1,53 @@
+# Merge with the server's existing compose files. This is opt-in QA only.
+services:
+  gotrue:
+    environment:
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
+      GOTRUE_SMS_OTP_LENGTH: "6"
+      GOTRUE_SMS_OTP_EXP: "300"
+      GOTRUE_SMS_MAX_FREQUENCY: "60s"
+      GOTRUE_HOOK_SEND_SMS_ENABLED: "true"
+      GOTRUE_HOOK_SEND_SMS_URI: "http://127.0.0.1:8080/send-sms"
+      GOTRUE_HOOK_SEND_SMS_SECRETS: ${GOTRUE_HOOK_SEND_SMS_SECRETS:?protected GoTrue signing secret required}
+  aliyun_sms_hook:
+    image: ${SMS_HOOK_IMAGE:?fixed reviewed image required}
+    # GoTrue 0.8.0 permits plaintext hooks only at loopback. Share its network
+    # namespace; expose no new host port or public route.
+    network_mode: service:gotrue
+    depends_on: [gotrue]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    volumes:
+      - ${SMS_LEDGER_DIR:?persistent private QA ledger directory required}:/data
+    secrets: [sms_hook_secret, sms_ledger_key, sms_qa_recipients, volc_sms_ak_id, volc_sms_sk]
+    environment:
+      SMS_HOOK_SECRET_FILE: /run/secrets/sms_hook_secret
+      SMS_LEDGER_KEY_FILE: /run/secrets/sms_ledger_key
+      SMS_QA_RECIPIENTS_FILE: /run/secrets/sms_qa_recipients
+      SMS_PROVIDER: volcengine
+      VOLCENGINE_ACCESS_KEY_ID_FILE: /run/secrets/volc_sms_ak_id
+      VOLCENGINE_SECRET_ACCESS_KEY_FILE: /run/secrets/volc_sms_sk
+      SMS_ACCOUNT: ${SMS_ACCOUNT:?verified message group required}
+      SMS_TEMPLATE_ID: ${SMS_TEMPLATE_ID:?approved template required}
+      SMS_TEMPLATE_VARIABLE: ${SMS_TEMPLATE_VARIABLE:-code}
+      SMS_SIGN_NAME: ${SMS_SIGN_NAME:?approved associated sign required}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+secrets:
+  sms_hook_secret:
+    file: ${SMS_HOOK_SECRET_PATH:?}
+  sms_ledger_key:
+    file: ${SMS_LEDGER_KEY_PATH:?}
+  sms_qa_recipients:
+    file: ${SMS_QA_RECIPIENTS_PATH:?}
+  volc_sms_ak_id:
+    file: ${VOLC_SMS_AK_ID_PATH:?}
+  volc_sms_sk:
+    file: ${VOLC_SMS_SK_PATH:?}

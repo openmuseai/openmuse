@@ -14,7 +14,12 @@ GoTrueSession fixture() => GoTrueSession.fromJson({
   'expires_in': 3600,
   'user': {'id': 'phone-user', 'phone': '8613812345678', 'email': ''},
 }, clock: () => at);
-const methods = {OpenMuseSignInMethod.google, OpenMuseSignInMethod.apple};
+const methods = {
+  OpenMuseSignInMethod.google,
+  OpenMuseSignInMethod.apple,
+  OpenMuseSignInMethod.wechat,
+  OpenMuseSignInMethod.phone,
+};
 
 final class Provider implements GoTrueAuthProvider, GoTrueAlternativeProvider {
   int settingsCalls = 0, exchanges = 0, sends = 0, verifies = 0;
@@ -143,7 +148,10 @@ GoTrueAuthenticationController controller(
   AuthSessionStore? store,
   CloudAccountBootstrapper? bootstrap,
   DateTime Function()? clock,
-  GoTrueSignInPolicy policy = const GoTrueSignInPolicy(methods: methods),
+  GoTrueSignInPolicy policy = const GoTrueSignInPolicy(
+    methods: methods,
+    wechatProvider: 'custom:wechat',
+  ),
   void Function()? guard,
 }) => GoTrueAuthenticationController(
   provider: provider,
@@ -156,60 +164,50 @@ GoTrueAuthenticationController controller(
 );
 Future<void> turn() => Future<void>.delayed(Duration.zero);
 void main() {
-  test('overseas policy defaults off and never enables domestic methods', () {
+  test('signed feature policy defaults off and restricts phone/WeChat to CN', () {
     final original = jsonDecode(
       File(
         '../../packages/openmuse_i18n/test/fixtures/runtime_config/runtime.json',
       ).readAsStringSync(),
     )['bundle']['snapshot'];
-    expect(
-      GoTrueSignInPolicy.fromConfig(RuntimeConfig.fromJson(original)).methods,
-      isEmpty,
-    );
-    for (final country in ['us', 'cn']) {
+    Map<String, dynamic> snapshot(
+      String country, {
+      String wechat = 'custom:wechat',
+    }) {
       final value = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
       value['scope']['dataRegion'] = country;
       value['compatibility']['requiredCapabilities'].add('settings.v1');
       value['settings'] = {
-        'features': {
-          for (final m in OpenMuseSignInMethod.values)
-            'auth.${m.name}.enabled': true,
-        },
-        'parameters': <String, Object?>{},
+        'features': {for (final m in methods) 'auth.${m.name}.enabled': true},
+        'parameters': {'auth.wechat.provider': wechat},
       };
-      final policy = GoTrueSignInPolicy.fromConfig(
-        RuntimeConfig.fromJson(value),
-      );
-      expect(policy.methods, methods);
-      expect(
-        () => policy.provider(OpenMuseSignInMethod.wechat),
-        throwsA(isA<AuthFailure>()),
-      );
+      return value;
     }
-  });
-  test('domestic methods never perform I/O on the overseas branch', () async {
-    final p = Provider();
-    final auth = controller(
-      p,
-      policy: const GoTrueSignInPolicy(
-        methods: {
-          OpenMuseSignInMethod.google,
-          OpenMuseSignInMethod.apple,
-          OpenMuseSignInMethod.wechat,
-          OpenMuseSignInMethod.phone,
-        },
-      ),
+
+    expect(
+      GoTrueSignInPolicy.fromConfig(RuntimeConfig.fromJson(original)).methods,
+      isEmpty,
     );
-    addTearDown(auth.dispose);
-    await auth.prepareSignInMethods();
-    expect(auth.signInMethods, methods);
-    await auth.signInWithProvider(OpenMuseSignInMethod.wechat);
-    await auth.requestPhoneCode('13812345678');
-    await auth.verifyPhoneCode('13812345678', '123456');
-    expect(auth.snapshot.failureCode, 'auth_unavailable');
-    expect(p.exchanges, 0);
-    expect(p.sends, 0);
-    expect(p.verifies, 0);
+    expect(
+      GoTrueSignInPolicy.fromConfig(
+        RuntimeConfig.fromJson(snapshot('cn')),
+      ).methods,
+      methods,
+    );
+    expect(
+      GoTrueSignInPolicy.fromConfig(
+        RuntimeConfig.fromJson(snapshot('us')),
+      ).methods,
+      {OpenMuseSignInMethod.google, OpenMuseSignInMethod.apple},
+    );
+    expect(
+      GoTrueSignInPolicy.fromConfig(
+        RuntimeConfig.fromJson(
+          snapshot('cn', wechat: 'https://untrusted.test'),
+        ),
+      ).methods,
+      isNot(contains(OpenMuseSignInMethod.wechat)),
+    );
   });
   test('PKCE uses random verifiers and a matching S256 challenge', () {
     final a = GoTruePkceTransaction(
@@ -353,17 +351,22 @@ void main() {
       () => GoTrueUser.fromJson({'id': 'u', 'email': '', 'phone': ''}),
       throwsA(isA<AuthFailure>()),
     );
+    expect(normalizeChinaPhone('138 1234-5678'), '+8613812345678');
+    expect(
+      () => normalizeChinaPhone('+1 2025550100'),
+      throwsA(isA<AuthFailure>()),
+    );
   });
   test('contactless OAuth identity survives storage without a fake email', () {
     final user = GoTrueUser.fromJson({
-      'id': 'apple-subject',
+      'id': 'wechat-subject',
       'email': '',
       'phone': '',
-      'app_metadata': {'provider': 'apple'},
+      'app_metadata': {'provider': 'custom:wechat'},
     });
     expect(user.email, '');
     expect(user.phone, isNull);
-    expect(user.oauthProvider, 'apple');
+    expect(user.oauthProvider, 'custom:wechat');
     final restored = GoTrueUser.fromJson(user.toJson());
     expect(restored.oauthProvider, user.oauthProvider);
     final identity = OpenMuseAuthenticatedIdentity(
@@ -388,31 +391,36 @@ void main() {
       );
     }
   });
-  test('Apple can bootstrap and persist a contactless account', () async {
-    final p = Provider();
-    final store = MemoryAuthSessionStore(), boot = Bootstrap();
-    final session = GoTrueSession.fromJson({
-      'access_token': 'apple-access',
-      'refresh_token': 'apple-refresh',
-      'expires_in': 3600,
-      'user': {
-        'id': 'apple-subject',
-        'app_metadata': {'provider': 'apple'},
-      },
-    }, clock: () => at);
-    p.exchange = Future.value(session);
-    final c = controller(p, store: store, bootstrap: boot);
-    addTearDown(c.dispose);
-    await c.prepareSignInMethods();
-    await c.signInWithProvider(OpenMuseSignInMethod.apple);
-    expect(c.snapshot.isAuthenticated, true);
-    expect(c.snapshot.identity!.email, '');
-    expect(boot.calls, 1);
-    expect(
-      GoTrueSession.fromJson((await store.read())!.toJson()).user.oauthProvider,
-      'apple',
-    );
-  });
+  test(
+    'WeChat broker can bootstrap and persist a contactless account',
+    () async {
+      final p = Provider();
+      final store = MemoryAuthSessionStore(), boot = Bootstrap();
+      final session = GoTrueSession.fromJson({
+        'access_token': 'wechat-access',
+        'refresh_token': 'wechat-refresh',
+        'expires_in': 3600,
+        'user': {
+          'id': 'wechat-subject',
+          'app_metadata': {'provider': 'custom:wechat'},
+        },
+      }, clock: () => at);
+      p.exchange = Future.value(session);
+      final c = controller(p, store: store, bootstrap: boot);
+      addTearDown(c.dispose);
+      await c.prepareSignInMethods();
+      await c.signInWithProvider(OpenMuseSignInMethod.wechat);
+      expect(c.snapshot.isAuthenticated, true);
+      expect(c.snapshot.identity!.email, '');
+      expect(boot.calls, 1);
+      expect(
+        GoTrueSession.fromJson(
+          (await store.read())!.toJson(),
+        ).user.oauthProvider,
+        'custom:wechat',
+      );
+    },
+  );
   test(
     'capability discovery is opt-in and intersects trusted policy with settings',
     () async {
@@ -542,7 +550,54 @@ void main() {
     );
   }
   test(
-    'GoTrue HTTP uses PKCE and rejects domestic operations without requests',
+    'SMS requires a matching number, six digits and a non-expired challenge',
+    () async {
+      var now = at;
+      final p = Provider();
+      final c = controller(p, clock: () => now);
+      addTearDown(c.dispose);
+      await c.prepareSignInMethods();
+      await c.requestPhoneCode('bad');
+      expect(p.sends, 0);
+      expect(c.snapshot.failureCode, 'invalid_phone');
+      await c.requestPhoneCode('13812345678');
+      expect(p.phone, '+8613812345678');
+      expect(p.sends, 1);
+      await c.requestPhoneCode('13812345678');
+      expect(p.sends, 1);
+      expect(c.snapshot.failureCode, 'rate_limited');
+      await c.verifyPhoneCode('13912345678', '123456');
+      expect(p.verifies, 0);
+      await c.verifyPhoneCode('13812345678', '12345');
+      expect(p.verifies, 0);
+      now = at.add(const Duration(minutes: 6));
+      await c.verifyPhoneCode('13812345678', '123456');
+      expect(p.verifies, 0);
+      await c.requestPhoneCode('13812345678');
+      await c.verifyPhoneCode('13812345678', '123456');
+      expect(p.verifies, 1);
+      expect(c.snapshot.isAuthenticated, true);
+    },
+  );
+  test(
+    'cancel and change number retain cooldown but invalidate old challenge',
+    () async {
+      final p = Provider();
+      final c = controller(p);
+      addTearDown(c.dispose);
+      await c.prepareSignInMethods();
+      await c.requestPhoneCode('13812345678');
+      c.cancelAlternativeSignIn();
+      await c.prepareSignInMethods();
+      await c.verifyPhoneCode('13812345678', '123456');
+      expect(p.verifies, 0);
+      await c.requestPhoneCode('13912345678');
+      expect(p.sends, 1);
+      expect(c.phoneCodeCooldown, const Duration(seconds: 60));
+    },
+  );
+  test(
+    'GoTrue HTTP uses PKCE and SMS contracts and parses phone-only sessions',
     () async {
       final requests = <Map<String, Object?>>[];
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -573,19 +628,25 @@ void main() {
       );
       expect(uri.queryParameters['code_challenge_method'], 's256');
       await client.exchangeAuthorizationCode('code', 'verifier');
-      await expectLater(
-        client.requestPhoneCode('+8613812345678'),
-        throwsA(isA<AuthFailure>()),
+      await client.requestPhoneCode('+8613812345678');
+      expect(
+        (await client.verifyPhoneCode('+8613812345678', '123456')).user.email,
+        '',
       );
-      await expectLater(
-        client.verifyPhoneCode('+8613812345678', '123456'),
-        throwsA(isA<AuthFailure>()),
-      );
-      expect(requests, hasLength(1));
       expect(requests[0]['query'], {'grant_type': 'pkce'});
       expect(requests[0]['body'], {
         'auth_code': 'code',
         'code_verifier': 'verifier',
+      });
+      expect(requests[1]['body'], {
+        'phone': '+8613812345678',
+        'channel': 'sms',
+        'create_user': true,
+      });
+      expect(requests[2]['body'], {
+        'phone': '+8613812345678',
+        'token': '123456',
+        'type': 'sms',
       });
     },
   );
