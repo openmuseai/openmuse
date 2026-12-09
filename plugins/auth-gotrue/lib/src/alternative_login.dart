@@ -84,7 +84,7 @@ final class _AlternativeLoginActions extends StatelessWidget {
         if (methods.contains(OpenMuseSignInMethod.phone))
           TextButton.icon(
             key: const ValueKey('auth.start-phone'),
-            onPressed: accepted && !busy ? onPhone : null,
+            onPressed: canUse(OpenMuseSignInMethod.phone) ? onPhone : null,
             icon: const Icon(Icons.phone_iphone_outlined, size: 20),
             label: Text(s.format('auth.phoneSignIn')),
           ),

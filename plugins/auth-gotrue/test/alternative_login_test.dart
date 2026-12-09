@@ -146,12 +146,17 @@ void main() {
       );
       expect(find.byKey(const ValueKey('auth.provider-apple')), findsOneWidget);
       expect(button(tester, 'auth.provider-google').onPressed, isNull);
+      expect(button(tester, 'auth.start-phone').onPressed, isNull);
+      await tap(tester, 'auth.start-phone');
+      expect(find.byKey(const ValueKey('auth.phone-number')), findsNothing);
+      expect(provider.sends, 0);
       pending.complete(
         const GoTrueSettings(emailEnabled: true, providers: {'google'}),
       );
       await tester.pumpAndSettle();
       expect(button(tester, 'auth.provider-google').onPressed, isNotNull);
       expect(find.byKey(const ValueKey('auth.provider-apple')), findsNothing);
+      expect(find.byKey(const ValueKey('auth.start-phone')), findsNothing);
       expect(provider.exchanges, 0);
     },
   );
