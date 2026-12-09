@@ -2749,11 +2749,11 @@ final class _MainColumn extends StatelessWidget {
                         ),
                       ),
                     Expanded(
+                      key: const ValueKey('wb-body-pages'),
                       child: LayoutBuilder(
                         builder: (context, constraints) => Column(
                           children: [
                             Expanded(
-                              key: const ValueKey('wb-body-pages'),
                               child: _TabBody(
                                 controller: controller,
                                 onNewTask: onNewTask,
