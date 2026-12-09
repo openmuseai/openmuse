@@ -29,7 +29,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         OpenMuseAuthenticationController,
         OpenMuseEmailCodeAuthenticationController,
         OpenMuseAccountAuthenticationController,
-        OpenMuseAlternativeAuthenticationController {
+        OpenMuseAlternativeAuthenticationController,
+        OpenMuseConfiguredSignInMethods {
   GoTrueAuthenticationController({
     required GoTrueAuthProvider provider,
     required AuthSessionStore store,
@@ -68,6 +69,9 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   DateTime? _phoneChallengeAt, _nextPhoneCodeAt;
   @override
   Set<OpenMuseSignInMethod> get signInMethods => _methods;
+  @override
+  Set<OpenMuseSignInMethod> get configuredSignInMethods =>
+      Set.unmodifiable(signInPolicy.methods);
   @override
   bool get discoveringSignInMethods => _discoveringMethods;
   @override

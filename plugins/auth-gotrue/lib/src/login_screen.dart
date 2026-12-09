@@ -157,7 +157,7 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
             OpenMuseLoginPage.welcome => _WelcomePage(
               accepted: _accepted,
               onAccepted: _accept,
-              alternative: _accepted ? _alternative : null,
+              alternative: _alternative,
               authentication: widget.authentication,
               failure: _failure(context),
               onPhone: () {

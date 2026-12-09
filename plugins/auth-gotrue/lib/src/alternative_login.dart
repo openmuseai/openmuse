@@ -25,8 +25,20 @@ final class _AlternativeLoginActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     final busy = _authBusy(authentication);
-    final methods =
+    final catalog = alternative;
+    final configured = catalog is OpenMuseConfiguredSignInMethods
+        ? (catalog as OpenMuseConfiguredSignInMethods).configuredSignInMethods
+        : catalog?.signInMethods ?? const <OpenMuseSignInMethod>{};
+    final verified =
         alternative?.signInMethods ?? const <OpenMuseSignInMethod>{};
+    final methods =
+        !accepted ||
+            alternative?.discoveringSignInMethods == true ||
+            alternative?.signInMethodsFailed == true
+        ? configured
+        : verified;
+    bool canUse(OpenMuseSignInMethod method) =>
+        accepted && !busy && verified.contains(method);
     final social = OpenMuseSignInMethod.values
         .where((m) => m != OpenMuseSignInMethod.phone && methods.contains(m))
         .toList();
@@ -38,7 +50,7 @@ final class _AlternativeLoginActions extends StatelessWidget {
             _PrimaryButton(
               key: ValueKey('auth.provider-${method.name}'),
               label: s.format('auth.${method.name}SignIn'),
-              onPressed: accepted && !busy ? () => onProvider(method) : null,
+              onPressed: canUse(method) ? () => onProvider(method) : null,
             )
           else
             SizedBox(
@@ -46,7 +58,7 @@ final class _AlternativeLoginActions extends StatelessWidget {
               height: 54,
               child: OutlinedButton(
                 key: ValueKey('auth.provider-${method.name}'),
-                onPressed: accepted && !busy ? () => onProvider(method) : null,
+                onPressed: canUse(method) ? () => onProvider(method) : null,
                 child: Text(s.format('auth.${method.name}SignIn')),
               ),
             ),
@@ -90,7 +102,7 @@ final class _AlternativeLoginActions extends StatelessWidget {
               Text(s.format('auth.methodsLoadFailed')),
               TextButton(
                 key: const ValueKey('auth.retry-methods'),
-                onPressed: busy
+                onPressed: !accepted || busy
                     ? null
                     : () => unawaited(alternative!.prepareSignInMethods()),
                 child: Text(s.commonRetry()),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
@@ -10,12 +11,25 @@ Future<void> tap(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+ButtonStyleButton button(WidgetTester tester, String key) {
+  final entry = find.byKey(ValueKey(key));
+  final widget = tester.widget(entry);
+  if (widget is ButtonStyleButton) return widget;
+  return tester.widget<ButtonStyleButton>(
+    find.descendant(
+      of: entry,
+      matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+    ),
+  );
+}
+
 void main() {
   Future<void> mount(
     WidgetTester tester,
     GoTrueAuthenticationController auth, {
     double textScale = 1,
     String revision = '1',
+    ValueChanged<Uri>? onOpenLegalUri,
     Brightness brightness = Brightness.light,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -35,6 +49,7 @@ void main() {
           authentication: auth,
           termsUri: Uri.parse('https://legal.test/terms/$revision'),
           privacyUri: Uri.parse('https://legal.test/privacy'),
+          onOpenLegalUri: onOpenLegalUri,
         ),
       ),
     );
@@ -49,7 +64,24 @@ void main() {
       await mount(tester, c);
       await tester.pumpAndSettle();
       expect(p.settingsCalls, 0);
-      expect(find.byKey(const ValueKey('auth.start-phone')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('auth.provider-google')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('auth.provider-apple')), findsOneWidget);
+      expect(button(tester, 'auth.provider-google').onPressed, isNull);
+      expect(button(tester, 'auth.provider-apple').onPressed, isNull);
+      await tap(tester, 'auth.provider-google');
+      await tap(tester, 'auth.provider-apple');
+      expect(find.byKey(const ValueKey('auth.start-phone')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('auth.provider-wechat')),
+        findsOneWidget,
+      );
+      expect(button(tester, 'auth.start-phone').onPressed, isNull);
+      expect(button(tester, 'auth.provider-wechat').onPressed, isNull);
+      await tap(tester, 'auth.start-phone');
+      await tap(tester, 'auth.provider-wechat');
       await tap(tester, 'auth.start-email');
       expect(p.settingsCalls, 0);
       expect(b.authorization, isNull);
@@ -66,9 +98,101 @@ void main() {
       );
       await tap(tester, 'auth.agreement');
       expect(c.signInMethods, isEmpty);
-      expect(find.byKey(const ValueKey('auth.provider-google')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('auth.provider-google')),
+        findsOneWidget,
+      );
+      expect(button(tester, 'auth.provider-google').onPressed, isNull);
+      expect(p.settingsCalls, 1);
     },
   );
+  testWidgets('legal links do not reveal or enable additional login choices', (
+    tester,
+  ) async {
+    final provider = f.Provider(), browser = f.Browser();
+    final auth = f.controller(provider, browser: browser);
+    addTearDown(auth.dispose);
+    final opened = <Uri>[];
+    await mount(tester, auth, onOpenLegalUri: opened.add);
+    expect(find.byKey(const ValueKey('auth.provider-google')), findsOneWidget);
+    await tap(tester, 'auth.terms');
+    await tap(tester, 'auth.privacy');
+    expect(opened.map((uri) => uri.path), ['/terms/1', '/privacy']);
+    expect(
+      tester
+          .widget<Checkbox>(find.byKey(const ValueKey('auth.agreement')))
+          .value,
+      isFalse,
+    );
+    expect(find.byKey(const ValueKey('auth.provider-google')), findsOneWidget);
+    expect(button(tester, 'auth.provider-google').onPressed, isNull);
+    expect(provider.settingsCalls, 0);
+    expect(provider.exchanges, 0);
+    expect(browser.authorization, isNull);
+  });
+  testWidgets(
+    'configured options remain visible while live discovery is pending',
+    (tester) async {
+      final pending = Completer<GoTrueSettings>();
+      final provider = f.Provider()..metadata = pending.future;
+      final auth = f.controller(provider);
+      addTearDown(auth.dispose);
+      await mount(tester, auth);
+      await tap(tester, 'auth.agreement');
+      expect(provider.settingsCalls, 1);
+      expect(
+        find.byKey(const ValueKey('auth.provider-google')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('auth.provider-apple')), findsOneWidget);
+      expect(button(tester, 'auth.provider-google').onPressed, isNull);
+      pending.complete(
+        const GoTrueSettings(emailEnabled: true, providers: {'google'}),
+      );
+      await tester.pumpAndSettle();
+      expect(button(tester, 'auth.provider-google').onPressed, isNotNull);
+      expect(find.byKey(const ValueKey('auth.provider-apple')), findsNothing);
+      expect(provider.exchanges, 0);
+    },
+  );
+  testWidgets(
+    'failed discovery keeps disabled options and permits an explicit retry',
+    (tester) async {
+      final pending = Completer<GoTrueSettings>();
+      final provider = f.Provider()..metadata = pending.future;
+      final auth = f.controller(provider);
+      addTearDown(auth.dispose);
+      await mount(tester, auth);
+      await tap(tester, 'auth.agreement');
+      pending.completeError(StateError('fixture unavailable'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('auth.provider-google')),
+        findsOneWidget,
+      );
+      expect(button(tester, 'auth.provider-google').onPressed, isNull);
+      expect(button(tester, 'auth.start-email').onPressed, isNotNull);
+      expect(provider.settingsCalls, 1);
+      provider.metadata = Future.value(
+        const GoTrueSettings(emailEnabled: true, providers: {'google'}),
+      );
+      await tap(tester, 'auth.retry-methods');
+      expect(provider.settingsCalls, 2);
+      expect(button(tester, 'auth.provider-google').onPressed, isNotNull);
+      expect(provider.exchanges, 0);
+    },
+  );
+  testWidgets('disabled policy does not show unconfigured providers', (
+    tester,
+  ) async {
+    final provider = f.Provider();
+    final auth = f.controller(provider, policy: const GoTrueSignInPolicy());
+    addTearDown(auth.dispose);
+    await mount(tester, auth);
+    expect(find.byKey(const ValueKey('auth.provider-google')), findsNothing);
+    expect(find.byKey(const ValueKey('auth.provider-apple')), findsNothing);
+    expect(provider.settingsCalls, 0);
+  });
   testWidgets(
     'provider cancellation unlocks email and discards late callback',
     (tester) async {
@@ -163,6 +287,8 @@ void main() {
       false,
     );
     expect(c.signInMethods, isEmpty);
+    expect(find.byKey(const ValueKey('auth.provider-google')), findsOneWidget);
+    expect(button(tester, 'auth.provider-google').onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
 }
