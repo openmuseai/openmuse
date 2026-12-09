@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:flutter_web_auth_2_platform_interface/flutter_web_auth_2_platform_interface.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'auth_models.dart';
 import 'auth_ports.dart';
 import 'additional_auth_policy.dart';
@@ -11,8 +14,32 @@ import 'additional_auth_policy.dart';
 /// OS authorization session on Apple/Android; loopback + system browser on
 /// Windows/Linux. This port never receives or stores account access tokens.
 final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
+  NativeGoTrueOAuthBrowser({Future<void> Function()? returnToApplication})
+    : _returnToApplication =
+          returnToApplication ??
+          (Platform.isAndroid ? _returnToAndroidApplication : _noReturnNeeded);
+
+  final Future<void> Function() _returnToApplication;
   Completer<Uri>? _pending;
   HttpServer? _server;
+  Future<void>? _cleanupTask;
+
+  static Future<void> _noReturnNeeded() async {}
+
+  static Future<void> _returnToAndroidApplication() async {
+    // The pinned auth SDK can leave a Custom Tab in front after its callback
+    // arrives in a separate task (upstream flutter_web_auth_2#220). Return via
+    // our Activity context before credential I/O; never change task affinities.
+    final package = (await PackageInfo.fromPlatform()).packageName;
+    if (package.isEmpty) throw StateError('Application identity unavailable');
+    await AndroidIntent(
+      action: 'android.intent.action.MAIN',
+      category: 'android.intent.category.LAUNCHER',
+      package: package,
+      flags: [Flag.FLAG_ACTIVITY_CLEAR_TOP, Flag.FLAG_ACTIVITY_SINGLE_TOP],
+    ).launch();
+  }
+
   @override
   Uri get callbackUri => Platform.isWindows || Platform.isLinux
       ? Uri.parse('http://127.0.0.1:43879/openmuse/oauth/callback')
@@ -35,6 +62,7 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
     }
     final pending = Completer<Uri>();
     _pending = pending;
+    _cleanupTask = null;
     // Attach the error listener before platform callbacks can complete.
     final result = pending.future.timeout(GoTruePkceTransaction.maxAge);
     unawaited(() async {
@@ -91,8 +119,13 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
               timeout: GoTruePkceTransaction.maxAgeSeconds,
             ),
           );
-          if (identical(_pending, pending) && !pending.isCompleted)
-            pending.complete(Uri.parse(value));
+          if (identical(_pending, pending) && !pending.isCompleted) {
+            final callback = Uri.parse(value);
+            await _returnToApplication();
+            if (identical(_pending, pending) && !pending.isCompleted) {
+              pending.complete(callback);
+            }
+          }
         }
       } on PlatformException catch (error) {
         if (!pending.isCompleted)
@@ -129,7 +162,9 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
     }
   }
 
-  Future<void> _cleanup() async {
+  Future<void> _cleanup() => _cleanupTask ??= _performCleanup();
+
+  Future<void> _performCleanup() async {
     await _server?.close(force: true);
     _server = null;
     if (!(Platform.isWindows || Platform.isLinux)) {
