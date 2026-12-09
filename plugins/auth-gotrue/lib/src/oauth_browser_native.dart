@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:android_intent_plus/android_intent.dart';
-import 'package:android_intent_plus/flag.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:flutter_web_auth_2_platform_interface/flutter_web_auth_2_platform_interface.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'android_application_return.dart';
 import 'auth_models.dart';
 import 'auth_ports.dart';
 import 'additional_auth_policy.dart';
@@ -17,7 +15,9 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
   NativeGoTrueOAuthBrowser({Future<void> Function()? returnToApplication})
     : _returnToApplication =
           returnToApplication ??
-          (Platform.isAndroid ? _returnToAndroidApplication : _noReturnNeeded);
+          (Platform.isAndroid
+              ? AndroidApplicationReturn().call
+              : _noReturnNeeded);
 
   final Future<void> Function() _returnToApplication;
   Completer<Uri>? _pending;
@@ -25,20 +25,6 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
   Future<void>? _cleanupTask;
 
   static Future<void> _noReturnNeeded() async {}
-
-  static Future<void> _returnToAndroidApplication() async {
-    // The pinned auth SDK can leave a Custom Tab in front after its callback
-    // arrives in a separate task (upstream flutter_web_auth_2#220). Return via
-    // our Activity context before credential I/O; never change task affinities.
-    final package = (await PackageInfo.fromPlatform()).packageName;
-    if (package.isEmpty) throw StateError('Application identity unavailable');
-    await AndroidIntent(
-      action: 'android.intent.action.MAIN',
-      category: 'android.intent.category.LAUNCHER',
-      package: package,
-      flags: [Flag.FLAG_ACTIVITY_CLEAR_TOP, Flag.FLAG_ACTIVITY_SINGLE_TOP],
-    ).launch();
-  }
 
   @override
   Uri get callbackUri => Platform.isWindows || Platform.isLinux
