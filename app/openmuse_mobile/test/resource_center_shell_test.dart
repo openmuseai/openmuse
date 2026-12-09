@@ -87,7 +87,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Paste resource'), findsNothing);
       expect(clipboardReads, 0);
-      await tester.tap(find.byKey(const ValueKey('wb-plus')));
+      await tester.tap(find.byKey(const ValueKey('wb-plus-collapsed')));
       await tester.pumpAndSettle();
       expect(find.text('Paste resource'), findsNothing);
       Navigator.of(
@@ -213,9 +213,23 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        final retain = find.byKey(const ValueKey('resource-retain-toggle'));
+        await tester.ensureVisible(retain);
+        await tester.pumpAndSettle();
+        expect(retain.hitTestable(), findsOneWidget);
+        final keepVersions = center.draft.keepVersions;
+        await tester.tap(retain);
+        await tester.pumpAndSettle();
+        expect(center.draft.keepVersions, !keepVersions);
         expect(
-          find.byKey(const ValueKey('resource-retain-toggle')),
-          findsOneWidget,
+          tester
+              .getBottomLeft(find.byKey(const ValueKey('wb-composer-frame')))
+              .dy,
+          lessThanOrEqualTo(500),
+        );
+        expect(
+          tester.getBottomLeft(find.byKey(const ValueKey('wb-tab-Tasks'))).dy,
+          lessThanOrEqualTo(500),
         );
         expect(tester.takeException(), isNull);
       }
