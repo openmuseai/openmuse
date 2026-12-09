@@ -57,7 +57,8 @@
           "compatibility": {
             "minBuild": 0,
             "requiredCapabilities": [
-              "config.v1"
+              "config.v1",
+              "settings.v1"
             ]
           },
           "deployment": {
@@ -166,6 +167,12 @@
           },
           "regulatory": {
             "appFilingNumber": "粤ICP备2024331713号-5A"
+          },
+          "settings": {
+            "parameters": {
+              "network.dnsResolver": "https://dns.alidns.com/resolve",
+              "navigation.helpUri": "https://openmuseai.com/zh/guide/"
+            }
           }
         }
       }

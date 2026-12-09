@@ -452,7 +452,7 @@ final class _WindowsDshSlotState extends State<_WindowsDshSlot>
 
   @override
   Widget build(BuildContext context) {
-    if (!TickerMode.of(context)) {
+    if (!TickerMode.valuesOf(context).enabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) channel.invokeMethod<void>('hide');
       });
@@ -495,7 +495,7 @@ final class _WindowsDshSlotState extends State<_WindowsDshSlot>
       if (!mounted ||
           _error != null ||
           DshNativeOverlay.obscured ||
-          !TickerMode.of(context))
+          !TickerMode.valuesOf(context).enabled)
         return;
       final box = context.findRenderObject() as RenderBox?;
       if (box == null ||

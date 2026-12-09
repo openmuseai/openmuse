@@ -20,12 +20,6 @@ dependencies:
     path: ../../packages/openmuse_runtime_config
   appflowy_editor_native_plugin:
     path: ../../../Muse-Plugin-Ecosystem/plugins/appflowy-editor/flutter_editor
-  word_editor:
-    path: ../../../ioffice/samples/libs/word/word_editor
-  word_render:
-    path: ../../../ioffice/samples/libs/word/word_render
-  spreadsheet_editor:
-    path: ../../../ioffice/samples/libs/spreadsheet/spreadsheet_editor
   cryptography: ^2.9.0
   crypto: ^3.0.6
   file_picker: ^10.3.10
@@ -44,14 +38,6 @@ dependencies:
     path: ../../distribution/openmuse_builtin_plugins
   muse_remote_surface_core:
     path: ../../packages/muse_remote_surface_core
-  openmuse_word_product:
-    path: ../../packages/openmuse_word_product
-  openmuse_pdf_product:
-    path: ../../packages/openmuse_pdf_product
-  openmuse_spreadsheet_product:
-    path: ../../packages/openmuse_spreadsheet_product
-  pdf_rebuild_flutter:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
   openmuse_plugin_sdk:
     path: ../../packages/openmuse_plugin_sdk
   openmuse_market_ui:
@@ -99,17 +85,9 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  pdfrx: ^2.4.8
   openmuse_helix_plugin:
     path: ../../plugins/helix
 
-dependency_overrides:
-  word_render:
-    path: ../../../ioffice/samples/libs/word/word_render
-  pdfrx:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfrx
-  pdfium_dart:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfium_dart
 
 flutter:
   uses-material-design: true

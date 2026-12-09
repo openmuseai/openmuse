@@ -1024,65 +1024,89 @@ void main() {
     expect(find.text('协作'), findsNothing);
   });
 
-  testWidgets(
-    'CLI plugin docks below the editor and can be disabled',
-    (tester) async {
-      registry.install(
-        createOpenMuseBuiltInPlugins().singleWhere(
-          (plugin) => plugin.descriptor.id == 'com.openmuse.cli',
-        ),
-      );
-      final settings = OpenMuseLocalSettings();
-      await tester.pumpWidget(
-        OpenMuseHostApp(
-          registry: registry,
-          workspace: workspace,
-          settings: settings,
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('cli-bottom-panel')), findsNothing);
-      if (Platform.isWindows) {
-        expect(find.byKey(const ValueKey('activity-explorer')), findsOneWidget);
-        expect(find.byKey(const ValueKey('activity-settings')), findsOneWidget);
-        expect(find.byKey(const ValueKey('title-terminal')), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('title-terminal')));
-        await tester.pump();
-      }
-      expect(find.byKey(const ValueKey('cli-bottom-panel')), findsOneWidget);
-      expect(find.byKey(const ValueKey('cli-bottom-resizer')), findsOneWidget);
-      final initialHeight = tester
-          .getSize(find.byKey(const ValueKey('cli-bottom-panel')))
-          .height;
-      await tester.drag(
-        find.byKey(const ValueKey('cli-bottom-resizer')),
-        const Offset(0, -70),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.getSize(find.byKey(const ValueKey('cli-bottom-panel'))).height,
-        greaterThan(initialHeight),
-      );
-      // Two controls carry this key: the host's own divider control inside the
-      // resizer, and the terminal header button the CLI plugin adds inside the
-      // panel. Tap the host control, which is the one that collapses the dock.
+  testWidgets('CLI plugin docks below the editor and can be disabled', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    registry = OpenMusePluginRegistry(
+      context: OpenMusePluginContext(
+        executeHostCommand: (name, _) async {
+          if (name == 'workspace.snapshot') {
+            return {'activeMountPath': root.path};
+          }
+          if (name == 'terminal.session.create') {
+            throw StateError('PTY intentionally unavailable in widget test');
+          }
+          return null;
+        },
+      ),
+    );
+    registry.install(
+      createOpenMuseBuiltInPlugins().singleWhere(
+        (plugin) => plugin.descriptor.id == 'com.openmuse.cli',
+      ),
+    );
+    final settings = OpenMuseLocalSettings();
+    await tester.pumpWidget(
+      OpenMuseHostApp(
+        registry: registry,
+        workspace: workspace,
+        settings: settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cli-bottom-panel')), findsNothing);
+    expect(find.byKey(const ValueKey('activity-explorer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('activity-settings')), findsOneWidget);
+    Future<void> openTerminal() async {
       await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('cli-bottom-resizer')),
-          matching: find.byKey(const ValueKey('cli-bottom-collapse')),
-        ),
+        find.text(workspace.mounts.first.name).first,
+        buttons: kSecondaryButton,
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('cli-bottom-panel')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('title-terminal')));
+      final action = find.byWidgetPredicate(
+        (widget) =>
+            widget is PopupMenuItem<String> && widget.value == 'terminal',
+      );
+      expect(action, findsOneWidget);
+      expect(tester.widget<PopupMenuItem<String>>(action).enabled, isTrue);
+      await tester.tap(action);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('cli-bottom-panel')), findsOneWidget);
-      await settings.updatePluginValues('com.openmuse.cli', {'enabled': false});
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('cli-bottom-panel')), findsNothing);
-    },
-    skip: !Platform.isWindows,
-  );
+    }
+
+    await openTerminal();
+    expect(find.byKey(const ValueKey('cli-bottom-panel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cli-bottom-resizer')), findsOneWidget);
+    final initialHeight = tester
+        .getSize(find.byKey(const ValueKey('cli-bottom-panel')))
+        .height;
+    await tester.drag(
+      find.byKey(const ValueKey('cli-bottom-resizer')),
+      const Offset(0, -70),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('cli-bottom-panel'))).height,
+      greaterThan(initialHeight),
+    );
+    // Two controls carry this key: the host's own divider control inside the
+    // resizer, and the terminal header button the CLI plugin adds inside the
+    // panel. Tap the host control, which is the one that collapses the dock.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('cli-bottom-resizer')),
+        matching: find.byKey(const ValueKey('cli-bottom-collapse')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cli-bottom-panel')), findsNothing);
+    await openTerminal();
+    expect(find.byKey(const ValueKey('cli-bottom-panel')), findsOneWidget);
+    await settings.updatePluginValues('com.openmuse.cli', {'enabled': false});
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cli-bottom-panel')), findsNothing);
+  });
 
   testWidgets('theme selection changes the app immediately', (tester) async {
     final settings = OpenMuseLocalSettings();

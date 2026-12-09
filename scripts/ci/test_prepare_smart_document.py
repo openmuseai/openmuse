@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Exercise private composition from an empty Client checkout."""
 import importlib.util
+import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
+import tarfile
 import unittest
 from unittest.mock import patch
 
@@ -16,6 +19,27 @@ SPEC.loader.exec_module(bootstrap)
 
 
 class SmartDocumentBootstrapTest(unittest.TestCase):
+    def test_archive_rejects_traversal_and_links_before_writing(self):
+        for name, kind in [('../outside', tarfile.REGTYPE),
+                           ('plugins/link', tarfile.SYMTYPE),
+                           ('C:/outside', tarfile.REGTYPE),
+                           ('plugins/link', tarfile.LNKTYPE)]:
+            with tempfile.TemporaryDirectory() as temporary:
+                output = Path(temporary)
+                data = io.BytesIO()
+                with tarfile.open(fileobj=data, mode='w') as archive:
+                    good = tarfile.TarInfo('plugins/good')
+                    archive.addfile(good, io.BytesIO())
+                    unsafe = tarfile.TarInfo(name)
+                    unsafe.type = kind
+                    unsafe.linkname = '../outside'
+                    archive.addfile(unsafe, io.BytesIO())
+                data.seek(0)
+                with tarfile.open(fileobj=data) as archive:
+                    with self.assertRaisesRegex(ValueError, 'Unsafe'):
+                        bootstrap.unpack_sources(archive, output)
+                self.assertEqual(list(output.iterdir()), [])
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -57,6 +81,24 @@ class SmartDocumentBootstrapTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Clone the private'):
             bootstrap.stage(missing, fetch=True)
         self.assertFalse(missing.exists())
+
+    def test_bind_mounted_checkout_with_different_owner_uses_only_exact_trust(self):
+        # Hosted runners may inherit broad safe.directory entries. Isolate the
+        # fixture from those entries so the negative check tests ownership.
+        with patch.dict(os.environ, {
+            'GIT_TEST_ASSUME_DIFFERENT_OWNER': '1',
+            'GIT_CONFIG_GLOBAL': os.devnull,
+            'GIT_CONFIG_NOSYSTEM': '1',
+            'GIT_CONFIG_COUNT': '0',
+        }):
+            rejected = subprocess.run(
+                ['git', '-C', str(self.source), 'cat-file', '-e', self.commit],
+                capture_output=True,
+            )
+            self.assertNotEqual(rejected.returncode, 0)
+            bootstrap.stage(self.source)
+        for package in bootstrap.PACKAGE_DIRS:
+            self.assertTrue((self.client / package / 'pubspec.yaml').is_file())
 
     def test_local_edits_block_preparation_before_other_packages_are_written(self):
         package = self.client / bootstrap.PACKAGE_DIRS[-1]

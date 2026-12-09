@@ -32,7 +32,7 @@ void main() {
         directory: dir,
         scope: () => scope,
         readSecret: (_) async => null,
-        writeSecret: (_, __) async {},
+        writeSecret: (_, _) async {},
       )).single;
       var opens = 0;
       app.onOpen = () => opens++;

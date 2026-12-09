@@ -42,7 +42,8 @@
     "compatibility": {
       "minBuild": 0,
       "requiredCapabilities": [
-        "config.v1"
+        "config.v1",
+        "settings.v1"
       ]
     },
     "deployment": {
@@ -152,6 +153,11 @@
     },
     "regulatory": {
       "appFilingNumber": ""
+    },
+    "settings": {
+      "parameters": {
+        "navigation.helpUri": "https://us.openmuseai.com/en/guide/"
+      }
     }
   }
 }

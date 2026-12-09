@@ -104,6 +104,11 @@
     "dsh.file": "文件",
     "dsh.allFiles": "全部 {count} 个文件",
     "dsh.moreFileActions": "{name} 的更多文件操作",
-    "dsh.goal": "进行中的目标"
+    "dsh.goal": "进行中的目标",
+    "dsh.confirm.ai.data.sharing.in.the.agent.pane": "请在 Agent 主区确认 AI 数据共享。",
+    "dsh.unable.to.connect.to.dsh.sidebar": "无法连接 DSH 侧栏",
+    "dsh.ai.data.sharing": "AI 数据共享",
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": "你发送的消息、附件，以及要求助手使用的文件内容，会传给 DeepSeek 或你配置的其他模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。",
+    "dsh.allow.ai.sharing": "允许 AI 共享"
   }
 }

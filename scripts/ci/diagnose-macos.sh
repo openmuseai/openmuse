@@ -63,8 +63,8 @@ section "pinned inputs"
 for path in \
   plugins/helix/assets/engines/helix/hx \
   plugins/helix/assets/engines/helix/runtime/languages.toml \
-  third_party/node/v22.19.0/node-v22.19.0-darwin-arm64.tar.gz \
-  third_party/node/v22.19.0/node-v22.19.0-darwin-x64.tar.gz \
+  third_party/node/v22.22.2/node-v22.22.2-darwin-arm64.tar.gz \
+  third_party/node/v22.22.2/node-v22.22.2-darwin-x64.tar.gz \
   third_party/dsh/package-lock.json
 do
   if [[ -e "$ROOT/$path" ]]; then

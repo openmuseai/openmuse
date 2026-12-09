@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 abstract final class OpenMuseTokens {
@@ -39,8 +40,12 @@ ThemeData buildOpenMuseTheme({Brightness brightness = Brightness.light}) =>
         seedColor: OpenMuseTokens.accent,
         brightness: brightness,
       ),
-      fontFamily: 'SF Pro Text',
+      // CanvasKit cannot resolve native system font names such as SF Pro Text.
+      // The Web assembly bundles Roboto; native shells keep their system face.
+      fontFamily: kIsWeb ? 'Roboto' : 'SF Pro Text',
       fontFamilyFallback: const [
+        if (kIsWeb) 'OpenMuse Web Symbols',
+        if (kIsWeb) 'OpenMuse Web Han',
         'packages/openmuse_host_shell/OpenMuse UI CJK',
         'PingFang SC',
         'Hiragino Sans GB',

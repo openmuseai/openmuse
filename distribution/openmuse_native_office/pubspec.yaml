@@ -1,0 +1,43 @@
+name: openmuse_native_office
+description: Explicit native Office composition for Desktop distributions.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  openmuse_host:
+    path: ../../app/openmuse_host
+  openmuse_plugin_sdk:
+    path: ../../packages/openmuse_plugin_sdk
+  openmuse_word_product:
+    path: ../../packages/openmuse_word_product
+  openmuse_pdf_product:
+    path: ../../packages/openmuse_pdf_product
+  openmuse_spreadsheet_product:
+    path: ../../packages/openmuse_spreadsheet_product
+  word_editor:
+    path: ../../../ioffice/samples/libs/word/word_editor
+  word_render:
+    path: ../../../ioffice/samples/libs/word/word_render
+  spreadsheet_editor:
+    path: ../../../ioffice/samples/libs/spreadsheet/spreadsheet_editor
+  pdf_rebuild_flutter:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
+  crypto: ^3.0.6
+  file_picker: ^10.3.10
+  path: ^1.9.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_svg: ^2.3.0
+  flutter_lints: ^6.0.0
+  pdfrx: ^2.4.8
+dependency_overrides:
+  word_render:
+    path: ../../../ioffice/samples/libs/word/word_render
+  pdfrx:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfrx
+  pdfium_dart:
+    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfium_dart

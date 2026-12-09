@@ -1017,7 +1017,7 @@ void main() {
         recordAsset = doc.AssetReference.fromJson(
           (imageNode.attributes['asset'] as Map).cast<String, dynamic>(),
         );
-        recordImageHash = recordAsset!.sha256;
+        recordImageHash = recordAsset.sha256;
         expect(recordImageHash, resourceDigest(bytes));
         expect(
           await domain(() => recordBody.media!.repository.read(recordAsset!)),

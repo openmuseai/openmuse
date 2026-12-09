@@ -16,6 +16,16 @@ def run(*args, **kwargs):
     return subprocess.check_output(args, text=True, **kwargs).strip()
 
 
+def git_metadata(root):
+    # The selected source checkout may belong to the runner's uid rather than
+    # the container's uid. Limit trust to these commands and this exact path.
+    git = ['git', '-c', 'safe.directory=' + str(root.resolve()), '-C', str(root)]
+    return {
+        'commit': run(*git, 'rev-parse', 'HEAD'),
+        'workingTreeDirty': bool(run(*git, 'status', '--porcelain')),
+    }
+
+
 def digest(path):
     with path.open('rb') as source:
         return hashlib.file_digest(source, 'sha256').hexdigest()
@@ -69,8 +79,7 @@ def main():
         'region': args.region,
         'profile': args.profile, 'grammars': args.grammars == '1',
         'builtAt': datetime.now(timezone.utc).isoformat(),
-        'commit': run('git', '-C', str(root), 'rev-parse', 'HEAD'),
-        'workingTreeDirty': bool(run('git', '-C', str(root), 'status', '--porcelain')),
+        **git_metadata(root),
         'flutter': json.loads(run('flutter', '--version', '--machine')),
         'rust': run('rustc', '+1.90.0', '--version'),
         'glibc': run('getconf', 'GNU_LIBC_VERSION'),

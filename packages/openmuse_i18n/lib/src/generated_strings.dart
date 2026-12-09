@@ -135,6 +135,11 @@ final class OpenMuseStrings {
   String authContinueWithPassword() => format("auth.continueWithPassword");
   String authCreateAccount() => format("auth.createAccount");
   String authCreateAccountTitle() => format("auth.createAccountTitle");
+  String authDeleteAccount() => format("auth.delete.account");
+  String authDeletePermanently() => format("auth.delete.permanently");
+  String authDeleting() => format("auth.deleting");
+  String authDeletionDidNotCompletePleaseRetryOrContactSupport() =>
+      format("auth.deletion.did.not.complete.please.retry.or.contact.support");
   String authEmailHint() => format("auth.emailHint");
   String authEnterPasswordTitle() => format("auth.enterPasswordTitle");
   String authErrorAccountExists() => format("auth.errorAccountExists");
@@ -174,6 +179,10 @@ final class OpenMuseStrings {
   String authSignUpCodeSent({required String email}) =>
       format("auth.signUpCodeSent", {"email": email});
   String authTermsOfService() => format("auth.termsOfService");
+  String
+  authThisPermanentlyDeletesYourAccountAndAssociatedCloudDataLocal() => format(
+    "auth.this.permanently.deletes.your.account.and.associated.cloud.data.local",
+  );
   String authVerifying() => format("auth.verifying");
   String authWelcomeTitle() => format("auth.welcomeTitle");
   String builtinAgent() => format("builtin.agent");
@@ -189,16 +198,289 @@ final class OpenMuseStrings {
   String cliMinimizeTerminal() => format("cli.minimizeTerminal");
   String cliNewTerminal() => format("cli.newTerminal");
   String cliTerminal() => format("cli.terminal");
+  String cloud1Day() => format("cloud.1.day");
+  String cloud30Days() => format("cloud.30.days");
+  String cloud7Days() => format("cloud.7.days");
+  String cloudAcceptInvitation() => format("cloud.accept.invitation");
+  String cloudAccepted() => format("cloud.accepted");
+  String cloudAcceptedAwaitingReview() =>
+      format("cloud.accepted.awaiting.review");
+  String cloudAccessDetailsAreUnavailableRefreshToRetry() =>
+      format("cloud.access.details.are.unavailable.refresh.to.retry");
+  String cloudAccountChangedCloseAndReopen() =>
+      format("cloud.account.changed.close.and.reopen");
+  String cloudAccountChangedCloseAndReopenThisDialog() =>
+      format("cloud.account.changed.close.and.reopen.this.dialog");
+  String cloudAccountChangedReopenTheWorkspace() =>
+      format("cloud.account.changed.reopen.the.workspace");
+  String cloudAccountOrSourceChangedCloseAndReopen() =>
+      format("cloud.account.or.source.changed.close.and.reopen");
+  String cloudAccountOrSourceChangedCloseAndReopenTheWorkspace() =>
+      format("cloud.account.or.source.changed.close.and.reopen.the.workspace");
+  String cloudAllowLinkViewing() => format("cloud.allow.link.viewing");
+  String cloudAncestorPage() => format("cloud.ancestor.page");
+  String cloudAnyoneWithTheLinkCanViewLiveContentEditingRequires() => format(
+    "cloud.anyone.with.the.link.can.view.live.content.editing.requires",
+  );
+  String cloudAwaitingReview() => format("cloud.awaiting.review");
+  String cloudCanComment() => format("cloud.can.comment");
+  String cloudCanEdit() => format("cloud.can.edit");
+  String cloudCatalogUnavailableRefreshToRetry() =>
+      format("cloud.catalog.unavailable.refresh.to.retry");
+  String cloudCheckResult() => format("cloud.check.result");
+  String cloudCheckThePreviousCreationResultFirst() =>
+      format("cloud.check.the.previous.creation.result.first");
+  String cloudClearSearch() => format("cloud.clear.search");
+  String cloudClosed() => format("cloud.closed");
+  String cloudCodeDisabledExistingMembersWereKept() =>
+      format("cloud.code.disabled.existing.members.were.kept");
+  String cloudCodeGeneratedThePreviousCodeNoLongerWorks() =>
+      format("cloud.code.generated.the.previous.code.no.longer.works");
+  String cloudCodeReadItsValidityIsCheckedWhenJoining() =>
+      format("cloud.code.read.its.validity.is.checked.when.joining");
+  String cloudCodeUnavailableCheckTheCodeAndReadAgain() =>
+      format("cloud.code.unavailable.check.the.code.and.read.again");
+  String cloudCollapseChildPages() => format("cloud.collapse.child.pages");
   String cloudConnect() => format("cloud.connect");
+  String cloudContinue() => format("cloud.continue");
+  String cloudCopyCode() => format("cloud.copy.code");
+  String cloudCopyLink() => format("cloud.copy.link");
+  String cloudCouldNotConfirmSharingStatusRetry() =>
+      format("cloud.could.not.confirm.sharing.status.retry");
+  String cloudCreateAndOpen() => format("cloud.create.and.open");
+  String cloudCreatingAndCheckingTheDocumentLocation() =>
+      format("cloud.creating.and.checking.the.document.location");
+  String
+  cloudCreationReturnedSuccessfullyCheckTheCatalogToConfirmTheResult() => format(
+    "cloud.creation.returned.successfully.check.the.catalog.to.confirm.the.result",
+  );
+  String cloudCurrentCatalogName() => format("cloud.current.catalog.name");
+  String cloudCurrentCodeStateIsUnconfirmed() =>
+      format("cloud.current.code.state.is.unconfirmed");
+  String cloudCurrentMembership() => format("cloud.current.membership");
+  String cloudDisable() => format("cloud.disable");
+  String cloudDisableInvitationCode() =>
+      format("cloud.disable.invitation.code");
+  String cloudDisablingACodeKeepsExistingMembersRemovingAMemberDoes() => format(
+    "cloud.disabling.a.code.keeps.existing.members.removing.a.member.does",
+  );
+  String cloudDocumentCreation() => format("cloud.document.creation");
+  String cloudDocumentName() => format("cloud.document.name");
   String cloudDshUnavailable() => format("cloud.dshUnavailable");
+  String cloudEmail() => format("cloud.email");
   String cloudEmpty() => format("cloud.empty");
+  String cloudEnded() => format("cloud.ended");
+  String cloudEnterAValidEmail() => format("cloud.enter.a.valid.email");
+  String cloudEnterAValidEmailOrClearItToReadAll() =>
+      format("cloud.enter.a.valid.email.or.clear.it.to.read.all");
+  String cloudExpandChildPages() => format("cloud.expand.child.pages");
+  String cloudFilterByEmailToFindOlderInvitations() =>
+      format("cloud.filter.by.email.to.find.older.invitations");
+  String cloudFilterInvitationsByEmail() =>
+      format("cloud.filter.invitations.by.email");
+  String cloudFindDocumentsAndDatabases() =>
+      format("cloud.find.documents.and.databases");
+  String cloudFindInvitations() => format("cloud.find.invitations");
+  String cloudFullAccess() => format("cloud.full.access");
+  String cloudGenerate() => format("cloud.generate");
+  String cloudGuest() => format("cloud.guest");
+  String cloudIReviewedTheResultFinishHandling() =>
+      format("cloud.i.reviewed.the.result.finish.handling");
+  String cloudInheritedFromAncestor() =>
+      format("cloud.inherited.from.ancestor");
+  String cloudInvitationCode() => format("cloud.invitation.code");
+  String cloudInvitationCodeCopied() => format("cloud.invitation.code.copied");
+  String cloudInvitationManagementEndedReopenTheDialog() =>
+      format("cloud.invitation.management.ended.reopen.the.dialog");
+  String cloudInvitationsAreUnavailableRefreshToRetry() =>
+      format("cloud.invitations.are.unavailable.refresh.to.retry");
+  String cloudInvite() => format("cloud.invite");
+  String cloudInvitedBy() => format("cloud.invited.by");
+  String cloudInviterDetailsUnavailable() =>
+      format("cloud.inviter.details.unavailable");
+  String cloudJoinAWorkspaceByCode() =>
+      format("cloud.join.a.workspace.by.code");
+  String cloudJoinWithAnInvitationCode() =>
+      format("cloud.join.with.an.invitation.code");
+  String cloudJoinWithCode() => format("cloud.join.with.code");
+  String cloudJoinWorkspace() => format("cloud.join.workspace");
+  String cloudJoinedWithRole() => format("cloud.joined.with.role");
+  String cloudJoiningIsUnconfirmedReviewTheWorkspaceBeforeTryingAgain() =>
+      format(
+        "cloud.joining.is.unconfirmed.review.the.workspace.before.trying.again",
+      );
+  String cloudLoadingInvitations() => format("cloud.loading.invitations");
+  String cloudLocation() => format("cloud.location");
+  String cloudLocationsUnavailableRetryToRefresh() =>
+      format("cloud.locations.unavailable.retry.to.refresh");
+  String cloudManageSource() => format("cloud.manage.source");
+  String cloudMember() => format("cloud.member");
+  String
+  cloudMembersInheritWorkspaceAccessPageSharingCannotReduceMemberAccess() => format(
+    "cloud.members.inherit.workspace.access.page.sharing.cannot.reduce.member.access",
+  );
+  String cloudMembershipConfirmedCloseAndRefreshTheDirectory() =>
+      format("cloud.membership.confirmed.close.and.refresh.the.directory");
+  String cloudMoreInvitations() => format("cloud.more.invitations");
+  String cloudNewCloudDocument() => format("cloud.new.cloud.document");
+  String cloudNewDocument() => format("cloud.new.document");
+  String cloudNoCreationLocationsAvailable() =>
+      format("cloud.no.creation.locations.available");
+  String cloudNoDocumentsOrDatabasesAvailableInThisWorkspace() =>
+      format("cloud.no.documents.or.databases.available.in.this.workspace");
+  String cloudNoExpiry() => format("cloud.no.expiry");
+  String cloudNoExplicitPageGrants() => format("cloud.no.explicit.page.grants");
+  String cloudNoInvitationCodeExists() =>
+      format("cloud.no.invitation.code.exists");
+  String cloudNoInvitationCodeLoaded() =>
+      format("cloud.no.invitation.code.loaded");
+  String cloudNoMatchingDocumentsOrDatabases() =>
+      format("cloud.no.matching.documents.or.databases");
+  String cloudNoSentInvitations() => format("cloud.no.sent.invitations");
+  String cloudNoSharedWorkspaces() => format("cloud.no.shared.workspaces");
+  String cloudNoWorkspaceInvitations() =>
+      format("cloud.no.workspace.invitations");
+  String cloudNotCurrentlyAMember() => format("cloud.not.currently.a.member");
+  String cloudOnlyWorkspaceMembersCanManageSharing() =>
+      format("cloud.only.workspace.members.can.manage.sharing");
+  String cloudOpenDocument() => format("cloud.open.document");
+  String cloudOwner() => format("cloud.owner");
+  String cloudPending() => format("cloud.pending");
+  String cloudPeopleWithTheCodeCanJoinThisWorkspace() =>
+      format("cloud.people.with.the.code.can.join.this.workspace");
+  String cloudPreviewWorkspace() => format("cloud.preview.workspace");
+  String cloudRead() => format("cloud.read");
+  String cloudReadOnlyBrowserLink() => format("cloud.read.only.browser.link");
   String cloudRefresh() => format("cloud.refresh");
+  String cloudRefreshCurrentName() => format("cloud.refresh.current.name");
+  String cloudRefreshLocations() => format("cloud.refresh.locations");
+  String cloudRemoveFromWorkspace() => format("cloud.remove.from.workspace");
+  String cloudRenameDocument() => format("cloud.rename.document");
+  String cloudRenamingAndCheckingTheCatalog() =>
+      format("cloud.renaming.and.checking.the.catalog");
+  String cloudReset() => format("cloud.reset");
+  String cloudResetInvitationCode() => format("cloud.reset.invitation.code");
+  String cloudResourceUnavailableRefreshToRetry() =>
+      format("cloud.resource.unavailable.refresh.to.retry");
+  String cloudResultUnconfirmed() => format("cloud.result.unconfirmed");
   String cloudReuse() => format("cloud.reuse");
+  String cloudReviewRenameResult() => format("cloud.review.rename.result");
+  String cloudReviewThePreviousOperationForThisTargetRefreshToCheck() => format(
+    "cloud.review.the.previous.operation.for.this.target.refresh.to.check",
+  );
+  String cloudReviewThePreviousRenameFirst() =>
+      format("cloud.review.the.previous.rename.first");
+  String cloudRevokePageSharing() => format("cloud.revoke.page.sharing");
   String cloudRunning({required Object? devices}) =>
       format("cloud.running", {"devices": devices});
+  String cloudSaveName() => format("cloud.save.name");
+  String cloudSentInvitations() => format("cloud.sent.invitations");
+  String cloudSentInvitationsAreUnavailableRetryTheRead() =>
+      format("cloud.sent.invitations.are.unavailable.retry.the.read");
+  String cloudSetAsGuest() => format("cloud.set.as.guest");
+  String cloudSetAsMember() => format("cloud.set.as.member");
+  String cloudShare() => format("cloud.share");
+  String cloudSharedWorkspaces() => format("cloud.shared.workspaces");
+  String cloudSharedWorkspaces762112be() =>
+      format("cloud.shared.workspaces.762112be");
+  String cloudSharedWorkspacesUnavailable() =>
+      format("cloud.shared.workspaces.unavailable");
+  String cloudShortenTheNameOrRemoveLineBreaks() =>
+      format("cloud.shorten.the.name.or.remove.line.breaks");
+  String cloudShortenTheNameOrRemoveLineBreaksC8475eff() =>
+      format("cloud.shorten.the.name.or.remove.line.breaks.c8475eff");
+  String cloudSignInToViewSharedWorkspaces() =>
+      format("cloud.sign.in.to.view.shared.workspaces");
+  String cloudSubmittedName() => format("cloud.submitted.name");
+  String cloudTheCurrentNameIsUnavailableRetryToRefresh() =>
+      format("cloud.the.current.name.is.unavailable.retry.to.refresh");
+  String cloudTheDocumentExistsButItsNameOrLocationChangedPlease() => format(
+    "cloud.the.document.exists.but.its.name.or.location.changed.please",
+  );
+  String cloudTheDocumentIsInTheCatalogAndCanBeOpened() =>
+      format("cloud.the.document.is.in.the.catalog.and.can.be.opened");
+  String cloudTheDocumentWasCreatedButCouldNotBeOpenedRefresh() =>
+      format("cloud.the.document.was.created.but.could.not.be.opened.refresh");
+  String cloudTheInvitationChangedReadItsCurrentStateBeforeActing() => format(
+    "cloud.the.invitation.changed.read.its.current.state.before.acting",
+  );
+  String cloudTheInvitationChangedRefreshToCheck() =>
+      format("cloud.the.invitation.changed.refresh.to.check");
+  String cloudTheInvitationCodeIsUnavailableReadAgainToReview() =>
+      format("cloud.the.invitation.code.is.unavailable.read.again.to.review");
+  String cloudTheLocationOrSourceChangedRefreshAndSelectAgain() =>
+      format("cloud.the.location.or.source.changed.refresh.and.select.again");
+  String cloudTheNameIsConfirmedInTheOriginalCatalog() =>
+      format("cloud.the.name.is.confirmed.in.the.original.catalog");
+  String cloudTheOperationWasNotAcceptedCheckTheInputAndCurrent() => format(
+    "cloud.the.operation.was.not.accepted.check.the.input.and.current",
+  );
+  String cloudThePageOrSourceChangedRefreshAndReviewIt() =>
+      format("cloud.the.page.or.source.changed.refresh.and.review.it");
+  String cloudThePreviousCodeWillStopWorkingExistingMembersKeepTheir() =>
+      format(
+        "cloud.the.previous.code.will.stop.working.existing.members.keep.their",
+      );
+  String cloudTheRequestedNameIsNotConfirmedCheckTheResultThe() =>
+      format("cloud.the.requested.name.is.not.confirmed.check.the.result.the");
+  String cloudTheResultIsUnconfirmedReadTheCurrentCodeBeforeAny() => format(
+    "cloud.the.result.is.unconfirmed.read.the.current.code.before.any",
+  );
+  String cloudTheResultIsUnconfirmedRefreshToCheck() =>
+      format("cloud.the.result.is.unconfirmed.refresh.to.check");
+  String
+  cloudTheResultIsUnconfirmedRefreshToCheckBeforeSubmittingThis() => format(
+    "cloud.the.result.is.unconfirmed.refresh.to.check.before.submitting.this",
+  );
+  String cloudTheResultIsUnconfirmedYourNameAndLocationAreRetained() => format(
+    "cloud.the.result.is.unconfirmed.your.name.and.location.are.retained",
+  );
+  String cloudTheServerAcceptedTheOperationRefreshToReadTheLatest() => format(
+    "cloud.the.server.accepted.the.operation.refresh.to.read.the.latest",
+  );
+  String cloudThisInvitationCannotBeManaged() =>
+      format("cloud.this.invitation.cannot.be.managed");
+  String cloudThisInvitationHasEnded() =>
+      format("cloud.this.invitation.has.ended");
+  String cloudThisInvitationWasAcceptedMembershipWasNotRemoved() =>
+      format("cloud.this.invitation.was.accepted.membership.was.not.removed");
+  String cloudThisListShowsOwnersAndMembersManageGuestsThroughPage() => format(
+    "cloud.this.list.shows.owners.and.members.manage.guests.through.page",
+  );
+  String cloudThisSessionEndedReopenTheDialog() =>
+      format("cloud.this.session.ended.reopen.the.dialog");
   String cloudTitle() => format("cloud.title");
   String cloudUnavailable() => format("cloud.unavailable");
+  String cloudUnsupportedInvitationStatus() =>
+      format("cloud.unsupported.invitation.status");
+  String cloudUnsupportedRole() => format("cloud.unsupported.role");
+  String cloudUnsupportedStatus() => format("cloud.unsupported.status");
+  String cloudUntitledWorkspace() => format("cloud.untitled.workspace");
+  String cloudUpdateRole() => format("cloud.update.role");
+  String cloudValidityForTheNextGeneratedCode() =>
+      format("cloud.validity.for.the.next.generated.code");
+  String cloudWithdrawInvitation() => format("cloud.withdraw.invitation");
+  String
+  cloudWithdrawalEndsAPendingInvitationManageExistingMembershipThroughWorkspace() =>
+      format(
+        "cloud.withdrawal.ends.a.pending.invitation.manage.existing.membership.through.workspace",
+      );
+  String
+  cloudWithdrawalIsUnconfirmedReadItsCurrentStateBeforeActingAgain() => format(
+    "cloud.withdrawal.is.unconfirmed.read.its.current.state.before.acting.again",
+  );
   String cloudWorkspace() => format("cloud.workspace");
+  String cloudWorkspaceInvitations() => format("cloud.workspace.invitations");
+  String cloudWorkspaceMembers() => format("cloud.workspace.members");
+  String cloudWorkspaceMembers4d6b4bae() =>
+      format("cloud.workspace.members.4d6b4bae");
+  String cloudYouAlreadyBelongToThisWorkspace() =>
+      format("cloud.you.already.belong.to.this.workspace");
+  String cloudYourCurrentRoleCannotCreateDocumentsInThisWorkspace() => format(
+    "cloud.your.current.role.cannot.create.documents.in.this.workspace",
+  );
+  String cloudYourWorkspaceRoleCannotRenameDocuments() =>
+      format("cloud.your.workspace.role.cannot.rename.documents");
   String commonAiReportAttachments() => format("common.aiReportAttachments");
   String commonAiReportComment() => format("common.aiReportComment");
   String commonAiReportDeleteFailed() => format("common.aiReportDeleteFailed");
@@ -224,6 +506,21 @@ final class OpenMuseStrings {
   String commonAiSharingTitle() => format("common.aiSharingTitle");
   String commonAiSharingUnknown() => format("common.aiSharingUnknown");
   String commonCancel() => format("common.cancel");
+  String commonCloudChooseDevice() => format("common.cloudChooseDevice");
+  String commonCloudCompleted() => format("common.cloudCompleted");
+  String commonCloudConnectHelp() => format("common.cloudConnectHelp");
+  String commonCloudDesktopError() => format("common.cloudDesktopError");
+  String commonCloudDevice() => format("common.cloudDevice");
+  String commonCloudDocument() => format("common.cloudDocument");
+  String commonCloudLoadingDesktop() => format("common.cloudLoadingDesktop");
+  String commonCloudName() => format("common.cloudName");
+  String commonCloudNewTask() => format("common.cloudNewTask");
+  String commonCloudNoDesktop() => format("common.cloudNoDesktop");
+  String commonCloudRunning() => format("common.cloudRunning");
+  String commonCloudSaved() => format("common.cloudSaved");
+  String commonCloudStart() => format("common.cloudStart");
+  String commonCloudTaskSettings() => format("common.cloudTaskSettings");
+  String commonCloudTasks() => format("common.cloudTasks");
   String commonConfigExpired() => format("common.configExpired");
   String commonConfigPending() => format("common.configPending");
   String commonConfigUnavailable() => format("common.configUnavailable");
@@ -261,6 +558,30 @@ final class OpenMuseStrings {
   String commonRegionLoading() => format("common.regionLoading");
   String commonRegionTitle() => format("common.regionTitle");
   String commonRegionUnavailable() => format("common.regionUnavailable");
+  String commonRemoteAgentAllow() => format("common.remoteAgentAllow");
+  String commonRemoteAgentCapacity() => format("common.remoteAgentCapacity");
+  String commonRemoteAgentClosed() => format("common.remoteAgentClosed");
+  String commonRemoteAgentConnected() => format("common.remoteAgentConnected");
+  String commonRemoteAgentConsentMessage({required String recipient}) =>
+      format("common.remoteAgentConsentMessage", {"recipient": recipient});
+  String commonRemoteAgentConsentTitle() =>
+      format("common.remoteAgentConsentTitle");
+  String commonRemoteAgentDecline() => format("common.remoteAgentDecline");
+  String commonRemoteAgentDenied() => format("common.remoteAgentDenied");
+  String commonRemoteAgentNoWorkspace() =>
+      format("common.remoteAgentNoWorkspace");
+  String commonRemoteAgentPrompt() => format("common.remoteAgentPrompt");
+  String commonRemoteAgentReconnecting() =>
+      format("common.remoteAgentReconnecting");
+  String commonRemoteAgentRetry() => format("common.remoteAgentRetry");
+  String commonRemoteAgentSend() => format("common.remoteAgentSend");
+  String commonRemoteAgentSignIn() => format("common.remoteAgentSignIn");
+  String commonRemoteAgentStop() => format("common.remoteAgentStop");
+  String commonRemoteAgentTitle() => format("common.remoteAgentTitle");
+  String commonRemoteAgentTooLong() => format("common.remoteAgentTooLong");
+  String commonRemoteAgentUnavailable() =>
+      format("common.remoteAgentUnavailable");
+  String commonRemoteAgentWorkspace() => format("common.remoteAgentWorkspace");
   String commonRetry() => format("common.retry");
   String commonRouteUnavailable() => format("common.routeUnavailable");
   String commonSave() => format("common.save");
@@ -268,8 +589,10 @@ final class OpenMuseStrings {
   String dshActiveCount({required Object? count}) =>
       format("dsh.activeCount", {"count": count});
   String dshAddContent() => format("dsh.addContent");
+  String dshAiDataSharing() => format("dsh.ai.data.sharing");
   String dshAllFiles({required Object? count}) =>
       format("dsh.allFiles", {"count": count});
+  String dshAllowAiSharing() => format("dsh.allow.ai.sharing");
   String dshAnswerRequired() => format("dsh.answerRequired");
   String dshAnswerResult() => format("dsh.answerResult");
   String dshAnswerSent() => format("dsh.answerSent");
@@ -287,6 +610,8 @@ final class OpenMuseStrings {
   String dshCompletedCount({required Object? count}) =>
       format("dsh.completedCount", {"count": count});
   String dshComposer() => format("dsh.composer");
+  String dshConfirmAiDataSharingInTheAgentPane() =>
+      format("dsh.confirm.ai.data.sharing.in.the.agent.pane");
   String dshConnecting() => format("dsh.connecting");
   String dshContinue() => format("dsh.continue");
   String dshConversation() => format("dsh.conversation");
@@ -362,6 +687,8 @@ final class OpenMuseStrings {
   String dshTrail() => format("dsh.trail");
   String dshTurnSteps({required Object? turns, required Object? steps}) =>
       format("dsh.turnSteps", {"turns": turns, "steps": steps});
+  String dshUnableToConnectToDshSidebar() =>
+      format("dsh.unable.to.connect.to.dsh.sidebar");
   String dshUnifiedDiff() => format("dsh.unifiedDiff");
   String dshUnsupported() => format("dsh.unsupported");
   String dshUnsupportedNames({required Object? names}) =>
@@ -376,8 +703,18 @@ final class OpenMuseStrings {
   String dshWriteFiles() => format("dsh.writeFiles");
   String dshWriting() => format("dsh.writing");
   String dshWritten() => format("dsh.written");
+  String dshYourMessagesAttachmentsAndFileContentYouAskTheAssistant() => format(
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant",
+  );
   String filesCount({required Object? count}) =>
       format("files.count", {"count": count});
+  String filesLiveContentReadOnly() => format("files.live.content.read.only");
+  String filesSignInToEditSmartdocument() =>
+      format("files.sign.in.to.edit.smartdocument");
+  String filesSmartdocumentReadOnly() =>
+      format("files.smartdocument.read.only");
+  String filesThisDocumentIsNotSharedOrSharingHasEnded() =>
+      format("files.this.document.is.not.shared.or.sharing.has.ended");
   String htmlBack() => format("html.back");
   String htmlBrowseAuthorizedDesktopWorkspaces() =>
       format("html.browse_authorized_desktop_workspaces");
@@ -1309,10 +1646,14 @@ final class OpenMuseStrings {
       format("resourcecenter.versionUnavailable");
   String resourcecenterView() => format("resourcecenter.view");
   String resourcecenterWebLink() => format("resourcecenter.webLink");
+  String shellAccount() => format("shell.account");
   String shellAccountDevices() => format("shell.accountDevices");
   String shellDesktopDirect() => format("shell.desktopDirect");
+  String shellLocalWorkspace() => format("shell.local.workspace");
   String shellNoWorkspaces() => format("shell.noWorkspaces");
   String shellNotSignedIn() => format("shell.notSignedIn");
+  String shellOpenWorkspace() => format("shell.open.workspace");
+  String shellPluginMarketplace() => format("shell.plugin.marketplace");
   String shellRefreshWorkspaces() => format("shell.refreshWorkspaces");
   String shellSignInCloud() => format("shell.signInCloud");
   String shellSignOut() => format("shell.signOut");

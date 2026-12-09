@@ -33,7 +33,6 @@ final class OpenMuseGoTruePlugin
   final Future<void> Function()? onDeleteAccount;
 
   Future<void> _confirmDeletion(BuildContext context) async {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     var busy = false;
     String? error;
     await showDialog<void>(
@@ -41,14 +40,14 @@ final class OpenMuseGoTruePlugin
       barrierDismissible: false,
       builder: (dialog) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: Text(chinese ? '删除账号' : 'Delete account'),
+          title: Text(stringsOf(context).format('auth.delete.account')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                chinese
-                    ? '这将永久删除账号及关联的云端数据。本地文档可单独管理。此操作无法撤销。'
-                    : 'This permanently deletes your account and associated cloud data. Local documents can be managed separately. This cannot be undone.',
+                stringsOf(context).format(
+                  'auth.this.permanently.deletes.your.account.and.associated.cloud.data.local',
+                ),
               ),
               if (error != null)
                 Padding(
@@ -65,7 +64,7 @@ final class OpenMuseGoTruePlugin
           actions: [
             TextButton(
               onPressed: busy ? null : () => Navigator.pop(dialog),
-              child: Text(chinese ? '取消' : 'Cancel'),
+              child: Text(stringsOf(context).format('mobile.cancel.cda6010b')),
             ),
             FilledButton(
               onPressed: busy
@@ -82,16 +81,16 @@ final class OpenMuseGoTruePlugin
                         if (dialog.mounted)
                           update(() {
                             busy = false;
-                            error = chinese
-                                ? '删除未完成，请重试或联系支持。'
-                                : 'Deletion did not complete. Please retry or contact support.';
+                            error = stringsOf(context).format(
+                              'auth.deletion.did.not.complete.please.retry.or.contact.support',
+                            );
                           });
                       }
                     },
               child: Text(
                 busy
-                    ? (chinese ? '处理中…' : 'Deleting…')
-                    : (chinese ? '永久删除' : 'Delete permanently'),
+                    ? (stringsOf(context).format('auth.deleting'))
+                    : (stringsOf(context).format('auth.delete.permanently')),
               ),
             ),
           ],
@@ -190,11 +189,7 @@ final class OpenMuseGoTruePlugin
                 key: const ValueKey('desktop-delete-account'),
                 onPressed: () => _confirmDeletion(context),
                 icon: const Icon(Icons.delete_forever_outlined),
-                label: Text(
-                  Localizations.localeOf(context).languageCode == 'zh'
-                      ? '删除账号'
-                      : 'Delete account',
-                ),
+                label: Text(stringsOf(context).format('auth.delete.account')),
               ),
           ],
         ],

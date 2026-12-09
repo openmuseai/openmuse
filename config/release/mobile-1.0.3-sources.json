@@ -4,9 +4,9 @@
   "layout": "Muse-Client and Muse-Plugin-Ecosystem are sibling checkouts; plugin source is composed at the 15 locked Git submodule paths.",
   "ecosystem": {
     "repository": "openmuseai/Muse-Plugin-EcoSystem",
-    "commit": "a6814bc0f011bb8a466edf15788767f5fcc61fb2",
+    "commit": "92846043db22e78ba8a94015d02f15c0566d8d27",
     "lock": "config/plugin-sources.lock.json",
-    "lockSha256": "b196968f15721cb46d4e0ab6f7c5e767382301bfdec81a750d1ab2a27319cf0e"
+    "lockSha256": "0d6ca614a4a5ee95744f06f7f6257a017732c93832116c6be22877e2e394af49"
   },
   "bundledSlides": {
     "asset": "app/openmuse_mobile/assets/bundled/slides-0.9.7.mcpb",

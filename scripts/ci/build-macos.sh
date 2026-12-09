@@ -8,7 +8,7 @@
 set -euo pipefail
 
 PROFILE="release"
-RUST_TARGETS="aarch64-apple-darwin"
+RUST_TARGETS="aarch64-apple-darwin,x86_64-apple-darwin"
 SKIP_TESTS=0
 DRY_RUN=0
 

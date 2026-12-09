@@ -79,7 +79,7 @@ function Get-OpenMuseDomainPlan {
         'third_party/dsh',
         'third_party/helix',
         'plugins/helix/assets/engines/helix/runtime',
-        'third_party/node/v22.19.0/SHASUMS256.txt'
+        'third_party/node/v22.22.2/SHASUMS256.txt'
     )
     $plan['pack'] = @{
         description = 'Portable archive, checksums and build info'

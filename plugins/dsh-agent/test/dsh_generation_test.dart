@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ void main() {
     'real HTTP task returns only after a completed visible conversation turn; ownership and cancel are enforced',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final releaseSecondPrompt = Completer<void>();
       HttpResponse? stream;
       int created = 0, prompts = 0, cancels = 0;
       String? opened;
@@ -39,6 +41,7 @@ void main() {
         if (path.endsWith('/prompt')) {
           prompts++;
           expect(body['sessionId'], 's');
+          if (prompts == 2) await releaseSecondPrompt.future;
           result = {'accepted': true};
         }
         if (path.endsWith('/cancel')) {
@@ -56,6 +59,12 @@ void main() {
         ready: () async {},
         openSession: (id) => opened = id,
       );
+      addTearDown(() async {
+        if (!releaseSecondPrompt.isCompleted) releaseSecondPrompt.complete();
+        await service.close();
+        await requests.cancel();
+        await server.close(force: true);
+      });
       Future<Map> call(
         String tool,
         Map<String, Object?> args, [
@@ -133,7 +142,35 @@ void main() {
       });
       await until(() => prompts == 2);
       expect(created, 1);
-      await call('dsh_generation_cancel', {'taskRef': second['taskRef']});
+      bool firstCancelFinished = false, secondCancelFinished = false;
+      final firstCancel =
+          call('dsh_generation_cancel', {'taskRef': second['taskRef']}).then((
+            result,
+          ) {
+            firstCancelFinished = true;
+            return result;
+          });
+      final secondCancel =
+          call('dsh_generation_cancel', {'taskRef': second['taskRef']}).then((
+            result,
+          ) {
+            secondCancelFinished = true;
+            return result;
+          });
+      await Future<void>.delayed(Duration.zero);
+      expect(firstCancelFinished, false);
+      expect(secondCancelFinished, false);
+      final pending = await call('dsh_generation_status', {
+        'taskRef': second['taskRef'],
+      });
+      expect(pending['status'], 'running');
+      expect(pending['phase'], 'cancelling');
+      await expectLater(
+        service.call('one', 'dsh_generate', {'text': 'While cancelling'}),
+        throwsStateError,
+      );
+      releaseSecondPrompt.complete();
+      await Future.wait([firstCancel, secondCancel]);
       expect(cancels, 1);
       expect(
         (await call('dsh_generation_status', {
@@ -148,8 +185,6 @@ void main() {
         }),
         throwsStateError,
       );
-      await requests.cancel();
-      await server.close(force: true);
     },
   );
 }

@@ -240,12 +240,14 @@ final class LocalVersionStore {
       return;
     }
     final decoded = jsonDecode(await file.readAsString());
-    if (decoded is! Map<String, dynamic>)
+    if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid version index');
+    }
     final parsed = <String, List<LocalVersionSnapshot>>{};
     for (final entry in decoded.entries) {
-      if (entry.value is! List)
+      if (entry.value is! List) {
         throw const FormatException('Invalid version index');
+      }
       parsed[entry.key] = (entry.value as List).map((value) {
         final snapshot = LocalVersionSnapshot.fromJson(
           Map<String, Object?>.from(value as Map),
@@ -270,8 +272,9 @@ final class LocalVersionStore {
         final id = sha256.convert(bytes).toString();
         final snapshots = _index.putIfAbsent(path, () => []);
         // A -> B -> A is three history events but only two content blobs.
-        if (snapshots.isNotEmpty && snapshots.first.id == id)
+        if (snapshots.isNotEmpty && snapshots.first.id == id) {
           return snapshots.first;
+        }
         await Directory(p.join(root.path, 'blobs')).create(recursive: true);
         final blob = File(p.join(root.path, 'blobs', id));
         if (!await blob.exists()) await blob.writeAsBytes(bytes, flush: true);
@@ -301,14 +304,16 @@ final class LocalVersionStore {
   }
 
   Future<List<int>> readBytes(LocalVersionSnapshot snapshot) async {
-    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(snapshot.id))
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(snapshot.id)) {
       throw StateError('VERSION_ID_INVALID');
+    }
     final bytes = await File(
       p.join(root.path, 'blobs', snapshot.id),
     ).readAsBytes();
     if (bytes.length != snapshot.byteLength ||
-        sha256.convert(bytes).toString() != snapshot.id)
+        sha256.convert(bytes).toString() != snapshot.id) {
       throw StateError('VERSION_INTEGRITY_FAILED');
+    }
     return bytes;
   }
 
@@ -969,11 +974,13 @@ final class LocalWorkspaceController extends ChangeNotifier {
   Future<LocalVersionSnapshot> captureVersion(OpenMuseResource resource) async {
     final store = _versionStore;
     await flushBeforeDiskRead?.call(resource);
-    if (!identical(store, _versionStore))
+    if (!identical(store, _versionStore)) {
       throw StateError('VERSION_ACCOUNT_REVOKED');
+    }
     final snapshot = await store.capture(resource);
-    if (!identical(store, _versionStore))
+    if (!identical(store, _versionStore)) {
       throw StateError('VERSION_ACCOUNT_REVOKED');
+    }
     notifyListeners();
     return snapshot;
   }

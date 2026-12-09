@@ -29,7 +29,7 @@ permissions:
 jobs:
   diagnose:
     name: macOS toolchain
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     env:
       FLUTTER_VERSION: ${{ inputs.flutter_version }}
@@ -63,13 +63,13 @@ jobs:
       - name: Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.19.0
+          node-version: 22.22.2
 
       - name: Bootstrap
         if: inputs.run_bootstrap
         run: |
           ./scripts/ci/bootstrap-macos.sh \
-            --rust-targets aarch64-apple-darwin \
+            --rust-targets aarch64-apple-darwin,x86_64-apple-darwin \
             --expected-flutter-version "$FLUTTER_VERSION" \
             --skip-precache
 

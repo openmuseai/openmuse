@@ -22,6 +22,7 @@ members = [
   "crates/openmuse-paired-relay",
   "crates/openmuse-office-docx",
   "crates/openmuse-office-viewers",
+  "crates/openmuse-shared-runtime",
 ]
 
 [workspace.package]

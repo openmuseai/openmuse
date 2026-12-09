@@ -104,6 +104,11 @@
     "dsh.file": "File",
     "dsh.allFiles": "All {count} files",
     "dsh.moreFileActions": "More actions for {name}",
-    "dsh.goal": "Current goal"
+    "dsh.goal": "Current goal",
+    "dsh.confirm.ai.data.sharing.in.the.agent.pane": "Confirm AI data sharing in the Agent pane.",
+    "dsh.unable.to.connect.to.dsh.sidebar": "Unable to connect to DSH sidebar",
+    "dsh.ai.data.sharing": "AI data sharing",
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": "Your messages, attachments and file content you ask the assistant to use are sent to DeepSeek or the other model provider you configure. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
+    "dsh.allow.ai.sharing": "Allow AI sharing"
   }
 }

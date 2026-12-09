@@ -13606,6 +13606,2161 @@
           "member": "LegacyPluginNotice"
         }
       ]
+    },
+    "common.remoteAgentTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote Agent",
+        "zh-Hans": "远程 Agent"
+      },
+      "sources": []
+    },
+    "common.remoteAgentWorkspace": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cloud Workspace",
+        "zh-Hans": "云 Workspace"
+      },
+      "sources": []
+    },
+    "common.remoteAgentConsentTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Allow remote Agent processing?",
+        "zh-Hans": "允许远程 Agent 处理？"
+      },
+      "sources": []
+    },
+    "common.remoteAgentConsentMessage": {
+      "namespace": "common",
+      "parameters": [
+        "recipient"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Your messages and the Agent’s tool results for this session will be sent to {recipient}. The Agent runs in a temporary Linux workspace. You can stop the session at any time.",
+        "zh-Hans": "本次对话的消息和 Agent 工具结果会发送给 {recipient}。Agent 在临时 Linux 工作区内运行，你可以随时结束会话。"
+      },
+      "sources": [],
+      "parameterTypes": {
+        "recipient": "String"
+      }
+    },
+    "common.remoteAgentDecline": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cancel",
+        "zh-Hans": "取消"
+      },
+      "sources": []
+    },
+    "common.remoteAgentAllow": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Allow and send",
+        "zh-Hans": "允许并发送"
+      },
+      "sources": []
+    },
+    "common.remoteAgentNoWorkspace": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No writable cloud Workspace is available.",
+        "zh-Hans": "当前没有可写的云 Workspace。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentSignIn": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Sign in again to connect.",
+        "zh-Hans": "请重新登录后连接。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentDenied": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote Agent is unavailable for this account.",
+        "zh-Hans": "当前账号无法使用远程 Agent。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentTooLong": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "The message is too long.",
+        "zh-Hans": "消息过长。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentCapacity": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "All runtimes are busy. Try again shortly.",
+        "zh-Hans": "运行时已满，请稍后重试。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentUnavailable": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote Agent is unavailable. Try again shortly.",
+        "zh-Hans": "远程 Agent 暂时不可用，请稍后重试。"
+      },
+      "sources": []
+    },
+    "common.remoteAgentRetry": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Retry",
+        "zh-Hans": "重试"
+      },
+      "sources": []
+    },
+    "common.remoteAgentReconnecting": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Reconnecting…",
+        "zh-Hans": "正在重连…"
+      },
+      "sources": []
+    },
+    "common.remoteAgentConnected": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Connected to remote Agent",
+        "zh-Hans": "已连接远程 Agent"
+      },
+      "sources": []
+    },
+    "common.remoteAgentClosed": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Session ended",
+        "zh-Hans": "会话已结束"
+      },
+      "sources": []
+    },
+    "common.remoteAgentStop": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "End session",
+        "zh-Hans": "结束会话"
+      },
+      "sources": []
+    },
+    "common.remoteAgentPrompt": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Message the remote Agent",
+        "zh-Hans": "给远程 Agent 发消息"
+      },
+      "sources": []
+    },
+    "common.remoteAgentSend": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Send",
+        "zh-Hans": "发送"
+      },
+      "sources": []
+    },
+    "common.cloudTasks": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Tasks",
+        "zh-Hans": "任务"
+      },
+      "sources": []
+    },
+    "common.cloudNewTask": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "New task",
+        "zh-Hans": "新任务"
+      },
+      "sources": []
+    },
+    "common.cloudTaskSettings": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Task settings",
+        "zh-Hans": "任务设置"
+      },
+      "sources": []
+    },
+    "common.cloudDevice": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Device",
+        "zh-Hans": "设备"
+      },
+      "sources": []
+    },
+    "common.cloudName": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Cloud",
+        "zh-Hans": "云端"
+      },
+      "sources": []
+    },
+    "common.cloudDocument": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Document · DOCX",
+        "zh-Hans": "文档产物 · DOCX"
+      },
+      "sources": []
+    },
+    "common.cloudSaved": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Saved · Open preview",
+        "zh-Hans": "已保存 · 点击查看"
+      },
+      "sources": []
+    },
+    "common.cloudStart": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Ask a question to start a task.",
+        "zh-Hans": "发一个问题，开始任务。"
+      },
+      "sources": []
+    },
+    "common.cloudRunning": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Running",
+        "zh-Hans": "运行中"
+      },
+      "sources": []
+    },
+    "common.cloudCompleted": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Completed",
+        "zh-Hans": "已完成"
+      },
+      "sources": []
+    },
+    "common.cloudChooseDevice": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Choose device",
+        "zh-Hans": "选择设备"
+      },
+      "sources": []
+    },
+    "common.cloudConnectHelp": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "How to connect",
+        "zh-Hans": "如何连接"
+      },
+      "sources": []
+    },
+    "common.cloudNoDesktop": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No desktops online.",
+        "zh-Hans": "暂无在线 Desktop。"
+      },
+      "sources": []
+    },
+    "common.cloudLoadingDesktop": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Looking for desktops…",
+        "zh-Hans": "正在查找 Desktop…"
+      },
+      "sources": []
+    },
+    "common.cloudDesktopError": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Couldn’t load devices. Reopen to try again.",
+        "zh-Hans": "暂时无法加载设备，请重新打开。"
+      },
+      "sources": []
+    },
+    "cloud.owner": {
+      "parameters": [],
+      "messages": {
+        "en": "Owner",
+        "zh-Hans": "所有者"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.member": {
+      "parameters": [],
+      "messages": {
+        "en": "Member",
+        "zh-Hans": "成员"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.guest": {
+      "parameters": [],
+      "messages": {
+        "en": "Guest",
+        "zh-Hans": "访客"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.join.a.workspace.by.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Join a workspace by code",
+        "zh-Hans": "通过邀请码加入群组"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.invitation.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Invitation code",
+        "zh-Hans": "邀请码"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.preview.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Preview workspace",
+        "zh-Hans": "预览群组"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.account.changed.close.and.reopen": {
+      "parameters": [],
+      "messages": {
+        "en": "Account changed. Close and reopen.",
+        "zh-Hans": "账号已切换，请关闭后重新打开。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.joining.is.unconfirmed.review.the.workspace.before.trying.again": {
+      "parameters": [],
+      "messages": {
+        "en": "Joining is unconfirmed. Review the workspace before trying again.",
+        "zh-Hans": "加入结果尚未确认，请查询群组，暂不重复加入。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.membership.confirmed.close.and.refresh.the.directory": {
+      "parameters": [],
+      "messages": {
+        "en": "Membership confirmed. Close and refresh the directory.",
+        "zh-Hans": "成员角色已确认，暂时无法刷新目录，请关闭后刷新。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.code.unavailable.check.the.code.and.read.again": {
+      "parameters": [],
+      "messages": {
+        "en": "Code unavailable. Check the code and read again.",
+        "zh-Hans": "邀请码不可用或暂时无法读取，请核对后重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.workspace.members": {
+      "parameters": [],
+      "messages": {
+        "en": "workspace members",
+        "zh-Hans": "位群组成员"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.you.already.belong.to.this.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "You already belong to this workspace.",
+        "zh-Hans": "你已属于此群组。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.joined.with.role": {
+      "parameters": [],
+      "messages": {
+        "en": "Joined with role",
+        "zh-Hans": "已加入，当前角色"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.join.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Join workspace",
+        "zh-Hans": "确认加入"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.new.document": {
+      "parameters": [],
+      "messages": {
+        "en": "New document",
+        "zh-Hans": "新建文档"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.find.documents.and.databases": {
+      "parameters": [],
+      "messages": {
+        "en": "Find documents and databases",
+        "zh-Hans": "查找文档和数据库"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.clear.search": {
+      "parameters": [],
+      "messages": {
+        "en": "Clear search",
+        "zh-Hans": "清空搜索"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.document.creation": {
+      "parameters": [],
+      "messages": {
+        "en": "Document creation",
+        "zh-Hans": "新建文档处理"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.continue": {
+      "parameters": [],
+      "messages": {
+        "en": "Continue",
+        "zh-Hans": "继续核对"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.document.was.created.but.could.not.be.opened.refresh": {
+      "parameters": [],
+      "messages": {
+        "en": "The document was created but could not be opened. Refresh the catalog to retry.",
+        "zh-Hans": "文档已创建，暂时无法打开，请刷新目录后重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.account.changed.reopen.the.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Account changed. Reopen the workspace.",
+        "zh-Hans": "账号已切换，请重新打开工作区。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.resource.unavailable.refresh.to.retry": {
+      "parameters": [],
+      "messages": {
+        "en": "Resource unavailable. Refresh to retry.",
+        "zh-Hans": "无法打开此资源，请刷新后重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.catalog.unavailable.refresh.to.retry": {
+      "parameters": [],
+      "messages": {
+        "en": "Catalog unavailable. Refresh to retry.",
+        "zh-Hans": "目录暂时不可用，请刷新。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.matching.documents.or.databases": {
+      "parameters": [],
+      "messages": {
+        "en": "No matching documents or databases",
+        "zh-Hans": "没有匹配的文档或数据库"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.documents.or.databases.available.in.this.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "No documents or databases available in this workspace",
+        "zh-Hans": "此工作区暂无可用文档或数据库"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.collapse.child.pages": {
+      "parameters": [],
+      "messages": {
+        "en": "Collapse child pages",
+        "zh-Hans": "收起子页面"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.expand.child.pages": {
+      "parameters": [],
+      "messages": {
+        "en": "Expand child pages",
+        "zh-Hans": "展开子页面"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.review.rename.result": {
+      "parameters": [],
+      "messages": {
+        "en": "Review rename result",
+        "zh-Hans": "核对改名结果"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.share": {
+      "parameters": [],
+      "messages": {
+        "en": "Share",
+        "zh-Hans": "分享"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.can.comment": {
+      "parameters": [],
+      "messages": {
+        "en": "Can comment",
+        "zh-Hans": "可评论"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.can.edit": {
+      "parameters": [],
+      "messages": {
+        "en": "Can edit",
+        "zh-Hans": "可编辑"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.full.access": {
+      "parameters": [],
+      "messages": {
+        "en": "Full access",
+        "zh-Hans": "完全访问"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.email": {
+      "parameters": [],
+      "messages": {
+        "en": "Email",
+        "zh-Hans": "邮箱"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.enter.a.valid.email": {
+      "parameters": [],
+      "messages": {
+        "en": "Enter a valid email",
+        "zh-Hans": "请输入有效邮箱"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.invite": {
+      "parameters": [],
+      "messages": {
+        "en": "Invite",
+        "zh-Hans": "邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.update.role": {
+      "parameters": [],
+      "messages": {
+        "en": "Update role",
+        "zh-Hans": "更新角色"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.ancestor.page": {
+      "parameters": [],
+      "messages": {
+        "en": "Ancestor page",
+        "zh-Hans": "上级页面"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.manage.source": {
+      "parameters": [],
+      "messages": {
+        "en": "Manage source",
+        "zh-Hans": "管理来源"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.revoke.page.sharing": {
+      "parameters": [],
+      "messages": {
+        "en": "Revoke page sharing",
+        "zh-Hans": "撤销页面分享"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.set.as.member": {
+      "parameters": [],
+      "messages": {
+        "en": "Set as member",
+        "zh-Hans": "设为成员"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.set.as.guest": {
+      "parameters": [],
+      "messages": {
+        "en": "Set as guest",
+        "zh-Hans": "设为访客"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.remove.from.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Remove from workspace",
+        "zh-Hans": "移出群组"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.pending": {
+      "parameters": [],
+      "messages": {
+        "en": "Pending",
+        "zh-Hans": "待接受"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.inherited.from.ancestor": {
+      "parameters": [],
+      "messages": {
+        "en": "Inherited from ancestor",
+        "zh-Hans": "继承自上级页面"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.explicit.page.grants": {
+      "parameters": [],
+      "messages": {
+        "en": "No explicit page grants",
+        "zh-Hans": "尚无单独分享"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.only.workspace.members.can.manage.sharing": {
+      "parameters": [],
+      "messages": {
+        "en": "Only workspace members can manage sharing.",
+        "zh-Hans": "仅群组成员可以管理分享。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.workspace.members.4d6b4bae": {
+      "parameters": [],
+      "messages": {
+        "en": "Workspace members",
+        "zh-Hans": "群组成员"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.account.changed.close.and.reopen.this.dialog": {
+      "parameters": [],
+      "messages": {
+        "en": "Account changed. Close and reopen this dialog.",
+        "zh-Hans": "账号已切换，请关闭后重新打开。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.result.is.unconfirmed.refresh.to.check.before.submitting.this": {
+      "parameters": [],
+      "messages": {
+        "en": "The result is unconfirmed. Refresh to check before submitting this target again.",
+        "zh-Hans": "操作结果尚未确认。请刷新核对，暂不重复提交此目标。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.server.accepted.the.operation.refresh.to.read.the.latest": {
+      "parameters": [],
+      "messages": {
+        "en": "The server accepted the operation. Refresh to read the latest access details.",
+        "zh-Hans": "服务器已接受操作，暂时无法读取最新权限。请刷新核对。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.review.the.previous.operation.for.this.target.refresh.to.check": {
+      "parameters": [],
+      "messages": {
+        "en": "Review the previous operation for this target. Refresh to check.",
+        "zh-Hans": "此目标的先前操作需要核对，请刷新。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.operation.was.not.accepted.check.the.input.and.current": {
+      "parameters": [],
+      "messages": {
+        "en": "The operation was not accepted. Check the input and current access.",
+        "zh-Hans": "操作未被接受，请核对输入和当前权限。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.access.details.are.unavailable.refresh.to.retry": {
+      "parameters": [],
+      "messages": {
+        "en": "Access details are unavailable. Refresh to retry.",
+        "zh-Hans": "暂时无法读取权限，请刷新重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.accepted.awaiting.review": {
+      "parameters": [],
+      "messages": {
+        "en": "Accepted, awaiting review",
+        "zh-Hans": "已接受，等待核对"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.awaiting.review": {
+      "parameters": [],
+      "messages": {
+        "en": "Awaiting review",
+        "zh-Hans": "等待核对"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.members.inherit.workspace.access.page.sharing.cannot.reduce.member.access": {
+      "parameters": [],
+      "messages": {
+        "en": "Members inherit workspace access. Page sharing cannot reduce member access; guests use page grants.",
+        "zh-Hans": "群组成员继承工作区访问权限。单页分享不会降低群组成员的权限；访客按页面授权。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.this.list.shows.owners.and.members.manage.guests.through.page": {
+      "parameters": [],
+      "messages": {
+        "en": "This list shows owners and members. Manage guests through page sharing, or enter an email to update an existing role.",
+        "zh-Hans": "此列表显示所有者和成员。访客在页面分享中管理，也可输入邮箱更新已有群组角色。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.your.workspace.role.cannot.rename.documents": {
+      "parameters": [],
+      "messages": {
+        "en": "Your workspace role cannot rename documents.",
+        "zh-Hans": "当前工作区角色无法修改文档名称。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.page.or.source.changed.refresh.and.review.it": {
+      "parameters": [],
+      "messages": {
+        "en": "The page or source changed. Refresh and review it.",
+        "zh-Hans": "页面或来源已变化，请刷新后核对。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.shorten.the.name.or.remove.line.breaks": {
+      "parameters": [],
+      "messages": {
+        "en": "Shorten the name or remove line breaks.",
+        "zh-Hans": "名称过长或含有不支持的换行，请修改。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.review.the.previous.rename.first": {
+      "parameters": [],
+      "messages": {
+        "en": "Review the previous rename first.",
+        "zh-Hans": "请先核对上一次改名结果。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.current.name.is.unavailable.retry.to.refresh": {
+      "parameters": [],
+      "messages": {
+        "en": "The current name is unavailable. Retry to refresh.",
+        "zh-Hans": "暂时无法读取原名称，请重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.rename.document": {
+      "parameters": [],
+      "messages": {
+        "en": "Rename document",
+        "zh-Hans": "重命名文档"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.account.or.source.changed.close.and.reopen": {
+      "parameters": [],
+      "messages": {
+        "en": "Account or source changed. Close and reopen.",
+        "zh-Hans": "账号或来源已变化，请关闭后重新打开。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.document.name": {
+      "parameters": [],
+      "messages": {
+        "en": "Document name",
+        "zh-Hans": "文档名称"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.submitted.name": {
+      "parameters": [],
+      "messages": {
+        "en": "Submitted name",
+        "zh-Hans": "提交的名称"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.current.catalog.name": {
+      "parameters": [],
+      "messages": {
+        "en": "Current catalog name",
+        "zh-Hans": "目录中的当前名称"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.renaming.and.checking.the.catalog": {
+      "parameters": [],
+      "messages": {
+        "en": "Renaming and checking the catalog…",
+        "zh-Hans": "正在修改并核对目录…"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.name.is.confirmed.in.the.original.catalog": {
+      "parameters": [],
+      "messages": {
+        "en": "The name is confirmed in the original catalog.",
+        "zh-Hans": "名称已在原目录确认。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.requested.name.is.not.confirmed.check.the.result.the": {
+      "parameters": [],
+      "messages": {
+        "en": "The requested name is not confirmed. Check the result; the rename will not be resent automatically.",
+        "zh-Hans": "本次名称尚未确认。请先核对，系统不会自动重发改名请求。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.refresh.current.name": {
+      "parameters": [],
+      "messages": {
+        "en": "Refresh current name",
+        "zh-Hans": "刷新原名称"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.i.reviewed.the.result.finish.handling": {
+      "parameters": [],
+      "messages": {
+        "en": "I reviewed the result; finish handling",
+        "zh-Hans": "我已核对，结束本次处理"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.check.result": {
+      "parameters": [],
+      "messages": {
+        "en": "Check result",
+        "zh-Hans": "核对结果"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.save.name": {
+      "parameters": [],
+      "messages": {
+        "en": "Save name",
+        "zh-Hans": "保存名称"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.your.current.role.cannot.create.documents.in.this.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Your current role cannot create documents in this workspace.",
+        "zh-Hans": "当前权限无法在此工作区新建文档。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.location.or.source.changed.refresh.and.select.again": {
+      "parameters": [],
+      "messages": {
+        "en": "The location or source changed. Refresh and select again.",
+        "zh-Hans": "位置或来源已变化，请刷新后重新选择。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.shorten.the.name.or.remove.line.breaks.c8475eff": {
+      "parameters": [],
+      "messages": {
+        "en": "Shorten the name or remove line breaks.",
+        "zh-Hans": "名称过长或包含不支持的换行，请修改。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.check.the.previous.creation.result.first": {
+      "parameters": [],
+      "messages": {
+        "en": "Check the previous creation result first.",
+        "zh-Hans": "请先核对上一次新建的结果。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.locations.unavailable.retry.to.refresh": {
+      "parameters": [],
+      "messages": {
+        "en": "Locations unavailable. Retry to refresh.",
+        "zh-Hans": "暂时无法加载创建位置，请重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.creating.and.checking.the.document.location": {
+      "parameters": [],
+      "messages": {
+        "en": "Creating and checking the document location…",
+        "zh-Hans": "正在创建并确认文档位置…"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.document.is.in.the.catalog.and.can.be.opened": {
+      "parameters": [],
+      "messages": {
+        "en": "The document is in the catalog and can be opened.",
+        "zh-Hans": "文档已出现在目录中，可以打开。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.document.exists.but.its.name.or.location.changed.please": {
+      "parameters": [],
+      "messages": {
+        "en": "The document exists, but its name or location changed. Please review it.",
+        "zh-Hans": "目录中存在同一文档，但名称或位置已变化，请核对。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.creation.returned.successfully.check.the.catalog.to.confirm.the.result": {
+      "parameters": [],
+      "messages": {
+        "en": "Creation returned successfully. Check the catalog to confirm the result.",
+        "zh-Hans": "文档已创建，目录暂未确认，请核对结果。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.result.is.unconfirmed.your.name.and.location.are.retained": {
+      "parameters": [],
+      "messages": {
+        "en": "The result is unconfirmed. Your name and location are retained. Check the result; the request will not be retried automatically.",
+        "zh-Hans": "请求结果尚未确认，名称和位置已保留。请先核对，不会自动重发。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.new.cloud.document": {
+      "parameters": [],
+      "messages": {
+        "en": "New cloud document",
+        "zh-Hans": "新建云端文档"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.account.or.source.changed.close.and.reopen.the.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Account or source changed. Close and reopen the workspace.",
+        "zh-Hans": "账号或来源已变化，请关闭后重新打开工作区。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.creation.locations.available": {
+      "parameters": [],
+      "messages": {
+        "en": "No creation locations available.",
+        "zh-Hans": "没有可用的创建位置。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.location": {
+      "parameters": [],
+      "messages": {
+        "en": "Location",
+        "zh-Hans": "创建位置"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.refresh.locations": {
+      "parameters": [],
+      "messages": {
+        "en": "Refresh locations",
+        "zh-Hans": "刷新位置"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.open.document": {
+      "parameters": [],
+      "messages": {
+        "en": "Open document",
+        "zh-Hans": "打开文档"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.create.and.open": {
+      "parameters": [],
+      "messages": {
+        "en": "Create and open",
+        "zh-Hans": "新建并打开"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.read.only.browser.link": {
+      "parameters": [],
+      "messages": {
+        "en": "Read-only browser link",
+        "zh-Hans": "浏览器只读链接"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.anyone.with.the.link.can.view.live.content.editing.requires": {
+      "parameters": [],
+      "messages": {
+        "en": "Anyone with the link can view live content. Editing requires sign-in and permission.",
+        "zh-Hans": "开启后，获得链接的人无需登录即可浏览最新内容。编辑需要登录并有编辑权限。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.allow.link.viewing": {
+      "parameters": [],
+      "messages": {
+        "en": "Allow link viewing",
+        "zh-Hans": "允许链接浏览"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.could.not.confirm.sharing.status.retry": {
+      "parameters": [],
+      "messages": {
+        "en": "Could not confirm sharing status. Retry.",
+        "zh-Hans": "无法确认分享状态，请重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.copy.link": {
+      "parameters": [],
+      "messages": {
+        "en": "Copy link",
+        "zh-Hans": "复制链接"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.disable.invitation.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Disable invitation code",
+        "zh-Hans": "停用邀请码"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.reset.invitation.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Reset invitation code",
+        "zh-Hans": "重置邀请码"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.previous.code.will.stop.working.existing.members.keep.their": {
+      "parameters": [],
+      "messages": {
+        "en": "The previous code will stop working. Existing members keep their membership; manage their roles through workspace members.",
+        "zh-Hans": "旧邀请码将失效。已经加入的成员不受影响，仍通过群组成员管理权限。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.disable": {
+      "parameters": [],
+      "messages": {
+        "en": "Disable",
+        "zh-Hans": "停用"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.reset": {
+      "parameters": [],
+      "messages": {
+        "en": "Reset",
+        "zh-Hans": "重置"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.invitation.code.copied": {
+      "parameters": [],
+      "messages": {
+        "en": "Invitation code copied",
+        "zh-Hans": "邀请码已复制"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.join.with.an.invitation.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Join with an invitation code",
+        "zh-Hans": "通过邀请码加入"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.people.with.the.code.can.join.this.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "People with the code can join this workspace",
+        "zh-Hans": "持有邀请码的用户可以加入群组"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.this.session.ended.reopen.the.dialog": {
+      "parameters": [],
+      "messages": {
+        "en": "This session ended. Reopen the dialog.",
+        "zh-Hans": "会话已结束，请重新打开。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.result.is.unconfirmed.read.the.current.code.before.any": {
+      "parameters": [],
+      "messages": {
+        "en": "The result is unconfirmed. Read the current code before any further changes.",
+        "zh-Hans": "操作结果尚未确认。可以查询当前邀请码，暂不重复生成或停用。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.invitation.code.is.unavailable.read.again.to.review": {
+      "parameters": [],
+      "messages": {
+        "en": "The invitation code is unavailable. Read again to review.",
+        "zh-Hans": "暂时无法读取或操作邀请码，请查询重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.current.code.state.is.unconfirmed": {
+      "parameters": [],
+      "messages": {
+        "en": "Current code state is unconfirmed",
+        "zh-Hans": "当前邀请码状态待确认"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.invitation.code.loaded": {
+      "parameters": [],
+      "messages": {
+        "en": "No invitation code loaded",
+        "zh-Hans": "尚未读取到邀请码"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.invitation.code.exists": {
+      "parameters": [],
+      "messages": {
+        "en": "No invitation code exists",
+        "zh-Hans": "当前没有邀请码"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.code.read.its.validity.is.checked.when.joining": {
+      "parameters": [],
+      "messages": {
+        "en": "Code read. Its validity is checked when joining.",
+        "zh-Hans": "已读到邀请码，加入时会验证有效性"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.code.disabled.existing.members.were.kept": {
+      "parameters": [],
+      "messages": {
+        "en": "Code disabled. Existing members were kept.",
+        "zh-Hans": "邀请码已停用，已加入成员未被移除。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.code.generated.the.previous.code.no.longer.works": {
+      "parameters": [],
+      "messages": {
+        "en": "Code generated. The previous code no longer works.",
+        "zh-Hans": "邀请码已生成，旧邀请码已失效。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.validity.for.the.next.generated.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Validity for the next generated code",
+        "zh-Hans": "生成 / 重置后的有效期"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.expiry": {
+      "parameters": [],
+      "messages": {
+        "en": "No expiry",
+        "zh-Hans": "不限期"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.1.day": {
+      "parameters": [],
+      "messages": {
+        "en": "1 day",
+        "zh-Hans": "1 天"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.7.days": {
+      "parameters": [],
+      "messages": {
+        "en": "7 days",
+        "zh-Hans": "7 天"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.30.days": {
+      "parameters": [],
+      "messages": {
+        "en": "30 days",
+        "zh-Hans": "30 天"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.read": {
+      "parameters": [],
+      "messages": {
+        "en": "Read",
+        "zh-Hans": "查询"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.copy.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Copy code",
+        "zh-Hans": "复制邀请码"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.generate": {
+      "parameters": [],
+      "messages": {
+        "en": "Generate",
+        "zh-Hans": "生成"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.disabling.a.code.keeps.existing.members.removing.a.member.does": {
+      "parameters": [],
+      "messages": {
+        "en": "Disabling a code keeps existing members. Removing a member does not disable the code.",
+        "zh-Hans": "停用邀请码不会移除成员；移除成员也不会停用邀请码。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.unsupported.role": {
+      "parameters": [],
+      "messages": {
+        "en": "Unsupported role",
+        "zh-Hans": "暂不支持的角色"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.accepted": {
+      "parameters": [],
+      "messages": {
+        "en": "Accepted",
+        "zh-Hans": "已接受"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.ended": {
+      "parameters": [],
+      "messages": {
+        "en": "Ended",
+        "zh-Hans": "已结束"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.unsupported.status": {
+      "parameters": [],
+      "messages": {
+        "en": "Unsupported status",
+        "zh-Hans": "暂不支持的状态"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.not.currently.a.member": {
+      "parameters": [],
+      "messages": {
+        "en": "Not currently a member",
+        "zh-Hans": "当前未加入"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.current.membership": {
+      "parameters": [],
+      "messages": {
+        "en": "Current membership",
+        "zh-Hans": "当前成员角色"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.withdraw.invitation": {
+      "parameters": [],
+      "messages": {
+        "en": "Withdraw invitation",
+        "zh-Hans": "撤回邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.invitation.management.ended.reopen.the.dialog": {
+      "parameters": [],
+      "messages": {
+        "en": "Invitation management ended. Reopen the dialog.",
+        "zh-Hans": "邀请管理会话已结束，请重新打开。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.sent.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "Sent invitations",
+        "zh-Hans": "已发邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.withdrawal.ends.a.pending.invitation.manage.existing.membership.through.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Withdrawal ends a pending invitation. Manage existing membership through workspace members.",
+        "zh-Hans": "撤回只会结束待接受邀请。已加入成员仍通过原成员管理调整权限。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.filter.invitations.by.email": {
+      "parameters": [],
+      "messages": {
+        "en": "Filter invitations by email",
+        "zh-Hans": "按邮箱筛选邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.find.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "Find invitations",
+        "zh-Hans": "查询邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.enter.a.valid.email.or.clear.it.to.read.all": {
+      "parameters": [],
+      "messages": {
+        "en": "Enter a valid email, or clear it to read all invitations.",
+        "zh-Hans": "请输入有效邮箱，或清空后查询全部邀请。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.withdrawal.is.unconfirmed.read.its.current.state.before.acting.again": {
+      "parameters": [],
+      "messages": {
+        "en": "Withdrawal is unconfirmed. Read its current state before acting again.",
+        "zh-Hans": "撤回结果尚未确认，请查询当前邀请后再操作。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.sent.invitations.are.unavailable.retry.the.read": {
+      "parameters": [],
+      "messages": {
+        "en": "Sent invitations are unavailable. Retry the read.",
+        "zh-Hans": "暂时无法读取已发邀请，请重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.this.invitation.has.ended": {
+      "parameters": [],
+      "messages": {
+        "en": "This invitation has ended.",
+        "zh-Hans": "此邀请已结束。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.this.invitation.was.accepted.membership.was.not.removed": {
+      "parameters": [],
+      "messages": {
+        "en": "This invitation was accepted. Membership was not removed.",
+        "zh-Hans": "此邀请已被接受，成员权限未被撤回。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.invitation.changed.read.its.current.state.before.acting": {
+      "parameters": [],
+      "messages": {
+        "en": "The invitation changed. Read its current state before acting.",
+        "zh-Hans": "邀请已变化，请重新查询后再操作。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.this.invitation.cannot.be.managed": {
+      "parameters": [],
+      "messages": {
+        "en": "This invitation cannot be managed.",
+        "zh-Hans": "此邀请暂不可操作。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.sent.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "No sent invitations",
+        "zh-Hans": "暂无已发邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.more.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "More invitations",
+        "zh-Hans": "更多邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.filter.by.email.to.find.older.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "Filter by email to find older invitations.",
+        "zh-Hans": "按邮箱筛选可查看更早的邀请。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.result.unconfirmed": {
+      "parameters": [],
+      "messages": {
+        "en": "Result unconfirmed",
+        "zh-Hans": "结果待确认"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.closed": {
+      "parameters": [],
+      "messages": {
+        "en": "Closed",
+        "zh-Hans": "已关闭"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.unsupported.invitation.status": {
+      "parameters": [],
+      "messages": {
+        "en": "Unsupported invitation status",
+        "zh-Hans": "暂不支持的邀请状态"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.workspace.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "Workspace invitations",
+        "zh-Hans": "群组邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.result.is.unconfirmed.refresh.to.check": {
+      "parameters": [],
+      "messages": {
+        "en": "The result is unconfirmed. Refresh to check.",
+        "zh-Hans": "接受结果尚未确认，请刷新核对。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.the.invitation.changed.refresh.to.check": {
+      "parameters": [],
+      "messages": {
+        "en": "The invitation changed. Refresh to check.",
+        "zh-Hans": "邀请已变更，请刷新后重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.invitations.are.unavailable.refresh.to.retry": {
+      "parameters": [],
+      "messages": {
+        "en": "Invitations are unavailable. Refresh to retry.",
+        "zh-Hans": "暂时无法读取邀请，请刷新重试。"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.loading.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "Loading invitations…",
+        "zh-Hans": "正在读取邀请…"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.workspace.invitations": {
+      "parameters": [],
+      "messages": {
+        "en": "No workspace invitations",
+        "zh-Hans": "暂无群组邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.untitled.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Untitled workspace",
+        "zh-Hans": "未命名工作区"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.inviter.details.unavailable": {
+      "parameters": [],
+      "messages": {
+        "en": "Inviter details unavailable",
+        "zh-Hans": "邀请者信息暂不可用"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.invited.by": {
+      "parameters": [],
+      "messages": {
+        "en": "Invited by",
+        "zh-Hans": "邀请者"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.accept.invitation": {
+      "parameters": [],
+      "messages": {
+        "en": "Accept invitation",
+        "zh-Hans": "接受邀请"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "auth.delete.account": {
+      "parameters": [],
+      "messages": {
+        "en": "Delete account",
+        "zh-Hans": "删除账号"
+      },
+      "namespace": "auth",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "auth.this.permanently.deletes.your.account.and.associated.cloud.data.local": {
+      "parameters": [],
+      "messages": {
+        "en": "This permanently deletes your account and associated cloud data. Local documents can be managed separately. This cannot be undone.",
+        "zh-Hans": "这将永久删除账号及关联的云端数据。本地文档可单独管理。此操作无法撤销。"
+      },
+      "namespace": "auth",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "auth.deletion.did.not.complete.please.retry.or.contact.support": {
+      "parameters": [],
+      "messages": {
+        "en": "Deletion did not complete. Please retry or contact support.",
+        "zh-Hans": "删除未完成，请重试或联系支持。"
+      },
+      "namespace": "auth",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "auth.deleting": {
+      "parameters": [],
+      "messages": {
+        "en": "Deleting…",
+        "zh-Hans": "处理中…"
+      },
+      "namespace": "auth",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "auth.delete.permanently": {
+      "parameters": [],
+      "messages": {
+        "en": "Delete permanently",
+        "zh-Hans": "永久删除"
+      },
+      "namespace": "auth",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "dsh.confirm.ai.data.sharing.in.the.agent.pane": {
+      "parameters": [],
+      "messages": {
+        "en": "Confirm AI data sharing in the Agent pane.",
+        "zh-Hans": "请在 Agent 主区确认 AI 数据共享。"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "dsh.unable.to.connect.to.dsh.sidebar": {
+      "parameters": [],
+      "messages": {
+        "en": "Unable to connect to DSH sidebar",
+        "zh-Hans": "无法连接 DSH 侧栏"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "dsh.ai.data.sharing": {
+      "parameters": [],
+      "messages": {
+        "en": "AI data sharing",
+        "zh-Hans": "AI 数据共享"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": {
+      "parameters": [],
+      "messages": {
+        "en": "Your messages, attachments and file content you ask the assistant to use are sent to DeepSeek or the other model provider you configure. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
+        "zh-Hans": "你发送的消息、附件，以及要求助手使用的文件内容，会传给 DeepSeek 或你配置的其他模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "dsh.allow.ai.sharing": {
+      "parameters": [],
+      "messages": {
+        "en": "Allow AI sharing",
+        "zh-Hans": "允许 AI 共享"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.shared.workspaces": {
+      "parameters": [],
+      "messages": {
+        "en": "Shared workspaces",
+        "zh-Hans": "协作工作区"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.join.with.code": {
+      "parameters": [],
+      "messages": {
+        "en": "Join with code",
+        "zh-Hans": "输入邀请码加入"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.shared.workspaces.762112be": {
+      "parameters": [],
+      "messages": {
+        "en": "SHARED WORKSPACES",
+        "zh-Hans": "共享工作区"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.sign.in.to.view.shared.workspaces": {
+      "parameters": [],
+      "messages": {
+        "en": "Sign in to view shared workspaces",
+        "zh-Hans": "登录后查看共享工作区"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.shared.workspaces.unavailable": {
+      "parameters": [],
+      "messages": {
+        "en": "Shared workspaces unavailable",
+        "zh-Hans": "共享工作区暂不可用"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "cloud.no.shared.workspaces": {
+      "parameters": [],
+      "messages": {
+        "en": "No shared workspaces",
+        "zh-Hans": "暂无共享工作区"
+      },
+      "namespace": "cloud",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "shell.plugin.marketplace": {
+      "parameters": [],
+      "messages": {
+        "en": "Plugin Marketplace",
+        "zh-Hans": "插件市场"
+      },
+      "namespace": "shell",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "shell.account": {
+      "parameters": [],
+      "messages": {
+        "en": "Account",
+        "zh-Hans": "账号"
+      },
+      "namespace": "shell",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "shell.open.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Open workspace",
+        "zh-Hans": "打开工作区"
+      },
+      "namespace": "shell",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "shell.local.workspace": {
+      "parameters": [],
+      "messages": {
+        "en": "Local workspace",
+        "zh-Hans": "本地工作区"
+      },
+      "namespace": "shell",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "files.sign.in.to.edit.smartdocument": {
+      "parameters": [],
+      "messages": {
+        "en": "Sign in to edit SmartDocument",
+        "zh-Hans": "登录以编辑智能文档"
+      },
+      "namespace": "files",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "files.smartdocument.read.only": {
+      "parameters": [],
+      "messages": {
+        "en": "SmartDocument · Read only",
+        "zh-Hans": "智能文档 · 只读浏览"
+      },
+      "namespace": "files",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "files.this.document.is.not.shared.or.sharing.has.ended": {
+      "parameters": [],
+      "messages": {
+        "en": "This document is not shared or sharing has ended.",
+        "zh-Hans": "此文档未开启分享或已停止分享。"
+      },
+      "namespace": "files",
+      "sourceRevision": 3,
+      "sources": []
+    },
+    "files.live.content.read.only": {
+      "parameters": [],
+      "messages": {
+        "en": "Live content · Read only",
+        "zh-Hans": "实时内容 · 只读"
+      },
+      "namespace": "files",
+      "sourceRevision": 3,
+      "sources": []
     }
   }
 }

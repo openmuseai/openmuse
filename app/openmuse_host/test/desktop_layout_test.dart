@@ -123,8 +123,9 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('desktop-sidebar')), findsNothing);
       expect(tester.getTopLeft(agent).dx, before - sidebarWidth);
-      if (width >= 900)
+      if (width >= 900) {
         expect(tester.getSize(agent).width, width >= 1120 ? 400 : 360);
+      }
       await tester.tap(find.byKey(const ValueKey('activity-explorer')));
       await tester.pump();
       expect(tester.getTopLeft(agent).dx, before);

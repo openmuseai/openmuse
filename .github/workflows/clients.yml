@@ -55,7 +55,7 @@ jobs:
 
   mobile:
     name: Mobile
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       FLUTTER_VERSION: "3.44.2"
@@ -85,6 +85,8 @@ jobs:
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: cargo-ndk
         run: cargo install cargo-ndk --version 4.1.2
+      - name: Source boundary tool
+        run: command -v rg >/dev/null || brew install ripgrep
       - name: Generate pinned browser cores
         uses: ./Muse-Client/.github/actions/prepare-plugin-assets
       - name: Test and build
@@ -92,5 +94,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: OpenMuse-mobile-debug
-          path: Muse-Client/app/openmuse_mobile/build/app/outputs/flutter-apk/app-debug.apk
+          path: |
+            Muse-Client/app/openmuse_mobile/build/app/outputs/flutter-apk/app-debug.apk
+            Muse-Client/app/openmuse_mobile/build/mobile-native-verification.json
           if-no-files-found: error

@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,7 +38,6 @@ final class DesktopFrame extends StatelessWidget {
   final VoidCallback? onSearch;
   final bool hasUnreadNotifications;
   final ValueChanged<bool> onNarrowWorkspace;
-  bool _zh(BuildContext c) => Localizations.localeOf(c).languageCode == 'zh';
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: navigation,
@@ -172,7 +172,7 @@ final class DesktopFrame extends StatelessWidget {
                               key: const ValueKey('desktop-segment-workspace'),
                               onPressed: () => onNarrowWorkspace(true),
                               child: Text(
-                                _zh(context) ? '工作区' : 'Workspace',
+                                stringsOf(context).format('html.workspace'),
                                 style: TextStyle(
                                   fontWeight: narrowWorkspace
                                       ? FontWeight.w600
@@ -217,9 +217,9 @@ final class DesktopFrame extends StatelessWidget {
                                   _button(
                                     context,
                                     'market',
-                                    _zh(context)
-                                        ? '插件市场'
-                                        : 'Plugin Marketplace',
+                                    stringsOf(
+                                      context,
+                                    ).format('shell.plugin.marketplace'),
                                     'market',
                                     false,
                                     onMarket,
@@ -228,7 +228,9 @@ final class DesktopFrame extends StatelessWidget {
                                   _button(
                                     context,
                                     'notifications',
-                                    _zh(context) ? '通知' : 'Notifications',
+                                    stringsOf(
+                                      context,
+                                    ).format('notifications.title'),
                                     'bell',
                                     false,
                                     onNotifications,
@@ -237,7 +239,7 @@ final class DesktopFrame extends StatelessWidget {
                                   _button(
                                     context,
                                     'account',
-                                    _zh(context) ? '账号' : 'Account',
+                                    stringsOf(context).format('shell.account'),
                                     'user',
                                     false,
                                     onAccount,
@@ -246,7 +248,7 @@ final class DesktopFrame extends StatelessWidget {
                                   _button(
                                     context,
                                     'settings',
-                                    _zh(context) ? '设置' : 'Settings',
+                                    stringsOf(context).format('auth.settings'),
                                     'gear',
                                     false,
                                     onSettings,
@@ -303,9 +305,10 @@ final class DesktopFrame extends StatelessWidget {
                                                 if (selected?.onOpenWorkspace !=
                                                     null)
                                                   IconButton(
-                                                    tooltip: _zh(context)
-                                                        ? '打开工作区'
-                                                        : 'Open workspace',
+                                                    tooltip: stringsOf(context)
+                                                        .format(
+                                                          'shell.open.workspace',
+                                                        ),
                                                     icon: const DesktopIcon(
                                                       'arrowout',
                                                       size: 16,
@@ -357,7 +360,7 @@ final class DesktopFrame extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            _zh(context) ? '本地工作区' : 'Local workspace',
+                            stringsOf(context).format('shell.local.workspace'),
                             style: const TextStyle(fontSize: 10),
                           ),
                           const SizedBox(width: 20),
@@ -475,8 +478,9 @@ final class _DesktopSidebarDeckState extends State<_DesktopSidebarDeck> {
   Widget build(BuildContext context) {
     final available = {'explorer', ...widget.items.map((item) => item.id)};
     _visited.removeWhere((id) => !available.contains(id));
-    if (widget.selected != null && available.contains(widget.selected))
+    if (widget.selected != null && available.contains(widget.selected)) {
       _visited.add(widget.selected!);
+    }
     final ids = _visited.toList();
     return Stack(
       children: [

@@ -1,3 +1,4 @@
+import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -56,8 +57,6 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
   AppFlowyWorkspaceRole _role = AppFlowyWorkspaceRole.member;
   WorkspaceAccessController get c => widget.controller;
   bool get page => c.viewId != null;
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
   @override
   void initState() {
     super.initState();
@@ -72,15 +71,19 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
   }
 
   String roleName(AppFlowyWorkspaceRole role) => switch (role) {
-    AppFlowyWorkspaceRole.owner => tr('所有者', 'Owner'),
-    AppFlowyWorkspaceRole.member => tr('成员', 'Member'),
-    AppFlowyWorkspaceRole.guest => tr('访客', 'Guest'),
+    AppFlowyWorkspaceRole.owner => stringsOf(context).format('cloud.owner'),
+    AppFlowyWorkspaceRole.member => stringsOf(context).format('cloud.member'),
+    AppFlowyWorkspaceRole.guest => stringsOf(context).format('cloud.guest'),
   };
   String levelName(AppFlowyAccessLevel level) => switch (level) {
-    AppFlowyAccessLevel.readOnly => tr('只读', 'Read only'),
-    AppFlowyAccessLevel.comment => tr('可评论', 'Can comment'),
-    AppFlowyAccessLevel.edit => tr('可编辑', 'Can edit'),
-    AppFlowyAccessLevel.full => tr('完全访问', 'Full access'),
+    AppFlowyAccessLevel.readOnly => stringsOf(
+      context,
+    ).format('mobile.read_only.cb269872'),
+    AppFlowyAccessLevel.comment => stringsOf(
+      context,
+    ).format('cloud.can.comment'),
+    AppFlowyAccessLevel.edit => stringsOf(context).format('cloud.can.edit'),
+    AppFlowyAccessLevel.full => stringsOf(context).format('cloud.full.access'),
   };
   Widget emailField() => TextFormField(
     key: const ValueKey('cloud-access.email'),
@@ -89,11 +92,13 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
     enabled: !c.busy,
     onChanged: (_) => setState(() {}),
     keyboardType: TextInputType.emailAddress,
-    decoration: InputDecoration(labelText: tr('邮箱', 'Email')),
+    decoration: InputDecoration(
+      labelText: stringsOf(context).format('cloud.email'),
+    ),
     validator: (value) =>
         RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value?.trim() ?? '')
         ? null
-        : tr('请输入有效邮箱', 'Enter a valid email'),
+        : stringsOf(context).format('cloud.enter.a.valid.email'),
   );
   Widget form() => LayoutBuilder(
     builder: (context, constraints) {
@@ -146,7 +151,11 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                       await c.invite(_email.text.trim(), _role);
                     }
                   },
-            child: Text(page ? tr('分享', 'Share') : tr('邀请', 'Invite')),
+            child: Text(
+              page
+                  ? stringsOf(context).format('cloud.share')
+                  : stringsOf(context).format('cloud.invite'),
+            ),
           ),
           if (!page)
             OutlinedButton(
@@ -158,7 +167,7 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                       if (!_form.currentState!.validate()) return;
                       await c.changeRole(_email.text.trim(), _role);
                     },
-              child: Text(tr('更新角色', 'Update role')),
+              child: Text(stringsOf(context).format('cloud.update.role')),
             ),
         ],
       );
@@ -236,12 +245,12 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                     viewId: person.viewId,
                     title: person.sourceViewName?.isNotEmpty == true
                         ? person.sourceViewName!
-                        : tr('上级页面', 'Ancestor page'),
+                        : stringsOf(context).format('cloud.ancestor.page'),
                   );
                   if (mounted) await c.refresh();
                 },
           icon: const Icon(Icons.manage_accounts_outlined, size: 18),
-          label: Text(tr('管理来源', 'Manage source')),
+          label: Text(stringsOf(context).format('cloud.manage.source')),
         )
       : Wrap(
           spacing: 4,
@@ -267,7 +276,7 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
               ),
             IconButton(
               key: ValueKey('cloud-access.revoke.${person.email}'),
-              tooltip: tr('撤销页面分享', 'Revoke page sharing'),
+              tooltip: stringsOf(context).format('cloud.revoke.page.sharing'),
               onPressed: !c.canMutateTarget(person.email) || !c.canShare
                   ? null
                   : () => c.revoke(person),
@@ -291,17 +300,19 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
           PopupMenuItem(
             key: const ValueKey('cloud-access.member-action.member'),
             value: 'member',
-            child: Text(tr('设为成员', 'Set as member')),
+            child: Text(stringsOf(context).format('cloud.set.as.member')),
           ),
           PopupMenuItem(
             key: const ValueKey('cloud-access.member-action.guest'),
             value: 'guest',
-            child: Text(tr('设为访客', 'Set as guest')),
+            child: Text(stringsOf(context).format('cloud.set.as.guest')),
           ),
           PopupMenuItem(
             key: const ValueKey('cloud-access.member-action.remove'),
             value: 'remove',
-            child: Text(tr('移出群组', 'Remove from workspace')),
+            child: Text(
+              stringsOf(context).format('cloud.remove.from.workspace'),
+            ),
           ),
         ],
       );
@@ -315,15 +326,17 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
               title: person.email,
               subtitle:
                   '${levelName(person.access)} · ${roleName(person.role)}'
-                  '${person.pending ? ' · ${tr('待接受', 'Pending')}' : ''}'
-                  '${person.viewId != c.viewId ? ' · ${tr('继承自上级页面', 'Inherited from ancestor')}${person.sourceViewName?.isNotEmpty == true ? '「${person.sourceViewName}」' : ''}' : ''}',
+                  '${person.pending ? ' · ${stringsOf(context).format('cloud.pending')}' : ''}'
+                  '${person.viewId != c.viewId ? ' · ${stringsOf(context).format('cloud.inherited.from.ancestor')}${person.sourceViewName?.isNotEmpty == true ? '「${person.sourceViewName}」' : ''}' : ''}',
               actions: personActions(person),
             ),
           if (!c.busy && c.people.isEmpty && c.canShare)
-            Text(tr('尚无单独分享', 'No explicit page grants')),
+            Text(stringsOf(context).format('cloud.no.explicit.page.grants')),
           if (!c.busy && c.role == AppFlowyWorkspaceRole.guest)
             Text(
-              tr('仅群组成员可以管理分享。', 'Only workspace members can manage sharing.'),
+              stringsOf(
+                context,
+              ).format('cloud.only.workspace.members.can.manage.sharing'),
             ),
         ]
       : [
@@ -370,7 +383,7 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${page ? tr('分享', 'Share') : tr('群组成员', 'Workspace members')} · ${widget.title}',
+                        '${page ? stringsOf(context).format('cloud.share') : stringsOf(context).format('cloud.workspace.members.4d6b4bae')} · ${widget.title}',
                         style: Theme.of(context).textTheme.titleLarge,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -378,7 +391,9 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                     ),
                     IconButton(
                       key: const ValueKey('cloud-access.dismiss'),
-                      tooltip: tr('关闭', 'Close'),
+                      tooltip: stringsOf(
+                        context,
+                      ).format('mobile.close.94058aa6'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),
@@ -406,29 +421,24 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                                   vertical: 8,
                                 ),
                                 child: Text(switch (c.failure) {
-                                  'account_changed' => tr(
-                                    '账号已切换，请关闭后重新打开。',
-                                    'Account changed. Close and reopen this dialog.',
+                                  'account_changed' => stringsOf(context).format(
+                                    'cloud.account.changed.close.and.reopen.this.dialog',
                                   ),
-                                  'unconfirmed' => tr(
-                                    '操作结果尚未确认。请刷新核对，暂不重复提交此目标。',
-                                    'The result is unconfirmed. Refresh to check before submitting this target again.',
+                                  'unconfirmed' => stringsOf(context).format(
+                                    'cloud.the.result.is.unconfirmed.refresh.to.check.before.submitting.this',
                                   ),
-                                  'refresh_unavailable' => tr(
-                                    '服务器已接受操作，暂时无法读取最新权限。请刷新核对。',
-                                    'The server accepted the operation. Refresh to read the latest access details.',
+                                  'refresh_unavailable' =>
+                                    stringsOf(context).format(
+                                      'cloud.the.server.accepted.the.operation.refresh.to.read.the.latest',
+                                    ),
+                                  'review_required' => stringsOf(context).format(
+                                    'cloud.review.the.previous.operation.for.this.target.refresh.to.check',
                                   ),
-                                  'review_required' => tr(
-                                    '此目标的先前操作需要核对，请刷新。',
-                                    'Review the previous operation for this target. Refresh to check.',
+                                  'rejected' => stringsOf(context).format(
+                                    'cloud.the.operation.was.not.accepted.check.the.input.and.current',
                                   ),
-                                  'rejected' => tr(
-                                    '操作未被接受，请核对输入和当前权限。',
-                                    'The operation was not accepted. Check the input and current access.',
-                                  ),
-                                  _ => tr(
-                                    '暂时无法读取权限，请刷新重试。',
-                                    'Access details are unavailable. Refresh to retry.',
+                                  _ => stringsOf(context).format(
+                                    'cloud.access.details.are.unavailable.refresh.to.retry',
                                   ),
                                 }, key: const ValueKey('cloud-access.failure')),
                               ),
@@ -441,7 +451,7 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                                   vertical: 6,
                                 ),
                                 child: Text(
-                                  '${intent.targets.join(', ')} · ${intent.status == AppFlowyAccessMutationStatus.accepted ? tr('已接受，等待核对', 'Accepted, awaiting review') : tr('等待核对', 'Awaiting review')}',
+                                  '${intent.targets.join(', ')} · ${intent.status == AppFlowyAccessMutationStatus.accepted ? stringsOf(context).format('cloud.accepted.awaiting.review') : stringsOf(context).format('cloud.awaiting.review')}',
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -452,9 +462,8 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                                   vertical: 8,
                                 ),
                                 child: Text(
-                                  tr(
-                                    '群组成员继承工作区访问权限。单页分享不会降低群组成员的权限；访客按页面授权。',
-                                    'Members inherit workspace access. Page sharing cannot reduce member access; guests use page grants.',
+                                  stringsOf(context).format(
+                                    'cloud.members.inherit.workspace.access.page.sharing.cannot.reduce.member.access',
                                   ),
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
@@ -491,9 +500,8 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                         padding: const EdgeInsets.all(16),
                         sliver: SliverToBoxAdapter(
                           child: Text(
-                            tr(
-                              '此列表显示所有者和成员。访客在页面分享中管理，也可输入邮箱更新已有群组角色。',
-                              'This list shows owners and members. Manage guests through page sharing, or enter an email to update an existing role.',
+                            stringsOf(context).format(
+                              'cloud.this.list.shows.owners.and.members.manage.guests.through.page',
                             ),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
@@ -514,7 +522,9 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                         minimumSize: const Size(72, 44),
                       ),
                       onPressed: c.busy || c.retired ? null : c.refresh,
-                      child: Text(tr('刷新', 'Refresh')),
+                      child: Text(
+                        stringsOf(context).format('mobile.refresh.20ada9a3'),
+                      ),
                     ),
                     TextButton(
                       key: const ValueKey('cloud-access.close'),
@@ -522,7 +532,9 @@ class _WorkspaceAccessDialogState extends State<WorkspaceAccessDialog> {
                         minimumSize: const Size(72, 44),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: Text(tr('关闭', 'Close')),
+                      child: Text(
+                        stringsOf(context).format('mobile.close.94058aa6'),
+                      ),
                     ),
                   ],
                 ),

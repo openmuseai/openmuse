@@ -127,6 +127,9 @@ void main() {
   testWidgets(
     'four destinations preserve Tasks draft and independent discovery search; reselect returns overview',
     (tester) async {
+      // Start in an existing task before editing its draft. Changing the task
+      // identity after typing is a location change, not tab navigation.
+      controller.openTaskId = 'existing-task';
       await show(tester);
       expect(
         find.byWidgetPredicate(
@@ -140,7 +143,6 @@ void main() {
         find.byKey(const ValueKey('wb-composer')),
         'Keep this task draft',
       );
-      controller.openTaskId = 'existing-task';
       await tap(tester, 'wb-tab-Apps');
       expect(controller.appsSection, AppsSection.overview);
       expect(find.byKey(const ValueKey('apps-edit')), findsOneWidget);

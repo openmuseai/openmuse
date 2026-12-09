@@ -43,6 +43,9 @@ final class ClientSettings {
         (interval is! int || interval < 60 || interval > 1800)) {
       throw const FormatException('Invalid configuration refresh interval');
     }
+    for (final key in ['network.dnsResolver', 'navigation.helpUri']) {
+      if (parameters[key] case final value?) configHttpsUri(value, key);
+    }
     return ClientSettings._(
       Map<String, bool>.unmodifiable(features.cast<String, bool>()),
       Map<String, Object>.unmodifiable(parameters.cast<String, Object>()),

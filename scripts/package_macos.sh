@@ -21,6 +21,8 @@ Builds dist/OpenMuse.app. Components default to none; select any combination
 with --components. --package also creates dist/OpenMuse-macos.zip (off by default).
 Component bundle, trust-key and native-library paths can be overridden with
 the existing OPENMUSE_* environment variables.
+Native Word/PDF/Spreadsheet selections require an explicitly composed app at
+OPENMUSE_DESKTOP_APP_ROOT; the standard Host has no native Office dependency.
 EOF
 }
 while [[ $# -gt 0 ]]; do
@@ -96,7 +98,12 @@ required = 10 * 1024**3
 if free < required:
     raise SystemExit(f'macOS packaging stopped: {free / 1024**3:.1f} GiB free; at least 10 GiB required. Free space before rebuilding.')
 PY
-app_root="$repo_root/app/openmuse_host"
+app_root="${OPENMUSE_DESKTOP_APP_ROOT:-$repo_root/app/openmuse_host}"
+if (( word_selected || pdf_selected || spreadsheet_selected )) &&
+   [[ "$app_root" == "$repo_root/app/openmuse_host" ]]; then
+  echo 'Native Office products require an explicit native composition at OPENMUSE_DESKTOP_APP_ROOT.' >&2
+  exit 2
+fi
 dist_root="$repo_root/dist"
 app_path="$app_root/build/macos/Build/Products/${product_dir}/OpenMuse.app"
 archive_path="$dist_root/OpenMuse-macos.zip"

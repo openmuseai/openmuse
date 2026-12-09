@@ -4,7 +4,9 @@ import 'package:hooks/hooks.dart';
 
 Future<void> main(List<String> args) async {
   await build(args, (input, output) async {
-    if (!input.config.buildCodeAssets) return;
+    if (!input.config.buildCodeAssets) {
+      return;
+    }
     final os = input.config.code.targetOS;
     final arch = input.config.code.targetArchitecture;
     // Select the actual target ABI, including simulator vs physical iOS.
@@ -13,6 +15,7 @@ Future<void> main(List<String> args) async {
       (OS.macOS, Architecture.x64) => 'x86_64-apple-darwin',
       (OS.linux, Architecture.x64) => 'x86_64-unknown-linux-gnu',
       (OS.linux, Architecture.arm64) => 'aarch64-unknown-linux-gnu',
+      (OS.windows, Architecture.x64) => 'x86_64-pc-windows-msvc',
       (OS.iOS, Architecture.arm64) =>
         input.config.code.iOS.targetSdk == IOSSdk.iPhoneSimulator
             ? 'aarch64-apple-ios-sim'
@@ -50,8 +53,9 @@ Future<void> main(List<String> args) async {
     }
     if (os == OS.android) {
       final compiler = input.config.code.cCompiler;
-      if (compiler == null)
+      if (compiler == null) {
         throw StateError('Android NDK compiler is required');
+      }
       final key = target.replaceAll('-', '_').toUpperCase();
       final abi = target == 'aarch64-linux-android'
           ? 'aarch64-linux-android'
@@ -75,11 +79,14 @@ Future<void> main(List<String> args) async {
       environment: environment,
       workingDirectory: rust.path,
     );
-    if (result.exitCode != 0)
+    if (result.exitCode != 0) {
       throw StateError('Rust build failed: ${result.stderr}');
-    final name = os == OS.macOS || os == OS.iOS
-        ? 'libmuse_appflowy_realtime.dylib'
-        : 'libmuse_appflowy_realtime.so';
+    }
+    final name = switch (os) {
+      OS.macOS || OS.iOS => 'libmuse_appflowy_realtime.dylib',
+      OS.windows => 'muse_appflowy_realtime.dll',
+      _ => 'libmuse_appflowy_realtime.so',
+    };
     final source = File('${rust.path}/target/$target/release/$name');
     final artifact = input.outputDirectory.resolve(name);
     await source.copy(artifact.toFilePath());
