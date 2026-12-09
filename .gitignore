@@ -186,3 +186,7 @@ id_rsa.pub
 
 # Local deployment notes.
 /app/openmuse_linux/headless/deploy/README.md
+
+# Internal authentication design and acceptance material.
+/plugins/auth-gotrue/doc/
+/scripts/ci/verify_ux104.dart

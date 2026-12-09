@@ -289,6 +289,93 @@ void main() {
     expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.signedOut);
   });
 
+  test(
+    'local sign-out clears storage before remote logout completes',
+    () async {
+      final remoteLogout = Completer<void>();
+      final provider = _FakeProvider(
+        signInResult: session(),
+        logoutFuture: remoteLogout.future,
+      );
+      final store = _RecordingStore();
+      final controller = GoTrueAuthenticationController(
+        provider: provider,
+        store: store,
+        clock: () => now,
+      );
+      await controller.signInWithPassword('muse@example.com', 'secret');
+      final signingOut = controller.signOut();
+      try {
+        await Future<void>.delayed(Duration.zero);
+        expect(store.value, isNull);
+        expect(controller.snapshot.isAuthenticated, isFalse);
+        expect(await controller.accessToken(), isNull);
+      } finally {
+        remoteLogout.complete();
+        await signingOut;
+        controller.dispose();
+      }
+    },
+  );
+
+  test('a late refresh cannot restore a signed-out session', () async {
+    final refresh = Completer<GoTrueSession>();
+    final store = _RecordingStore();
+    final controller = GoTrueAuthenticationController(
+      provider: _FakeProvider(
+        signInResult: session(),
+        refreshFuture: refresh.future,
+      ),
+      store: store,
+      clock: () => now,
+    );
+    await controller.signInWithPassword('muse@example.com', 'secret');
+    final refreshing = controller.accessToken(forceRefresh: true);
+    final rejected = expectLater(
+      refreshing,
+      throwsA(
+        isA<AuthFailure>().having(
+          (error) => error.kind,
+          'kind',
+          AuthFailureKind.canceled,
+        ),
+      ),
+    );
+    await controller.signOut();
+    refresh.complete(session(access: 'late-access', refresh: 'late-refresh'));
+    await rejected;
+    expect(store.value, isNull);
+    expect(controller.snapshot.isAuthenticated, isFalse);
+    controller.dispose();
+  });
+
+  test('a canceled refresh cannot delete a newer signed-in session', () async {
+    final refresh = Completer<GoTrueSession>();
+    final store = _RecordingStore();
+    final controller = GoTrueAuthenticationController(
+      provider: _FakeProvider(
+        signInResult: session(),
+        refreshFuture: refresh.future,
+      ),
+      store: store,
+      clock: () => now,
+    );
+    await controller.signInWithPassword('muse@example.com', 'secret');
+    final refreshing = controller.accessToken(forceRefresh: true);
+    final rejected = expectLater(refreshing, throwsA(isA<AuthFailure>()));
+    await controller.signOut();
+    store.value = session(access: 'new-login', refresh: 'new-login-refresh');
+    await controller.restore();
+    refresh.complete(
+      session(access: 'old-refresh', refresh: 'old-refresh-token'),
+    );
+    await rejected;
+    expect(await controller.accessToken(), 'new-login');
+    expect(store.value?.accessToken, 'new-login');
+    expect(controller.snapshot.isAuthenticated, isTrue);
+    controller.dispose();
+  });
+
   test('bootstrap failure does not persist the GoTrue session', () async {
     final store = _RecordingStore();
     final controller = GoTrueAuthenticationController(
@@ -320,19 +407,22 @@ void main() {
     expect(await controller.accessToken(), 'access-one');
   });
 
-  test('Mobile requires a verified durable session before sign-in succeeds', () async {
-    final controller = GoTrueAuthenticationController(
-      provider: _FakeProvider(signInResult: session()),
-      store: _ThrowingWriteStore(),
-      clock: () => now,
-      requirePersistedSession: true,
-    );
+  test(
+    'Mobile requires a verified durable session before sign-in succeeds',
+    () async {
+      final controller = GoTrueAuthenticationController(
+        provider: _FakeProvider(signInResult: session()),
+        store: _ThrowingWriteStore(),
+        clock: () => now,
+        requirePersistedSession: true,
+      );
 
-    await controller.signInWithPassword('muse@example.com', 'secret');
+      await controller.signInWithPassword('muse@example.com', 'secret');
 
-    expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.failure);
-    expect(controller.snapshot.failureCode, 'session_storage');
-  });
+      expect(controller.snapshot.phase, OpenMuseAuthenticationPhase.failure);
+      expect(controller.snapshot.failureCode, 'session_storage');
+    },
+  );
 
   test(
     'signup waits for email verification before creating a session',
@@ -481,6 +571,7 @@ final class _FakeProvider implements GoTrueAuthProvider {
     this.refreshFuture,
     this.refreshError,
     this.logoutError,
+    this.logoutFuture,
   });
 
   final GoTrueSession? signInResult;
@@ -489,6 +580,7 @@ final class _FakeProvider implements GoTrueAuthProvider {
   final Future<GoTrueSession>? refreshFuture;
   final Object? refreshError;
   final Object? logoutError;
+  final Future<void>? logoutFuture;
   int refreshCalls = 0;
   String? signInEmail;
   String? requestedCodeEmail;
@@ -531,6 +623,7 @@ final class _FakeProvider implements GoTrueAuthProvider {
       const GoTrueUser(id: 'user-1', email: 'muse@example.com');
   @override
   Future<void> logout(String accessToken) async {
+    if (logoutFuture != null) await logoutFuture;
     if (logoutError != null) throw logoutError!;
   }
 

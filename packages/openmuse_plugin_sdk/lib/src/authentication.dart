@@ -17,10 +17,18 @@ final class OpenMuseAuthenticatedIdentity {
   const OpenMuseAuthenticatedIdentity({
     required this.subject,
     required this.email,
+    this.phone,
   });
 
   final String subject;
   final String email;
+  final String? phone;
+  String? get contactLabel => email.isNotEmpty
+      ? email
+      : phone?.isNotEmpty == true
+      ? phone
+      : null;
+  String get displayLabel => contactLabel ?? subject;
 }
 
 @immutable
@@ -90,4 +98,20 @@ abstract interface class OpenMuseAuthenticationContributor {
     BuildContext context, {
     required Widget authenticatedChild,
   });
+}
+
+/// Optional methods owned by an authentication plugin. Capability discovery is
+/// explicit: login UI calls it only after consent, never during first render.
+enum OpenMuseSignInMethod { wechat, google, apple, phone }
+
+abstract interface class OpenMuseAlternativeAuthenticationController {
+  Set<OpenMuseSignInMethod> get signInMethods;
+  bool get discoveringSignInMethods;
+  bool get signInMethodsFailed;
+  Duration get phoneCodeCooldown;
+  Future<void> prepareSignInMethods();
+  Future<void> signInWithProvider(OpenMuseSignInMethod method);
+  Future<void> requestPhoneCode(String phone);
+  Future<void> verifyPhoneCode(String phone, String code);
+  void cancelAlternativeSignIn();
 }

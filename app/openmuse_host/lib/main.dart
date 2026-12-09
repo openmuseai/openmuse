@@ -729,6 +729,8 @@ Future<Widget> bootOpenMuseHost({
     ),
   );
   final authenticationController = GoTrueAuthenticationController(
+    signInPolicy: GoTrueSignInPolicy.fromConfig(runtimeConfig),
+    oauthBrowser: NativeGoTrueOAuthBrowser(),
     networkGuard: runtime.checkNetwork,
     provider: goTrueClient,
     store: authSessionStore,

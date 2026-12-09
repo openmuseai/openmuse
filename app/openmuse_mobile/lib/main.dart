@@ -112,6 +112,8 @@ Future<Widget> bootOpenMuseMobile(
   const secureValues = FlutterSecureValueStore();
   final deviceId = await _persistentMobileDeviceId(secureValues);
   final authentication = GoTrueAuthenticationController(
+    signInPolicy: GoTrueSignInPolicy.fromConfig(runtimeConfig),
+    oauthBrowser: NativeGoTrueOAuthBrowser(),
     networkGuard: runtime.checkNetwork,
     requirePersistedSession: true,
     provider: GoTrueHttpClient(
@@ -1286,7 +1288,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       strings: _buddy.strings,
       session: identity == null
           ? const MobileAccountSession.signedOut()
-          : MobileAccountSession.authenticated(identity.email),
+          : MobileAccountSession.authenticated(
+              identity.contactLabel ??
+                  _buddy.strings.format('auth.accountSectionTitle'),
+            ),
       apiOrigin: widget.cloudService.baseUri,
       accessToken: () => widget.authentication.accessToken(),
       refreshAccessToken: () =>

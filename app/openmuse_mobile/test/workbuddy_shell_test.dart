@@ -1,3 +1,4 @@
+import 'package:openmuse_mobile/workbuddy/workbuddy_workspace_picker.dart';
 import 'support/localized_test_app.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -88,13 +89,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('任务运行设置'), findsOneWidget);
       expect(find.text('设备'), findsOneWidget);
-      expect(find.text('工作空间'), findsOneWidget);
-      expect(find.text('连接 Desktop 后选择工作空间'), findsWidgets);
+      expect(find.byKey(const ValueKey('wb-pick-workspace')), findsNothing);
+      expect(find.byKey(const ValueKey('wb-pick-permission')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('wb-run-settings-close')));
       await tester.pumpAndSettle();
       expect(find.text('OpenMuse，与你一起创造'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('wb-menu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('wb-open-history')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wb-open-history')));
       await tester.pumpAndSettle();
       expect(find.text('新建任务'), findsOneWidget);
       expect(find.textContaining('任务 ('), findsNothing);
@@ -210,12 +214,27 @@ void main() {
     await tester.pumpWidget(
       localizedTestApp(
         theme: workBuddyTheme(),
-        home: WorkBuddyShell(controller: controller),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              key: const ValueKey('open-workspaces'),
+              child: const Text('Workspaces'),
+              onPressed: () async {
+                final selected = await showModalBottomSheet<String>(
+                  context: context,
+                  builder: (_) => WorkBuddyWorkspacePicker(
+                    workspaces: controller.workspacesFor(deviceId),
+                    selected: controller.selectedWorkspaceId,
+                  ),
+                );
+                if (selected != null) controller.selectWorkspace(selected);
+              },
+            ),
+          ),
+        ),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('wb-device-workspace')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('工作空间'));
+    await tester.tap(find.byKey(const ValueKey('open-workspaces')));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -225,6 +244,9 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Workspace 7'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Workspace 7'));
     await tester.pumpAndSettle();
     expect(controller.selectedWorkspaceId, 'dsh.workspace.7');
@@ -258,13 +280,75 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('my-account')));
     await tester.pumpAndSettle();
 
-    expect(find.text('欢迎使用 OpenMuse'), findsOneWidget);
-    expect(find.byKey(const ValueKey('auth.email')), findsOneWidget);
+    expect(find.byKey(const ValueKey('auth.start-email')), findsOneWidget);
+    expect(find.byKey(const ValueKey('auth.email')), findsNothing);
 
     authentication.authenticate();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('auth.email')), findsNothing);
     expect(find.byKey(const ValueKey('wb-tab-我的')), findsOneWidget);
+  });
+
+  testWidgets('switching accounts cannot restore another account draft', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = WorkBuddyController();
+    final authentication = _SignedOutAuth()..authenticate();
+    void restoreLocation() {
+      controller.upsertDevice(
+        const WbDevice(
+          id: 'paired.shared',
+          name: 'Desktop',
+          kind: WbDeviceKind.local,
+        ),
+      );
+      controller.replacePairedCatalog(
+        deviceId: 'paired.shared',
+        workspaces: const [
+          WbWorkspace(
+            id: 'same.workspace',
+            name: 'Workspace',
+            deviceId: 'paired.shared',
+          ),
+        ],
+        sessions: const [],
+      );
+      controller.selectDevice('paired.shared');
+      controller.selectWorkspace('same.workspace');
+    }
+
+    restoreLocation();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      authentication.dispose();
+    });
+    await tester.pumpWidget(
+      localizedTestApp(
+        home: WorkBuddyShell(
+          controller: controller,
+          authentication: authentication,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('wb-composer')),
+      'private account A draft',
+    );
+    authentication.authenticate(subject: 'account-b');
+    await tester.pumpAndSettle();
+    restoreLocation();
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('wb-composer')),
+    );
+    expect(field.controller!.text, isEmpty);
+    expect(find.text('private account A draft'), findsNothing);
   });
 
   testWidgets('restored account does not reopen Desktop binding', (
@@ -344,7 +428,7 @@ void main() {
       authentication.dispose();
     });
     await store.write(
-      'openmuse.mobile.desktop.${base64Url.encode(utf8.encode('user-1'))}',
+      'openmuse.mobile.desktop.local.${base64Url.encode(utf8.encode('user-1'))}',
       jsonEncode({
         'kind': 'desktop',
         'deviceRef': 'desktop-1',
@@ -382,7 +466,7 @@ void main() {
       final authentication = _SignedInAuth();
       final store = _MemoryValues();
       await store.write(
-        'openmuse.mobile.desktop.${base64Url.encode(utf8.encode('user-1'))}',
+        'openmuse.mobile.desktop.local.${base64Url.encode(utf8.encode('user-1'))}',
         jsonEncode({'kind': 'desktop', 'deviceRef': 'desktop-1'}),
       );
       final directory = AccountDeviceDirectoryController(
@@ -485,7 +569,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('wb-pick-device')));
     await tester.pumpAndSettle();
 
-    expect(find.text('云端'), findsNothing);
+    expect(find.text('云端'), findsOneWidget);
     expect(find.text('在线'), findsNothing);
     expect(find.text('重新连接'), findsOneWidget);
     expect(
@@ -846,11 +930,11 @@ final class _SignedOutAuth extends ChangeNotifier
   @override
   OpenMuseAuthenticationSnapshot get snapshot => _snapshot;
 
-  void authenticate() {
-    _snapshot = const OpenMuseAuthenticationSnapshot(
+  void authenticate({String subject = 'user-1'}) {
+    _snapshot = OpenMuseAuthenticationSnapshot(
       phase: OpenMuseAuthenticationPhase.authenticated,
       identity: OpenMuseAuthenticatedIdentity(
-        subject: 'user-1',
+        subject: subject,
         email: 'test_user1@example.com',
       ),
     );

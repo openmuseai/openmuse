@@ -90,6 +90,7 @@ final class ServiceDnsOverrides extends HttpOverrides {
           )
           .timeout(const Duration(seconds: 5));
       request.followRedirects = false;
+      request.headers.set(HttpHeaders.acceptHeader, 'application/dns-json');
       final response = await request.close().timeout(
         const Duration(seconds: 5),
       );

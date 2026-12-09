@@ -272,7 +272,7 @@ abstract class OpenMuseAuthLocalizations {
   /// Leading text of the terms sentence. Keep the trailing space.
   ///
   /// In en, this message translates to:
-  /// **'By continuing, you agree to our '**
+  /// **'I have read and agree to the '**
   String get agreementPrefix;
 
   /// Linked segment of the terms sentence.

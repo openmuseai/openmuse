@@ -46,6 +46,8 @@ PODS:
   - Flutter (1.0.0)
   - flutter_secure_storage (6.0.0):
     - Flutter
+  - flutter_web_auth_2 (5.0.0):
+    - Flutter
   - integration_test (0.0.1):
     - Flutter
   - keyboard_height_plugin (0.0.1):
@@ -81,6 +83,7 @@ DEPENDENCIES:
   - fjs (from `.symlinks/plugins/fjs/darwin`)
   - Flutter (from `Flutter`)
   - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
+  - flutter_web_auth_2 (from `.symlinks/plugins/flutter_web_auth_2/ios`)
   - integration_test (from `.symlinks/plugins/integration_test/ios`)
   - keyboard_height_plugin (from `.symlinks/plugins/keyboard_height_plugin/ios`)
   - openmuse_resource_clipboard (from `.symlinks/plugins/openmuse_resource_clipboard/ios`)
@@ -114,6 +117,8 @@ EXTERNAL SOURCES:
     :path: Flutter
   flutter_secure_storage:
     :path: ".symlinks/plugins/flutter_secure_storage/ios"
+  flutter_web_auth_2:
+    :path: ".symlinks/plugins/flutter_web_auth_2/ios"
   integration_test:
     :path: ".symlinks/plugins/integration_test/ios"
   keyboard_height_plugin:
@@ -145,6 +150,7 @@ SPEC CHECKSUMS:
   fjs: 779e458e31512d064ddaa9772a0cd7cb3b16a7c7
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   flutter_secure_storage: 1ed9476fba7e7a782b22888f956cce43e2c62f13
+  flutter_web_auth_2: 646fc9df97a01c59e5eea99b237da2c6360f8439
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
   keyboard_height_plugin: ef70a8181b29f27670e9e2450814ca6b6dc05b05
   openmuse_resource_clipboard: e5febd7fa3d4d05687b3d5763b87bc1ca08ebc76

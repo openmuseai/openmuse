@@ -237,7 +237,10 @@ final class _WebSessionPageState extends State<WebSessionPage> {
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('OpenMuse 账号'),
-      content: Text(widget.authentication.snapshot.identity?.email ?? ''),
+      content: Text(
+        widget.authentication.snapshot.identity?.contactLabel ??
+            stringsOf(context).format('auth.accountSectionTitle'),
+      ),
       actions: [
         TextButton(
           onPressed: () {
@@ -595,7 +598,8 @@ final class _WebSessionPageState extends State<WebSessionPage> {
       ),
       const SizedBox(height: 8),
       Text(
-        widget.authentication.snapshot.identity?.email ?? '',
+        widget.authentication.snapshot.identity?.contactLabel ??
+            stringsOf(context).format('auth.accountSectionTitle'),
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall,
       ),

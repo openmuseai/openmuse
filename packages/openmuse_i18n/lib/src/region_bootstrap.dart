@@ -37,6 +37,7 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
   RegionSelection? _selection;
   String? _chosen;
   Widget? _app;
+  InstalledRegion? _activeRegion;
   InstalledRegion? _consentRegion;
   bool _legalChecked = false;
   bool _busy = true, _failed = false;
@@ -90,11 +91,48 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
       _consentRegion = null;
       _busy = true;
     });
+    _activeRegion = region;
     final app = await widget.boot(
       region.bundle!,
       _locale.followsSystem ? null : _locale.tag,
     );
-    if (mounted) setState(() => _app = app);
+    if (mounted) {
+      setState(() {
+        _app = app;
+        _busy = false;
+      });
+    }
+  }
+
+  Future<void> _changeCountry(String id) async {
+    if (id == _activeRegion?.id ||
+        _busy ||
+        _selection!.release.fixedRegion != null ||
+        !_selection!.release.regions.any(
+          (region) => region.id == id && region.available,
+        )) {
+      return;
+    }
+    setState(() {
+      _app = null;
+      _busy = true;
+      _failed = false;
+      _legalChecked = false;
+    });
+    // Dispose the previous installation's adapters before booting another one.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    try {
+      final region = await _selection!.choose(id);
+      await _boot(region);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failed = true;
+        });
+      }
+    }
   }
 
   Future<void> _continue() async {
@@ -157,7 +195,15 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
 
   @override
   Widget build(BuildContext context) {
-    if (_app case final app?) return app;
+    if (_app case final app?) {
+      return OpenMuseServiceCountryScope(
+        region: _activeRegion!,
+        regions: _selection!.release.regions,
+        canChange: _selection!.release.fixedRegion == null,
+        onSelect: _changeCountry,
+        child: app,
+      );
+    }
     // Restore persisted choices before presenting an interactive onboarding
     // page. A returning user sees only the neutral launch surface during I/O.
     if (_busy && _consentRegion == null) {
@@ -333,4 +379,28 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
       ),
     );
   }
+}
+
+/// Only the installed release may offer countries or create a new service scope.
+/// Authentication surfaces use this before sign-in; UI language is independent.
+final class OpenMuseServiceCountryScope extends InheritedWidget {
+  const OpenMuseServiceCountryScope({
+    super.key,
+    required this.region,
+    required this.regions,
+    required this.canChange,
+    required this.onSelect,
+    required super.child,
+  });
+  final InstalledRegion region;
+  final List<InstalledRegion> regions;
+  final bool canChange;
+  final Future<void> Function(String id) onSelect;
+  static OpenMuseServiceCountryScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<OpenMuseServiceCountryScope>();
+  @override
+  bool updateShouldNotify(OpenMuseServiceCountryScope oldWidget) =>
+      oldWidget.region.id != region.id ||
+      oldWidget.canChange != canChange ||
+      oldWidget.regions != regions;
 }

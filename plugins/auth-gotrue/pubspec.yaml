@@ -7,6 +7,9 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  crypto: 3.0.7
+  flutter_web_auth_2: 5.1.0
+  flutter_web_auth_2_platform_interface: 5.0.0
   openmuse_runtime_config:
     path: ../../packages/openmuse_runtime_config
   openmuse_i18n:
