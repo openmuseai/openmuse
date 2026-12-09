@@ -67,6 +67,20 @@ void main() {
       }
 
       Finder key(String value) => find.byKey(ValueKey(value));
+      ButtonStyleButton providerButton() {
+        final entry = key('auth.provider-$provider');
+        final widget = tester.widget(entry);
+        if (widget is ButtonStyleButton) return widget;
+        return tester.widget<ButtonStyleButton>(
+          find.descendant(
+            of: entry,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is ButtonStyleButton,
+            ),
+          ),
+        );
+      }
+
       Finder myTab() {
         final shell = find.byType(WorkBuddyShell);
         if (shell.evaluate().isEmpty) return key('waiting-for-account-tab');
@@ -86,7 +100,10 @@ void main() {
         await app.main();
         final legal = key('legal-checkbox');
         await until(
-          () => legal.evaluate().isNotEmpty || myTab().evaluate().isNotEmpty,
+          () =>
+              legal.evaluate().isNotEmpty ||
+              myTab().evaluate().isNotEmpty ||
+              find.byType(OpenMuseLoginScreen).evaluate().isNotEmpty,
         );
         if (legal.evaluate().isNotEmpty) {
           expect(tester.widget<CheckboxListTile>(legal).value, isFalse);
@@ -94,10 +111,12 @@ void main() {
           await tester.pump();
           await tester.tap(key('legal-accept'));
         }
-        await until(() => myTab().evaluate().isNotEmpty);
-        await tester.tap(myTab());
-        await until(() => key('my-account').evaluate().isNotEmpty);
-        await tester.tap(key('my-account'));
+        if (find.byType(OpenMuseLoginScreen).evaluate().isEmpty) {
+          await until(() => myTab().evaluate().isNotEmpty);
+          await tester.tap(myTab());
+          await until(() => key('my-account').evaluate().isNotEmpty);
+          await tester.tap(key('my-account'));
+        }
         await until(
           () => find.byType(OpenMuseLoginScreen).evaluate().isNotEmpty,
         );
@@ -109,7 +128,18 @@ void main() {
         expect(auth.snapshot.isAuthenticated, isFalse);
         final agreement = key('auth.agreement');
         expect(tester.widget<Checkbox>(agreement).value, isFalse);
-        expect(key('auth.provider-$provider'), findsNothing);
+        expect(key('auth.provider-$provider'), findsOneWidget);
+        expect(providerButton().onPressed, isNull);
+        expect(auth.signInMethods, isEmpty);
+        expect(auth.discoveringSignInMethods, isFalse);
+        milestones.add('configured-option-disabled-before-consent');
+        await tester.tap(agreement);
+        await until(() => !auth!.discoveringSignInMethods);
+        await tester.tap(agreement);
+        await tester.pump();
+        expect(providerButton().onPressed, isNull);
+        expect(auth.signInMethods, isEmpty);
+        milestones.add('consent-revocation-disables-provider');
         await tester.tap(agreement);
         await until(() => !auth!.discoveringSignInMethods);
         diagnostics.addAll({
@@ -183,6 +213,7 @@ void main() {
           findsOneWidget,
           reason: 'Live provider is unavailable; see redacted diagnostics.',
         );
+        expect(providerButton().onPressed, isNotNull);
         milestones.add('consent-and-live-provider-discovery');
         await stage('ready-for-$provider');
 
