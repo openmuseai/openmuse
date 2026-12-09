@@ -2749,69 +2749,92 @@ final class _MainColumn extends StatelessWidget {
                         ),
                       ),
                     Expanded(
-                      key: const ValueKey('wb-body-pages'),
-                      child: _TabBody(
-                        controller: controller,
-                        onNewTask: onNewTask,
-                        conversation: conversation,
-                        pendingPrompt: pendingPrompt,
-                        homePage: homePage,
-                        workbenchPage: workbenchPage,
-                        workbenchKey: workbenchKey,
-                        appsEditing: appsEditing,
-                        managementReturn: managementReturn,
-                        minePage: minePage,
-                        discoverPage:
-                            RuntimeConfigScope.maybeOf(
-                                  context,
-                                )?.isEnabled(AppFeature.pluginMarket) ==
-                                false
-                            ? Center(
-                                child: Text(
-                                  stringsOf(context).commonFeatureUnavailable(),
-                                ),
-                              )
-                            : activeMarket?.buildMarketPage(
-                                embedded: true,
-                                mode: MobileMarketMode.discover,
-                                pluginRegistry: pluginRegistry,
-                                onOpenBuiltIn: onOpenBuiltIn,
-                                onManageWorkbench: () => controller
-                                    .selectAppsSection(AppsSection.overview),
-                                desktop:
-                                    pairedDesktop?.snapshot.connection == null
-                                    ? null
-                                    : PairedDesktopMarketClient(
-                                        origin: Uri.parse(
-                                          pairedDesktop!
-                                              .snapshot
-                                              .connection!
-                                              .session
-                                              .origin,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => Column(
+                          children: [
+                            Expanded(
+                              key: const ValueKey('wb-body-pages'),
+                              child: _TabBody(
+                                controller: controller,
+                                onNewTask: onNewTask,
+                                conversation: conversation,
+                                pendingPrompt: pendingPrompt,
+                                homePage: homePage,
+                                workbenchPage: workbenchPage,
+                                workbenchKey: workbenchKey,
+                                appsEditing: appsEditing,
+                                managementReturn: managementReturn,
+                                minePage: minePage,
+                                discoverPage:
+                                    RuntimeConfigScope.maybeOf(
+                                          context,
+                                        )?.isEnabled(AppFeature.pluginMarket) ==
+                                        false
+                                    ? Center(
+                                        child: Text(
+                                          stringsOf(
+                                            context,
+                                          ).commonFeatureUnavailable(),
                                         ),
-                                        grantRef: pairedDesktop!
-                                            .snapshot
-                                            .connection!
-                                            .grantRef,
-                                        expiresAtMs: pairedDesktop!
-                                            .snapshot
-                                            .connection!
-                                            .expiresAtMs,
+                                      )
+                                    : activeMarket?.buildMarketPage(
+                                        embedded: true,
+                                        mode: MobileMarketMode.discover,
+                                        pluginRegistry: pluginRegistry,
+                                        onOpenBuiltIn: onOpenBuiltIn,
+                                        onManageWorkbench: () =>
+                                            controller.selectAppsSection(
+                                              AppsSection.overview,
+                                            ),
+                                        desktop:
+                                            pairedDesktop
+                                                    ?.snapshot
+                                                    .connection ==
+                                                null
+                                            ? null
+                                            : PairedDesktopMarketClient(
+                                                origin: Uri.parse(
+                                                  pairedDesktop!
+                                                      .snapshot
+                                                      .connection!
+                                                      .session
+                                                      .origin,
+                                                ),
+                                                grantRef: pairedDesktop!
+                                                    .snapshot
+                                                    .connection!
+                                                    .grantRef,
+                                                expiresAtMs: pairedDesktop!
+                                                    .snapshot
+                                                    .connection!
+                                                    .expiresAtMs,
+                                              ),
                                       ),
                               ),
+                            ),
+                            if (showComposer && resourceDraft != null)
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  // References share the available body area;
+                                  // keyboard and large text must not push the
+                                  // composer or navigation below the viewport.
+                                  maxHeight: math.min(
+                                    constraints.maxHeight,
+                                    MediaQuery.viewInsetsOf(context).bottom > 0
+                                        ? 110.0
+                                        : 230.0,
+                                  ),
+                                ),
+                                child: SingleChildScrollView(
+                                  child: ResourceDraftStrip(
+                                    draft: resourceDraft!,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                    if (showComposer && resourceDraft != null)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.viewInsetsOf(context).bottom > 0
-                              ? 110
-                              : 230,
-                        ),
-                        child: SingleChildScrollView(
-                          child: ResourceDraftStrip(draft: resourceDraft!),
-                        ),
-                      ),
                     if (showComposer)
                       WorkBuddyComposer(
                         hasAttachments: resourceDraft?.isEmpty == false,

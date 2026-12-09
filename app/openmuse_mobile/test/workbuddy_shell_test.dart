@@ -569,7 +569,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('wb-pick-device')));
     await tester.pumpAndSettle();
 
-    expect(find.text('云端'), findsOneWidget);
+    // An unconfigured Cloud service must not be offered as a device.
+    expect(find.byKey(const ValueKey('cloud-device-choice')), findsNothing);
     expect(find.text('在线'), findsNothing);
     expect(find.text('重新连接'), findsOneWidget);
     expect(
