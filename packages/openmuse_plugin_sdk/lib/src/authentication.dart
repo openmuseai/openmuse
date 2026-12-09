@@ -104,6 +104,13 @@ abstract interface class OpenMuseAuthenticationContributor {
 /// explicit: login UI calls it only after consent, never during first render.
 enum OpenMuseSignInMethod { wechat, google, apple, phone }
 
+/// Optional, local-only catalogue for presenting sign-in choices before consent.
+/// Values come from the installed policy, never a network request. They describe
+/// configured choices, not verified availability or permission to authenticate.
+abstract interface class OpenMuseConfiguredSignInMethods {
+  Set<OpenMuseSignInMethod> get configuredSignInMethods;
+}
+
 abstract interface class OpenMuseAlternativeAuthenticationController {
   Set<OpenMuseSignInMethod> get signInMethods;
   bool get discoveringSignInMethods;

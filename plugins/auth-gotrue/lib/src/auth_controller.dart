@@ -29,7 +29,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         OpenMuseAuthenticationController,
         OpenMuseEmailCodeAuthenticationController,
         OpenMuseAccountAuthenticationController,
-        OpenMuseAlternativeAuthenticationController {
+        OpenMuseAlternativeAuthenticationController,
+        OpenMuseConfiguredSignInMethods {
   GoTrueAuthenticationController({
     required GoTrueAuthProvider provider,
     required AuthSessionStore store,
@@ -66,6 +67,14 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Future<void> _persistenceTail = Future.value();
   @override
   Set<OpenMuseSignInMethod> get signInMethods => _methods;
+  @override
+  Set<OpenMuseSignInMethod> get configuredSignInMethods => Set.unmodifiable(
+    signInPolicy.methods.where(
+      (method) =>
+          method == OpenMuseSignInMethod.google ||
+          method == OpenMuseSignInMethod.apple,
+    ),
+  );
   @override
   bool get discoveringSignInMethods => _discoveringMethods;
   @override
