@@ -261,6 +261,15 @@
       "classification": "protocol",
       "owner": "authentication-platform",
       "reason": "Native OAuth loopback redirect identity in the Windows/Linux adapter. Listener binds only loopbackIPv4 and verifies exact origin/path and transaction nonce; this registered redirect is not a backend or region selector. Restricted to this file, value and one occurrence; no arbitrary HTTP destination exception."
+    },
+    {
+      "file": "plugins/auth-gotrue/server/aliyun-sms-hook/src/volcengine.mjs",
+      "rule": "absolute-url",
+      "value": "https://${host}/?${query}",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "authentication-platform",
+      "reason": "Server-only Volcengine SendSms wire adapter: host, action, API version and signing scope are fixed protocol constants; credentials, sign and template come from server secret/config files. Signature is checked against the independent SDK fixture. Restricted to this file, literal and one occurrence; not a Client service/region selector."
     }
   ]
 }
