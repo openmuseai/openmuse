@@ -14,6 +14,7 @@ export 'src/mcp_app_document.dart';
 export 'src/resource_agent_broker.dart';
 export 'src/resource_extension_session.dart';
 export 'src/authentication.dart';
+export 'src/startup_trace.dart';
 export 'src/mobile_workbench.dart';
 export 'src/resource_capabilities.dart';
 export 'src/resource_session_owners.dart';

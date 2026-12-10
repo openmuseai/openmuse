@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "date": "2026-11-17",
+  "timezone": "Asia/Shanghai",
+  "overall": "Desktop and OPPO market lifecycle/navigation passed; Developer ID profile-backed normal Desktop restored Keychain session after quit/restart",
+  "source": {
+    "branch": "codex/code-navigation-market-e2e",
+    "baseline": "093207c7",
+    "pairedErrorFix": "ded2af5e",
+    "accountScopeTrace": "ef87de49",
+    "localSigningProfileGate": "9b101c02"
+  },
+  "catalog": {
+    "scope": "application-signed curated snapshot",
+    "publicRegistryPublished": false,
+    "artifactFilesVerified": 193
+  },
+  "desktop": {
+    "version": "1.0.1",
+    "build": 111712,
+    "normalDomesticReleaseInstalled": true,
+    "nodeVersion": "22.22.2",
+    "deepStrictSignatureVerified": true,
+    "keychainSessionPersistenceVerified": true,
+    "finalManagementRefreshVerified": true,
+    "developerIdProfileBacked": true,
+    "installedPathRestartVerified": true,
+    "mobileReconnectAfterRestartVerified": true,
+    "timestamped": false,
+    "notarized": false
+  },
+  "android": {
+    "model": "OPPO PKM110",
+    "android": 16,
+    "package": "com.openmuseai.mobile",
+    "version": "1.0.1",
+    "versionCode": 111710,
+    "normalReleaseInstalled": true,
+    "debuggable": false,
+    "dataCleared": false,
+    "apkSha256": "972a724adfc7d5c725449ab6b78f9fa9ae18f4b959d96346596568cb465d266d"
+  },
+  "ui": {
+    "sameDomesticAccountVerified": true,
+    "desktopLifecycle": true,
+    "androidLifecycle": true,
+    "mobileInstalledHostInventory": true,
+    "mobileEnableObservedOnDesktop": true,
+    "dartDefinitionMethodReturnBoth": true,
+    "typescriptDefinitionMethodReturnBoth": true,
+    "javascriptDefinitionMethodReturnBoth": true,
+    "treeSitterBoth": true,
+    "mobileChineseFileLine120": true,
+    "desktopLine120RepeatedThisRound": true,
+    "afterReinstallQueryOnAndroid": true,
+    "ownedLanguageProcessesAfterDisable": 0
+  },
+  "tests": {
+    "previousUniquePassing": 56,
+    "mobileDiscoverAndInstalledHttpWidgets": 2,
+    "resourceMediaType": 2,
+    "viewer": 7,
+    "newNativeToPairedDomainFailureHttp": 1,
+    "uniquePassingTotal": 71,
+    "finalFailures": 0,
+    "finalSkipped": 0,
+    "localSigningPolicy": 3
+  },
+  "finalState": {
+    "revision": 49,
+    "plugins": {
+      "com.openmuse.code-navigation": {
+        "version": "0.1.1",
+        "enabled": false,
+        "detected": true
+      },
+      "com.openmuse.code-navigation.dart": {
+        "version": "0.1.0",
+        "enabled": true,
+        "detected": true
+      },
+      "com.openmuse.code-navigation.typescript": {
+        "version": "0.1.0",
+        "enabled": true,
+        "detected": true
+      }
+    },
+    "idleSeconds": 120,
+    "maxInstances": 2,
+    "normalAppsRetained": true
+  },
+  "pending": [
+    "Large-workspace cold/hot P95 and RSS/CPU gates",
+    "Public market publishing via release pipeline",
+    "Investigate unreproduced first profile-candidate post-login loading delay; subsequent candidate and installed-path restarts recovered normally"
+  ],
+  "privacy": {
+    "credentialsInArtifacts": false,
+    "sessionJournalEdited": false,
+    "registryStateInjected": false,
+    "newTestEntryApkInstalled": false,
+    "independentQaAppStopped": false
+  }
+}

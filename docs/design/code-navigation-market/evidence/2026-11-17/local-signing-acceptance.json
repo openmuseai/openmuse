@@ -1,0 +1,20 @@
+{
+  "kind": "local-desktop-keychain-candidate",
+  "bundleId": "com.openmuseai.office",
+  "build": "111712",
+  "teamId": "SDPXS943DW",
+  "profileSha256": "f97f2e148753b8adcb2e2bd656e3a49c67e7cfdc87cd8a1bb4c8f3519dbdb538",
+  "certificateSha1": "FBE369E457300462973A9530F04D646EC71E4D32",
+  "profileExpiration": "2044-11-12T07:19:10Z",
+  "sourceExecutableSha256": "0792a0579ee65fb72ae3d9627be1fcab3877d070ef817f71cba9986b58900559",
+  "signedExecutableSha256": "b86dd437cc2539cbd12e471c125535d2803e6092dd7997a63851cb637df2208f",
+  "deepStrictSignatureVerified": true,
+  "osLaunchVerified": true,
+  "timestamped": false,
+  "notarized": false,
+  "published": false,
+  "keychainSessionRestoredAfterQuit": true,
+  "installedPathRestartVerified": true,
+  "mobileManagementReconnectVerified": true,
+  "accountWorkspaceRestoreMsObserved": 16
+}

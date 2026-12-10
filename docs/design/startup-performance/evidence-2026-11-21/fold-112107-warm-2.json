@@ -1,0 +1,26 @@
+{
+  "mode": "warm",
+  "pid": 11871,
+  "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: com.openmuseai.mobile/.MainActivity\nWaitTime: 23\nComplete\n",
+  "observedStartCallMs": 98.667,
+  "settleSeconds": 4,
+  "events": [
+    {
+      "kind": "startup",
+      "flow": "12",
+      "stage": "mobile.lifecycle.resumed",
+      "elapsedMs": 0,
+      "processElapsedMs": 66177,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "12",
+      "stage": "mobile.resume.frame",
+      "elapsedMs": 7,
+      "processElapsedMs": 66185,
+      "ok": true
+    }
+  ],
+  "selection": "Latest controlled resume flow only; installed package UID selected and same PID verified"
+}

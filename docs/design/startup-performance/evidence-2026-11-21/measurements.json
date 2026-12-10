@@ -1,0 +1,178 @@
+{
+  "desktopBuild": 112106,
+  "mobilePendingBuild": null,
+  "android112105Sha256": "94ff4c0a638fa3e3d2ecd4befbc7e9e16c6d217003bf4100d578087d7a1f0b1f",
+  "desktopSignedExecutableSha256": "43e142103898bf3f7de9bf1c869057a3f6805a8242d700ba931be4e4e57d1162",
+  "desktopLocalSigning": {
+    "deepStrictSignatureVerified": true,
+    "uiLaunchVerified": true,
+    "notarized": false,
+    "published": false
+  },
+  "desktopCold": [
+    {
+      "sample": 1,
+      "processToDshHttpReadyMs": 8643.312,
+      "dartToDshHttpReadyMs": 3566,
+      "authRestoreMs": 8,
+      "accountReadyMs": 45,
+      "dshSpawns": 1
+    },
+    {
+      "sample": 2,
+      "processToDshHttpReadyMs": 2261.708,
+      "dartToDshHttpReadyMs": 2073,
+      "authRestoreMs": 8,
+      "accountReadyMs": 25,
+      "dshSpawns": 1
+    },
+    {
+      "sample": 3,
+      "processToDshHttpReadyMs": 4398.253,
+      "dartToDshHttpReadyMs": 4194,
+      "authRestoreMs": 9,
+      "accountReadyMs": 27,
+      "dshSpawns": 1
+    }
+  ],
+  "desktopWarm": [
+    {
+      "flow": "10",
+      "resumeFrameMs": 16
+    },
+    {
+      "flow": "14",
+      "resumeFrameMs": 10
+    },
+    {
+      "flow": "19",
+      "resumeFrameMs": 3
+    }
+  ],
+  "foldDevice": {
+    "model": "PLP110",
+    "android": 16,
+    "resolution": "2248x2480",
+    "installedBuild": 112107,
+    "authenticatedAccountVerifiedInUI": true,
+    "normalReleaseSignatureVerified": true,
+    "firstLoginBuild": 112106,
+    "firstLoginMs": {
+      "password": 570,
+      "bootstrap": 333,
+      "verifiedPersist": 3
+    },
+    "earlierLoginFailuresMs": [
+      23455,
+      21001,
+      15365
+    ],
+    "tokenHttp504Observed": true,
+    "deviceApi401RefreshObserved": true,
+    "manualDevicePickerOpensAfterFix": true,
+    "targetDesktopSwitchVerified": false,
+    "finalReconnectPassed": false,
+    "lastAdbState": "new foldable disconnected again after startup samples; older OPPO not operated"
+  },
+  "android112106Sha256": "6a8be8754737374b4f4269f04af02d269a43f238f6896e13bf912c0ef10e7de1",
+  "desktopSourceCommit": "24820453",
+  "mobileSourceCommit": "7b72b46b",
+  "diagnosticsSourceCommit": "095a59ea",
+  "oldOppoRetainedBuild": 112104,
+  "mobileRetainedBuild": 112107,
+  "legacyMobileReferenceBuild": 112103,
+  "legacyMobileCold": [
+    {
+      "sample": 1,
+      "pid": 6251,
+      "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 406\nWaitTime: 430\nComplete",
+      "authRestoreMs": 354,
+      "bootComposedMs": 487
+    },
+    {
+      "sample": 2,
+      "pid": 6523,
+      "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 343\nWaitTime: 354\nComplete",
+      "authRestoreMs": 289,
+      "bootComposedMs": 435
+    },
+    {
+      "sample": 3,
+      "pid": 6784,
+      "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 354\nWaitTime: 361\nComplete",
+      "authRestoreMs": 269,
+      "bootComposedMs": 446
+    }
+  ],
+  "legacyMobileWarm": [
+    {
+      "sample": 1,
+      "pid": 6784,
+      "resumeFrameMs": 8
+    },
+    {
+      "sample": 2,
+      "pid": 6784,
+      "resumeFrameMs": 8
+    },
+    {
+      "sample": 3,
+      "pid": 6784,
+      "resumeFrameMs": 7
+    }
+  ],
+  "mobileCold": [
+    {
+      "sample": 1,
+      "pid": 31289,
+      "firstFrameMs": 698,
+      "bootComposedMs": 4357,
+      "authRestoreMs": null,
+      "restoreSampleComplete": false
+    },
+    {
+      "sample": 2,
+      "pid": 8229,
+      "firstFrameMs": 329,
+      "bootComposedMs": 3495,
+      "authRestoreMs": 4,
+      "restoreSampleComplete": true
+    },
+    {
+      "sample": 3,
+      "pid": 11871,
+      "firstFrameMs": 350,
+      "bootComposedMs": 3491,
+      "authRestoreMs": 4,
+      "restoreSampleComplete": true
+    }
+  ],
+  "mobileWarm": [
+    {
+      "sample": 1,
+      "pid": 11871,
+      "flow": "7",
+      "resumeFrameMs": 8
+    },
+    {
+      "sample": 2,
+      "pid": 11871,
+      "flow": "12",
+      "resumeFrameMs": 7
+    },
+    {
+      "sample": 3,
+      "pid": 11871,
+      "flow": "14",
+      "resumeFrameMs": 8
+    }
+  ],
+  "android112107Sha256": "3fc9b44ea7f20d31d72e408265377f5df85fa3d1f83d4097a9e3a4cf06af3173",
+  "serverSourceReview": {
+    "localRelaySha256": "04f44b7a724c9b910cfc6a913b0377aa0971bb418e3dcdd442ac502fb23b1f42",
+    "candidateIssue": "GoTrue verifier returns None on all upstream exceptions; directory maps None to 401",
+    "deployedVersionVerified": false,
+    "readOnlySshExit": 255,
+    "remoteChangesMade": false
+  }
+}

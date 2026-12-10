@@ -1,0 +1,41 @@
+{
+  "mode": "cold",
+  "pid": 31289,
+  "activityManager": "Starting: Intent { cmp=com.openmuseai.mobile/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.openmuseai.mobile/.MainActivity\nTotalTime: 698\nWaitTime: 712\nComplete\n",
+  "observedStartCallMs": 786.414,
+  "settleSeconds": 4,
+  "events": [
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 0,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "1",
+      "stage": "mobile.boot.composed",
+      "elapsedMs": 4357,
+      "processElapsedMs": 4357,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.restore.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 4411,
+      "ok": true
+    },
+    {
+      "kind": "startup",
+      "flow": "2",
+      "stage": "auth.keychain_read.begin",
+      "elapsedMs": 0,
+      "processElapsedMs": 4411,
+      "ok": true
+    }
+  ]
+}

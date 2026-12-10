@@ -5,6 +5,39 @@ import 'package:openmuse_host/src/host/account_storage.dart';
 import 'package:openmuse_host/src/host/workspace_controller.dart';
 
 void main() {
+  test(
+    'login tolerates a disappeared saved mount and loads healthy mounts',
+    () async {
+      final support = await Directory.systemTemp.createTemp('login-mount-');
+      addTearDown(() => support.delete(recursive: true));
+      final first = HostAccountStorage(
+        supportPath: support.path,
+        subject: 'first',
+      );
+      final next = HostAccountStorage(
+        supportPath: support.path,
+        subject: 'next',
+      );
+      final healthy = await Directory('${support.path}/healthy').create();
+      await File('${healthy.path}/visible.md').writeAsString('visible');
+      final mounts = WorkspaceMountStore(File(next.mountsPath));
+      await mounts.save(['${support.path}/disappeared', healthy.path]);
+      final controller = LocalWorkspaceController(
+        rootPath: first.workspacePath,
+        initialResources: const [],
+      );
+      addTearDown(controller.dispose);
+      await controller.switchStorage(
+        rootPath: next.workspacePath,
+        mountStore: mounts,
+        versionStore: LocalVersionStore(Directory(next.versionsPath)),
+      );
+      expect(controller.search('visible.md'), hasLength(1));
+      expect(controller.rootPath, next.workspacePath);
+      expect(await mounts.load(), contains('${support.path}/disappeared'));
+    },
+  );
+
   test('switching subjects clears Project and DSH workspace state', () async {
     final support = await Directory.systemTemp.createTemp('openmuse-account-');
     addTearDown(() => support.delete(recursive: true));

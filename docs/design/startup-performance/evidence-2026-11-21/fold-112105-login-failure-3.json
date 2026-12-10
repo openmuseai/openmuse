@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "startup",
+    "flow": "5",
+    "stage": "auth.password.begin",
+    "elapsedMs": 0,
+    "processElapsedMs": 387494,
+    "ok": true
+  },
+  {
+    "kind": "startup",
+    "flow": "5",
+    "stage": "auth.password.end",
+    "elapsedMs": 15365,
+    "processElapsedMs": 402860,
+    "ok": false
+  }
+]

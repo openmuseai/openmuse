@@ -35,6 +35,8 @@ import 'workbuddy_icons.dart';
 import 'workbuddy_models.dart';
 import 'workbuddy_theme.dart';
 
+enum _DesktopCatalogLoad { ready, unavailable, rejected, cancelled }
+
 final class _SavedDesktop {
   const _SavedDesktop({required this.kind, this.deviceRef, this.workspaceId});
 
@@ -145,6 +147,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   final List<String> _recentNativeSessionIds = [];
   String? _nativeConnectionKey;
   MobileDshConnection? _dshConnection;
+  bool _catalogUnavailable = false;
   MobileDshRecentMessages? _recentMessages;
   String? _pendingSessionId;
   String? _pendingPrompt;
@@ -496,10 +499,13 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     });
   }
 
-  Future<void> _promptBindDesktop() async {
+  Future<void> _promptBindDesktop({bool allowSwitch = false}) async {
     final localeStrings = stringsOf(context);
 
-    if (!mounted || widget.pairedDesktop?.snapshot.connection != null) return;
+    if (!mounted ||
+        (!allowSwitch && widget.pairedDesktop?.snapshot.connection != null)) {
+      return;
+    }
     unawaited(
       widget.pairedDesktop?.directory?.refresh() ?? Future<void>.value(),
     );
@@ -678,6 +684,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             : null);
     if (ref == null) return Future<void>.value();
     if (!force &&
+        !_catalogUnavailable &&
         connection != null &&
         connection.deviceRef == ref &&
         connection.expiresAtMs >
@@ -719,24 +726,11 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     PairedDesktopMobileController paired,
     String deviceRef,
   ) async {
-    final originalGrantRef = paired.snapshot.connection?.grantRef;
-    var attempted = false;
     while (mounted &&
         _appForeground &&
         identical(widget.pairedDesktop, paired)) {
       if (widget.authentication?.snapshot.isAuthenticated == false ||
           controller.selectedDeviceId != 'paired.$deviceRef') {
-        return;
-      }
-      final current = paired.snapshot.connection;
-      if (attempted &&
-          current?.deviceRef == deviceRef &&
-          current?.grantRef != originalGrantRef &&
-          paired.snapshot.failureMessage == null &&
-          current!.expiresAtMs >
-              DateTime.now()
-                  .add(const Duration(minutes: 1))
-                  .millisecondsSinceEpoch) {
         return;
       }
       try {
@@ -750,7 +744,6 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           (device) => device.deviceRef == deviceRef,
         );
         if (devices.isNotEmpty && devices.first.online) {
-          attempted = true;
           final connected = await paired.connectDevice(
             devices.first,
             force: true,
@@ -758,8 +751,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           if (!mounted || !identical(widget.pairedDesktop, paired)) return;
           final connection = paired.snapshot.connection;
           if (connected && connection != null) {
-            unawaited(_publishDesktopCatalog(connection, 'paired.$deviceRef'));
-            return;
+            final ready = await _publishDesktopCatalog(
+              connection,
+              'paired.$deviceRef',
+              recover: false,
+            );
+            if (ready != _DesktopCatalogLoad.unavailable) return;
           }
         }
       } on Object catch (error) {
@@ -871,7 +868,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     final localeStrings = stringsOf(context);
 
     if (widget.pairedDesktop?.directory != null) {
-      await _promptBindDesktop();
+      await _promptBindDesktop(allowSwitch: true);
       return;
     }
     final picked = await showModalBottomSheet<String>(
@@ -953,19 +950,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     controller.selectDevice(picked);
   }
 
-  Future<void> _publishDesktopCatalog(
+  Future<_DesktopCatalogLoad> _publishDesktopCatalog(
     PairedDesktopConnection connection,
-    String deviceId,
-  ) async {
+    String deviceId, {
+    bool recover = true,
+  }) async {
     final localeStrings = stringsOf(context);
 
     final transport = _dshConnection;
     if (transport == null ||
         widget.pairedDesktop?.snapshot.connection?.grantRef !=
             connection.grantRef) {
-      return;
+      return _DesktopCatalogLoad.cancelled;
     }
     final client = transport.client;
+    final span = client.trace.start('mobile.catalog_load');
+    var verified = false;
     try {
       await client.initialize();
       final values = await Future.wait<Object>([
@@ -974,7 +974,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       ]);
       final workspaces = values[0] as List<DshNativeWorkspaceSummary>;
       final sessions = values[1] as List<DshNativeSessionSummary>;
-      if (!mounted) return;
+      if (!mounted ||
+          widget.pairedDesktop?.snapshot.connection?.grantRef !=
+              connection.grantRef ||
+          controller.selectedDeviceId != deviceId) {
+        return _DesktopCatalogLoad.cancelled;
+      }
       final byId = {for (final session in sessions) session.sessionId: session};
       controller.replacePairedCatalog(
         deviceId: deviceId,
@@ -1010,8 +1015,33 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         ],
       );
       _applySavedWorkspace();
+      _catalogUnavailable = false;
+      verified = true;
+      return _DesktopCatalogLoad.ready;
     } catch (error) {
-      debugPrint('OpenMuse desktop catalog: $error');
+      debugPrint('OpenMuse desktop catalog: ${error.runtimeType}');
+      final retryable =
+          error is DshNativeGatewayException &&
+          const {401, 502, 503, 504}.contains(error.statusCode);
+      if (mounted &&
+          controller.selectedDeviceId == deviceId &&
+          widget.pairedDesktop?.snapshot.connection?.grantRef ==
+              connection.grantRef) {
+        _catalogUnavailable = retryable;
+        if (recover && retryable) {
+          unawaited(
+            _restoreDesktopConnection(
+              deviceRef: connection.deviceRef,
+              force: true,
+            ),
+          );
+        }
+      }
+      return retryable
+          ? _DesktopCatalogLoad.unavailable
+          : _DesktopCatalogLoad.rejected;
+    } finally {
+      span.end(ok: verified);
     }
   }
 
@@ -1997,8 +2027,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                   widget.resources!.draft.attach(record);
                                   controller.selectTab(WbTab.tasks);
                                 } on Object catch (error) {
-                                  if (mounted)
+                                  if (mounted) {
                                     showResourceError(context, error);
+                                  }
                                 }
                               },
                             ),
