@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import plistlib
+import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,11 @@ def inspect(root, app=None):
         report['blockers'].append({'lanes': lanes, 'code': code, 'detail': detail})
 
     both = ['macos-store-us', 'macos-direct-us']
+    free = shutil.disk_usage(root).free
+    report['diskSpace'] = {'freeBytes': free, 'minimumBuildFreeBytes': 10 * 1024**3}
+    if free < 10 * 1024**3:
+        block(both, 'insufficient-disk-space',
+              f'{free / 1024**3:.1f} GiB free; release builds require at least 10 GiB.')
     texts = {}
     for relative in files:
         path = root / relative

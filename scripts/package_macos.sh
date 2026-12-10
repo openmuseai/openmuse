@@ -86,6 +86,15 @@ esac
 }
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+# Native builds, staging and the final app copy need several GiB of scratch
+# space. Fail before writing rather than exhausting the host's shared volume.
+python3 - "$repo_root" <<'PY'
+import shutil, sys
+free = shutil.disk_usage(sys.argv[1]).free
+required = 10 * 1024**3
+if free < required:
+    raise SystemExit(f'macOS packaging stopped: {free / 1024**3:.1f} GiB free; at least 10 GiB required. Free space before rebuilding.')
+PY
 app_root="$repo_root/app/openmuse_host"
 dist_root="$repo_root/dist"
 app_path="$app_root/build/macos/Build/Products/${product_dir}/OpenMuse.app"
@@ -177,6 +186,9 @@ if [[ "${OPENMUSE_CLEAN_BUILD:-1}" == "1" ]]; then
   flutter clean
 fi
 flutter pub get
+mkdir -p "$app_root/macos/Flutter/ephemeral"
+printf 'OPENMUSE_DISTRIBUTION_CHANNEL = %s\n' "$distribution" > \
+  "$app_root/macos/Flutter/ephemeral/OpenMuse-Distribution.xcconfig"
 flutter analyze
 if [[ "$skip_tests" -eq 0 ]]; then
   flutter test
@@ -190,9 +202,22 @@ if [[ "$distribution" == app-store ]]; then
 fi
 if [[ -n "$build_name" ]]; then flutter_build_args+=("--build-name=$build_name"); fi
 if [[ -n "$build_number" ]]; then flutter_build_args+=("--build-number=$build_number"); fi
-flutter build macos "${flutter_build_args[@]}"
+if [[ "$distribution" == app-store ]]; then
+  # The bundled Notes kernel currently supports Apple Silicon. Do not ship an
+  # untested Intel slice that cannot load the native document engine.
+  FLUTTER_XCODE_ARCHS=arm64 FLUTTER_XCODE_EXCLUDED_ARCHS=x86_64 \
+    flutter build macos "${flutter_build_args[@]}"
+else
+  flutter build macos "${flutter_build_args[@]}"
+fi
 /usr/libexec/PlistBuddy -c "Add :OpenMuseDistributionChannel string $distribution" "$app_path/Contents/Info.plist" || \
   /usr/libexec/PlistBuddy -c "Set :OpenMuseDistributionChannel $distribution" "$app_path/Contents/Info.plist"
+if [[ "$distribution" == app-store ]]; then
+  install -m 644 "$app_root/macos/Runner/PrivacyInfo.xcprivacy" \
+    "$app_path/Contents/Resources/PrivacyInfo.xcprivacy"
+  python3 "$repo_root/scripts/release/stage-macos-store-menu.py" \
+    --client "$repo_root" --app "$app_path"
+fi
 
 if (( pdf_selected )); then
   pdf_native_assets="$app_path/Contents/Frameworks/App.framework/Resources/flutter_assets/packages/pdf_rebuild_flutter/assets/native"
@@ -293,6 +318,9 @@ output.write_text(json.dumps({
     'sha256': hashlib.sha256(bundle.read_bytes()).hexdigest(),
 }, indent=2) + '\n')
 PY
+  if [[ "$distribution" == app-store ]]; then
+    python3 "$repo_root/scripts/release/stage-macos-fixed-mcp.py" --root "$pptx_dest"
+  fi
 fi
 
 # The CLI plugin ships a native launcher beside the GUI. It remains callable
@@ -371,8 +399,9 @@ mkdir -p "$update_dest"
 install -m 755 "$repo_root/scripts/update/install_macos.sh" "$update_dest/install_macos.sh"
 if [[ "$distribution" == app-store ]]; then
   # Slides uses the bundled Node interpreter and its self-contained server.
-  # The Store document workspace does not ship the local agent/package manager.
-  rm -rf "$update_dest" "$bundled_helix" "$dsh_dest/node_modules"
+  # Fixed DSH composition retains the desktop panel without package management.
+  install -m 644 "$repo_root/plugins/dsh-agent/assets/store-runner.mjs" "$dsh_dest/node_modules/openmuse-store-runner.mjs"
+  rm -rf "$update_dest" "$dsh_dest/node_modules/pnpm" "$dsh_dest/node_modules/.bin/pnpm" "$dsh_dest/node_modules/.bin/pnpx"
   codesign --force --sign - --entitlements "$app_root/macos/Runner/$entitlement_file" "$app_path"
 fi
 
