@@ -16,6 +16,7 @@ import 'src/dsh_workspace_sync.dart';
 import 'src/plugin_interaction.dart';
 
 export 'src/dsh_sidecar.dart';
+export 'src/managed_model.dart' show ManagedModelAccount;
 export 'src/dsh_web_view.dart' show DshNativeOverlay, DshPopupRouteObserver;
 export 'src/plugin_interaction.dart' show PluginInteraction;
 
@@ -320,7 +321,7 @@ final class OpenMuseDshPlugin
           const SizedBox(height: 8),
           Text('状态：${supervisor.state.name}'),
           Text('运行时：${supervisor.cliPath == null ? '未配置' : '已配置'}'),
-          const Text('模型供应商与模型可在 DSH 启动后设置；启动不要求 DeepSeek API Key。'),
+          const Text('登录并启用托管 AI 后，可在工作台查看积分和会员状态。'),
           if (DshSidecarSupervisor.requiresAiSharingConsent &&
               supervisor.aiSharingAllowed)
             TextButton(

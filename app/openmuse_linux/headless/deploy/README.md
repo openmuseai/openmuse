@@ -35,4 +35,4 @@ Linux 小内存试点配置 `hostMemoryReserveMiB: 256`。创建租约前读取�
 
 ## 模型接口
 
-默认使用 DeepSeek Anthropic Messages。OpenCode Go 可设为 `modelProtocol: "opencode-go"`，将 `modelOrigin` 设为 `https://opencode.ai/zen/go/v1`，`modelId` 和 `modelRecipient` 使用经过验证的模型与接收方名称。网关通过 OpenAI Chat Completions 转发，使用独立的随机会话标识，并把真实模型密钥保留在服务端。隔离运行时中的 DSH 只使用租约模型代理。
+设置服务端 modelPlatformOrigin，并通过受控环境注入 OPENMUSE_MODEL_PLATFORM_POOL_TOKEN。网关从该服务读取地区目录、告知和积分上限，在 Cloud 权限和用户确认后占用。OpenSandbox 只收到本次租约的 broker 地址和临时凭据、模型目录中的公开标识及上下文限制。临时 DSH overlay 放在工作区外。额度不足或目录变更时停止启动，取消或回收时关闭模型任务。网络白名单应仅覆盖现有内网文件服务和 broker。

@@ -2,37 +2,47 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
 import { timingSafeEqual, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const token = process.env.AGENT_ACCESS_TOKEN;
 if (!token || token.length < 32 || !process.env.DSH_BIN) throw Error('AGENT_CONFIG_REQUIRED');
 const workspace = process.env.AGENT_WORKSPACE || '/workspace';
 await mkdir(workspace, { recursive: true, mode: 0o700 });
 const dshHome = `${workspace}/.dsh`;
-const model = process.env.DSH_MODEL || 'deepseek-chat';
-let provider = 'deepseek-official';
-const args = [process.env.DSH_BIN, '--profile', 'sdk-minimal'];
-if (process.env.OPENMUSE_MODEL_PROTOCOL === 'opencode-go') {
-  provider = 'opencode-c';
-  const broker = new URL(process.env.OPENMUSE_MODEL_BROKER);
-  if (!['http:', 'https:'].includes(broker.protocol) || broker.username || broker.password ||
-      broker.search || broker.hash || !process.env.OPENMUSE_MODEL_TOKEN) throw Error('MODEL_BROKER_CONFIG_INVALID');
-  const baseURL = broker.href.replace(/\/$/, '') + '/v1';
-  await mkdir(dshHome, { mode: 0o700, recursive: true });
-  const patch = `${dshHome}/openmuse-model.yml`;
+const model = process.env.OPENMUSE_MODEL_ALIAS;
+const contextWindow = Number(process.env.OPENMUSE_MODEL_CONTEXT);
+const maxTokens = Number(process.env.OPENMUSE_MODEL_OUTPUT);
+const provider = 'openmuse-managed';
+const broker = new URL(process.env.OPENMUSE_MODEL_BROKER);
+if (!['http:', 'https:'].includes(broker.protocol) || broker.username || broker.password ||
+    broker.search || broker.hash || !/^[a-f0-9]{64}$/.test(process.env.OPENMUSE_MODEL_TOKEN ?? '') ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/.test(model ?? '') ||
+    !Number.isSafeInteger(contextWindow) || !Number.isSafeInteger(maxTokens) ||
+    maxTokens < 1 || contextWindow <= maxTokens) throw Error('MODEL_BROKER_CONFIG_INVALID');
+const modelDir = await mkdtemp(join(tmpdir(), 'openmuse-runtime-'));
+const patch = join(modelDir, 'runtime.patch.yml');
+try {
   await writeFile(patch, JSON.stringify([{ insert: [{
     id: 'llm-pi-ai', name: '@deepseek-ai/dsh-llm-pi-ai', config: { providers: {
       [provider]: {
-        api: 'openai-completions', apiKeyEnv: 'OPENMUSE_MODEL_TOKEN', baseURL,
-        models: [{ id: model, contextWindow: 32768, maxTokens: 4096 }],
+        api: 'openai-completions', apiKeyEnv: 'OPENMUSE_MODEL_TOKEN',
+        baseURL: broker.href.replace(/\/$/, '') + '/v1',
+        models: [{ id: model, contextWindow, maxTokens }],
         compat: { maxTokensField: 'max_tokens' },
       },
     } },
   }] }]), { mode: 0o600, flag: 'wx' });
-  args.push('--patch', patch);
+} catch (error) {
+  await rm(modelDir, { recursive: true, force: true });
+  throw error;
 }
+const args = [process.env.DSH_BIN, '--profile', 'sdk-minimal', '--patch', patch];
 const sessionId = randomUUID();
 const child = spawn(process.execPath, args, { cwd: workspace, detached: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, HOME: workspace, DSH_HOME: dshHome, DSH_TELEMETRY_DISABLED: '1' } });
+process.on('exit', () => rmSync(modelDir, { recursive: true, force: true }));
 let nextId = 0, ready = false, stopped = false, active = false, activity = Date.now(), eventSeq = 0, eventBytes = 0, prompts = 0;
 const pending = new Map(), events = [], streams = new Set();
 function emit(frame) {
@@ -116,6 +126,6 @@ await new Promise(resolve => server.listen(Number(process.env.AGENT_PORT || 8080
 try {
   // Measured gVisor/systrap cold initialization can exceed 15 seconds on 1 CPU.
   // Keep the startup budget bounded separately from subsequent RPC requests.
-  await rpc('initialize', { cwd: workspace, provider, model, maxTokens: 4096 }, 60000);
+  await rpc('initialize', { cwd: workspace, provider, model, maxTokens }, 60000);
   ready = true; emit({ method: 'lease.ready', params: { profile: 'sdk-minimal', sessionId } });
 } catch { stop('INITIALIZE_FAILED'); }

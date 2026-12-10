@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OpenSandboxProvider, modelEnvironment } from '../provider.mjs';
 const settings = { endpoint: 'http://localhost:8080/v1/', apiKey: 'backend-only', image: 'registry.example/openmuse@sha256:'+'a'.repeat(64), allowedEgress: ['shared.example','model.example'] };
-const lease = { leaseRef: 'b'.repeat(64), capability: 'delegated', sharedEndpoint: 'https://shared.example', modelEndpoint:'https://model.example', modelKey: 'test-model-key' };
+const lease = { leaseRef: 'b'.repeat(64), capability: 'delegated', sharedEndpoint: 'https://shared.example', brokerEndpoint:'https://model.example', brokerToken: 'a'.repeat(64), modelId: 'fixture-model', contextWindow: 1024, outputLimit: 512 };
 
 test('removal survives an ambiguous transport failure followed by already-removed', async () => {
   let attempts = 0;
@@ -27,13 +27,12 @@ test('removal never hides an authorization denial or retries forever', async () 
   }
 });
 
-test('OpenCode Go retains the SDK model and exposes only the lease broker token to the sandbox', () => {
-  assert.deepEqual(modelEnvironment({ ...lease, modelProtocol: 'opencode-go', modelId: 'deepseek-v4.1-flash' }), {
-    DSH_MODEL: 'deepseek-v4.1-flash',
-    OPENMUSE_MODEL_PROTOCOL: 'opencode-go',
-    OPENMUSE_MODEL_BROKER: 'https://model.example',
-    OPENMUSE_MODEL_TOKEN: 'test-model-key',
+test('sends only a catalog alias and a lease-scoped broker capability to the sandbox', () => {
+  assert.deepEqual(modelEnvironment(lease), {
+    OPENMUSE_MODEL_BROKER: 'https://model.example', OPENMUSE_MODEL_TOKEN: 'a'.repeat(64),
+    OPENMUSE_MODEL_ALIAS: 'fixture-model', OPENMUSE_MODEL_CONTEXT: '1024', OPENMUSE_MODEL_OUTPUT: '512',
   });
+  assert.throws(() => modelEnvironment({ ...lease, modelId: undefined }), /MANAGED_MODEL_CONFIG_INVALID/);
 });
 test('Docker lifecycle uses the published API and separate endpoint access headers', async () => {
   const calls=[];
