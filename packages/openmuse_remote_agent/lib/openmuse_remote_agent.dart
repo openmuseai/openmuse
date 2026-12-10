@@ -90,6 +90,7 @@ final class _Failure implements Exception {
 /// Cloud transport and state; the Host owns navigation, header and composer.
 final class RemoteAgentController extends ChangeNotifier {
   RemoteAgentController({required this.endpoint, this.workspaceId});
+  static const _taskSyncInterval = Duration(seconds: 5);
   final RemoteAgentEndpoint endpoint;
   final String? workspaceId;
   final _client = http.Client();
@@ -106,6 +107,8 @@ final class RemoteAgentController extends ChangeNotifier {
   int _epoch = 0;
   bool _loading = true, _sending = false, _busy = false, _reconnecting = false;
   bool _closed = false, _closing = false;
+  bool _taskViewVisible = false, _taskSyncInProgress = false;
+  Timer? _taskSyncTimer;
 
   bool _disposed = false;
   bool get mounted => !_disposed;
@@ -132,6 +135,15 @@ final class RemoteAgentController extends ChangeNotifier {
   Future<void> selectTask(Map<String, dynamic>? task, {String? workspace}) =>
       _selectTask(task, workspace: workspace);
   Future<void> cancel() => _stop();
+
+  /// The lease stream follows one runtime. An open task also has to notice
+  /// when a different device starts a new runtime for that task.
+  void setTaskViewVisible(bool visible) {
+    if (!mounted || _taskViewVisible == visible) return;
+    _taskViewVisible = visible;
+    _scheduleTaskSync(delay: Duration.zero);
+  }
+
   Future<bool> send(
     String text, {
     required Future<bool> Function(String) approve,
@@ -153,9 +165,86 @@ final class RemoteAgentController extends ChangeNotifier {
   void setState(VoidCallback update) {
     if (!mounted) return;
     update();
+    _scheduleTaskSync();
     _projectTranscript();
     notifyListeners();
   }
+
+  bool get _canSyncTask =>
+      mounted &&
+      _taskViewVisible &&
+      _task != null &&
+      _lease == null &&
+      !loading &&
+      !_sending;
+
+  void _scheduleTaskSync({Duration delay = _taskSyncInterval}) {
+    if (!_canSyncTask) {
+      _taskSyncTimer?.cancel();
+      _taskSyncTimer = null;
+    } else if (_taskSyncTimer == null && !_taskSyncInProgress) {
+      _taskSyncTimer = Timer(delay, () {
+        _taskSyncTimer = null;
+        unawaited(_syncTask());
+      });
+    }
+  }
+
+  Future<void> _syncTask() async {
+    if (!_canSyncTask) return;
+    final task = _task!;
+    final epoch = _epoch;
+    var nextDelay = _taskSyncInterval;
+    _taskSyncInProgress = true;
+    try {
+      final record = await _api.json(_client, 'GET', '/tasks/$task');
+      if (!_canSyncTask ||
+          epoch != _epoch ||
+          record['id'] != task ||
+          record['workspaceId'] != _selected) {
+        return;
+      }
+      final events = (record['events'] as List).cast<Map<String, dynamic>>();
+      final cursor = _lastSequence(events);
+      final active = record['activeLeaseRef'] as String?;
+      if (cursor < _cursor || (cursor == _cursor && active == null)) return;
+      setState(() {
+        _records
+          ..clear()
+          ..addAll(events);
+        _cursor = cursor;
+        _lease = active;
+        _status = null;
+        _closed = active == null;
+        _busy = active != null && _turnInProgress(events);
+      });
+      if (active != null) unawaited(_watch(active, ++_epoch));
+    } on Object {
+      // Keep the last successful transcript during a network interruption.
+      nextDelay = const Duration(seconds: 15);
+    } finally {
+      _taskSyncInProgress = false;
+      _scheduleTaskSync(delay: nextDelay);
+    }
+  }
+
+  int _lastSequence(List<Map<String, dynamic>> events) => events.fold<int>(
+    0,
+    (cursor, event) =>
+        cursor < (event['seq'] as int) ? event['seq'] as int : cursor,
+  );
+
+  bool _turnInProgress(List<Map<String, dynamic>> events) =>
+      events.lastWhere(
+        (event) => const [
+          'user.text',
+          'session.idle',
+          'turn.failed',
+          'lease.closed',
+        ].contains(event['method']),
+        orElse: () => const {},
+      )['method'] ==
+      'user.text';
 
   bool _loadedOnce = false;
   Future<void> _load() async {
@@ -253,11 +342,7 @@ final class RemoteAgentController extends ChangeNotifier {
           _records
             ..clear()
             ..addAll(history);
-          _cursor = history.fold<int>(
-            0,
-            (cursor, event) =>
-                (event['seq'] as int) > cursor ? event['seq'] as int : cursor,
-          );
+          _cursor = _lastSequence(history);
         });
         final value = await _api.json(_client, 'POST', '/leases', {
           'workspaceId': workspace,
@@ -424,12 +509,14 @@ final class RemoteAgentController extends ChangeNotifier {
           frame['method'] == 'assistant.text') {
         _status = null;
       }
-      if (frame['method'] == 'user.text')
+      if (frame['method'] == 'user.text') {
+        _busy = true;
         _records.removeWhere(
           (event) =>
               event['pending'] == true &&
               event['params']['text'] == frame['params']['text'],
         );
+      }
       _records.add(frame);
     });
     switch (frame['method']) {
@@ -491,23 +578,10 @@ final class RemoteAgentController extends ChangeNotifier {
         final events =
             (record?['events'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         _records.addAll(events);
-        for (final event in events) {
-          _cursor = event['seq'] as int;
-        }
+        _cursor = _lastSequence(events);
         _input.text = _drafts[_task ?? 'draft.${_selected ?? ''}'] ?? '';
         _lease = record?['activeLeaseRef'] as String?;
-        if (_lease != null) {
-          final lastTurn = events
-              .where(
-                (event) => [
-                  'user.text',
-                  'session.idle',
-                  'turn.failed',
-                ].contains(event['method']),
-              )
-              .lastOrNull;
-          _busy = lastTurn?['method'] == 'user.text';
-        }
+        _busy = _lease != null && _turnInProgress(events);
       });
       final active = _lease;
       if (active != null) unawaited(_watch(active, ++_epoch));
@@ -701,6 +775,7 @@ final class RemoteAgentController extends ChangeNotifier {
     _disposed = true;
     revokePendingSend();
     _epoch++;
+    _taskSyncTimer?.cancel();
     _eventsClient?.close();
     _client.close();
     _input.dispose();
@@ -739,7 +814,7 @@ Future<bool> approveRemoteAgentSend(
 }
 
 /// The exact DSH renderer used by Desktop. Navigation and composer belong to Host.
-final class RemoteAgentConversation extends StatelessWidget {
+final class RemoteAgentConversation extends StatefulWidget {
   const RemoteAgentConversation({
     super.key,
     required this.controller,
@@ -747,6 +822,46 @@ final class RemoteAgentConversation extends StatelessWidget {
   });
   final RemoteAgentController controller;
   final bool showComposer;
+
+  @override
+  State<RemoteAgentConversation> createState() =>
+      _RemoteAgentConversationState();
+}
+
+final class _RemoteAgentConversationState
+    extends State<RemoteAgentConversation> {
+  late final AppLifecycleListener _lifecycle;
+  RemoteAgentController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: _updateVisibility);
+    _updateVisibility(WidgetsBinding.instance.lifecycleState);
+  }
+
+  void _updateVisibility(AppLifecycleState? state) =>
+      controller.setTaskViewVisible(
+        state == null ||
+            state == AppLifecycleState.resumed ||
+            state == AppLifecycleState.inactive,
+      );
+
+  @override
+  void didUpdateWidget(RemoteAgentConversation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == controller) return;
+    oldWidget.controller.setTaskViewVisible(false);
+    _updateVisibility(WidgetsBinding.instance.lifecycleState);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    controller.setTaskViewVisible(false);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -778,7 +893,7 @@ final class RemoteAgentConversation extends StatelessWidget {
           child: DshConversationSurface(
             store: controller.store,
             showHeader: false,
-            showComposer: showComposer,
+            showComposer: widget.showComposer,
             composer: controller.draft,
             composerModelLabel: controller.recipient,
             allowPresentedReveal: false,

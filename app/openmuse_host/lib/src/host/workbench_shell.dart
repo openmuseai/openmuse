@@ -1569,6 +1569,8 @@ final class _BoundSurface extends StatelessWidget {
     const editorPrefix = 'host.editorGroup:';
     if (binding.surfaceRef.startsWith(editorPrefix)) {
       final editor = Stack(
+        // A retained plugin page fills the editor even while its sibling is offstage.
+        fit: StackFit.expand,
         children: [
           Offstage(
             offstage: workspaceContentVisible,
