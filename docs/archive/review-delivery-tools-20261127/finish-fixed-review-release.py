@@ -1,0 +1,20 @@
+import pathlib,subprocess,time,sys
+root=pathlib.Path('/Users/mac/src/openmuse-io/Muse-Client-ReviewDelivery')
+def active():
+ rows=subprocess.check_output(['ps','-axo','command='],text=True).splitlines()
+ return any(len(x.split())==2 and x.split()[-1]=='.data/prefetch-final-artifact-ranges.py' for x in rows)
+def run(args,cwd=root):
+ print('Finalization step:',args[-1] if len(args)==2 else ' '.join(args[1:]),flush=True);subprocess.run(args,cwd=cwd,check=True)
+while active():time.sleep(10)
+run(['python3','.data/verify-linux-release-artifacts.py'])
+run(['python3','.data/verify-mobile-release-artifacts.py'])
+run(['python3','.data/capture-final-ci.py'])
+while any(len(x.split())==3 and x.split()[-2:]==['.data/stage-and-upload-final-binaries.py','--ready-only'] for x in subprocess.check_output(['ps','-axo','command='],text=True).splitlines()):time.sleep(5)
+run(['python3','.data/stage-and-upload-final-binaries.py'])
+run(['python3','.data/publish-final-review-release.py'])
+run(['python3','.data/capture-final-ci.py'])
+run(['python3','.data/update-final-review-mr.py'])
+run(['python3','.data/export-review-ci-status.py'])
+run(['python3','.data/render-review-release-report.py'])
+run(['node','.data/publish-review-web-report.mjs'],pathlib.Path('/Users/mac/src/openmuse-io/Muse-CI'))
+print('Fixed Review release publication and native documentation complete',flush=True)

@@ -1,0 +1,135 @@
+{
+  "purpose": "Preserve local verification and delivery tooling before removing the historical checkout.",
+  "source_checkout": "/Users/mac/src/openmuse-io/Muse-Client-ReviewDelivery",
+  "source_branch": "muse/review-usability-20261127",
+  "source_head": "bb59c8038be7ca3c1d8e5dd4e4f47303ddbea0a9",
+  "original_directory": ".data",
+  "usage": "Historical source archive. Scripts retain original paths and release assumptions. They can publish or upload when executed; no script was executed as part of this archive.",
+  "files": [
+    {
+      "name": "assemble-ready-mobile.py",
+      "bytes": 1459,
+      "sha256": "515c4717139435b66df4d18bd22e70d011428ff51f077fce672c8fa35ccd889c"
+    },
+    {
+      "name": "build-review-source-archive.py",
+      "bytes": 3310,
+      "sha256": "7fb1a00a0160e90ee68bfeee4121bd9b2a0c9ea82129960198cde54010053689"
+    },
+    {
+      "name": "capture-final-ci.py",
+      "bytes": 1546,
+      "sha256": "c33dffa423c1e91c644232901a772b9dcd93372e29c6304590562df7033358ff"
+    },
+    {
+      "name": "check-source-private-values.py",
+      "bytes": 1175,
+      "sha256": "f61137ac59c745053fa3250c16de289e2356d33c4e5a0565382a818164e7e5e2"
+    },
+    {
+      "name": "export-review-ci-status.py",
+      "bytes": 4641,
+      "sha256": "22b2788013492e93d0a8e908de6dfed205e12c14415da4f1ad3b8eb16cece568"
+    },
+    {
+      "name": "fetch-release-job-log.py",
+      "bytes": 1060,
+      "sha256": "055ed4f7b9e00d32f757068145bbfaa781d3f9877da50045f2aad01b2b09b954"
+    },
+    {
+      "name": "final-mr-body.md",
+      "bytes": 4013,
+      "sha256": "a5842f2783922b9c3d6d619c54f6719d1542b7fabe6dfa93c2002e1aeb4326f2"
+    },
+    {
+      "name": "finish-fixed-review-release.py",
+      "bytes": 1373,
+      "sha256": "4fb1180eecb3b8351c8a1a0ffe3aa37c082f670fde440baa3a2c37098826ec8e"
+    },
+    {
+      "name": "prefetch-final-artifact-ranges.py",
+      "bytes": 4403,
+      "sha256": "aab1c247a796452be4c533321fbe47b96402460ca4daa22b6196e260990371c2"
+    },
+    {
+      "name": "provision-review-directories.dart",
+      "bytes": 2075,
+      "sha256": "c95e6e5e39ffe051b4b07ddf8c1204921d2b0fb12da4d7202676a58ad60fcb50"
+    },
+    {
+      "name": "publish-final-review-release.py",
+      "bytes": 5674,
+      "sha256": "dfd50cbd43dc5cd0e3d972b754d2002d13452144557c944f8b03d90bff15f79a"
+    },
+    {
+      "name": "release-github.py",
+      "bytes": 1113,
+      "sha256": "43e2f7c98d79d56ca6491e9f3d8669caff9a51311c353bc90cc1515f57a373d7"
+    },
+    {
+      "name": "render-review-release-report.py",
+      "bytes": 7121,
+      "sha256": "e87c48346b23986cadcbfd3f2e18ed2fb539ccc93c2892f89da671fb0f21989b"
+    },
+    {
+      "name": "stage-and-upload-final-binaries.py",
+      "bytes": 5441,
+      "sha256": "bd411a41dcf744fbbb5c58332d76940eae60e406a08df3a5662ecd8ce7cd2741"
+    },
+    {
+      "name": "stage-final-web-assets.py",
+      "bytes": 1432,
+      "sha256": "c9099fd20436e48b57c2d12329c9ad8b3b64940fd7ea960e40508349120d82cf"
+    },
+    {
+      "name": "update-final-review-mr.py",
+      "bytes": 4771,
+      "sha256": "43393018928717461a1a5b7408eeaa844939fd8f917a8704dbf7f08dd28d8fb8"
+    },
+    {
+      "name": "upload-review-release-assets.py",
+      "bytes": 1785,
+      "sha256": "997632b0321437876ce784912718b299bb9f177e41cba3f3de95213493a485a5"
+    },
+    {
+      "name": "upload-review-release-final-assets.py",
+      "bytes": 1863,
+      "sha256": "557ffab4a429a09373ba41b60c602a86d18d0933f59a3aa12d18cceab1149ada"
+    },
+    {
+      "name": "verify-final-source-archive.py",
+      "bytes": 2213,
+      "sha256": "9da1a6780528f5f06870a1dbb8cd57fe882670308fc3479866cc639748234391"
+    },
+    {
+      "name": "verify-hosted-web-artifacts.py",
+      "bytes": 2608,
+      "sha256": "2cc1c4357028d94b1442ef54dc6edc23b74b4929199417e23b5959280b091782"
+    },
+    {
+      "name": "verify-linux-release-artifacts.py",
+      "bytes": 4329,
+      "sha256": "91975e563deab1e9acab92fb37fb954bcae5eb443411028edaec272df19a28db"
+    },
+    {
+      "name": "verify-mobile-release-artifacts.py",
+      "bytes": 5100,
+      "sha256": "e59cf8c8d5456cd9fa83b66a7956ce84c42bff3b9b804060fe8e8dc0d75c0b63"
+    },
+    {
+      "name": "verify-public-review-release.py",
+      "bytes": 1584,
+      "sha256": "1555f19a64fe9ddf1159a0378340d03c63d063dae07296e928e50b6e92faa0bf"
+    },
+    {
+      "name": "watch-final-release-ci.py",
+      "bytes": 797,
+      "sha256": "96dc72d3caac31038747e867a69a4af3146d15ae5509d0d5bbf475586513b110"
+    }
+  ],
+  "validation": {
+    "sha256_matches_originals": true,
+    "python_files_parsed": 22,
+    "release_operations_executed": false
+  }
+}
