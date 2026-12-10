@@ -77,4 +77,4 @@ exec node --import tsx/esm apps/cli/src/bin.ts \
   --patch "${PATCH}" \
   --host 127.0.0.1 \
   --port "${DSH_LOOPBACK_PORT}" \
-  "${TRUSTED_ARGS[@]}"
+  ${TRUSTED_ARGS[@]+"${TRUSTED_ARGS[@]}"}

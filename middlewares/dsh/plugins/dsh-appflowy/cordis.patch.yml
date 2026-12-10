@@ -40,6 +40,9 @@
     - id: muse-appflowy-opener
       name: '@muse/dsh-appflowy/opener'
       inject: [sessionController, sessions, museHost]
+      # Remote Web has no native path opener and no SessionController service.
+      # Parent-bridge below owns resource opening for that surface.
+      disabled: !!js Boolean(process.env.MUSE_DOCUMENT_CLOUD_URL)
 
     - id: muse-tool-resource-present
       name: '@muse/dsh-tool-resource-present'

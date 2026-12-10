@@ -6,7 +6,8 @@ import type {
   InstanceSpec,
   PoolOptions,
   SessionOpenInput,
-  SessionOpenResult
+  SessionOpenResult,
+  SessionProjection
 } from "./types.js";
 import { sessionRefOf, tenantHashOf, tenantKeyOf, uidForTenant, webUrlOf } from "./tenant.js";
 
@@ -33,6 +34,45 @@ export class InstancePool {
 
   queueLength(): number {
     return this.waiters.length;
+  }
+
+  list(accountRef: string): readonly SessionProjection[] {
+    const running: SessionProjection[] = [...this.byKey.values()]
+      .filter(row => row.accountRef === accountRef)
+      .filter(
+        row =>
+          row.state === "starting" ||
+          row.state === "ready" ||
+          row.state === "idle"
+      )
+      .map(row => ({
+        sessionRef: sessionRefOf(row.tenantKey),
+        workspaceRef: row.workspaceRef,
+        state: row.state as "starting" | "ready" | "idle",
+        ...(row.handle?.instanceRef === undefined
+          ? {}
+          : { instanceRef: row.handle.instanceRef }),
+        nodeId: row.nodeId,
+        createdAt: row.createdAt,
+        lastActiveAt: row.lastActiveAt,
+        attachedDeviceCount: row.attachments.size
+      }));
+    const queued: SessionProjection[] = this.waiters
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.accountRef === accountRef)
+      .map(({ row, index }) => ({
+        sessionRef: sessionRefOf(row.tenantKey),
+        workspaceRef: row.workspaceRef,
+        state: "queued" as const,
+        nodeId: this.options.nodeId,
+        createdAt: row.enqueuedAt,
+        lastActiveAt: row.enqueuedAt,
+        attachedDeviceCount: 0,
+        queuePosition: index + 1
+      }));
+    return [...running, ...queued].sort(
+      (left, right) => right.lastActiveAt - left.lastActiveAt
+    );
   }
 
   status(): {
@@ -97,9 +137,13 @@ export class InstancePool {
     return this.open(input);
   }
 
-  async close(sessionRef: string, deviceId: string): Promise<{ ok: true }> {
+  async close(
+    accountRef: string,
+    sessionRef: string,
+    deviceId: string
+  ): Promise<{ ok: true }> {
     const row = [...this.byKey.values()].find(item => sessionRefOf(item.tenantKey) === sessionRef);
-    if (row === undefined) return { ok: true };
+    if (row === undefined || row.accountRef !== accountRef) return { ok: true };
     row.attachments.delete(deviceId);
     if (row.attachments.size === 0 && (row.state === "ready" || row.state === "idle")) {
       row.state = "idle";
@@ -108,9 +152,9 @@ export class InstancePool {
     return { ok: true };
   }
 
-  async heartbeat(sessionRef: string): Promise<{ ok: true }> {
+  async heartbeat(accountRef: string, sessionRef: string): Promise<{ ok: true }> {
     const row = [...this.byKey.values()].find(item => sessionRefOf(item.tenantKey) === sessionRef);
-    if (row !== undefined) row.lastActiveAt = this.now();
+    if (row !== undefined && row.accountRef === accountRef) row.lastActiveAt = this.now();
     return { ok: true };
   }
 
@@ -184,8 +228,11 @@ export class InstancePool {
     const record: InstanceRecord = {
       tenantKey,
       tenantHash,
+      accountRef: input.accountRef,
+      workspaceRef: input.workspaceRef,
       state: "starting",
       lastActiveAt: now,
+      createdAt: now,
       attachments: new Set([input.deviceId]),
       homeDir,
       port,

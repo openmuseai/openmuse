@@ -74,6 +74,36 @@ describe("instance pool", () => {
     expect(first.nodeId).toBe("local");
   });
 
+  it("projects only the requested account without infrastructure secrets", async () => {
+    let now = 1_000;
+    const pool = new InstancePool(
+      new FakeExecutor(),
+      await options({ now: () => now })
+    );
+    const first = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "desktop" });
+    now = 2_000;
+    await pool.open({ accountRef: "b", workspaceRef: "w2", deviceId: "other" });
+    now = 3_000;
+    await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "mobile" });
+
+    expect(pool.list("a")).toEqual([
+      expect.objectContaining({
+        sessionRef: first.sessionRef,
+        workspaceRef: "w1",
+        state: "ready",
+        createdAt: 1_000,
+        lastActiveAt: 3_000,
+        attachedDeviceCount: 2
+      })
+    ]);
+    expect(pool.list("b")).toHaveLength(1);
+    const encoded = JSON.stringify(pool.list("a"));
+    expect(encoded).not.toContain("homeDir");
+    expect(encoded).not.toContain("port");
+    expect(encoded).not.toContain("deviceId");
+    expect(encoded).not.toContain("launchToken");
+  });
+
   it("queues when ACTIVE quota is exhausted and resumes after close+tick", async () => {
     const executor = new FakeExecutor();
     const pool = new InstancePool(executor, await options({ readyQuota: 4, activeQuota: 1 }));
@@ -85,9 +115,23 @@ describe("instance pool", () => {
     const again = await pool.open({ accountRef: "b", workspaceRef: "w2", deviceId: "d2" });
     expect(again.queuePosition).toBe(1);
     expect(pool.queueLength()).toBe(1);
-    await pool.close(hot.sessionRef, "d1");
+    await pool.close("a", hot.sessionRef, "d1");
     await pool.tick();
     expect(pool.queueLength()).toBe(0);
+  });
+
+  it("does not mutate a session through a different account", async () => {
+    let now = 1_000;
+    const executor = new FakeExecutor();
+    const pool = new InstancePool(executor, await options({ now: () => now }));
+    const open = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "d1" });
+
+    await pool.close("b", open.sessionRef, "d1");
+    now = 2_000;
+    await pool.heartbeat("b", open.sessionRef);
+
+    expect(pool.snapshot()[0]?.attachments).toEqual(new Set(["d1"]));
+    expect(pool.snapshot()[0]?.lastActiveAt).toBe(1_000);
   });
 
   it("suspends idle instances after TTL and resumes on the same home", async () => {
@@ -95,7 +139,7 @@ describe("instance pool", () => {
     const executor = new FakeExecutor();
     const pool = new InstancePool(executor, await options({ idleTtlMs: 50, now: () => now }));
     const open = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "d1" });
-    await pool.close(open.sessionRef, "d1");
+    await pool.close("a", open.sessionRef, "d1");
     now = 2_000;
     await pool.tick();
     const row = pool.snapshot()[0];
@@ -111,7 +155,7 @@ describe("instance pool", () => {
     const executor = new FakeExecutor();
     const pool = new InstancePool(executor, await options({ readyQuota: 1, activeQuota: 4 }));
     const first = await pool.open({ accountRef: "a", workspaceRef: "w1", deviceId: "d1" });
-    await pool.close(first.sessionRef, "d1");
+    await pool.close("a", first.sessionRef, "d1");
     const second = await pool.open({ accountRef: "b", workspaceRef: "w2", deviceId: "d2" });
     expect(second.instanceRef).toBeDefined();
     expect(pool.snapshot().filter(row => row.state === "suspended")).toHaveLength(1);
@@ -198,6 +242,25 @@ describe("control HTTP + proxy", () => {
       body: JSON.stringify({ accountRef: "a", workspaceRef: "w", deviceId: "d" })
     })).json() as { webUrl?: string };
     expect(opened.webUrl).toContain("/u/");
+
+    const listed = await (
+      await fetch(`http://127.0.0.1:${addr.port}/internal/session/list`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountRef: "a" })
+      })
+    ).json() as { items: Array<{ workspaceRef: string; sessionRef: string }> };
+    expect(listed.items).toEqual([
+      expect.objectContaining({ workspaceRef: "w" })
+    ]);
+    const otherAccount = await (
+      await fetch(`http://127.0.0.1:${addr.port}/internal/session/list`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountRef: "b" })
+      })
+    ).json() as { items: unknown[] };
+    expect(otherAccount.items).toEqual([]);
 
     const backend = createServer((req, res) => {
       expect(req.headers.cookie).toBeUndefined();
@@ -407,6 +470,34 @@ describe("executors", () => {
       command: [process.execPath, fixture.pathname]
     });
     expect(handle.launchToken).toBe("launch-fixture");
+    await executor.stop(handle);
+  });
+
+  it("LocalProcessExecutor uses its configured runtime when the pool does not provide one", async () => {
+    const fixture = new URL("./fixtures/fake-harness.mjs", import.meta.url);
+    const executor = new LocalProcessExecutor([process.execPath, fixture.pathname]);
+    const home = await mkdtemp(join(tmpdir(), "muse-local-runtime-"));
+    const probe = createServer();
+    await new Promise<void>(resolve => probe.listen(0, "127.0.0.1", resolve));
+    const probeAddr = probe.address();
+    const port = probeAddr !== null && typeof probeAddr === "object" ? probeAddr.port : 0;
+    await new Promise<void>(resolve => probe.close(() => resolve()));
+    const handle = await executor.start({
+      tenantKey: "k",
+      tenantHash: "d".repeat(32),
+      homeDir: home,
+      port,
+      memoryMaxBytes: 64 * 1024 * 1024,
+      cpuWeight: 100,
+      env: {}
+    });
+    expect(handle.launchToken).toBe("launch-fixture");
+    const runtimeEnv = await fetch(`http://127.0.0.1:${port}/env`).then(response => response.json());
+    expect(runtimeEnv).toEqual({
+      dshHome: home,
+      loopbackPort: String(port),
+      requireHostAuth: "1"
+    });
     await executor.stop(handle);
   });
 });
