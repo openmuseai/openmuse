@@ -365,7 +365,7 @@ index 0000000..7967761
 +}
 diff --git a/internal/api/token_douyin_test.go b/internal/api/token_douyin_test.go
 new file mode 100644
-index 0000000..9fd1078
+index 0000000..a28bdf1
 --- /dev/null
 +++ b/internal/api/token_douyin_test.go
 @@ -0,0 +1,112 @@
@@ -408,7 +408,7 @@ index 0000000..9fd1078
 +		t.Skip("requires an explicitly disposable local test database")
 +	}
 +	database, parseError := url.Parse(databaseURL)
-+	require.NoError(t, parseError)
++	require.True(t, parseError == nil, "test database URL must be valid")
 +	require.True(t, database.Scheme == "postgres" || database.Scheme == "postgresql")
 +	require.True(t, database.Hostname() == "127.0.0.1" || database.Hostname() == "localhost")
 +	require.True(t, regexp.MustCompile(`^/openmuse_douyin_test_[a-z0-9_]+$`).MatchString(database.Path))
