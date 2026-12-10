@@ -49,6 +49,109 @@ void main() {
     expect(fake.clears, greaterThanOrEqualTo(1));
   }, skip: !available);
   test(
+    'callback waits for application return before delivering its code',
+    () async {
+      final old = FlutterWebAuth2Platform.instance, fake = PlatformAuth();
+      FlutterWebAuth2Platform.instance = fake;
+      addTearDown(() => FlutterWebAuth2Platform.instance = old);
+      final returning = Completer<void>(), returned = Completer<void>();
+      final browser = NativeGoTrueOAuthBrowser(
+        returnToApplication: () {
+          returning.complete();
+          return returned.future;
+        },
+      );
+      var delivered = false;
+      final result = browser
+          .authenticate(
+            Uri.parse(
+              'https://auth.test/authorize?redirect_to=openmuse-auth%3A%2F%2Fcallback%2Fcomplete',
+            ),
+          )
+          .then((value) {
+            delivered = true;
+            return value;
+          });
+      fake.pending.complete('openmuse-auth://callback/complete?code=fixture');
+      await returning.future;
+      expect(delivered, isFalse);
+      returned.complete();
+      expect((await result).queryParameters['code'], 'fixture');
+      expect(fake.clears, 1);
+    },
+    skip: !available,
+  );
+  test(
+    'canceling during application return discards the callback and cleans once',
+    () async {
+      final old = FlutterWebAuth2Platform.instance, fake = PlatformAuth();
+      FlutterWebAuth2Platform.instance = fake;
+      addTearDown(() => FlutterWebAuth2Platform.instance = old);
+      final returning = Completer<void>(), returned = Completer<void>();
+      final browser = NativeGoTrueOAuthBrowser(
+        returnToApplication: () {
+          returning.complete();
+          return returned.future;
+        },
+      );
+      final result = browser.authenticate(
+        Uri.parse(
+          'https://auth.test/authorize?redirect_to=openmuse-auth%3A%2F%2Fcallback%2Fcomplete',
+        ),
+      );
+      final rejected = expectLater(
+        result,
+        throwsA(
+          isA<AuthFailure>().having(
+            (e) => e.kind,
+            'kind',
+            AuthFailureKind.canceled,
+          ),
+        ),
+      );
+      fake.pending.complete('openmuse-auth://callback/complete?code=fixture');
+      await returning.future;
+      await browser.cancel();
+      await rejected;
+      returned.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(fake.clears, 1);
+    },
+    skip: !available,
+  );
+  test(
+    'failed application return does not deliver the authorization code',
+    () async {
+      final old = FlutterWebAuth2Platform.instance, fake = PlatformAuth();
+      FlutterWebAuth2Platform.instance = fake;
+      addTearDown(() => FlutterWebAuth2Platform.instance = old);
+      final browser = NativeGoTrueOAuthBrowser(
+        returnToApplication: () async {
+          throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
+        },
+      );
+      final result = browser.authenticate(
+        Uri.parse(
+          'https://auth.test/authorize?redirect_to=openmuse-auth%3A%2F%2Fcallback%2Fcomplete',
+        ),
+      );
+      final rejected = expectLater(
+        result,
+        throwsA(
+          isA<AuthFailure>().having(
+            (e) => e.kind,
+            'kind',
+            AuthFailureKind.unavailable,
+          ),
+        ),
+      );
+      fake.pending.complete('openmuse-auth://callback/complete?code=fixture');
+      await rejected;
+      expect(fake.clears, 1);
+    },
+    skip: !available,
+  );
+  test(
     'native cancellation rejects late platform completion and can be retried',
     () async {
       final old = FlutterWebAuth2Platform.instance, fake = PlatformAuth();
@@ -72,6 +175,7 @@ void main() {
       );
       await browser.cancel();
       await rejected;
+      expect(fake.clears, 1);
       fake.pending.complete('openmuse-auth://callback/complete?code=late');
       final next = PlatformAuth();
       FlutterWebAuth2Platform.instance = next;

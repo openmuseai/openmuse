@@ -48,6 +48,12 @@ void main() {
         find.byType(OpenMuseLoginScreen).first,
       );
       expect(login.cloudLabel?.contains('cn.openmuseai.com'), isTrue);
+      final agreement = find.byKey(const ValueKey('auth.agreement'));
+      expect(t.widget<Checkbox>(agreement).value, isFalse);
+      await t.tap(agreement);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('auth.start-email')));
+      await t.pumpAndSettle();
       await t.enterText(find.byKey(const ValueKey('auth.email')), email);
       await t.tap(find.byKey(const ValueKey('auth.continue-password')));
       await t.pumpAndSettle();
