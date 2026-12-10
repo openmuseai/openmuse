@@ -54,8 +54,9 @@ void main() {
               socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
             }
           } else {
-            if (!observed.isCompleted)
+            if (!observed.isCompleted) {
               observed.complete((utf8.decode(header), bytes));
+            }
             socket.destroy();
           }
         });
