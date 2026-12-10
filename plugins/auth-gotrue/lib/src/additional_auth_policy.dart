@@ -5,29 +5,60 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'auth_models.dart';
 
-/// Overseas methods. Domestic enablement is delivered by the separate CN PR.
 final class GoTrueSignInPolicy {
-  const GoTrueSignInPolicy({this.methods = const {}});
-  factory GoTrueSignInPolicy.fromConfig(RuntimeConfig config) =>
-      GoTrueSignInPolicy(
-        methods: Set.unmodifiable({
-          for (final method in const [
-            OpenMuseSignInMethod.google,
-            OpenMuseSignInMethod.apple,
-          ])
-            if (config.settings.features['auth.${method.name}.enabled'] == true)
-              method,
-        }),
-      );
+  const GoTrueSignInPolicy({
+    this.methods = const {},
+    this.wechatProvider = 'wechat',
+  });
+  factory GoTrueSignInPolicy.fromConfig(RuntimeConfig config) {
+    final country = (config.json['scope'] as Map)['dataRegion'];
+    final flags = config.settings.features;
+    final methods = <OpenMuseSignInMethod>{};
+    for (final method in OpenMuseSignInMethod.values) {
+      if (flags['auth.${method.name}.enabled'] != true) continue;
+      if ((method == OpenMuseSignInMethod.phone ||
+              method == OpenMuseSignInMethod.wechat ||
+              method == OpenMuseSignInMethod.douyin) &&
+          country != 'cn')
+        continue;
+      methods.add(method);
+    }
+    final wechat = config.settings.parameter<String>(
+      'auth.wechat.provider',
+      fallback: 'wechat',
+    );
+    if (!RegExp(r'^(wechat|custom:[a-zA-Z0-9_-]{1,80})$').hasMatch(wechat)) {
+      methods.remove(OpenMuseSignInMethod.wechat);
+    }
+    return GoTrueSignInPolicy(
+      methods: Set.unmodifiable(methods),
+      wechatProvider: wechat,
+    );
+  }
   final Set<OpenMuseSignInMethod> methods;
+  final String wechatProvider;
   String provider(OpenMuseSignInMethod method) => switch (method) {
+    OpenMuseSignInMethod.wechat => wechatProvider,
+    OpenMuseSignInMethod.douyin => 'douyin',
     OpenMuseSignInMethod.google => 'google',
     OpenMuseSignInMethod.apple => 'apple',
-    _ => throw const AuthFailure(
+    OpenMuseSignInMethod.phone => throw const AuthFailure(
       AuthFailureKind.unavailable,
       'This sign-in method is unavailable.',
     ),
   };
+}
+
+String normalizeChinaPhone(String value) {
+  var number = value.trim().replaceAll(RegExp(r'[\s-]'), '');
+  if (number.startsWith('+86')) number = number.substring(3);
+  if (!RegExp(r'^1[3-9][0-9]{9}$').hasMatch(number)) {
+    throw const AuthFailure(
+      AuthFailureKind.invalidPhone,
+      'Enter a valid +86 mobile number.',
+    );
+  }
+  return '+86$number';
 }
 
 /// In-memory PKCE transaction, bound to one precise callback and a random nonce.

@@ -7,6 +7,7 @@ final class GoTrueUser {
     required this.email,
     this.phone,
     this.oauthProvider,
+    this.displayName,
   });
 
   factory GoTrueUser.fromJson(Map<String, Object?> json) {
@@ -25,7 +26,7 @@ final class GoTrueUser {
       ]) {
         if (candidate is String &&
             RegExp(
-              r'^(google|apple|wechat|custom:[a-zA-Z0-9_-]{1,80})$',
+              r'^(google|apple|wechat|douyin|custom:[a-zA-Z0-9_-]{1,80})$',
             ).hasMatch(candidate)) {
           oauthProvider = candidate;
           break;
@@ -47,18 +48,34 @@ final class GoTrueUser {
       email: hasEmail ? email : '',
       phone: hasPhone ? (phone.startsWith('+') ? phone : '+$phone') : null,
       oauthProvider: oauthProvider,
+      displayName: _profileName(json['user_metadata']),
     );
   }
 
   final String id;
   final String email;
-  final String? phone, oauthProvider;
+  final String? phone, oauthProvider, displayName;
+
+  static String? _profileName(Object? value) {
+    if (value is! Map) return null;
+    for (final key in ['full_name', 'name', 'nickname']) {
+      final name = value[key];
+      if (name is String &&
+          name.trim().isNotEmpty &&
+          name.runes.length <= 128 &&
+          !RegExp(r'[\x00-\x1f\x7f]').hasMatch(name)) {
+        return name.trim();
+      }
+    }
+    return null;
+  }
 
   Map<String, Object?> toJson() => {
     'id': id,
     'email': email,
     if (phone != null) 'phone': phone,
     if (oauthProvider != null) 'app_metadata': {'provider': oauthProvider},
+    if (displayName != null) 'user_metadata': {'full_name': displayName},
   };
 }
 

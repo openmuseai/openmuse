@@ -5,6 +5,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven {
+            url = uri("https://artifact.bytedance.com/repository/AwemeOpenSDK")
+            content { includeGroup("com.bytedance.ies.ugc.aweme") }
+        }
     }
 }
 

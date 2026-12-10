@@ -18,17 +18,20 @@ final class OpenMuseAuthenticatedIdentity {
     required this.subject,
     required this.email,
     this.phone,
+    this.displayName,
+    this.provider,
   });
 
   final String subject;
   final String email;
   final String? phone;
+  final String? displayName, provider;
   String? get contactLabel => email.isNotEmpty
       ? email
       : phone?.isNotEmpty == true
       ? phone
       : null;
-  String get displayLabel => contactLabel ?? subject;
+  String get displayLabel => displayName ?? contactLabel ?? subject;
 }
 
 @immutable
@@ -102,7 +105,7 @@ abstract interface class OpenMuseAuthenticationContributor {
 
 /// Optional methods owned by an authentication plugin. Public metadata may load
 /// before consent; actual authentication still requires explicit consent.
-enum OpenMuseSignInMethod { wechat, google, apple, phone }
+enum OpenMuseSignInMethod { wechat, google, apple, phone, douyin }
 
 /// Optional, local-only catalogue for presenting sign-in choices before consent.
 /// Values come from the installed policy, never a network request. They describe

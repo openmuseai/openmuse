@@ -75,7 +75,15 @@ void main() {
       expect(button(tester, 'auth.provider-apple').onPressed, isNotNull);
       await tap(tester, 'auth.provider-google');
       await tap(tester, 'auth.provider-apple');
-      expect(find.byKey(const ValueKey('auth.start-phone')), findsNothing);
+      expect(find.byKey(const ValueKey('auth.start-phone')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('auth.provider-wechat')),
+        findsOneWidget,
+      );
+      expect(button(tester, 'auth.start-phone').onPressed, isNotNull);
+      expect(button(tester, 'auth.provider-wechat').onPressed, isNotNull);
+      await tap(tester, 'auth.start-phone');
+      await tap(tester, 'auth.provider-wechat');
       await tap(tester, 'auth.start-email');
       await tap(tester, 'auth.start-sign-up');
       expect(find.byKey(const ValueKey('auth.signup-email')), findsNothing);
@@ -88,7 +96,10 @@ void main() {
       expect(p.sends, 0);
       await tap(tester, 'auth.agreement');
       expect(p.settingsCalls, 1);
-      expect(find.byKey(const ValueKey('auth.provider-wechat')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('auth.provider-wechat')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('auth.provider-google')),
         findsOneWidget,
@@ -170,12 +181,15 @@ void main() {
       );
       expect(find.byKey(const ValueKey('auth.provider-apple')), findsOneWidget);
       expect(button(tester, 'auth.provider-google').onPressed, isNotNull);
+      expect(button(tester, 'auth.start-phone').onPressed, isNotNull);
+      expect(provider.sends, 0);
       pending.complete(
         const GoTrueSettings(emailEnabled: true, providers: {'google'}),
       );
       await tester.pumpAndSettle();
       expect(button(tester, 'auth.provider-google').onPressed, isNotNull);
       expect(find.byKey(const ValueKey('auth.provider-apple')), findsOneWidget);
+      expect(find.byKey(const ValueKey('auth.start-phone')), findsOneWidget);
       expect(provider.exchanges, 0);
     },
   );
@@ -243,18 +257,54 @@ void main() {
       expect(find.byKey(const ValueKey('auth.email')), findsOneWidget);
     },
   );
+  testWidgets(
+    'phone UI sends only after a valid number, supports cooldown and change number',
+    (tester) async {
+      final p = f.Provider();
+      final c = f.controller(p);
+      addTearDown(c.dispose);
+      await mount(tester, c);
+      await tap(tester, 'auth.agreement');
+      await tap(tester, 'auth.start-phone');
+      expect(find.text('+86'), findsOneWidget);
+      await tap(tester, 'auth.send-phone');
+      expect(p.sends, 0);
+      await tester.enterText(
+        find.byKey(const ValueKey('auth.phone-number')),
+        '13812345678',
+      );
+      await tap(tester, 'auth.send-phone');
+      expect(p.sends, 1);
+      expect(find.byKey(const ValueKey('auth.phone-code')), findsOneWidget);
+      await tap(tester, 'auth.resend-phone');
+      expect(p.sends, 1);
+      await tester.enterText(
+        find.byKey(const ValueKey('auth.phone-code')),
+        '12345',
+      );
+      await tap(tester, 'auth.verify-phone');
+      expect(p.verifies, 0);
+      await tap(tester, 'auth.change-phone');
+      expect(find.byKey(const ValueKey('auth.phone-number')), findsOneWidget);
+      expect(find.byKey(const ValueKey('auth.phone-code')), findsNothing);
+      await tap(tester, 'auth.send-phone');
+      expect(p.sends, 1);
+      await tap(tester, 'auth.phone-back');
+      expect(find.byKey(const ValueKey('auth.start-email')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox()); // Disposes timer.
+    },
+  );
   for (final brightness in Brightness.values) {
-    testWidgets('social buttons fit large text in $brightness', (tester) async {
+    testWidgets('social and phone buttons fit large text in $brightness', (
+      tester,
+    ) async {
       final p = f.Provider();
       final c = f.controller(p);
       addTearDown(c.dispose);
       await mount(tester, c, textScale: 2, brightness: brightness);
       await tap(tester, 'auth.agreement');
-      expect(find.byKey(const ValueKey('auth.start-phone')), findsNothing);
-      expect(
-        find.byKey(const ValueKey('auth.provider-google')),
-        findsOneWidget,
-      );
+      await tap(tester, 'auth.start-phone');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });

@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <queries>
+    <package android:name="com.ss.android.ugc.aweme" />
+    <package android:name="com.ss.android.ugc.aweme.lite" />
+    <package android:name="com.ss.android.ugc.live" />
+  </queries>
+  <application>
+    <!-- The 0.2.0.10 compatibility candidate is native-only. Never permit its
+         embedded H5 fallback or external intent navigation to run. -->
+    <activity android:name="com.bytedance.sdk.open.douyin.ui.DouYinWebAuthorizeActivity"
+        android:enabled="false" tools:replace="android:enabled" />
+    <activity android:name="io.openmuse.auth.gotrue.DouyinCallbackActivity"
+        android:exported="true" android:launchMode="singleTask"
+        android:taskAffinity="${applicationId}" />
+  </application>
+</manifest>

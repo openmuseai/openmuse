@@ -13,6 +13,7 @@ part 'alternative_login.dart';
 
 enum OpenMuseLoginPage {
   welcome,
+  phone,
   email,
   password,
   passcode,
@@ -191,6 +192,13 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
     }
   }
 
+  void _backToWelcome() {
+    _alternative?.cancelAlternativeSignIn();
+    setState(() => _page = OpenMuseLoginPage.welcome);
+    if (_accepted)
+      unawaited(_alternative?.prepareSignInMethods() ?? Future<void>.value());
+  }
+
   bool _requireConsent() {
     if (_accepted) return true;
     setState(() => _agreementError = true);
@@ -227,6 +235,10 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
               alternative: _alternative,
               authentication: widget.authentication,
               failure: _failure(context),
+              onPhone: () {
+                if (_requireConsent())
+                  setState(() => _page = OpenMuseLoginPage.phone);
+              },
               onProvider: (method) {
                 if (_requireConsent())
                   unawaited(_alternative!.signInWithProvider(method));
@@ -254,6 +266,12 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
               termsUri: widget.termsUri,
               privacyUri: widget.privacyUri,
               onOpenLegalUri: widget.onOpenLegalUri,
+            ),
+            OpenMuseLoginPage.phone => _PhoneLoginPage(
+              authentication: widget.authentication,
+              alternative: _alternative!,
+              requireConsent: _requireConsent,
+              onBack: _backToWelcome,
             ),
             OpenMuseLoginPage.email => _EmailPage(
               onBack: () => setState(() => _page = OpenMuseLoginPage.welcome),
@@ -1515,6 +1533,7 @@ final class _WelcomePage extends StatelessWidget {
     this.onSignUp,
     required this.authentication,
     required this.onProvider,
+    required this.onPhone,
     required this.onCancel,
     this.alternative,
     this.failure,
@@ -1527,7 +1546,7 @@ final class _WelcomePage extends StatelessWidget {
   final OpenMuseAuthenticationController authentication;
   final OpenMuseAlternativeAuthenticationController? alternative;
   final ValueChanged<OpenMuseSignInMethod> onProvider;
-  final VoidCallback onCancel;
+  final VoidCallback onPhone, onCancel;
   final String? failure;
   final bool accepted;
   final ValueChanged<bool> onAccepted;
@@ -1627,6 +1646,7 @@ final class _WelcomePage extends StatelessWidget {
                               alternative: alternative,
                               accepted: accepted,
                               onProvider: onProvider,
+                              onPhone: onPhone,
                               onEmail: onEmail,
                               onSignUp: onSignUp,
                               onCancel: onCancel,

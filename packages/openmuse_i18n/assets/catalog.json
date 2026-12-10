@@ -16306,6 +16306,53 @@
         }
       ]
     },
+    "auth.douyinSignIn": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Continue with Douyin",
+        "zh-Hans": "抖音登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.douyinAccount": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Douyin account",
+        "zh-Hans": "抖音账号"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.douyinUserFallback": {
+      "namespace": "auth",
+      "parameters": [
+        "id"
+      ],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Douyin user-{id}",
+        "zh-Hans": "抖音用户-{id}"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "build"
+        }
+      ]
+    },
     "auth.emailSignInShort": {
       "namespace": "auth",
       "parameters": [],

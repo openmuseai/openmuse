@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import openmuse_auth_gotrue
 
 class SceneDelegate: FlutterSceneDelegate {
   override func scene(
@@ -18,5 +19,13 @@ class SceneDelegate: FlutterSceneDelegate {
     )
     self.window = window
     window.makeKeyAndVisible()
+    for context in connectionOptions.urlContexts {
+      _ = DouyinAuthPlugin.handle(context.url)
+    }
+  }
+
+  override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    if URLContexts.contains(where: { DouyinAuthPlugin.handle($0.url) }) { return }
+    super.scene(scene, openURLContexts: URLContexts)
   }
 }

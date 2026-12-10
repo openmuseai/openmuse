@@ -172,18 +172,21 @@ final class BrowserGoTrueProvider
       body: {'auth_code': code, 'code_verifier': verifier},
     ),
   );
-  // The shared SDK retains the optional phone port for compatible consumers.
-  // Its domestic implementation belongs to the CN PR and performs no I/O here.
   @override
-  Future<void> requestPhoneCode(String phone) async => throw const AuthFailure(
-    AuthFailureKind.unavailable,
-    'Phone sign-in is unavailable.',
+  Future<void> requestPhoneCode(String phone) async => _request(
+    'POST',
+    '/otp',
+    body: {'phone': phone, 'channel': 'sms', 'create_user': true},
+    emptyOk: true,
   );
   @override
   Future<GoTrueSession> verifyPhoneCode(String phone, String code) async =>
-      throw const AuthFailure(
-        AuthFailureKind.unavailable,
-        'Phone sign-in is unavailable.',
+      GoTrueSession.fromJson(
+        await _request(
+          'POST',
+          '/verify',
+          body: {'phone': phone, 'token': code, 'type': 'sms'},
+        ),
       );
 
   @override

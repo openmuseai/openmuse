@@ -9,7 +9,7 @@ import 'package:openmuse_runtime_config/openmuse_runtime_config_io.dart';
 
 void main() {
   test(
-    'authorized CN password login, identity and workspace bootstrap',
+    'authorized CN email login, identity, workspace, refresh and logout',
     () async {
       final path = Platform.environment['OPENMUSE_AUTH_ACCOUNT_FILE'];
       if (path == null)
@@ -31,6 +31,17 @@ void main() {
       expect(user.email.toLowerCase() == email.toLowerCase(), isTrue);
       expect(user.id == session.user.id, isTrue);
       await AppFlowyAccountBootstrapper(cloudOrigin: origin).bootstrap(session);
+      final refreshed = await provider.refresh(session.refreshToken);
+      final renewedUser = await provider.currentUser(refreshed.accessToken);
+      expect(renewedUser.id == user.id, isTrue);
+      await provider.logout(refreshed.accessToken);
+      var revoked = false;
+      try {
+        await provider.refresh(refreshed.refreshToken);
+      } on AuthFailure {
+        revoked = true;
+      }
+      expect(revoked, isTrue);
       // Do not save this diagnostic session or log credentials / token responses.
     },
     timeout: const Timeout(Duration(minutes: 2)),

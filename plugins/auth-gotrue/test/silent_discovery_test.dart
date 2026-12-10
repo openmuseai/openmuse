@@ -53,6 +53,30 @@ void main() {
     },
   );
 
+  testWidgets(
+    'phone entry and code request do not wait for advisory discovery',
+    (t) async {
+      final pending = Completer<GoTrueSettings>();
+      final provider = f.Provider()..metadata = pending.future;
+      final auth = f.controller(provider);
+      addTearDown(auth.dispose);
+      await mount(t, auth);
+      await t.tap(key('auth.agreement'));
+      await t.pumpAndSettle();
+      await t.tap(key('auth.start-phone'));
+      await t.pumpAndSettle();
+      expect(key('auth.phone-number'), findsOneWidget);
+      expect(provider.sends, 0);
+      await t.enterText(key('auth.phone-number'), '13812345678');
+      await t.tap(key('auth.send-phone'));
+      await t.pumpAndSettle();
+      expect(provider.sends, 1);
+      expect(key('auth.phone-code'), findsOneWidget);
+      pending.complete(const GoTrueSettings(emailEnabled: true, providers: {}));
+      await t.pumpAndSettle();
+    },
+  );
+
   for (final entry in <String, Object>{
     'network': const AuthFailure(
       AuthFailureKind.network,

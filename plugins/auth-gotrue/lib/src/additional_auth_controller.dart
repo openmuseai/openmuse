@@ -37,11 +37,15 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         if (!_currentAlternative(revision)) return;
         _methods = Set.unmodifiable(
           signInPolicy.methods.where(
-            (method) =>
-                (method == OpenMuseSignInMethod.google ||
-                    method == OpenMuseSignInMethod.apple) &&
-                oauthBrowser != null &&
-                settings.providers.contains(signInPolicy.provider(method)),
+            (method) => method == OpenMuseSignInMethod.phone
+                ? settings.phoneEnabled
+                : (method == OpenMuseSignInMethod.douyin
+                          ? douyinAuthorization != null &&
+                                _provider is GoTrueDouyinProvider
+                          : oauthBrowser != null) &&
+                      settings.providers.contains(
+                        signInPolicy.provider(method),
+                      ),
           ),
         );
       } on Object catch (error) {
@@ -72,10 +76,11 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
 
   Future<void> _socialSignIn(OpenMuseSignInMethod method) async {
     if (_busy || _disposed) return;
-    if ((method != OpenMuseSignInMethod.google &&
-            method != OpenMuseSignInMethod.apple) ||
+    if (method == OpenMuseSignInMethod.phone ||
         !signInPolicy.methods.contains(method) ||
-        oauthBrowser == null) {
+        (method == OpenMuseSignInMethod.douyin
+            ? douyinAuthorization == null || _provider is! GoTrueDouyinProvider
+            : oauthBrowser == null)) {
       _publishFailure(
         const AuthFailure(
           AuthFailureKind.unavailable,
@@ -99,23 +104,36 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
     );
     try {
       checkAuthNetwork(networkGuard);
-      final transaction = GoTruePkceTransaction(
-        oauthBrowser!.callbackUri,
-        now: _clock(),
-      );
-      final uri = _alternativeProvider.authorizationUri(
-        provider: signInPolicy.provider(method),
-        redirectTo: transaction.redirectTo,
-        challenge: transaction.challenge,
-      );
-      final callback = await oauthBrowser!.authenticate(uri);
-      if (!_currentAlternative(revision)) return;
-      final code = transaction.consume(callback, now: _clock());
-      checkAuthNetwork(networkGuard);
-      final session = await _alternativeProvider.exchangeAuthorizationCode(
-        code,
-        transaction.verifier,
-      );
+      final GoTrueSession session;
+      if (method == OpenMuseSignInMethod.douyin) {
+        final code = await douyinAuthorization!.authorize(
+          joinPreviewWhitelist: douyinPreviewWhitelist,
+        );
+        if (!_currentAlternative(revision)) return;
+        checkAuthNetwork(networkGuard);
+        session = await (_provider as GoTrueDouyinProvider).exchangeDouyinCode(
+          code,
+        );
+        if (kDebugMode) debugPrint('OpenMuseDouyin session_issued');
+      } else {
+        final transaction = GoTruePkceTransaction(
+          oauthBrowser!.callbackUri,
+          now: _clock(),
+        );
+        final uri = _alternativeProvider.authorizationUri(
+          provider: signInPolicy.provider(method),
+          redirectTo: transaction.redirectTo,
+          challenge: transaction.challenge,
+        );
+        final callback = await oauthBrowser!.authenticate(uri);
+        if (!_currentAlternative(revision)) return;
+        final code = transaction.consume(callback, now: _clock());
+        checkAuthNetwork(networkGuard);
+        session = await _alternativeProvider.exchangeAuthorizationCode(
+          code,
+          transaction.verifier,
+        );
+      }
       if (!_currentAlternative(revision)) return;
       _setSnapshot(
         const OpenMuseAuthenticationSnapshot(
@@ -126,6 +144,9 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         session,
         isCurrent: () => _currentAlternative(revision),
       );
+      if (kDebugMode && method == OpenMuseSignInMethod.douyin) {
+        debugPrint('OpenMuseDouyin sign_in_completed');
+      }
     } on _AuthFlowCanceled {
       // The user canceled; a stale result cannot become a session.
     } on AuthFailure catch (error) {
@@ -146,6 +167,120 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         );
     } finally {
       if (_currentAlternative(revision)) _alternativeActive = false;
+    }
+  }
+
+  Future<void> _sendPhoneCode(String value) async {
+    if (_busy || _disposed) return;
+    if (!signInPolicy.methods.contains(OpenMuseSignInMethod.phone)) {
+      _publishFailure(
+        const AuthFailure(
+          AuthFailureKind.unavailable,
+          'Phone sign-in is unavailable.',
+        ),
+      );
+      return;
+    }
+    if (phoneCodeCooldown > Duration.zero) {
+      _publishFailure(
+        const AuthFailure(
+          AuthFailureKind.rateLimited,
+          'Please wait before requesting another code.',
+        ),
+      );
+      return;
+    }
+    final revision = ++_alternativeRevision;
+    // Discovery is advisory. A configured choice can start immediately; the
+    // authorization service remains authoritative for provider availability.
+    _discovery = null;
+    _discoveringMethods = false;
+    _methodsFailed = false;
+    _methodsFailure = null;
+    _alternativeActive = true;
+    try {
+      final phone = normalizeChinaPhone(value);
+      _setSnapshot(
+        const OpenMuseAuthenticationSnapshot(
+          phase: OpenMuseAuthenticationPhase.submitting,
+        ),
+      );
+      checkAuthNetwork(networkGuard);
+      await _alternativeProvider.requestPhoneCode(phone);
+      if (!_currentAlternative(revision)) return;
+      _phoneChallenge = phone;
+      _phoneChallengeAt = _clock();
+      _nextPhoneCodeAt = _clock().add(const Duration(seconds: 60));
+      _setSnapshot(
+        const OpenMuseAuthenticationSnapshot(
+          phase: OpenMuseAuthenticationPhase.awaitingPasscode,
+        ),
+      );
+    } on AuthFailure catch (error) {
+      if (_currentAlternative(revision)) {
+        if (error.kind == AuthFailureKind.rateLimited)
+          _nextPhoneCodeAt = _clock().add(const Duration(seconds: 60));
+        _publishFailure(error);
+      }
+    } on Object {
+      if (_currentAlternative(revision))
+        _publishFailure(
+          const AuthFailure(
+            AuthFailureKind.network,
+            'The verification code could not be sent.',
+          ),
+        );
+    }
+  }
+
+  Future<void> _verifyPhoneCode(String value, String code) async {
+    if (_busy || _disposed) return;
+    final revision = _alternativeRevision;
+    try {
+      final phone = normalizeChinaPhone(value);
+      if (!signInPolicy.methods.contains(OpenMuseSignInMethod.phone) ||
+          phone != _phoneChallenge ||
+          _phoneChallengeAt == null ||
+          _clock().difference(_phoneChallengeAt!) >
+              const Duration(minutes: 5) ||
+          !RegExp(r'^[0-9]{6}$').hasMatch(code.trim())) {
+        throw const AuthFailure(
+          AuthFailureKind.invalidCode,
+          'The code is invalid or has expired.',
+        );
+      }
+      _setSnapshot(
+        const OpenMuseAuthenticationSnapshot(
+          phase: OpenMuseAuthenticationPhase.submitting,
+        ),
+      );
+      checkAuthNetwork(networkGuard);
+      final session = await _alternativeProvider.verifyPhoneCode(
+        phone,
+        code.trim(),
+      );
+      if (!_currentAlternative(revision)) return;
+      _setSnapshot(
+        const OpenMuseAuthenticationSnapshot(
+          phase: OpenMuseAuthenticationPhase.bootstrapping,
+        ),
+      );
+      await _finishSignIn(
+        session,
+        isCurrent: () => _currentAlternative(revision),
+      );
+      if (_currentAlternative(revision)) _phoneChallenge = null;
+    } on _AuthFlowCanceled {
+    } on AuthFailure catch (error) {
+      if (_currentAlternative(revision)) _publishFailure(error);
+    } on Object {
+      if (_currentAlternative(revision))
+        _publishFailure(
+          const AuthFailure(
+            AuthFailureKind.server,
+            'Phone sign-in did not complete.',
+          ),
+        );
     }
   }
 }

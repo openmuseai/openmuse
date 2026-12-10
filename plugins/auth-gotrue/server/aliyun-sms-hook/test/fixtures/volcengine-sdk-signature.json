@@ -1,0 +1,20 @@
+{
+  "source": {
+    "package": "@volcengine/openapi",
+    "version": "1.36.2",
+    "archiveSha256": "d5337143618f328ff3fcb3804ea50e58090dfde06667a6e7c6397071946e9dfe",
+    "license": "Apache-2.0"
+  },
+  "body": "{\"SmsAccount\":\"fixture-account\",\"Sign\":\"测试企业\",\"TemplateID\":\"S1T_fixture\",\"TemplateParam\":\"{\\\"code\\\":\\\"234567\\\"}\",\"PhoneNumbers\":\"13800000000\"}",
+  "now": "2026-12-03T00:00:00.000Z",
+  "accessKeyId": "synthetic-access-key",
+  "secretKey": "synthetic-secret-key",
+  "headers": {
+    "Host": "sms.volcengineapi.com",
+    "Content-Type": "application/json",
+    "Content-Length": 150,
+    "X-Date": "20261203T000000Z",
+    "X-Content-Sha256": "b7f0ee5b98888dec2daa0bbf44e96c257bb5a9da9148bf69e46302b10e9fc8cd",
+    "Authorization": "HMAC-SHA256 Credential=synthetic-access-key/20261203/cn-north-1/volcSMS/request, SignedHeaders=host;x-content-sha256;x-date, Signature=e167d5d44f34d22095da958361b89534948be9e15f0ce0579cd4ebe62a187ba0"
+  }
+}

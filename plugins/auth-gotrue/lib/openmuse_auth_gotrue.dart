@@ -13,3 +13,4 @@ export 'src/secure_session_store.dart';
 
 export 'src/additional_auth_policy.dart';
 export 'src/oauth_browser_native.dart';
+export 'src/douyin_authorization_native.dart';

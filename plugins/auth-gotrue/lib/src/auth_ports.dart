@@ -64,3 +64,13 @@ abstract interface class GoTrueOAuthBrowser {
   Future<Uri> authenticate(Uri authorizationUri);
   Future<void> cancel();
 }
+
+/// Native authorization returns a one-time code, never a platform access token.
+abstract interface class DouyinAuthorization {
+  Future<String> authorize({bool joinPreviewWhitelist = false});
+  Future<void> cancel();
+}
+
+abstract interface class GoTrueDouyinProvider {
+  Future<GoTrueSession> exchangeDouyinCode(String code);
+}
