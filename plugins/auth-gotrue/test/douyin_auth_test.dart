@@ -139,8 +139,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(provider.settingsCalls, 1);
       expect(sdk.calls, 0);
-      expect(find.byKey(const ValueKey('auth.provider-douyin')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('auth.provider-douyin')));
+      expect(
+        find.byKey(const ValueKey('auth.provider-douyin')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('auth.provider-douyin')),
+      );
       await tester.tap(find.byKey(const ValueKey('auth.provider-douyin')));
       await tester.pumpAndSettle();
       expect(provider.settingsCalls, 1);
@@ -150,7 +155,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(provider.settingsCalls, 1);
       expect(sdk.calls, 0);
-      await tester.ensureVisible(find.byKey(const ValueKey('auth.provider-douyin')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('auth.provider-douyin')),
+      );
       await tester.tap(find.byKey(const ValueKey('auth.provider-douyin')));
       await tester.pump();
       expect(sdk.calls, 1);
