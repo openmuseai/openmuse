@@ -30,7 +30,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         OpenMuseEmailCodeAuthenticationController,
         OpenMuseAccountAuthenticationController,
         OpenMuseAlternativeAuthenticationController,
-        OpenMuseConfiguredSignInMethods {
+        OpenMuseConfiguredSignInMethods,
+        OpenMuseSignInMethodsDiagnostics {
   GoTrueAuthenticationController({
     required GoTrueAuthProvider provider,
     required AuthSessionStore store,
@@ -62,6 +63,9 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       _alternativeActive = false,
       _discoveringMethods = false,
       _methodsFailed = false;
+  OpenMuseSignInMethodsFailure? _methodsFailure;
+  @override
+  OpenMuseSignInMethodsFailure? get signInMethodsFailure => _methodsFailure;
   Set<OpenMuseSignInMethod> _methods = const {};
   Future<void>? _discovery;
   Future<void> _persistenceTail = Future.value();
@@ -108,6 +112,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     _alternativeActive = false;
     _methods = const {};
     _methodsFailed = false;
+    _methodsFailure = null;
     _discoveringMethods = false;
     _discovery = null;
     unawaited(

@@ -21,6 +21,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 
 class MainActivity : FlutterActivity() {
+    private val systemProxy = SystemProxyBridge()
     private val offlineFilePicker by lazy { OfflineWebFilePicker(this) }
     private val offlineMicrophone by lazy { OfflineWebMicrophone(this) }
     private val offlinePrinter by lazy { OfflineWebPrint(this) }
@@ -28,6 +29,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         DeviceKeyStoreBridge(applicationContext).register(flutterEngine)
+        systemProxy.register(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.openmuse/resource_open")
             .setMethodCallHandler { call, result ->
                 if (call.method != "open") {
@@ -66,6 +68,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        systemProxy.close()
         offlinePrinter.close()
         offlineMicrophone.close()
         offlineFilePicker.close()

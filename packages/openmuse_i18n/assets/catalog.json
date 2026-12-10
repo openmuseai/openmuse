@@ -16290,6 +16290,96 @@
       "namespace": "files",
       "sourceRevision": 3,
       "sources": []
+    },
+    "auth.emailSignUp": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign up with email",
+        "zh-Hans": "邮箱注册"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.emailSignInShort": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in",
+        "zh-Hans": "登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "_EmailLoginActions.build"
+        }
+      ]
+    },
+    "auth.emailSignUpShort": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign up",
+        "zh-Hans": "注册"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "_EmailLoginActions.build"
+        }
+      ]
+    },
+    "auth.connectionNetworkError": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Connection interrupted. Check your network and try again.",
+        "zh-Hans": "网络连接不畅，请检查网络后再试。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/login_screen.dart",
+          "member": "_onMethodsChanged"
+        }
+      ]
+    },
+    "auth.connectionServiceError": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "The service is temporarily unavailable. Please try again later.",
+        "zh-Hans": "服务暂时不可用，请稍后再试。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/login_screen.dart",
+          "member": "_onMethodsChanged"
+        }
+      ]
+    },
+    "auth.connectionOtherError": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Something went wrong. Please try again.",
+        "zh-Hans": "暂时无法完成操作，请稍后再试。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/login_screen.dart",
+          "member": "_onMethodsChanged"
+        }
+      ]
     }
   }
 }

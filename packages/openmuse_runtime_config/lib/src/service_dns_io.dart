@@ -2,6 +2,28 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'model.dart';
+import 'service_proxy_io.dart';
+
+/// Installs only routes selected by the OS for trusted service origins. Existing
+/// clients read the current routes, so a resume refresh does not leave a stale
+/// proxy snapshot captured in each newly created HTTP client.
+void installServiceProxyRoutes(Map<Uri, List<ServiceProxyRoute>> routes) {
+  final validated = <String, List<ServiceProxyRoute>>{};
+  for (final entry in routes.entries) {
+    final uri = entry.key;
+    if (uri.scheme != 'https' || uri.userInfo.isNotEmpty) {
+      throw ArgumentError('Trusted HTTPS service origins are required');
+    }
+    validated[serviceNetworkOrigin(uri)] = List.unmodifiable(entry.value);
+  }
+  final current = HttpOverrides.current;
+  if (current is ServiceDnsOverrides) {
+    current.proxyRoutes = Map.unmodifiable(validated);
+  } else if (current == null) {
+    HttpOverrides.global = ServiceDnsOverrides(hosts: {})
+      ..proxyRoutes = Map.unmodifiable(validated);
+  }
+}
 
 /// The installed or signature-verified configuration selects the resolver.
 /// Display language never selects a service or DNS recipient.
@@ -70,9 +92,20 @@ List<InternetAddress> decodeServiceDnsAnswers(String body) {
 }
 
 final class ServiceDnsOverrides extends HttpOverrides {
-  ServiceDnsOverrides({required this.hosts, required this.resolver});
+  ServiceDnsOverrides({required this.hosts, this.resolver});
   Set<String> hosts;
-  Uri resolver;
+  Uri? resolver;
+  Map<String, List<ServiceProxyRoute>> proxyRoutes = const {};
+
+  void _configureProxy(HttpClient client) {
+    client.findProxy = (uri) {
+      final routes = proxyRoutes[serviceNetworkOrigin(uri)];
+      return routes == null
+          ? HttpClient.findProxyFromEnvironment(uri)
+          : ServiceProxyRoute.resolve(routes);
+    };
+  }
+
   final _cache = <String, ({DateTime until, InternetAddress address})>{};
   Future<InternetAddress> _resolve(
     String host,
@@ -83,10 +116,11 @@ final class ServiceDnsOverrides extends HttpOverrides {
       return cached.address;
     }
     final client = super.createHttpClient(context);
+    _configureProxy(client);
     try {
       final request = await client
           .getUrl(
-            resolver.replace(queryParameters: {'name': host, 'type': 'A'}),
+            resolver!.replace(queryParameters: {'name': host, 'type': 'A'}),
           )
           .timeout(const Duration(seconds: 5));
       request.followRedirects = false;
@@ -118,6 +152,7 @@ final class ServiceDnsOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
+    _configureProxy(client);
     client.connectionFactory = (uri, proxyHost, proxyPort) async {
       final secureScheme = uri.scheme == 'https' || uri.scheme == 'wss';
       // WebSocket.connect can pass an HTTPS URI with port 0 after converting
@@ -129,7 +164,10 @@ final class ServiceDnsOverrides extends HttpOverrides {
           : uri.scheme == 'ws'
           ? 80
           : uri.port;
-      if (proxyHost != null || !secureScheme || !hosts.contains(uri.host)) {
+      if (proxyHost != null ||
+          !secureScheme ||
+          resolver == null ||
+          !hosts.contains(uri.host)) {
         if (proxyHost == null && secureScheme) {
           return SecureSocket.startConnect(uri.host, port, context: context);
         }

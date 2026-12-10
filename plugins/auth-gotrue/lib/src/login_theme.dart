@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 abstract final class OpenMuseLoginColors {
+  static const linkLight = Color(0xff245fc4);
+  static const linkDark = Color(0xffa8c7fa);
   static const primaryText = Color(0xff21232a);
   static const secondaryText = Color(0xff6f748c);
   static const tertiaryText = Color(0xff989eb7);
@@ -21,12 +23,18 @@ abstract final class OpenMuseLoginSpacing {
 }
 
 abstract final class OpenMuseLoginTheme {
-  static ThemeData data({Brightness brightness = Brightness.light}) {
+  static ThemeData data({
+    Brightness brightness = Brightness.light,
+    ThemeData? base,
+  }) {
     final colors = ColorScheme.fromSeed(
       seedColor: const Color(0xff536747),
       brightness: brightness,
     );
     final dark = brightness == Brightness.dark;
+    // The shell owns bundled font families and local CJK fallbacks.
+    final typography =
+        base?.textTheme ?? ThemeData(brightness: brightness).textTheme;
     return ThemeData(
       useMaterial3: true,
       colorScheme: colors.copyWith(
@@ -36,8 +44,8 @@ abstract final class OpenMuseLoginTheme {
       scaffoldBackgroundColor: dark
           ? const Color(0xff191c19)
           : const Color(0xfff6f7f4),
-      textTheme: ThemeData(brightness: brightness).textTheme.copyWith(
-        headlineSmall: TextStyle(
+      textTheme: typography.copyWith(
+        headlineSmall: (typography.headlineSmall ?? const TextStyle()).copyWith(
           fontSize: 26,
           fontWeight: FontWeight.w600,
           color: colors.onSurface,

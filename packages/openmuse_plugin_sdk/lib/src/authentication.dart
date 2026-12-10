@@ -100,8 +100,8 @@ abstract interface class OpenMuseAuthenticationContributor {
   });
 }
 
-/// Optional methods owned by an authentication plugin. Capability discovery is
-/// explicit: login UI calls it only after consent, never during first render.
+/// Optional methods owned by an authentication plugin. Public metadata may load
+/// before consent; actual authentication still requires explicit consent.
 enum OpenMuseSignInMethod { wechat, google, apple, phone }
 
 /// Optional, local-only catalogue for presenting sign-in choices before consent.
@@ -109,6 +109,13 @@ enum OpenMuseSignInMethod { wechat, google, apple, phone }
 /// configured choices, not verified availability or permission to authenticate.
 abstract interface class OpenMuseConfiguredSignInMethods {
   Set<OpenMuseSignInMethod> get configuredSignInMethods;
+}
+
+/// Optional, non-sensitive discovery diagnostic for user-facing notices.
+enum OpenMuseSignInMethodsFailure { network, service, other }
+
+abstract interface class OpenMuseSignInMethodsDiagnostics {
+  OpenMuseSignInMethodsFailure? get signInMethodsFailure;
 }
 
 abstract interface class OpenMuseAlternativeAuthenticationController {

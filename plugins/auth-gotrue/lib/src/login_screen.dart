@@ -52,10 +52,59 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
 
   /// Kept as a flag rather than a message so the error follows the active
   /// locale instead of freezing the language it was raised in.
+  OpenMuseLoginPage _signUpEntry = OpenMuseLoginPage.email;
   bool _emailInvalid = false;
   bool _accepted = false;
   bool _agreementError = false;
   String? _consentBinding;
+  OpenMuseAuthenticationController? _discoveryOwner;
+  String? _discoveryBinding;
+  bool _cancelMethodsForBinding = false;
+  bool _methodsFailureNotified = false;
+  int _methodsNoticeRevision = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.authentication.addListener(_onMethodsChanged);
+  }
+
+  void _onMethodsChanged() {
+    final alternative = _alternative;
+    if (alternative?.signInMethodsFailed != true) {
+      _methodsFailureNotified = false;
+      _methodsNoticeRevision++;
+      return;
+    }
+    if (_methodsFailureNotified) return;
+    _methodsFailureNotified = true;
+    final noticeRevision = ++_methodsNoticeRevision;
+    final owner = widget.authentication;
+    final kind = alternative is OpenMuseSignInMethodsDiagnostics
+        ? (alternative as OpenMuseSignInMethodsDiagnostics).signInMethodsFailure
+        : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !identical(owner, widget.authentication) ||
+          noticeRevision != _methodsNoticeRevision ||
+          _alternative?.signInMethodsFailed != true)
+        return;
+      final strings = stringsOf(context);
+      final message = strings.format(switch (kind) {
+        OpenMuseSignInMethodsFailure.network => 'auth.connectionNetworkError',
+        OpenMuseSignInMethodsFailure.service => 'auth.connectionServiceError',
+        _ => 'auth.connectionOtherError',
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey('auth.connection-toast'),
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -67,12 +116,16 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
         ? '${widget.termsUri}|${widget.privacyUri}'
         : '${config.identity}|${RegionSelection.legalRevision}|${jsonEncode(config.json['links'])}';
     _resetConsentIfChanged(binding);
+    _ensureMethodsLoaded(binding);
   }
 
   @override
   void didUpdateWidget(OpenMuseLoginScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.authentication, oldWidget.authentication)) {
+      oldWidget.authentication.removeListener(_onMethodsChanged);
+      widget.authentication.addListener(_onMethodsChanged);
+      _methodsFailureNotified = false;
       final oldAuth = oldWidget.authentication;
       if (oldAuth is OpenMuseAlternativeAuthenticationController) {
         (oldAuth as OpenMuseAlternativeAuthenticationController)
@@ -84,6 +137,26 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
     if (RuntimeConfigScope.maybeOf(context) == null) {
       _resetConsentIfChanged('${widget.termsUri}|${widget.privacyUri}');
     }
+    _ensureMethodsLoaded(_consentBinding!);
+  }
+
+  void _ensureMethodsLoaded(String binding) {
+    final owner = widget.authentication;
+    if (identical(_discoveryOwner, owner) && _discoveryBinding == binding)
+      return;
+    _discoveryOwner = owner;
+    _discoveryBinding = binding;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          identical(widget.authentication, owner) &&
+          _consentBinding == binding) {
+        if (_cancelMethodsForBinding) {
+          _alternative?.cancelAlternativeSignIn();
+          _cancelMethodsForBinding = false;
+        }
+        unawaited(_alternative?.prepareSignInMethods() ?? Future<void>.value());
+      }
+    });
   }
 
   void _resetConsentIfChanged(String binding) {
@@ -91,8 +164,7 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
       _accepted = false;
       _agreementError = false;
       _page = OpenMuseLoginPage.welcome;
-      final alternative = _alternative;
-      scheduleMicrotask(() => alternative?.cancelAlternativeSignIn());
+      _cancelMethodsForBinding = true;
       final auth = widget.authentication;
       if (auth is OpenMuseAccountAuthenticationController) {
         (auth as OpenMuseAccountAuthenticationController).cancelPendingFlow();
@@ -113,10 +185,9 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
       _accepted = value;
       _agreementError = false;
     });
-    if (value) {
-      unawaited(_alternative?.prepareSignInMethods() ?? Future<void>.value());
-    } else {
+    if (!value) {
       _alternative?.cancelAlternativeSignIn();
+      unawaited(_alternative?.prepareSignInMethods() ?? Future<void>.value());
     }
   }
 
@@ -128,6 +199,7 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
 
   @override
   void dispose() {
+    widget.authentication.removeListener(_onMethodsChanged);
     // Authentication can outlive this screen; invalidate only unfinished work.
     if (!widget.authentication.snapshot.isAuthenticated) {
       final alternative = _alternative;
@@ -141,7 +213,10 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.authentication,
     builder: (context, _) => Theme(
-      data: OpenMuseLoginTheme.data(brightness: Theme.of(context).brightness),
+      data: OpenMuseLoginTheme.data(
+        brightness: Theme.of(context).brightness,
+        base: Theme.of(context),
+      ),
       child: Builder(
         builder: (context) {
           final l10n = openMuseAuthLocalizations(context);
@@ -168,6 +243,12 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
                 if (_requireConsent())
                   setState(() => _page = OpenMuseLoginPage.email);
               },
+              onSignUp:
+                  widget.authentication
+                      is OpenMuseAccountAuthenticationController
+                  ? () => _openSignUp(OpenMuseLoginPage.welcome)
+                  : null,
+              agreementError: _agreementError,
               onAnonymous: widget.onAnonymous,
               onSettings: widget.onSettings,
               termsUri: widget.termsUri,
@@ -196,10 +277,7 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
               onSignUp:
                   widget.authentication
                       is OpenMuseAccountAuthenticationController
-                  ? () {
-                      if (_requireConsent())
-                        setState(() => _page = OpenMuseLoginPage.signUp);
-                    }
+                  ? () => _openSignUp(OpenMuseLoginPage.email)
                   : null,
               failure: _page == OpenMuseLoginPage.email
                   ? _failure(context)
@@ -234,14 +312,14 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
                       as OpenMuseAccountAuthenticationController,
               listenable: widget.authentication,
               emailController: _emailController,
-              onBack: _backToEmail,
+              onBack: _backFromSignUp,
               onCodeSent: () =>
                   setState(() => _page = OpenMuseLoginPage.signUpCode),
             ),
             OpenMuseLoginPage.signUpCode => _PasscodePage(
               listenable: widget.authentication,
               email: _emailController.text.trim(),
-              onBack: _backToEmail,
+              onBack: _backFromSignUp,
               onVerify: (code) =>
                   (widget.authentication
                           as OpenMuseAccountAuthenticationController)
@@ -284,6 +362,20 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
       code: snapshot.failureCode,
       fallback: snapshot.failureMessage,
     );
+  }
+
+  void _openSignUp(OpenMuseLoginPage entry) {
+    if (!_requireConsent()) return;
+    setState(() {
+      _signUpEntry = entry;
+      _page = OpenMuseLoginPage.signUp;
+    });
+  }
+
+  void _backFromSignUp() {
+    (widget.authentication as OpenMuseAccountAuthenticationController)
+        .cancelPendingFlow();
+    setState(() => _page = _signUpEntry);
   }
 
   void _backToEmail() {
@@ -1266,18 +1358,28 @@ final class _LegalLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final linked = uri != null;
+    final color = Theme.of(context).brightness == Brightness.dark
+        ? OpenMuseLoginColors.linkDark
+        : OpenMuseLoginColors.linkLight;
     return Semantics(
-      button: linked,
       link: linked,
-      child: GestureDetector(
+      child: TextButton(
         key: linkKey,
-        onTap: linked ? () => _open(uri!) : null,
+        onPressed: linked ? () => _open(uri!) : null,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         child: Text(
           label,
           style: style?.copyWith(
             color: linked
-                ? Theme.of(context).colorScheme.primary
+                ? color
                 : Theme.of(context).colorScheme.onSurfaceVariant,
+            decoration: linked ? TextDecoration.underline : null,
+            decorationColor: color,
           ),
         ),
       ),
@@ -1404,72 +1506,13 @@ final class _FocusHintState extends State<_FocusHint> {
   Widget build(BuildContext context) => widget.builder(_node, _focused);
 }
 
-final class _ServiceCountryPicker extends StatelessWidget {
-  const _ServiceCountryPicker();
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = OpenMuseServiceCountryScope.maybeOf(context);
-    if (scope == null) return const SizedBox.shrink();
-    final tag =
-        OpenMuseLocaleScope.maybeOf(context)?.tag ??
-        OpenMuseCatalog.builtIn.resolve([
-          Localizations.localeOf(context).toLanguageTag(),
-        ]);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        key: const ValueKey('auth.service-country'),
-        icon: const Icon(Icons.public_outlined, size: 18),
-        label: Text(scope.region.label(tag)),
-        onPressed: !scope.canChange
-            ? null
-            : () async {
-                final choice = await showModalBottomSheet<String>(
-                  context: context,
-                  builder: (context) => SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(
-                            stringsOf(context).commonRegionTitle(),
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ),
-                        for (final country in scope.regions)
-                          ListTile(
-                            key: ValueKey('auth.country-${country.id}'),
-                            title: Text(country.label(tag)),
-                            enabled: country.available,
-                            trailing: country.id == scope.region.id
-                                ? const Icon(Icons.check)
-                                : null,
-                            onTap: country.available
-                                ? () => Navigator.pop(context, country.id)
-                                : null,
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-                if (choice != null &&
-                    choice != scope.region.id &&
-                    context.mounted) {
-                  await scope.onSelect(choice);
-                }
-              },
-      ),
-    );
-  }
-}
-
 final class _WelcomePage extends StatelessWidget {
   const _WelcomePage({
     required this.accepted,
     required this.onAccepted,
     required this.onEmail,
+    required this.agreementError,
+    this.onSignUp,
     required this.authentication,
     required this.onProvider,
     required this.onCancel,
@@ -1488,6 +1531,8 @@ final class _WelcomePage extends StatelessWidget {
   final String? failure;
   final bool accepted;
   final ValueChanged<bool> onAccepted;
+  final bool agreementError;
+  final VoidCallback? onSignUp;
   final VoidCallback onEmail;
   final VoidCallback? onAnonymous, onSettings;
   final Uri? termsUri, privacyUri;
@@ -1518,12 +1563,7 @@ final class _WelcomePage extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: _ServiceCountryPicker(),
-                              ),
-                            ),
+                            const Spacer(),
                             if (onAnonymous != null)
                               TextButton(
                                 key: const ValueKey('auth.anonymous'),
@@ -1588,6 +1628,7 @@ final class _WelcomePage extends StatelessWidget {
                               accepted: accepted,
                               onProvider: onProvider,
                               onEmail: onEmail,
+                              onSignUp: onSignUp,
                               onCancel: onCancel,
                               failure: failure,
                             ),
@@ -1599,6 +1640,22 @@ final class _WelcomePage extends StatelessWidget {
                               privacyUri: privacyUri,
                               onOpen: onOpenLegalUri,
                             ),
+                            if (agreementError)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    s.authAgreementRequired(),
+                                    key: const ValueKey('auth.agreement-error'),
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             const SizedBox(height: 16),
                             _loginFooter(
                               context,

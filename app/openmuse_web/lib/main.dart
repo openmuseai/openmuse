@@ -23,7 +23,6 @@ Future<void> main() async {
   InstalledRelease? webRelease;
   runApp(
     OpenMuseRegionBootstrap(
-      requiresLegalConsent: documentEntry == null || editingEntry != null,
       loadRelease: () async => webRelease = await loadWebInstalledRelease(),
       store: (release) async => BrowserConfigStore('region-${release.id}'),
       boot: (bundle, language) => bootOpenMuseWeb(

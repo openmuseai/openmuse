@@ -135,6 +135,9 @@ final class OpenMuseStrings {
   String authCloudLabel({required String label}) =>
       format("auth.cloudLabel", {"label": label});
   String authConfirmPassword() => format("auth.confirmPassword");
+  String authConnectionNetworkError() => format("auth.connectionNetworkError");
+  String authConnectionOtherError() => format("auth.connectionOtherError");
+  String authConnectionServiceError() => format("auth.connectionServiceError");
   String authContinueAction() => format("auth.continueAction");
   String authContinueWithEmail() => format("auth.continueWithEmail");
   String authContinueWithPassword() => format("auth.continueWithPassword");
@@ -147,6 +150,9 @@ final class OpenMuseStrings {
       format("auth.deletion.did.not.complete.please.retry.or.contact.support");
   String authEmailHint() => format("auth.emailHint");
   String authEmailSignIn() => format("auth.emailSignIn");
+  String authEmailSignInShort() => format("auth.emailSignInShort");
+  String authEmailSignUp() => format("auth.emailSignUp");
+  String authEmailSignUpShort() => format("auth.emailSignUpShort");
   String authEnterPasswordTitle() => format("auth.enterPasswordTitle");
   String authErrorAccountExists() => format("auth.errorAccountExists");
   String authErrorBootstrap() => format("auth.errorBootstrap");

@@ -192,5 +192,6 @@
       },
       "available": false
     }
-  ]
+  ],
+  "defaultRegion": "us"
 }

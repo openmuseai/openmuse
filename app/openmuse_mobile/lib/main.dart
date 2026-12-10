@@ -13,6 +13,7 @@ import 'dart:math';
 import 'package:openmuse_dsh_mobile_agent/openmuse_dsh_mobile_agent.dart';
 import 'host/mobile_resource_extensions.dart';
 import 'host/mcp_release_policy.dart';
+import 'host/system_proxy.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -72,6 +73,7 @@ Future<Widget> bootOpenMuseMobile(
 ) async {
   var runtimeConfig = deploymentBundle.snapshot;
   installConfiguredServiceDnsFallback(runtimeConfig);
+  await MobileServiceProxy.configure(runtimeConfig);
   final support = await getApplicationSupportDirectory();
   final localeStore = FileConfigStore(
     File('${support.path}/locale-${runtimeConfig.storageIdentity}.json'),
@@ -106,6 +108,7 @@ Future<Widget> bootOpenMuseMobile(
   );
   await runtime.bootstrap();
   runtimeConfig = runtime.client.current;
+  await MobileServiceProxy.configure(runtimeConfig);
   runtime.start();
 
   final endpoints = MobileEndpointConfig.fromEnvironment(config: runtimeConfig);

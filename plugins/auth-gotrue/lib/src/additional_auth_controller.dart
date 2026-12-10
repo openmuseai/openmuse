@@ -27,6 +27,7 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
     final revision = _alternativeRevision;
     _discoveringMethods = true;
     _methodsFailed = false;
+    _methodsFailure = null;
     _notifyMethods();
     late Future<void> work;
     work = Future<void>.microtask(() async {
@@ -43,10 +44,19 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
                 settings.providers.contains(signInPolicy.provider(method)),
           ),
         );
-      } on Object {
+      } on Object catch (error) {
         if (_currentAlternative(revision)) {
           _methods = const {};
           _methodsFailed = true;
+          _methodsFailure = switch (error) {
+            AuthFailure(kind: AuthFailureKind.network) =>
+              OpenMuseSignInMethodsFailure.network,
+            AuthFailure(
+              kind: AuthFailureKind.server || AuthFailureKind.invalidResponse,
+            ) =>
+              OpenMuseSignInMethodsFailure.service,
+            _ => OpenMuseSignInMethodsFailure.other,
+          };
         }
       } finally {
         if (identical(_discovery, work)) _discovery = null;
@@ -64,7 +74,7 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
     if (_busy || _disposed) return;
     if ((method != OpenMuseSignInMethod.google &&
             method != OpenMuseSignInMethod.apple) ||
-        !_methods.contains(method) ||
+        !signInPolicy.methods.contains(method) ||
         oauthBrowser == null) {
       _publishFailure(
         const AuthFailure(
@@ -75,6 +85,12 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
       return;
     }
     final revision = ++_alternativeRevision;
+    // Discovery is advisory. A configured choice can start immediately; the
+    // authorization service remains authoritative for provider availability.
+    _discovery = null;
+    _discoveringMethods = false;
+    _methodsFailed = false;
+    _methodsFailure = null;
     _alternativeActive = true;
     _setSnapshot(
       const OpenMuseAuthenticationSnapshot(

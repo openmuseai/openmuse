@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2_platform_interface/flutter_web_auth_2_platform_interface.dart';
 
 void Function() installObservedOAuthPlatform(
@@ -31,11 +32,28 @@ final class ObservedOAuthPlatform extends FlutterWebAuth2Platform {
   }) async {
     final expected = Uri.parse(Uri.parse(url).queryParameters['redirect_to']!);
     final watch = Stopwatch()..start();
-    final returned = await delegate.authenticate(
-      url: url,
-      callbackUrlScheme: callbackUrlScheme,
-      options: options,
-    );
+    late final String returned;
+    try {
+      returned = await delegate.authenticate(
+        url: url,
+        callbackUrlScheme: callbackUrlScheme,
+        options: options,
+      );
+    } on PlatformException catch (error) {
+      await observe({
+        'elapsedSeconds': watch.elapsed.inSeconds,
+        'platformReturnedError': true,
+        'platformErrorCode':
+            const {
+              'CANCELED',
+              'EUNKNOWN',
+              'ACQUIRE_ROOT_VIEW_CONTROLLER_FAILED',
+            }.contains(error.code)
+            ? error.code
+            : 'unrecognized',
+      });
+      rethrow;
+    }
     watch.stop();
     final actual = Uri.tryParse(returned);
     const allowedKeys = {
