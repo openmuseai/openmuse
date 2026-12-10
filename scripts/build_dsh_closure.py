@@ -20,7 +20,7 @@ VENDORED = Path(__file__).resolve().parent.parent / "third_party/dsh"
 REMOVED_PRODUCT_IDENTIFIER = "app" + "flow" + "y"
 CREATED_FILE_SINGLE_PANE_MARKER = "data-openmuse-created-single-pane"
 PNPM_VERSION = "10.34.1"
-DSH_VERSION = "0.2.0-rc.2"
+DSH_VERSION = "0.2.2-rc.5"
 
 
 def run(*command: str, cwd: Path) -> None:
@@ -120,20 +120,16 @@ def apply_openmuse_product_patches(output: Path) -> None:
     source = deliverables.read_text(encoding="utf-8")
     replacements = (
         (
-            "\t\t\tconst split = state?.split === true;\n"
-            "\t\t\tconst wrap = state?.wrap === true;",
-            "\t\t\tconst created = typeof diffState === \"object\" && "
-            "diffState.kind === \"text\" && diffState.before === false && "
-            "diffState.after === true;\n"
-            "\t\t\tconst split = state?.split === true && !created;\n"
-            "\t\t\tconst wrap = state?.wrap === true;",
+            "const split=state?.split===true;const wrap=state?.wrap===true;",
+            "const created=typeof diffState===`object`&&diffState!==null&&"
+            "diffState.kind===`text`&&diffState.before===false&&diffState.after===true;"
+            "const split=state?.split===true&&!created;const wrap=state?.wrap===true;",
         ),
         (
-            "\"data-review-tool\": \"split\",\n",
-            "\"data-review-tool\": \"split\",\n"
-            f"\t\t\t\t\t\t\t\"{CREATED_FILE_SINGLE_PANE_MARKER}\": "
-            "created || void 0,\n"
-            "\t\t\t\t\t\t\thidden: created || void 0,\n",
+            '"data-review-tool":`split`,',
+            '"data-review-tool":`split`,'
+            f'"{CREATED_FILE_SINGLE_PANE_MARKER}":created||void 0,'
+            'hidden:created||void 0,',
         ),
     )
     for old, new in replacements:

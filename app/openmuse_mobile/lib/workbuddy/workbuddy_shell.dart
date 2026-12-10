@@ -2257,6 +2257,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       children: [
         for (final sessionId in cached)
           NativeDshPage(
+            webPluginStore: widget.mobileMarketPlugin?.store,
             key: ValueKey(
               'wb-native-session-${connection.grantRef}-$sessionId',
             ),

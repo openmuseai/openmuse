@@ -4,6 +4,8 @@ import 'mobile_dsh_connection.dart';
 import 'ai_content_reporting.dart';
 
 import 'dart:async';
+import 'package:openmuse_dsh_conversation_web/openmuse_dsh_conversation_web.dart';
+import 'package:openmuse_mobile_plugin_runtime/openmuse_mobile_plugin_runtime.dart';
 
 import 'package:flutter/material.dart';
 import 'package:muse_dsh_conversation_core/muse_dsh_conversation_core.dart';
@@ -135,6 +137,7 @@ final class NativeDshPage extends StatefulWidget {
     this.onInitialPromptDeclined,
     this.onInitialPromptConsumed,
     this.onConnectionFailure,
+    this.webPluginStore,
   });
 
   final DshSessionDescriptor session;
@@ -150,6 +153,7 @@ final class NativeDshPage extends StatefulWidget {
   final ValueChanged<String>? onInitialPromptDeclined;
   final VoidCallback? onInitialPromptConsumed;
   final VoidCallback? onConnectionFailure;
+  final MobilePluginStore? webPluginStore;
 
   @override
   State<NativeDshPage> createState() => _NativeDshPageState();
@@ -167,6 +171,36 @@ final class _NativeDshPageState extends State<NativeDshPage> {
   String? _failure;
   bool _webFallback = false;
   bool _started = false;
+  DshWebRenderer? _renderer;
+  bool _nativeSurface = false;
+  bool _downloadedRenderer = false;
+
+  void _rendererPolicyChanged() {
+    final store = widget.webPluginStore;
+    if (store == null || !mounted) return;
+    if ((_downloadedRenderer && !store.isInstalled(DshWebRenderer.id)) ||
+        (store.isInstalled(DshWebRenderer.id) &&
+            !store.isEnabled(DshWebRenderer.id))) {
+      setState(() => _nativeSurface = true);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _downloadedRenderer =
+        widget.webPluginStore?.isInstalled(DshWebRenderer.id) == true;
+    widget.webPluginStore?.addListener(_rendererPolicyChanged);
+    unawaited(
+      DshWebRenderer.select(widget.webPluginStore)
+          .then((renderer) {
+            if (mounted) setState(() => _renderer = renderer);
+          })
+          .catchError((Object _) {
+            // Missing or incompatible bytes retain the established native surface.
+          }),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -230,6 +264,11 @@ final class _NativeDshPageState extends State<NativeDshPage> {
   @override
   void didUpdateWidget(covariant NativeDshPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.webPluginStore != widget.webPluginStore) {
+      oldWidget.webPluginStore?.removeListener(_rendererPolicyChanged);
+      widget.webPluginStore?.addListener(_rendererPolicyChanged);
+      _rendererPolicyChanged();
+    }
     if (widget.active && !oldWidget.active) _ensureOpen();
     final conversation = _conversation;
     if (conversation == null) return;
@@ -493,6 +532,7 @@ final class _NativeDshPageState extends State<NativeDshPage> {
 
   @override
   void dispose() {
+    widget.webPluginStore?.removeListener(_rendererPolicyChanged);
     _firstTranscript?.end(ok: false);
     _cacheTimer?.cancel();
     unawaited(_cacheChanges?.cancel());
@@ -523,7 +563,7 @@ final class _NativeDshPageState extends State<NativeDshPage> {
       );
     }
     final conversation = _conversation;
-    final content = conversation == null && _cachedStore != null
+    final nativeContent = conversation == null && _cachedStore != null
         ? DshConversationSurface(
             store: _cachedStore!,
             onSend: (text, {mode = 'queue'}) async {},
@@ -622,6 +662,74 @@ final class _NativeDshPageState extends State<NativeDshPage> {
             },
             showHeader: !widget.embedded,
             showComposer: widget.showComposer,
+          );
+    final content = conversation == null
+        ? nativeContent
+        : StreamBuilder<void>(
+            stream: conversation.store.changes,
+            builder: (context, _) {
+              final renderer = _renderer;
+              final nativeKeys =
+                  (_negotiation?.contributions ??
+                          const <DshNativeContribution>[])
+                      .map((contribution) => contribution.key)
+                      .toSet();
+              final needsNativeContribution = conversation.store.snapshot.rows
+                  .any(
+                    (row) =>
+                        row.nativeKey != null &&
+                        nativeKeys.contains(row.nativeKey),
+                  );
+              return !_nativeSurface &&
+                      !needsNativeContribution &&
+                      !widget.showComposer &&
+                      renderer != null &&
+                      conversation.store.webProjection()['unsupported'] != true
+                  ? DshConversationWebSurface(
+                      key: ValueKey((conversation, renderer.version)),
+                      renderer: renderer,
+                      changes: conversation.store.changes,
+                      isCurrent: () =>
+                          mounted &&
+                          !_nativeSurface &&
+                          widget.active &&
+                          identical(_conversation, conversation),
+                      projection: (_) => {
+                        ...conversation.store.webProjection(),
+                        'locale': Localizations.localeOf(context).languageCode,
+                        'theme': Theme.of(context).brightness.name,
+                      },
+                      loadOlder: conversation.loadOlder,
+                      openLink: (target) async {
+                        if (!mounted ||
+                            !identical(_conversation, conversation)) {
+                          return;
+                        }
+                        final routing = ResourceLinkRouting.maybeOf(context);
+                        final uri = Uri.tryParse(target);
+                        if (uri != null &&
+                            {'https', 'http'}.contains(uri.scheme)) {
+                          await routing?.open(target);
+                        } else {
+                          await routing?.locate?.call(
+                            ResourceLocator(
+                              owner: 'dsh',
+                              kind: 'path',
+                              target: target,
+                              context: {
+                                'sessionId':
+                                    conversation.store.snapshot.sessionId!,
+                              },
+                            ),
+                          );
+                        }
+                      },
+                      onFallback: () {
+                        if (mounted) setState(() => _nativeSurface = true);
+                      },
+                    )
+                  : nativeContent;
+            },
           );
     return widget.embedded ? content : Scaffold(body: content);
   }

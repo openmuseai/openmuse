@@ -113,6 +113,82 @@ final class DshConversationStore {
   String? _permissionPreset;
 
   Stream<void> get changes => _changes.stream;
+
+  /// Disposable input for a granted renderer; system/developer records and
+  /// transport credentials are never included in the view data.
+  JsonMap webProjection() {
+    final current = snapshot;
+    final journal =
+        _journal.values
+            .where(
+              (e) => const {
+                'user/message',
+                'assistant/message',
+                'tool/call',
+                'tool/result',
+                'turn/start',
+                'turn/end',
+                'step/start',
+                'step/end',
+              }.contains(e.type),
+            )
+            .toList()
+          ..sort((a, b) => a.seq.compareTo(b.seq));
+    final richContent = journal.any((event) {
+      if (!{'user/message', 'assistant/message'}.contains(event.type))
+        return false;
+      final message = event.data['message'];
+      final content = message is Map
+          ? message['content']
+          : event.data['content'];
+      return content is List &&
+          content.whereType<Map>().any(
+            (block) => !{
+              'text',
+              'reasoning',
+              'tool-call',
+              'tool-result',
+            }.contains(block['type']),
+          );
+    });
+    final supported =
+        !richContent &&
+        current.rows.every(
+          (row) =>
+              !const {
+                'ask_user_question',
+                'todo/write',
+                'goal/change',
+                'workspace/changes',
+              }.contains(row.nativeKey) &&
+              row.nativeContext['presented'] == null &&
+              const {
+                DshConversationRowKind.user,
+                DshConversationRowKind.assistant,
+                DshConversationRowKind.tool,
+                DshConversationRowKind.optimisticUser,
+                DshConversationRowKind.liveAssistant,
+              }.contains(row.kind),
+        );
+    return {
+      'events': [for (final event in journal) event.raw],
+      'live': [
+        for (final row in current.rows)
+          if (row.kind == DshConversationRowKind.liveAssistant)
+            {'text': row.text, 'reasoning': row.reasoning},
+      ],
+      'optimistic': [
+        for (final row in current.rows)
+          if (row.kind == DshConversationRowKind.optimisticUser)
+            {'text': row.text},
+      ],
+      'running': current.running,
+      'hasMore': current.hasMore,
+      'cursor': current.cursor,
+      'unsupported': !supported || current.phase != DshConnectionPhase.live,
+    };
+  }
+
   bool get hasPendingPrompts => _pending.isNotEmpty;
 
   DshConversationSnapshot get snapshot => DshConversationSnapshot(

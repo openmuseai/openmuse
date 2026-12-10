@@ -974,6 +974,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  openmuse_dsh_conversation_web:
+    dependency: "direct main"
+    description:
+      path: "../../../Muse-Plugin-Ecosystem/plugins/dsh-conversation/flutter"
+      relative: true
+    source: path
+    version: "0.1.0"
   openmuse_dsh_mobile_agent:
     dependency: "direct main"
     description:
