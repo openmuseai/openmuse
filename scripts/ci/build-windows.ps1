@@ -186,6 +186,7 @@ if (-not $SkipDart -or -not $SkipFlutterBuild) {
     ) -WorkingDirectory $RepoRoot -What 'prepare pinned SmartDoc composition'
 }
 
+Invoke-Native -FilePath 'python' -Arguments @('scripts/ci/test_verify_dsh_frontend.py') -WorkingDirectory $RepoRoot -What 'verify Git checkout provenance'
 Invoke-Native -FilePath 'python' -Arguments @('scripts/ci/verify-dsh-frontend.py') -WorkingDirectory $RepoRoot -What 'verify canonical DSH frontend'
 
 # --- rust domain -------------------------------------------------------------
