@@ -1012,6 +1012,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  openmuse_remote_agent_frontend:
+    dependency: "direct main"
+    description:
+      path: "../../packages/openmuse_remote_agent_frontend"
+      relative: true
+    source: path
+    version: "1.0.0"
   openmuse_resource_center:
     dependency: transitive
     description:

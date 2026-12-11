@@ -105,6 +105,12 @@ final class RemoteAgentController extends ChangeNotifier {
   int? _status;
   int _cursor = 0;
   int _epoch = 0;
+  int _viewGeneration = 0;
+  final _pastDraftScopes = <String, String>{};
+  final _clientRequests = <int, String>{};
+  ({String context, String text})? _queuedViewDraft;
+  ({String id, String task, String text, int afterSeq, int view})?
+  _pendingClientPrompt;
   bool _loading = true, _sending = false, _busy = false, _reconnecting = false;
   bool _closed = false, _closing = false;
   bool _taskViewVisible = false, _taskSyncInProgress = false;
@@ -127,6 +133,56 @@ final class RemoteAgentController extends ChangeNotifier {
   bool get running => _busy;
   bool get runtimeRetired => _closed;
   TextEditingController get draft => _input;
+
+  /// A presentation generation survives draft-to-task allocation, but changes
+  /// on navigation. It is not a server task or lease identity.
+  int get viewGeneration => _viewGeneration;
+  String get viewContext => '${_selected ?? ''}/$_viewGeneration';
+
+  void _replaceView() {
+    _pastDraftScopes[viewContext] = _task ?? 'draft.${_selected ?? ''}';
+    if (_pastDraftScopes.length > 32)
+      _pastDraftScopes.remove(_pastDraftScopes.keys.first);
+    _viewGeneration++;
+    _clientRequests.clear();
+    _pendingClientPrompt = null;
+    _queuedViewDraft = null;
+  }
+
+  /// Late carrier messages may save the draft they own, never the newly
+  /// selected task's input. They cannot send a prompt or change navigation.
+  bool saveViewDraft(String context, String text) {
+    if (!mounted) return false;
+    if (context == viewContext) {
+      if (loading) return false;
+      if (_sending) {
+        _queuedViewDraft = (context: context, text: text);
+        return true;
+      }
+      if (_input.text != text) _input.text = text;
+      return true;
+    }
+    final scope = _pastDraftScopes[context];
+    if (scope == null) return false;
+    _drafts[scope] = text;
+    return true;
+  }
+
+  /// Read-only task events for alternate DSH frontend carriers. Credentials and
+  /// private runtime addresses never belong to the presentation contract.
+  List<Map<String, dynamic>> get transcriptEvents => List.unmodifiable(
+    _records.map(
+      (record) => Map<String, dynamic>.unmodifiable({
+        ...record,
+        if (record['seq'] case final int seq)
+          if (_clientRequests[seq] case final String id) 'clientRequestId': id,
+        if (record['params'] case final Map params)
+          'params': Map<String, dynamic>.unmodifiable(
+            params.cast<String, dynamic>(),
+          ),
+      }),
+    ),
+  );
   Future<bool> Function(String)? _approve;
   int _approvalEpoch = 0;
   void revokePendingSend() => _approvalEpoch++;
@@ -147,12 +203,24 @@ final class RemoteAgentController extends ChangeNotifier {
   Future<bool> send(
     String text, {
     required Future<bool> Function(String) approve,
+    String? clientRequestId,
   }) async {
     if (_loading || _switching || _sending || _busy) return false;
     _approve = approve;
     _input.text = text;
-    await _send();
-    return _input.text.isEmpty;
+    final context = viewContext;
+    try {
+      return await _send(clientRequestId: clientRequestId);
+    } finally {
+      final queued = _queuedViewDraft;
+      _queuedViewDraft = null;
+      if (mounted &&
+          queued != null &&
+          queued.context == context &&
+          viewContext == context) {
+        _input.text = queued.text;
+      }
+    }
   }
 
   Future<bool> _consent(String recipient) async {
@@ -248,6 +316,7 @@ final class RemoteAgentController extends ChangeNotifier {
 
   bool _loadedOnce = false;
   Future<void> _load() async {
+    _replaceView();
     final previousWorkspace = _selected, previousTask = _task;
     setState(() {
       _loading = true;
@@ -296,8 +365,12 @@ final class RemoteAgentController extends ChangeNotifier {
     }
   }
 
-  Future<void> _send({bool retryExpiredLease = true}) async {
-    final text = _input.text.trim();
+  Future<bool> _send({
+    bool retryExpiredLease = true,
+    String? clientRequestId,
+    String? promptText,
+  }) async {
+    final text = (promptText ?? _input.text).trim();
     final workspace = _selected;
     final recipient = _recipient;
     if (text.isEmpty ||
@@ -305,10 +378,10 @@ final class RemoteAgentController extends ChangeNotifier {
         recipient == null ||
         _sending ||
         _busy)
-      return;
+      return false;
     if (utf8.encode(text).length > 60000) {
       setState(() => _status = 413);
-      return;
+      return false;
     }
     setState(() {
       _sending = true;
@@ -316,24 +389,25 @@ final class RemoteAgentController extends ChangeNotifier {
     });
     final approvalEpoch = _approvalEpoch;
     String? attemptedLease;
-    var retry = false;
+    var retry = false, accepted = false;
     try {
       if (_task == null) {
         final task = await _api.json(_client, 'POST', '/tasks', {
           'workspaceId': workspace,
         });
-        if (!mounted) return;
+        if (!mounted) return false;
         _task = task['id'] as String;
+        _drafts.remove('draft.$workspace');
       }
-      if (approvalEpoch != _approvalEpoch) return;
+      if (approvalEpoch != _approvalEpoch) return false;
       var lease = _lease;
       if (lease == null) {
-        if (!await _consent(recipient) || !mounted) return;
+        if (!await _consent(recipient) || !mounted) return false;
         // Reconcile the transcript before opening another runtime. A closed
         // runtime can append its final event after our last SSE cursor; replaying
         // that historical event as live would close the replacement runtime UI.
         final record = await _api.json(_client, 'GET', '/tasks/$_task');
-        if (!mounted) return;
+        if (!mounted) return false;
         if (record['id'] != _task || record['workspaceId'] != workspace) {
           throw const _Failure(404);
         }
@@ -352,7 +426,7 @@ final class RemoteAgentController extends ChangeNotifier {
         lease = value['leaseRef'] as String;
         if (!mounted) {
           unawaited(_release(lease));
-          return;
+          return false;
         }
         setState(() {
           _lease = lease;
@@ -361,16 +435,30 @@ final class RemoteAgentController extends ChangeNotifier {
       }
       if (approvalEpoch != _approvalEpoch) {
         if (lease != _lease) unawaited(_release(lease));
-        return;
+        return false;
       }
       final active = lease;
       setState(() => _busy = true);
       final promptCursor = _cursor;
+      if (clientRequestId != null) {
+        _pendingClientPrompt = (
+          id: clientRequestId,
+          task: _task!,
+          text: text,
+          afterSeq: promptCursor,
+          view: _viewGeneration,
+        );
+      }
       attemptedLease = active;
       await _api.json(_client, 'POST', '/leases/$active/prompt', {
         'text': text,
       });
-      if (!mounted || _lease != active) return;
+      accepted = true;
+      if (!mounted) return true;
+      if (_lease != active) {
+        _input.clear();
+        return true;
+      }
       setState(() {
         if (!_records.any(
           (event) =>
@@ -390,18 +478,19 @@ final class RemoteAgentController extends ChangeNotifier {
       await _loadTasks();
       _jumpToLatest();
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       final status = error is _Failure ? error.status : 0;
-      if (retryExpiredLease &&
+      if (!accepted &&
+          retryExpiredLease &&
           attemptedLease != null &&
           (status == 404 || status == 410) &&
           await _isRetiredLease(attemptedLease)) {
-        if (!mounted) return;
+        if (!mounted) return false;
         _forgetLease();
         setState(() => _status = null);
         retry = true;
       } else {
-        if (!mounted) return;
+        if (!mounted) return false;
         if (status == 404 || status == 410) _forgetLease();
         setState(() {
           _status = status;
@@ -413,7 +502,13 @@ final class RemoteAgentController extends ChangeNotifier {
     }
     // A rejected prompt was not delivered. Keep its draft and task, and obtain
     // consent for a fresh runtime once; never replay an ambiguous network error.
-    if (retry && mounted) await _send(retryExpiredLease: false);
+    if (retry && mounted)
+      return _send(
+        retryExpiredLease: false,
+        clientRequestId: clientRequestId,
+        promptText: text,
+      );
+    return accepted;
   }
 
   Future<bool> _isRetiredLease(String lease) async {
@@ -510,6 +605,16 @@ final class RemoteAgentController extends ChangeNotifier {
         _status = null;
       }
       if (frame['method'] == 'user.text') {
+        final pending = _pendingClientPrompt;
+        final seq = frame['seq'] as int;
+        if (pending != null &&
+            pending.task == _task &&
+            pending.view == _viewGeneration &&
+            seq > pending.afterSeq &&
+            frame['params']['text'] == pending.text) {
+          _clientRequests[seq] = pending.id;
+          _pendingClientPrompt = null;
+        }
         _busy = true;
         _records.removeWhere(
           (event) =>
@@ -551,6 +656,7 @@ final class RemoteAgentController extends ChangeNotifier {
   }) async {
     revokePendingSend();
     if (_sending || _switching) return;
+    _replaceView();
     setState(() => _switching = true);
     final scope = _task ?? 'draft.${_selected ?? ''}';
     _drafts[scope] = _input.text;
@@ -813,7 +919,7 @@ Future<bool> approveRemoteAgentSend(
       false;
 }
 
-/// The exact DSH renderer used by Desktop. Navigation and composer belong to Host.
+/// Small-screen Flutter presentation. Desktop/Web use the native DSH frontend.
 final class RemoteAgentConversation extends StatefulWidget {
   const RemoteAgentConversation({
     super.key,

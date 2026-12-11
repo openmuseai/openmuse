@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
+import 'package:openmuse_remote_agent_frontend/openmuse_remote_agent_frontend.dart';
 
 import 'desktop_icons.dart';
 
@@ -13,11 +14,13 @@ final class DesktopCloudComputerPlugin
     required this.authentication,
     required this.cloudOrigin,
     this.networkGuard,
+    this.carrierBuilder,
   });
 
   final OpenMuseAuthenticationController authentication;
   final Uri cloudOrigin;
   final VoidCallback? networkGuard;
+  final DshFrontendCarrierBuilder? carrierBuilder;
   final _controller = ValueNotifier<RemoteAgentController?>(null);
   String? _subject;
   int _generation = 0;
@@ -101,6 +104,7 @@ final class DesktopCloudComputerPlugin
                       : _CloudComputerPage(
                           key: ObjectKey(controller),
                           controller: controller,
+                          carrierBuilder: carrierBuilder,
                         ),
                 ),
               ),
@@ -117,8 +121,13 @@ final class DesktopCloudComputerPlugin
 }
 
 final class _CloudComputerPage extends StatefulWidget {
-  const _CloudComputerPage({super.key, required this.controller});
+  const _CloudComputerPage({
+    super.key,
+    required this.controller,
+    this.carrierBuilder,
+  });
   final RemoteAgentController controller;
+  final DshFrontendCarrierBuilder? carrierBuilder;
 
   @override
   State<_CloudComputerPage> createState() => _CloudComputerPageState();
@@ -256,8 +265,9 @@ final class _CloudComputerPageState extends State<_CloudComputerPage> {
                       controller.status == null &&
                       workspace == null
                   ? Center(child: Text(strings.commonRemoteAgentNoWorkspace()))
-                  : RemoteAgentConversation(
+                  : RemoteAgentDshConversation(
                       controller: controller,
+                      carrierBuilder: widget.carrierBuilder,
                       showComposer:
                           workspace != null && controller.status == null,
                     ),

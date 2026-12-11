@@ -7,6 +7,8 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  openmuse_remote_agent_frontend:
+    path: ../../packages/openmuse_remote_agent_frontend
   openmuse_mcp_app_runtime:
     path: ../../packages/openmuse_mcp_app_runtime
   http: 1.6.0

@@ -10,15 +10,21 @@ import 'package:openmuse_host/src/host/cloud_computer_plugin.dart';
 import 'package:openmuse_host/src/host/openmuse_app.dart';
 import 'package:openmuse_host/src/host/workspace_controller.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
+import 'package:openmuse_remote_agent_frontend/openmuse_remote_agent_frontend.dart';
 
 void main() {
   testWidgets('retained cloud page pauses polling and catches up on return', (
     tester,
   ) async {
     final auth = _Auth();
+    late RemoteAgentFrontendBridge bridge;
     final plugin = DesktopCloudComputerPlugin(
       authentication: auth,
       cloudOrigin: Uri.parse('https://cloud.example.test'),
+      carrierBuilder: (_, value) {
+        bridge = value;
+        return const SizedBox.expand();
+      },
     );
     await tester.binding.setSurfaceSize(const Size(1280, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -102,15 +108,16 @@ void main() {
         find.byKey(const ValueKey('desktop-cloud-computer.open')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Earlier answer'), findsOneWidget);
+      expect(bridge.snapshot['records'].toString(), contains('Earlier answer'));
+      expect(find.byType(RemoteAgentDshConversation), findsOneWidget);
       final visibleReads = taskReads;
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       expect(taskReads, greaterThan(visibleReads));
-      await tester.enterText(
-        find.byKey(const ValueKey('dsh-native.composer')),
-        'Keep this draft',
-      );
+      await bridge.request('draft', {
+        'context': bridge.context,
+        'text': 'Keep this draft',
+      });
 
       await tester.tap(find.byKey(const ValueKey('other-workspace.open')));
       await tester.pumpAndSettle();
@@ -126,8 +133,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(taskReads, greaterThan(hiddenReads));
-      expect(find.text('Completed while hidden'), findsOneWidget);
-      expect(find.text('Keep this draft'), findsOneWidget);
+      expect(
+        bridge.snapshot['records'].toString(),
+        contains('Completed while hidden'),
+      );
+      expect(bridge.snapshot['draft'], 'Keep this draft');
       expect(mutations, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       final disposedReads = taskReads;
@@ -142,11 +152,16 @@ void main() {
     'Desktop restores a remote task and sends to its existing lease',
     (tester) async {
       final auth = _Auth();
+      RemoteAgentFrontendBridge? bridge;
       final calls = <(String, String, String?)>[];
       final frames = StreamController<List<int>>();
       final plugin = DesktopCloudComputerPlugin(
         authentication: auth,
         cloudOrigin: Uri.parse('https://cloud.example.test'),
+        carrierBuilder: (_, value) {
+          bridge = value;
+          return const SizedBox.expand();
+        },
       );
       await tester.binding.setSurfaceSize(const Size(1280, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -238,7 +253,10 @@ void main() {
         auth.use('alice');
         await tester.pumpAndSettle();
         expect(find.text('Task started on Mobile'), findsOneWidget);
-        expect(find.text('Shared answer'), findsOneWidget);
+        expect(
+          bridge!.snapshot['records'].toString(),
+          contains('Shared answer'),
+        );
         final workspacePicker = find.byKey(
           const ValueKey('desktop-cloud-computer.workspace'),
         );
@@ -249,11 +267,14 @@ void main() {
           contains(('GET', '/leases/existing-lease/events', 'Bearer alice')),
         );
 
-        await tester.enterText(
-          find.byKey(const ValueKey('dsh-native.composer')),
-          'Continue from Desktop',
-        );
-        await tester.tap(find.byKey(const ValueKey('dsh-native.send')));
+        await bridge!.request('draft', {
+          'context': bridge!.context,
+          'text': 'Continue from Desktop',
+        });
+        await bridge!.request('send', {
+          'context': bridge!.context,
+          'text': 'Continue from Desktop',
+        });
         await tester.pumpAndSettle();
         expect(
           calls,

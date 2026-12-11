@@ -34,11 +34,12 @@ export class TaskStore {
     try {
       const { n } = this.db.prepare('SELECT count(*) AS n FROM task_events WHERE task=?').get(id);
       if (n >= 2048) throw Error('TASK_EVENT_LIMIT');
-      this.db.prepare('INSERT INTO task_events VALUES(?,?,?)').run(id, n + 1, JSON.stringify({ ...event, seq: n + 1 }));
+      const record = { ...event, seq: n + 1, time: Date.now() };
+      this.db.prepare('INSERT INTO task_events VALUES(?,?,?)').run(id, n + 1, JSON.stringify(record));
       this.db.prepare('UPDATE tasks SET updated=? WHERE id=?').run(Date.now(), id);
       if (event.method === 'user.text') this.db.prepare("UPDATE tasks SET title=? WHERE id=? AND title=''").run(event.params.text.slice(0, 80), id);
       this.db.exec('COMMIT');
-      return { seq: n + 1, ...event };
+      return record;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
   close() { this.db.close(); }
