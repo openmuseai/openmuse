@@ -98,6 +98,7 @@
     "common.remoteAgentStop": "End session",
     "common.remoteAgentPrompt": "Message the remote Agent",
     "common.remoteAgentSend": "Send",
+    "common.cloudComputer": "Cloud computer",
     "common.cloudTasks": "Tasks",
     "common.cloudNewTask": "New task",
     "common.cloudTaskSettings": "Task settings",

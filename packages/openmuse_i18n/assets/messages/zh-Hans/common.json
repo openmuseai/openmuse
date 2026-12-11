@@ -98,6 +98,7 @@
     "common.remoteAgentStop": "结束会话",
     "common.remoteAgentPrompt": "给远程 Agent 发消息",
     "common.remoteAgentSend": "发送",
+    "common.cloudComputer": "云电脑",
     "common.cloudTasks": "任务",
     "common.cloudNewTask": "新任务",
     "common.cloudTaskSettings": "任务设置",

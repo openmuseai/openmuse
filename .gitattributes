@@ -1,2 +1,14 @@
 *.sh text eol=lf
 *.yml text eol=lf
+
+# These text inputs and generated assets have byte-level provenance hashes.
+# Preserve the same bytes when a Windows checkout enables core.autocrlf.
+/third_party/dsh/package-lock.json text eol=lf
+/web/dsh-pane/package-lock.json text eol=lf
+/web/dsh-pane/*.mjs text eol=lf
+/web/dsh-pane/src/*.js text eol=lf
+/packages/openmuse_remote_agent_frontend/assets/*.js text eol=lf
+/packages/openmuse_remote_agent_frontend/assets/*.css text eol=lf
+/packages/openmuse_remote_agent_frontend/assets/*.html text eol=lf
+/packages/openmuse_remote_agent_frontend/assets/*.json text eol=lf
+/packages/openmuse_remote_agent_frontend/assets/*.txt text eol=lf

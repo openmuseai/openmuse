@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:openmuse_app_update/openmuse_app_update.dart';
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config_io.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
@@ -28,6 +29,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'src/host/design_system.dart';
+import 'src/host/cloud_computer_plugin.dart';
 import 'src/host/distribution_channel.dart';
 import 'src/host/account_storage.dart';
 import 'src/host/account_deletion.dart';
@@ -1200,6 +1202,15 @@ Future<Widget> bootOpenMuseHost({
   });
   registry.install(authenticationPlugin);
   registry.install(cloudWorkspacePlugin);
+  if (remoteAgentEnabled) {
+    final cloudComputer = DesktopCloudComputerPlugin(
+      authentication: authenticationController,
+      cloudOrigin: endpoints.cloudOrigin,
+      networkGuard: runtime.checkNetwork,
+    );
+    registry.install(cloudComputer);
+    await registry.activate(cloudComputer.descriptor.id);
+  }
   if (!macAppStoreDistribution) registry.install(pairedDesktopPlugin);
   for (final plugin in createOpenMuseBuiltInPlugins(
     cloudDocuments: cloudDocuments,

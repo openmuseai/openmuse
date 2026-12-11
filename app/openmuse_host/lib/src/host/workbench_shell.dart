@@ -769,11 +769,14 @@ final class _OpenMuseWorkbenchState extends State<OpenMuseWorkbench> {
                                 fit: StackFit.expand,
                                 children: [
                                   for (final e in _pages.entries)
-                                    Offstage(
+                                    TickerMode(
                                       key: ValueKey('workspace-page:${e.key}'),
-                                      offstage: e.key != _activePage,
-                                      child: Builder(
-                                        builder: e.value.page.builder,
+                                      enabled: e.key == _activePage,
+                                      child: Offstage(
+                                        offstage: e.key != _activePage,
+                                        child: Builder(
+                                          builder: e.value.page.builder,
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -1569,6 +1572,8 @@ final class _BoundSurface extends StatelessWidget {
     const editorPrefix = 'host.editorGroup:';
     if (binding.surfaceRef.startsWith(editorPrefix)) {
       final editor = Stack(
+        // A retained plugin page fills the editor even while its sibling is offstage.
+        fit: StackFit.expand,
         children: [
           Offstage(
             offstage: workspaceContentVisible,

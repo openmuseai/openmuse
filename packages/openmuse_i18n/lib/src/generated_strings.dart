@@ -544,6 +544,7 @@ final class OpenMuseStrings {
   String commonCheckingConfig() => format("common.checkingConfig");
   String commonCloudChooseDevice() => format("common.cloudChooseDevice");
   String commonCloudCompleted() => format("common.cloudCompleted");
+  String commonCloudComputer() => format("common.cloudComputer");
   String commonCloudConnectHelp() => format("common.cloudConnectHelp");
   String commonCloudDesktopError() => format("common.cloudDesktopError");
   String commonCloudDevice() => format("common.cloudDevice");

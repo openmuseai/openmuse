@@ -14331,6 +14331,16 @@
       },
       "sources": []
     },
+    "common.cloudComputer": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "zh-Hans": "云电脑",
+        "en": "Cloud computer"
+      },
+      "sources": []
+    },
     "common.cloudTasks": {
       "namespace": "common",
       "parameters": [],

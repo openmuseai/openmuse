@@ -18,7 +18,8 @@ import 'src/dsh_workspace_sync.dart';
 import 'src/plugin_interaction.dart';
 
 export 'src/dsh_sidecar.dart';
-export 'src/dsh_web_view.dart' show DshNativeOverlay, DshPopupRouteObserver;
+export 'src/dsh_web_view.dart'
+    show DshNativeOverlay, DshPopupRouteObserver, DshWebView;
 export 'src/plugin_interaction.dart' show PluginInteraction;
 
 final class OpenMuseDshPlugin

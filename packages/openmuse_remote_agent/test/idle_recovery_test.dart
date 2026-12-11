@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
@@ -17,6 +18,88 @@ Future<void> settle() async {
 }
 
 void main() {
+  testWidgets('task polling follows both page and app visibility', (
+    tester,
+  ) async {
+    final server = _Server()..retired = true;
+    await http.runWithClient(() async {
+      final c = controller();
+      addTearDown(c.dispose);
+      await tester.runAsync(() async {
+        await c.load();
+        await settle();
+      });
+      c.draft.text = 'Unsent task draft';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      Widget view(bool visible) => MaterialApp(
+        home: Scaffold(
+          body: TickerMode(
+            enabled: visible,
+            child: Offstage(
+              offstage: !visible,
+              child: RemoteAgentConversation(controller: c),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(view(false));
+      await tester.pumpAndSettle();
+      final initiallyHiddenReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, initiallyHiddenReads);
+
+      await tester.pumpWidget(view(true));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, greaterThan(initiallyHiddenReads));
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      final backgroundReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, backgroundReads);
+
+      await tester.pumpWidget(view(false));
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      final resumedHiddenReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, resumedHiddenReads);
+
+      server.externalCompleted = true;
+      await tester.pumpWidget(view(true));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, greaterThan(resumedHiddenReads));
+      expect(
+        c.store.snapshot.rows.map((row) => row.text),
+        containsAllInOrder(['Earlier reply', 'Completed elsewhere']),
+      );
+      expect(c.draft.text, 'Unsent task draft');
+      expect(server.createdLeases, 0);
+      expect(server.delivered, isEmpty);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      final disposedViewReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, disposedViewReads);
+    }, server.client);
+  });
+
   test(
     'initial catalog loading does not enable sending or overwrite an early draft',
     () async {
@@ -204,12 +287,72 @@ void main() {
       }, server.client);
     },
   );
+
+  test(
+    'an open task follows the replacement lease from another device',
+    () async {
+      final server = _Server();
+      await http.runWithClient(() async {
+        final c = controller();
+        addTearDown(c.dispose);
+        c.setTaskViewVisible(true);
+        await c.load();
+        await settle();
+        expect(c.runtimeRetired, true);
+
+        c.draft.text = 'Unsent draft on this device';
+        server.externalLease = true;
+        await server.replacementSubscribed.future.timeout(
+          const Duration(seconds: 8),
+        );
+        await settle();
+        expect(c.selectedTask, 'task-1');
+        expect(c.runtimeRetired, false);
+        expect(server.replacementWatchCursor, '4');
+        expect(
+          c.store.snapshot.rows.map((row) => row.text),
+          containsAllInOrder(['Earlier reply', 'Continued reply']),
+        );
+        expect(c.draft.text, 'Unsent draft on this device');
+        expect(server.createdLeases, 0);
+        expect(server.delivered, isEmpty);
+      }, server.client);
+    },
+  );
+
+  test('hidden views catch up completed turns when shown again', () async {
+    final server = _Server()..retired = true;
+    await http.runWithClient(() async {
+      final c = controller();
+      addTearDown(c.dispose);
+      await c.load();
+      c.setTaskViewVisible(true);
+      await settle();
+      c.setTaskViewVisible(false);
+      final readsBeforeHiding = server.taskReads;
+      server.externalCompleted = true;
+      await Future<void>.delayed(const Duration(seconds: 5));
+      expect(server.taskReads, readsBeforeHiding);
+
+      c.setTaskViewVisible(true);
+      await settle();
+      expect(c.selectedTask, 'task-1');
+      expect(
+        c.store.snapshot.rows.map((row) => row.text),
+        containsAllInOrder(['Earlier reply', 'Completed elsewhere']),
+      );
+      await c.selectTask(null);
+      final readsAfterLeaving = server.taskReads;
+      await settle();
+      expect(server.taskReads, readsAfterLeaving);
+      expect(server.deletedLeases, 0);
+    }, server.client);
+  });
 }
 
 class _Server {
   _Server({
     this.workspaceGate,
-    this.taskGate,
     this.expireOnWatch = true,
     this.denyTaskAfterExpiry = false,
     this.rejectReplacement = false,
@@ -218,6 +361,10 @@ class _Server {
   Completer<void>? taskGate;
   final bool expireOnWatch, denyTaskAfterExpiry, rejectReplacement;
   bool retired = false;
+  bool externalLease = false, externalCompleted = false;
+  final replacementSubscribed = Completer<void>();
+  String? replacementWatchCursor;
+  int taskReads = 0;
   int createdLeases = 0,
       createdTasks = 0,
       rejectedPrompts = 0,
@@ -229,8 +376,8 @@ class _Server {
     'id': 'task-1',
     'workspaceId': 'workspace-1',
     'title': 'Stored task',
-    'active': !retired,
-    'activeLeaseRef': retired ? null : 'lease-1',
+    'active': externalLease || !retired,
+    'activeLeaseRef': externalLease ? 'lease-2' : (retired ? null : 'lease-1'),
     'events': [
       {
         'seq': 1,
@@ -239,6 +386,20 @@ class _Server {
       },
       {'seq': 2, 'method': 'session.idle', 'params': {}},
       if (retired) {'seq': 3, 'method': 'lease.closed', 'params': {}},
+      if (externalLease || externalCompleted)
+        {
+          'seq': 4,
+          'method': 'user.text',
+          'params': {'text': 'A prompt from another device'},
+        },
+      if (externalCompleted) ...[
+        {
+          'seq': 5,
+          'method': 'assistant.text',
+          'params': {'text': 'Completed elsewhere'},
+        },
+        {'seq': 6, 'method': 'session.idle', 'params': {}},
+      ],
     ],
   };
 
@@ -273,6 +434,7 @@ class _Server {
       throw StateError('Renewal must retain the existing task');
     }
     if (path == '/tasks/task-1') {
+      taskReads++;
       await taskGate?.future;
       if (retired && denyTaskAfterExpiry)
         return json({'error': 'NOT_FOUND'}, 404);
@@ -306,15 +468,19 @@ class _Server {
       final stream = StreamController<List<int>>();
       streams.add(stream);
       if (path.contains('lease-2')) {
+        replacementWatchCursor = request.url.queryParameters['after'];
+        if (!replacementSubscribed.isCompleted)
+          replacementSubscribed.complete();
+        final cursor = int.parse(replacementWatchCursor ?? '0');
+        final replySequence = externalLease ? 5 : 4;
         for (final frame in [
-          if (int.parse(request.url.queryParameters['after'] ?? '0') < 3)
-            {'seq': 3, 'method': 'lease.closed', 'params': {}},
+          if (cursor < 3) {'seq': 3, 'method': 'lease.closed', 'params': {}},
           {
-            'seq': 4,
+            'seq': replySequence,
             'method': 'assistant.text',
             'params': {'text': 'Continued reply'},
           },
-          {'seq': 5, 'method': 'session.idle', 'params': {}},
+          {'seq': replySequence + 1, 'method': 'session.idle', 'params': {}},
         ]) {
           stream.add(utf8.encode('data: ${jsonEncode(frame)}\n\n'));
         }
