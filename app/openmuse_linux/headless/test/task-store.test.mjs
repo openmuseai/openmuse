@@ -28,3 +28,19 @@ test('DSH tools project stable identities and completion status', () => {
   assert.equal(projectAgentFrame(event('tool/call', { name: 'bash', callId: 'one', arguments: '{"command":"openmuse inspect"}' })).params.callId, 'one');
   assert.equal(projectAgentFrame(event('tool/result', { message: { toolCallId: 'one', isError: true, content: [{ type: 'text', text: 'denied' }] } })).params.failed, true);
 });
+
+test('recorded event time and sequence are server-owned and survive reopening', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openmuse-event-clock-'));
+  try {
+    let store = new TaskStore(join(directory, 'tasks.sqlite'));
+    const task = store.create('a', 'workspace-a');
+    const before = Date.now();
+    const event = store.append(task.id, { method: 'user.text', params: { text: 'hello' }, seq: 99, time: 1 });
+    assert.equal(event.seq, 1);
+    assert.ok(event.time >= before && event.time <= Date.now());
+    store.close();
+    store = new TaskStore(join(directory, 'tasks.sqlite'));
+    assert.deepEqual(store.events(task.id), [event]);
+    store.close();
+  } finally { await rm(directory, { recursive: true }); }
+});

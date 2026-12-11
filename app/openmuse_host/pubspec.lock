@@ -720,6 +720,20 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  muse_dsh_conversation_core:
+    dependency: transitive
+    description:
+      path: "../../packages/muse_dsh_conversation_core"
+      relative: true
+    source: path
+    version: "0.1.0"
+  muse_dsh_conversation_flutter:
+    dependency: transitive
+    description:
+      path: "../../packages/muse_dsh_conversation_flutter"
+      relative: true
+    source: path
+    version: "0.1.0"
   muse_dsh_conversation_protocol:
     dependency: transitive
     description:
@@ -991,6 +1005,20 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  openmuse_remote_agent:
+    dependency: "direct main"
+    description:
+      path: "../../packages/openmuse_remote_agent"
+      relative: true
+    source: path
+    version: "1.0.0"
+  openmuse_remote_agent_frontend:
+    dependency: "direct main"
+    description:
+      path: "../../packages/openmuse_remote_agent_frontend"
+      relative: true
+    source: path
+    version: "1.0.0"
   openmuse_resource_center:
     dependency: transitive
     description:

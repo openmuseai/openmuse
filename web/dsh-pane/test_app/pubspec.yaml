@@ -1,0 +1,13 @@
+name: openmuse_dsh_frontend_test
+publish_to: none
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  openmuse_remote_agent_frontend:
+    path: ../../../packages/openmuse_remote_agent_frontend
+flutter:
+  uses-material-design: true

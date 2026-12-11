@@ -1,0 +1,22 @@
+{
+  "schema": "openmuse.vendor-patch/2",
+  "upstream": "@deepseek-ai/dsh-client-ui-chat@0.2.0-rc.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "packages/client/ui-chat"
+  },
+  "license": "MIT",
+  "upstreamIntegrity": "sha512-1rsCHGvWNLaO6B6t1fJa8Qsov0OvJC6bnhpyK2NmDCaLu9uzb4dC4DxCH3OzmJwJkEByHrb3j3l9kbpaV+dTCw==",
+  "sourceClientSha256": "575de08018f49053a58680fbd62d5b9832a93aafc385217cc4331d5fed6d0dc0",
+  "patchedClientSha256": "58f47a23e11e8aa8ae6a55a572386ab417a8494b8868fc2920b7f34bace3f2a8",
+  "patches": [
+    [
+      "const clockEl = time === void 0 ? null :",
+      "const clockEl = time === void 0 || time === 0 ? null :"
+    ]
+  ],
+  "file": "deepseek-ai-dsh-client-ui-chat-0.2.0-rc.2-openmuse.1.tgz",
+  "sha256": "8eff4510885243654e57a91021f59d772fce1b3edbc5b11e782b5a0c86a3f4ca",
+  "reason": "Unknown remote-journal event time is absent, never the Unix epoch; known native DSH timestamps are unchanged."
+}

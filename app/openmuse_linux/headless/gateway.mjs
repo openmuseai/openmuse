@@ -124,15 +124,23 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
   function release(lease) {
     if (lease.cleanup) return lease.cleanup;
     lease.closed = true;
+    // Cancellation/expiry closes the durable task too. Other devices and the
+    // native conversation must not retain an unfinished turn after the runtime
+    // has been released. The collector may already have recorded this frame.
     lease.streams.abort();
     modelLeases.delete(lease.modelToken);
     lease.cleanup = Promise.allSettled([
       shared('/internal/v1/leases/' + lease.ref + '/release', {}, true),
       provider.delete(lease.allocation.sandboxId),
+      Promise.resolve().then(() => {
+        if (lease.taskId && tasks.events(lease.taskId).at(-1)?.method !== 'lease.closed') {
+          tasks.append(lease.taskId, { method: 'lease.closed' });
+        }
+      }),
     ]).then(results => {
       if (results.some(result => result.status === 'rejected')) {
         process.stderr.write(JSON.stringify({ event: 'lease.cleanup.pending',
-          failedComponents: results.flatMap((result, index) => result.status === 'rejected' ? [index === 0 ? 'shared-revocation' : 'sandbox-removal'] : []) }) + '\n');
+          failedComponents: results.flatMap((result, index) => result.status === 'rejected' ? [['shared-revocation', 'sandbox-removal', 'task-journal'][index]] : []) }) + '\n');
         lease.cleanup = undefined;
         throw new HttpError(502, 'LEASE_CLEANUP_PENDING');
       }

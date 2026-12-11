@@ -3036,9 +3036,12 @@ final class _TabBody extends StatelessWidget {
           child: ordinary,
         ),
         if (cachedConversation != null)
-          Offstage(
-            offstage: !nativeSelected || pendingPrompt != null,
-            child: cachedConversation,
+          TickerMode(
+            enabled: nativeSelected && pendingPrompt == null,
+            child: Offstage(
+              offstage: !nativeSelected || pendingPrompt != null,
+              child: cachedConversation,
+            ),
           ),
         if (pendingPrompt case final prompt?)
           Column(

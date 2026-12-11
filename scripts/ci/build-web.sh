@@ -99,6 +99,8 @@ artifact_dir="$repo_root/dist/web/$region"
 web_defines="$artifact_dir/defines.json"
 python3 scripts/release/prepare-web-config.py --region "$region" --output "$web_defines"
 
+python3 scripts/ci/verify-dsh-frontend.py
+
 step 'DSH pane bundle'
 (
   cd web/dsh-pane

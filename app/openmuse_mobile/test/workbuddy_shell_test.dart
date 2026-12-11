@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:muse_speech_contract/muse_speech_contract.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_controller.dart';
@@ -14,12 +16,127 @@ import 'package:openmuse_mobile/workbuddy/workbuddy_models.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_shell.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_theme.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:openmuse_mobile_plugin_market/openmuse_mobile_plugin_market.dart';
 import 'package:openmuse_mobile_plugin_runtime/openmuse_mobile_plugin_runtime.dart';
 import 'package:openmuse_workspace_paired/openmuse_workspace_paired.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('cloud polling pauses on other tabs and catches up on return', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = WorkBuddyController()..selectDevice(kCloudDeviceId);
+    final auth = _SignedInAuth();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      auth.dispose();
+    });
+    var taskReads = 0;
+    var completedElsewhere = false;
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      final path = request.url.path.replaceFirst(
+        '/api/openmuse/remote-agent/v1',
+        '',
+      );
+      final task = {
+        'id': 'stored-task',
+        'workspaceId': 'shared-workspace',
+        'title': 'Shared task',
+        'active': false,
+      };
+      final Object body = switch (path) {
+        '/workspaces' => {
+          'recipient': 'fixture',
+          'workspaces': [
+            {'id': 'shared-workspace', 'title': 'Shared workspace'},
+          ],
+        },
+        '/tasks' => {
+          'tasks': [task],
+        },
+        '/tasks/stored-task' => {
+          ...task,
+          'activeLeaseRef': null,
+          'events': [
+            {
+              'seq': 1,
+              'method': 'assistant.text',
+              'params': {'text': 'Earlier cloud reply'},
+            },
+            {'seq': 2, 'method': 'session.idle', 'params': <String, Object?>{}},
+            if (completedElsewhere) ...[
+              {
+                'seq': 3,
+                'method': 'assistant.text',
+                'params': {'text': 'Completed on another device'},
+              },
+              {
+                'seq': 4,
+                'method': 'session.idle',
+                'params': <String, Object?>{},
+              },
+            ],
+          ],
+        },
+        _ => throw StateError('Unexpected request $path'),
+      };
+      if (path == '/tasks/stored-task') taskReads++;
+      return http.Response(jsonEncode(body), 200);
+    });
+    await http.runWithClient(() async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(
+            controller: controller,
+            authentication: auth,
+            remoteAgentEndpoint: RemoteAgentEndpoint(
+              Uri.parse('https://cloud.example.test'),
+              ({bool forceRefresh = false}) async => 'fixture-token',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Earlier cloud reply'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('wb-composer')),
+        'Keep my mobile draft',
+      );
+      await tester.tap(find.byKey(const ValueKey('wb-tab-我的')));
+      await tester.pumpAndSettle();
+      final hiddenReads = taskReads;
+      completedElsewhere = true;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(taskReads, hiddenReads);
+
+      await tester.tap(find.byKey(const ValueKey('wb-tab-任务')));
+      await tester.pumpAndSettle();
+      expect(taskReads, greaterThan(hiddenReads));
+      expect(find.text('Completed on another device'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('wb-composer')))
+            .controller!
+            .text,
+        'Keep my mobile draft',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      final disposedReads = taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      expect(taskReads, disposedReads);
+    }, () => client);
+  });
 
   testWidgets('发现 tab opens the light plugin market inside the shell', (
     tester,

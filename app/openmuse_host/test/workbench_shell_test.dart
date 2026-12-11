@@ -987,7 +987,10 @@ void main() {
     expect(find.byType(OpenMuseLoginScreen), findsOneWidget);
     final emailSignIn = find.byKey(const ValueKey('auth.start-email'));
     expect(emailSignIn, findsOneWidget);
-    expect(tester.widget<ButtonStyleButton>(emailSignIn).onPressed, isNull);
+    await tester.ensureVisible(emailSignIn);
+    await tester.tap(emailSignIn);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('auth.agreement-error')), findsOneWidget);
     expect(find.byKey(const ValueKey('auth.email')), findsNothing);
     expect(find.text('搜索'), findsNothing);
     expect(find.text('新建文档'), findsNothing);
@@ -996,7 +999,7 @@ void main() {
     await tester.ensureVisible(agreement);
     await tester.tap(agreement);
     await tester.pumpAndSettle();
-    expect(tester.widget<ButtonStyleButton>(emailSignIn).onPressed, isNotNull);
+    expect(find.byKey(const ValueKey('auth.agreement-error')), findsNothing);
     await tester.ensureVisible(emailSignIn);
     await tester.tap(emailSignIn);
     await tester.pumpAndSettle();

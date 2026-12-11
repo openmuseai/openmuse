@@ -805,6 +805,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  openmuse_dsh_plugin:
+    dependency: transitive
+    description:
+      path: "../../plugins/dsh-agent"
+      relative: true
+    source: path
+    version: "0.1.0"
   openmuse_file_viewer_flutter:
     dependency: "direct main"
     description:
@@ -858,6 +865,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/openmuse_remote_agent"
+      relative: true
+    source: path
+    version: "1.0.0"
+  openmuse_remote_agent_frontend:
+    dependency: "direct main"
+    description:
+      path: "../../packages/openmuse_remote_agent_frontend"
       relative: true
     source: path
     version: "1.0.0"

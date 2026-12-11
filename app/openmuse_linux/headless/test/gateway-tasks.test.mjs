@@ -4,6 +4,7 @@ import http from 'node:http';
 import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { createGateway } from '../gateway.mjs';
+import { TaskStore } from '../task-store.mjs';
 
 test('task API denies another account and revoked workspace; restores a live lease and reclaims a closed agent', async () => {
   const ids = { a: '00000000-0000-0000-0000-000000000001', b: '00000000-0000-0000-0000-000000000002' };
@@ -65,6 +66,31 @@ test('task API denies another account and revoked workspace; restores a live lea
     assert.equal(restored.events.at(-1).method, 'lease.closed');
     const next = await request('a', '/leases', { workspaceId: workspaces.a, recipient: 'Test', taskId: task.id });
     assert.equal(next.status, 201);
+    const resumed = await next.json();
+    assert.equal((await request('a', '/leases/' + resumed.leaseRef + '/prompt', {text:'Close this attempt explicitly'})).status, 502);
+    const released = await fetch(endpoint + '/leases/' + resumed.leaseRef, {
+      method:'DELETE',headers:{authorization:'Bearer '+ 'a'.repeat(32)} });
+    assert.equal(released.status, 200);await released.body?.cancel();
+    const cancelled = await (await request('a', '/tasks/' + task.id)).json();
+    assert.equal(cancelled.events.at(-1).method, 'lease.closed');
+    assert.equal(cancelled.events.filter(e=>e.method==='lease.closed').length, 2);
+    assert.equal(cancelled.activeLeaseRef, undefined);
+    assert.equal(removed, 2);
+    const third = await (await request('a', '/leases', {workspaceId:workspaces.a,recipient:'Test',taskId:task.id})).json();
+    await request('a', '/leases/' + third.leaseRef + '/prompt', {text:'Persistence failure must not keep the runtime alive'});
+    const append = TaskStore.prototype.append;
+    TaskStore.prototype.append = function(id,event) {
+      if(event.method==='lease.closed')throw Error('FIXTURE_JOURNAL_FULL');
+      return append.call(this,id,event);
+    };
+    try {
+      const failed = await fetch(endpoint + '/leases/' + third.leaseRef, {
+        method:'DELETE',headers:{authorization:'Bearer '+ 'a'.repeat(32)} });
+      assert.equal(failed.status,502);assert.equal((await failed.json()).error,'LEASE_CLEANUP_PENDING');
+      assert.equal(removed,3,'sandbox cleanup must proceed even when the task journal is full');
+    } finally {TaskStore.prototype.append=append;}
+
+
   } finally {
     await service.close(); upstream.closeAllConnections(); upstream.close();
   }
