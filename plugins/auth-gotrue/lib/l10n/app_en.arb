@@ -91,7 +91,7 @@
   "@forgotPassword": {
     "description": "Opens email code password recovery."
   },
-  "agreementPrefix": "By continuing, you agree to our ",
+  "agreementPrefix": "I have read and agree to the ",
   "@agreementPrefix": {
     "description": "Leading text of the terms sentence. Keep the trailing space."
   },

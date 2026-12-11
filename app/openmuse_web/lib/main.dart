@@ -7,6 +7,7 @@ import 'package:openmuse_host_shell/openmuse_host_shell.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'auth/browser_auth.dart';
+import 'auth/browser_oauth.dart';
 import 'auth/web_deployment.dart';
 import 'auth/browser_locale.dart';
 import 'auth/browser_config_store.dart';
@@ -22,7 +23,6 @@ Future<void> main() async {
   InstalledRelease? webRelease;
   runApp(
     OpenMuseRegionBootstrap(
-      requiresLegalConsent: documentEntry == null || editingEntry != null,
       loadRelease: () async => webRelease = await loadWebInstalledRelease(),
       store: (release) async => BrowserConfigStore('region-${release.id}'),
       boot: (bundle, language) => bootOpenMuseWeb(
@@ -137,6 +137,10 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
     _authentication =
         widget.authentication ??
         GoTrueAuthenticationController(
+          signInPolicy: widget.config == null
+              ? const GoTrueSignInPolicy()
+              : GoTrueSignInPolicy.fromConfig(widget.config!),
+          oauthBrowser: BrowserGoTrueOAuthBrowser(),
           networkGuard: widget.runtime?.checkNetwork,
           provider: _provider!,
           store: BrowserAuthSessionStore(

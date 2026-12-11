@@ -1,0 +1,623 @@
+{
+  "schema": "openmuse.dsh-frontend/1",
+  "dshVersion": "0.2.0-rc.2",
+  "lockSha256": "0b3ea48af0921849b500cddde55153a6288196859982409e3fe93950d36aaa75",
+  "packages": [
+    {
+      "id": "@deepseek-ai/dsh-client-modules",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "6fa57df9f12225ea0644ed22bc149eadf7c21e5b0b43a8683c4081567b96374f"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-chat",
+      "version": "0.2.0-rc.2-openmuse.1",
+      "license": "MIT",
+      "clientSha256": "927fc8445ea5c15d3cae5439a3718fb0d922c90a788e20822fe25df63bdef64b"
+    },
+    {
+      "id": "@deepseek-ai/dsh-api-session-controller",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "60ec6a006443b40e5ab718f3fa53c301559c5c28427ca650c3851127ce370d43"
+    },
+    {
+      "id": "@deepseek-ai/dsh-api-gateway",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "e09e26fcd4849cd55683b9cc702dca896efce93a5af3968431c1c8a62147b9cf"
+    },
+    {
+      "id": "@deepseek-ai/dsh-typert-registry",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "26fe17aab7e1cb9e28e55d984e30a7eb3d7e0482f7f38cf36e3d3ee65b3bed21"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-connection",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "0fbb93fa2382bb66919767f69c909585c6255486f9536f9232231edaeac8c4e6"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-file-upload",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "4c09378ab7cb3dbe58253bd1fad8c4a00ebf5a93b462d96623edb7bd4e566305"
+    },
+    {
+      "id": "@deepseek-ai/dsh-api-remotes",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "62d5d9ceafd2f93999100385b31237a5033f90832907ec912b18bf805b092b2d"
+    },
+    {
+      "id": "@deepseek-ai/dsh-api-workspace-controller",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "e0b5f8ae1f3c286f628b5ffdc0903a83963e18fd6190d5ef042e38385cc578c4"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-locale",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "3dd01373441ab8c33f89361ed82c0cb8c6df34ab4f2523b4bc08802907f8fb9f"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-renderer",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "ff99042d53a034cadad511ace442acfb3fa92f0ce86581de8611244e7664fb78"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-settings",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "2ac7f186165c5a8ec2cd90045cf74693e5d3518ec90cd429951360d79754aa94"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-conversation",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "470a393cc47f08cb6001138ded13512e1d0d3a374b157689fbdc89a8ed89e6dd"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-layout",
+      "version": "0.2.0-rc.2-openmuse.3",
+      "license": "MIT",
+      "clientSha256": "dc3de7d73c7308cf7325d15dbda26874c1b8963af33d981a317e68dab3b95da4"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-session",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "09e4fc1956d7679d876ede8c1e51712f00fb518e8dc2723855bb5f8ca34e270c"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-theme",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "a96d133d87ec176e846080a6a413e3f43a419172c255687b3b489ec8e35b3c28"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-shortcuts",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "431343dccb72093c5732151616ea28dab7177ba94940d2daa29f9fdc9d5a18a6"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-workspace",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "2723c8d3ea01a1f354eedd809e4bf711d690fab5008a429240497a792cc6bfe2"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-sidebar",
+      "version": "0.2.0-rc.2-openmuse.1",
+      "license": "MIT",
+      "clientSha256": "7db2906ae0f857df5d51e361153ced36fd9000a88949537e636936c26a379db0"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "ee7ad4c52d39a5636abaef77c0e65cab6066033c775cc24b7b5283f3ecbfe782"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-sidebar-right",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "d2233fe81712d7462de58c64e7d533e3f8bdc93b27dd61a60a661e6c8ed5d737"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-resources",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "16c6da29e338582fffa6c378dcccd543f7ad0272ea1c457c3e7d6722a9897765"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-tool",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "443d55654c58211223cc9e0b0df4fc21d1ab394013ee93c8a442ac7bf3aa5175"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-deliverables",
+      "version": "0.2.0-rc.2",
+      "license": "MIT",
+      "clientSha256": "5e24ae192020f8bc1039ee1fdce16596f58bfb4652095b79685d1723bc8e8760"
+    }
+  ],
+  "kernelPackages": [
+    {
+      "id": "@deepseek-ai/cosmokit",
+      "version": "1.8.5",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/cordis",
+      "version": "4.0.4",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/cordis-plugin-loader",
+      "version": "1.0.5",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-web",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    },
+    {
+      "id": "react",
+      "version": "18.3.1",
+      "license": "MIT"
+    },
+    {
+      "id": "scheduler",
+      "version": "0.23.2",
+      "license": "MIT"
+    },
+    {
+      "id": "react-dom",
+      "version": "18.3.1",
+      "license": "MIT"
+    },
+    {
+      "id": "zustand",
+      "version": "4.4.7",
+      "license": "MIT"
+    },
+    {
+      "id": "immer",
+      "version": "10.2.0",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-store",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-slots",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    },
+    {
+      "id": "clsx",
+      "version": "2.1.1",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-primitives",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-util-workspace-path",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    },
+    {
+      "id": "simple-icons",
+      "version": "16.31.0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "shiki",
+      "version": "4.5.0",
+      "license": "MIT"
+    },
+    {
+      "id": "@shikijs/types",
+      "version": "4.5.0",
+      "license": "MIT"
+    },
+    {
+      "id": "@shikijs/vscode-textmate",
+      "version": "10.0.2",
+      "license": "MIT"
+    },
+    {
+      "id": "@shikijs/primitive",
+      "version": "4.5.0",
+      "license": "MIT"
+    },
+    {
+      "id": "html-void-elements",
+      "version": "3.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "property-information",
+      "version": "7.2.0",
+      "license": "MIT"
+    },
+    {
+      "id": "zwitch",
+      "version": "2.0.4",
+      "license": "MIT"
+    },
+    {
+      "id": "stringify-entities",
+      "version": "4.0.4",
+      "license": "MIT"
+    },
+    {
+      "id": "character-entities-legacy",
+      "version": "3.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "character-entities-html4",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "hast-util-to-html",
+      "version": "9.0.5",
+      "license": "MIT"
+    },
+    {
+      "id": "ccount",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "comma-separated-tokens",
+      "version": "2.0.3",
+      "license": "MIT"
+    },
+    {
+      "id": "space-separated-tokens",
+      "version": "2.0.2",
+      "license": "MIT"
+    },
+    {
+      "id": "hast-util-whitespace",
+      "version": "3.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "@shikijs/core",
+      "version": "4.5.0",
+      "license": "MIT"
+    },
+    {
+      "id": "@shikijs/engine-javascript",
+      "version": "4.5.0",
+      "license": "MIT"
+    },
+    {
+      "id": "oniguruma-parser",
+      "version": "0.12.2",
+      "license": "MIT"
+    },
+    {
+      "id": "regex",
+      "version": "6.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "regex-utilities",
+      "version": "2.3.0",
+      "license": "MIT"
+    },
+    {
+      "id": "regex-recursion",
+      "version": "6.0.2",
+      "license": "MIT"
+    },
+    {
+      "id": "@shikijs/langs",
+      "version": "4.5.0",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-util-code-language",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    },
+    {
+      "id": "anser",
+      "version": "2.3.5",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-to-string",
+      "version": "4.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "decode-named-character-reference",
+      "version": "1.3.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-chunked",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-combine-extensions",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-decode-numeric-character-reference",
+      "version": "2.0.2",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-encode",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-normalize-identifier",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-character",
+      "version": "2.1.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-sanitize-uri",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark",
+      "version": "4.0.3",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-factory-space",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-edit-map",
+      "version": "1.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-classify-character",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-resolve-all",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-core-commonmark",
+      "version": "2.0.4",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-subtokenize",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-factory-destination",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-factory-label",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-factory-title",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-factory-whitespace",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-html-tag-name",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-decode-string",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "unist-util-stringify-position",
+      "version": "4.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-from-markdown",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "devlop",
+      "version": "1.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "escape-string-regexp",
+      "version": "5.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "unist-util-is",
+      "version": "6.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "unist-util-visit-parents",
+      "version": "6.0.2",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-find-and-replace",
+      "version": "3.0.3",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-gfm-autolink-literal",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-gfm-footnote",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-gfm-strikethrough",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "markdown-table",
+      "version": "3.0.4",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-phrasing",
+      "version": "4.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-to-markdown",
+      "version": "2.2.0",
+      "license": "MIT"
+    },
+    {
+      "id": "longest-streak",
+      "version": "3.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "unist-util-visit",
+      "version": "5.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-gfm-table",
+      "version": "2.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-gfm-task-list-item",
+      "version": "2.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-gfm",
+      "version": "3.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "mdast-util-math",
+      "version": "3.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm-autolink-literal",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm-footnote",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm-strikethrough",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm-table",
+      "version": "2.1.2",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm-tagfilter",
+      "version": "2.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm-task-list-item",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-gfm",
+      "version": "3.0.0",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-extension-math",
+      "version": "3.1.0",
+      "license": "MIT"
+    },
+    {
+      "id": "katex",
+      "version": "0.16.47",
+      "license": "MIT"
+    },
+    {
+      "id": "micromark-util-symbol",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    {
+      "id": "@deepseek-ai/dsh-client-ui-dockkit",
+      "version": "0.2.0-rc.2",
+      "license": "MIT"
+    }
+  ],
+  "sourceInputs": {
+    "web/dsh-pane/build-remote.mjs": "bcc2d97091080dd4c9e2acb46deb76a6a812ce00df799ddb3e7dadb0a63131c2",
+    "web/dsh-pane/package-lock.json": "25df928cc7f2b22a2393681fbde7a7c98cfc07931a68506b87a22922f7bd0a2a",
+    "web/dsh-pane/src/remote-entry.js": "8871a50e3b601de627224e5acc5b2c6f2ddda9bf87ae485becc7e3f19e9eee9b",
+    "web/dsh-pane/src/cloud-carrier.js": "dce9321e6b41aed8eec3b9ec7da654f6e4e54bdf6aeada115c9f9f85c4d15cff",
+    "web/dsh-pane/src/cloud-transport.js": "91b6ee1315f6361df254dce77b6e1525606eff569e07f1f60394fa5e49d9eea1",
+    "web/dsh-pane/src/node-module-stub.js": "5f0752e98ada5c039b4f4966ef7c1c89c90d5244878c84cff430157d2d36fc81"
+  },
+  "artifacts": {
+    "bootstrap.js": "4d137f14657e04eab8c61aa91a861ef5bfc1916834dcccbead651531ab6a34f0",
+    "entry.js": "b08ffcce6218ec4475f9f22e7841de1639c1a2337e77f87bc4e1e255273c8eeb",
+    "entry.css": "45b2a21577f76fcd8f4223190189e2bf4e2b50df6689eabc9979ca7e307d1e11",
+    "index.html": "9e3c12f68a106415d3f3f9fb507cf4e0cde166605f9a6c5afd772a04341840fe",
+    "LICENSES.txt": "e3b55624c59e371e5d641e31ee491cf4601b7d650c6508effdc28198357d6b06"
+  }
+}

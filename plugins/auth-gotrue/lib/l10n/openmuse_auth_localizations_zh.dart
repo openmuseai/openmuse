@@ -103,7 +103,7 @@ class OpenMuseAuthLocalizationsZh extends OpenMuseAuthLocalizations {
   String get passwordMismatch => '两次输入的密码不一致。';
 
   @override
-  String get agreementPrefix => '继续即表示你同意我们的';
+  String get agreementPrefix => '已阅读并同意 ';
 
   @override
   String get termsOfService => '服务条款';

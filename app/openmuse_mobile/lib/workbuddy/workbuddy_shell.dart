@@ -1,3 +1,6 @@
+import 'workbuddy_workspace_picker.dart';
+import 'workbuddy_composer.dart';
+import 'workbuddy_model_picker.dart';
 import '../mobile_plugins/mobile_apps_page.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:muse_dsh_conversation_core/muse_dsh_conversation_core.dart';
@@ -453,7 +456,28 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   void _syncAccount() {
     final snapshot = widget.authentication?.snapshot;
     final identity = snapshot?.identity;
-    if (_appsAccountSubject != identity?.subject) {
+    final accountChanged = _appsAccountSubject != identity?.subject;
+    if (accountChanged) {
+      _selectionAccountReady = null;
+      // Draft and Cloud projections belong to an account, even when a later
+      // account receives the same device/workspace/task identifiers.
+      _cloudAgent?.removeListener(_syncCloudAgent);
+      _cloudAgent?.dispose();
+      _cloudAgent = identity == null || widget.remoteAgentEndpoint == null
+          ? null
+          : RemoteAgentController(endpoint: widget.remoteAgentEndpoint!);
+      _cloudAgent?.addListener(_syncCloudAgent);
+      _lastCloudPublishedScope = null;
+      if (_appsAccountSubject != null) {
+        _locationDrafts.clear();
+        _draftScope = null;
+        _draftDevice = null;
+        _composer.clear();
+        controller.resetAccountWorkspaceProjection();
+      }
+      _savedWorkspaces.clear();
+      _savedWorkspaceId = null;
+      _persistedSelectionToken = null;
       _appsAccountSubject = identity?.subject;
       controller.appsSection = AppsSection.overview;
       _appsEditing.value = false;
@@ -465,7 +489,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             snapshot?.phase == OpenMuseAuthenticationPhase.failure);
     if (firstResolvedState) _initialAuthResolved = true;
     final becameSignedIn = identity != null && !controller.signedIn;
-    controller.setAccount(signedIn: identity != null, name: identity?.email);
+    controller.setAccount(
+      signedIn: identity != null,
+      name: identity?.displayLabel,
+    );
     _syncNotificationScope();
     if (identity == null) {
       _desktopBindOffered = false;
@@ -473,16 +500,19 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       return;
     }
     unawaited(_loadCloud());
-    if (becameSignedIn) {
+    if (becameSignedIn || accountChanged) {
       unawaited(_restoreSavedDesktop(identity.subject, !firstResolvedState));
     }
   }
 
   String? _savedWorkspaceId;
+  String? _selectionAccountReady;
   String? _persistedSelectionToken;
+  final _savedWorkspaces = <String, String>{};
+  Future<void> _selectionWrites = Future.value();
 
   String _desktopSelectionKey(String subject) =>
-      'openmuse.mobile.desktop.${base64Url.encode(utf8.encode(subject))}';
+      'openmuse.mobile.desktop.${RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local'}.${base64Url.encode(utf8.encode(subject))}';
 
   Future<void> _restoreSavedDesktop(String subject, bool interactive) async {
     final store = widget.deviceSelectionStore;
@@ -505,6 +535,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (!mounted ||
         widget.authentication?.snapshot.identity?.subject != subject) {
       return;
+    }
+    _selectionAccountReady = subject;
+    _savedWorkspaces.clear();
+    if (raw != null && raw.startsWith('{')) {
+      try {
+        final values = (jsonDecode(raw) as Map)['workspaces'];
+        if (values is Map) {
+          for (final entry in values.entries) {
+            if (entry.key is String && entry.value is String) {
+              _savedWorkspaces[entry.key as String] = entry.value as String;
+            }
+          }
+        }
+      } on Object {
+        /* An invalid preference cannot select another device. */
+      }
     }
     final saved = raw == null ? null : _parseSavedDesktop(raw);
     if (saved == null) {
@@ -542,6 +588,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   void _persistPairedSelection() {
+    if (_selectionAccountReady !=
+        widget.authentication?.snapshot.identity?.subject) {
+      return;
+    }
     final saved = _selectionToSave();
     if (saved == null) return;
     final token = '${saved.kind}|${saved.deviceRef}|${saved.workspaceId}';
@@ -573,20 +623,27 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (id.startsWith('dsh.workspace.') || id.startsWith('cloud.')) {
       if (id != 'cloud.pending') return id;
     }
-    return _savedWorkspaceId;
+    return _savedWorkspaces[controller.selectedDeviceId];
   }
 
   void _applySavedWorkspace() {
-    final id = _savedWorkspaceId;
+    final id =
+        _savedWorkspaces[controller.selectedDeviceId] ?? _savedWorkspaceId;
     if (id == null) return;
-    if (!controller.workspaces.any((workspace) => workspace.id == id)) return;
-    controller.selectWorkspace(id);
+    if (!controller.workspaces.any(
+      (workspace) =>
+          workspace.id == id &&
+          workspace.deviceId == controller.selectedDeviceId,
+    )) {
+      return;
+    }
+    if (controller.selectedWorkspaceId != id) controller.selectWorkspace(id);
   }
 
   Future<void> _rememberDesktop(String deviceRef) {
     final workspaceId = controller.selectedDeviceId == 'paired.$deviceRef'
         ? _persistableWorkspaceId()
-        : _savedWorkspaceId;
+        : _savedWorkspaces['paired.$deviceRef'];
     return _writeDesktopSelection(
       _SavedDesktop(
         kind: 'desktop',
@@ -606,14 +663,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             saved.workspaceId!.startsWith('cloud.'))) {
       _savedWorkspaceId = saved.workspaceId;
     }
-    try {
-      await store.write(
-        _desktopSelectionKey(subject),
-        jsonEncode(saved.toJson()),
-      );
-    } on Object catch (error) {
-      debugPrint('OpenMuse Desktop selection save: $error');
-    }
+    final deviceId = saved.kind == 'cloud'
+        ? kCloudDeviceId
+        : 'paired.${saved.deviceRef}';
+    if (saved.workspaceId case final id?) _savedWorkspaces[deviceId] = id;
+    final key = _desktopSelectionKey(subject);
+    final payload = jsonEncode({
+      ...saved.toJson(),
+      'workspaces': Map.of(_savedWorkspaces),
+    });
+    _selectionWrites = _selectionWrites
+        .then((_) => store.write(key, payload))
+        .catchError((Object error) {
+          _persistedSelectionToken = null;
+          debugPrint('OpenMuse Desktop selection save: ${error.runtimeType}');
+        });
+    await _selectionWrites;
   }
 
   _SavedDesktop? _parseSavedDesktop(String raw) {
@@ -683,6 +748,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       builder: (context) => _DesktopBindSheet(
         paired: widget.pairedDesktop,
         selectedDeviceId: controller.selectedDeviceId,
+        onRecent: () {
+          Navigator.pop(context);
+          controller.toggleDrawer();
+        },
+        onCloud: () async {
+          Navigator.pop(context);
+          if (widget.authentication?.snapshot.isAuthenticated != true) {
+            await _openLogin();
+            if (!mounted ||
+                widget.authentication?.snapshot.isAuthenticated != true) {
+              return;
+            }
+          }
+          await _loadCloud();
+          if (mounted) controller.selectDevice(kCloudDeviceId);
+        },
         onConnect: (device) async {
           if (!device.online || !device.supportsPairedDesktop) {
             final deviceId = 'paired.${device.deviceRef}';
@@ -1065,6 +1146,15 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       builder: (context) => _ChoiceSheet(
         title: (localeStrings.mobileChooseADevice6d041181()),
         children: [
+          ListTile(
+            key: const ValueKey('wb-open-history'),
+            leading: const Icon(Icons.history),
+            title: Text(localeStrings.mobileRecentTasksCdbbd048()),
+            onTap: () {
+              Navigator.pop(context);
+              controller.toggleDrawer();
+            },
+          ),
           if (widget.remoteAgentEndpoint != null)
             ListTile(
               key: const ValueKey('cloud-device-choice'),
@@ -1246,47 +1336,20 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _chooseWorkspace() async {
-    final localeStrings = stringsOf(context);
-
     final spaces = controller.workspacesFor(controller.selectedDeviceId);
     final picked = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      builder: (context) => _ChoiceSheet(
-        title: (localeStrings.mobileChooseAWorkspace017a91b6()),
-        children: [
-          if (spaces.isEmpty)
-            ListTile(
-              title: Text(
-                (localeStrings
-                    .mobileNoWorkspacesAreAvailableOnThisDevice08eae7ea()),
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          for (final workspace in spaces)
-            ListTile(
-              key: ValueKey('workspace-${workspace.id}'),
-              title: Text(
-                workspace.name,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-
-              trailing: workspace.id == controller.selectedWorkspaceId
-                  ? WbIcon(WbGlyph.check, size: 18)
-                  : null,
-              onTap: () => Navigator.pop(context, workspace.id),
-            ),
-        ],
+      builder: (context) => WorkBuddyWorkspacePicker(
+        workspaces: spaces,
+        selected: controller.selectedWorkspaceId,
       ),
     );
-    if (picked != null) {
+    if (picked != null && picked != controller.selectedWorkspaceId) {
       controller.selectWorkspace(picked);
     }
   }
@@ -1300,12 +1363,21 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
     builder: (context) => ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge([controller, _sessionHandle]),
       builder: (context, _) => _RunSettingsSheet(
         deviceName: controller.selectedDevice.kind == WbDeviceKind.cloud
             ? (stringsOf(context).mobileCloud118c7f15())
             : controller.selectedDevice.name,
         workspaceName: controller.selectedWorkspace.name,
+        showWorkspace:
+            widget.pairedDesktop?.snapshot.connection != null &&
+            controller.selectedDeviceId ==
+                'paired.${widget.pairedDesktop!.snapshot.connection!.deviceRef}',
+        permissionLabel: _permissionLabel(
+          context,
+          _sessionHandle.snapshot?.permissionPreset,
+        ),
+        onPermission: _choosePermission,
         onDevice: () async {
           await _chooseDevice();
         },
@@ -1949,45 +2021,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       return;
     }
     final snapshot = _sessionHandle.snapshot;
-    final picked = await showModalBottomSheet<DshNativeModelOption>(
+    final picked = await showDialog<DshNativeModelOption>(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => _ChoiceSheet(
-        title: (localeStrings.mobileChooseAModelD992696e()),
-        children: [
-          for (final option in options)
-            ListTile(
-              key: ValueKey('wb-model-${option.provider}-${option.id}'),
-              leading: Icon(
-                Icons.auto_awesome_outlined,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              title: Text(
-                option.name,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              subtitle: Text(
-                option.description == null
-                    ? option.providerName
-                    : '${option.providerName} · ${option.description}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: wbSub,
-              ),
-              trailing:
-                  snapshot?.provider == option.provider &&
-                      snapshot?.model == option.id
-                  ? WbIcon(WbGlyph.check, size: 18)
-                  : null,
-              onTap: () => Navigator.pop(context, option),
-            ),
-        ],
+      builder: (context) => WorkBuddyModelPicker(
+        models: options,
+        provider: snapshot?.provider,
+        model: snapshot?.model,
       ),
     );
     if (picked == null) return;
@@ -2334,20 +2373,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                     holdingVoice: _holdingVoice,
                     voiceReleased: _voiceReleased,
                     cancellingVoice: _cancelVoiceOnRelease,
-                    onMenu: () {
-                      final connection =
-                          widget.pairedDesktop?.snapshot.connection;
-                      final deviceId = connection == null
-                          ? null
-                          : 'paired.${connection.deviceRef}';
-                      if (connection != null &&
-                          deviceId == controller.selectedDeviceId) {
-                        unawaited(
-                          _publishDesktopCatalog(connection, deviceId!),
-                        );
-                      }
-                      controller.toggleDrawer();
-                    },
+                    onMenu: () => unawaited(_chooseDevice()),
                     onRunSettings: _openRunSettings,
                     onReconnect: () {
                       final selectedId = controller.selectedDeviceId;
@@ -2370,7 +2396,6 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                         _pendingPrompt = null;
                       });
                       controller.startNewTask();
-                      await _openRunSettings();
                       if (mounted) _focus.requestFocus();
                     },
                     conversationBuilder: _nativeConversation,
@@ -2391,7 +2416,6 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                       controller: controller,
                       onNewTask: () async {
                         controller.startNewTask();
-                        await _openRunSettings();
                         if (mounted) _focus.requestFocus();
                       },
                       onDevice: _chooseDevice,
@@ -2726,70 +2750,93 @@ final class _MainColumn extends StatelessWidget {
                       ),
                     Expanded(
                       key: const ValueKey('wb-body-pages'),
-                      child: _TabBody(
-                        controller: controller,
-                        onNewTask: onNewTask,
-                        conversation: conversation,
-                        pendingPrompt: pendingPrompt,
-                        homePage: homePage,
-                        workbenchPage: workbenchPage,
-                        workbenchKey: workbenchKey,
-                        appsEditing: appsEditing,
-                        managementReturn: managementReturn,
-                        minePage: minePage,
-                        discoverPage:
-                            RuntimeConfigScope.maybeOf(
-                                  context,
-                                )?.isEnabled(AppFeature.pluginMarket) ==
-                                false
-                            ? Center(
-                                child: Text(
-                                  stringsOf(context).commonFeatureUnavailable(),
-                                ),
-                              )
-                            : activeMarket?.buildMarketPage(
-                                embedded: true,
-                                mode: MobileMarketMode.discover,
-                                pluginRegistry: pluginRegistry,
-                                onOpenBuiltIn: onOpenBuiltIn,
-                                onManageWorkbench: () => controller
-                                    .selectAppsSection(AppsSection.overview),
-                                desktop:
-                                    pairedDesktop?.snapshot.connection == null
-                                    ? null
-                                    : PairedDesktopMarketClient(
-                                        origin: Uri.parse(
-                                          pairedDesktop!
-                                              .snapshot
-                                              .connection!
-                                              .session
-                                              .origin,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => Column(
+                          children: [
+                            Expanded(
+                              child: _TabBody(
+                                controller: controller,
+                                onNewTask: onNewTask,
+                                conversation: conversation,
+                                pendingPrompt: pendingPrompt,
+                                homePage: homePage,
+                                workbenchPage: workbenchPage,
+                                workbenchKey: workbenchKey,
+                                appsEditing: appsEditing,
+                                managementReturn: managementReturn,
+                                minePage: minePage,
+                                discoverPage:
+                                    RuntimeConfigScope.maybeOf(
+                                          context,
+                                        )?.isEnabled(AppFeature.pluginMarket) ==
+                                        false
+                                    ? Center(
+                                        child: Text(
+                                          stringsOf(
+                                            context,
+                                          ).commonFeatureUnavailable(),
                                         ),
-                                        grantRef: pairedDesktop!
-                                            .snapshot
-                                            .connection!
-                                            .grantRef,
-                                        expiresAtMs: pairedDesktop!
-                                            .snapshot
-                                            .connection!
-                                            .expiresAtMs,
+                                      )
+                                    : activeMarket?.buildMarketPage(
+                                        embedded: true,
+                                        mode: MobileMarketMode.discover,
+                                        pluginRegistry: pluginRegistry,
+                                        onOpenBuiltIn: onOpenBuiltIn,
+                                        onManageWorkbench: () =>
+                                            controller.selectAppsSection(
+                                              AppsSection.overview,
+                                            ),
+                                        desktop:
+                                            pairedDesktop
+                                                    ?.snapshot
+                                                    .connection ==
+                                                null
+                                            ? null
+                                            : PairedDesktopMarketClient(
+                                                origin: Uri.parse(
+                                                  pairedDesktop!
+                                                      .snapshot
+                                                      .connection!
+                                                      .session
+                                                      .origin,
+                                                ),
+                                                grantRef: pairedDesktop!
+                                                    .snapshot
+                                                    .connection!
+                                                    .grantRef,
+                                                expiresAtMs: pairedDesktop!
+                                                    .snapshot
+                                                    .connection!
+                                                    .expiresAtMs,
+                                              ),
                                       ),
                               ),
+                            ),
+                            if (showComposer && resourceDraft != null)
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  // References share the available body area;
+                                  // keyboard and large text must not push the
+                                  // composer or navigation below the viewport.
+                                  maxHeight: math.min(
+                                    constraints.maxHeight,
+                                    MediaQuery.viewInsetsOf(context).bottom > 0
+                                        ? 110.0
+                                        : 230.0,
+                                  ),
+                                ),
+                                child: SingleChildScrollView(
+                                  child: ResourceDraftStrip(
+                                    draft: resourceDraft!,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                    if (showComposer && resourceDraft != null)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.viewInsetsOf(context).bottom > 0
-                              ? 110
-                              : 230,
-                        ),
-                        child: SingleChildScrollView(
-                          child: ResourceDraftStrip(draft: resourceDraft!),
-                        ),
-                      ),
                     if (showComposer)
-                      _Composer(
+                      WorkBuddyComposer(
                         hasAttachments: resourceDraft?.isEmpty == false,
                         onPasteResource: resourceDraft == null
                             ? null
@@ -2811,16 +2858,11 @@ final class _MainColumn extends StatelessWidget {
                         onVoiceDown: onVoiceDown,
                         onVoiceUp: onVoiceUp,
                         onVoiceMove: onVoiceMove,
-                        onPermission: onPermission,
-                        onModel: onModel,
+                        onModel: cloudSelected ? null : onModel,
                         onAttachment: onAttachment,
                         onCancel: cloudSelected
                             ? cloudAgent!.cancel
                             : sessionHandle.cancel,
-                        permissionLabel: _permissionLabel(
-                          context,
-                          cloudSelected ? null : snapshot?.permissionPreset,
-                        ),
                         modelLabel: cloudSelected
                             ? (cloudAgent!.recipient ??
                                   stringsOf(context).commonCloudName())
@@ -2832,7 +2874,6 @@ final class _MainColumn extends StatelessWidget {
                         running: cloudSelected
                             ? cloudAgent!.running
                             : snapshot?.running ?? false,
-                        configurationEnabled: !cloudSelected,
                         enabled: cloudSelected
                             ? !cloudAgent!.loading &&
                                   !cloudAgent!.sending &&
@@ -2995,9 +3036,12 @@ final class _TabBody extends StatelessWidget {
           child: ordinary,
         ),
         if (cachedConversation != null)
-          Offstage(
-            offstage: !nativeSelected || pendingPrompt != null,
-            child: cachedConversation,
+          TickerMode(
+            enabled: nativeSelected && pendingPrompt == null,
+            child: Offstage(
+              offstage: !nativeSelected || pendingPrompt != null,
+              child: cachedConversation,
+            ),
           ),
         if (pendingPrompt case final prompt?)
           Column(
@@ -3246,309 +3290,6 @@ final class _StatusRow extends StatelessWidget {
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ],
-    ),
-  );
-}
-
-final class _Composer extends StatelessWidget {
-  const _Composer({
-    this.hasAttachments = false,
-    this.onPasteResource,
-    required this.controller,
-    required this.focus,
-    required this.voiceMode,
-    required this.holding,
-    required this.onSubmit,
-    required this.onInputModeToggle,
-    required this.onVoiceDown,
-    required this.onVoiceUp,
-    required this.onVoiceMove,
-    required this.onPermission,
-    required this.onModel,
-    required this.onAttachment,
-    required this.onCancel,
-    required this.permissionLabel,
-    required this.modelLabel,
-    required this.running,
-    required this.enabled,
-    this.configurationEnabled = true,
-  });
-
-  final bool hasAttachments;
-  final VoidCallback? onPasteResource;
-  final TextEditingController controller;
-  final FocusNode focus;
-  final bool voiceMode;
-  final bool holding;
-  final VoidCallback onSubmit;
-  final VoidCallback onInputModeToggle;
-  final VoidCallback onVoiceDown;
-  final VoidCallback onVoiceUp;
-  final ValueChanged<LongPressMoveUpdateDetails> onVoiceMove;
-  final VoidCallback onPermission;
-  final VoidCallback onModel;
-  final VoidCallback onAttachment;
-  final Future<void> Function() onCancel;
-  final String permissionLabel;
-  final String modelLabel;
-  final bool running;
-  final bool enabled;
-  final bool configurationEnabled;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: BorderRadius.circular(27),
-        border: Border.all(
-          color: holding ? Colors.white : Theme.of(context).colorScheme.outline,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 4, 8, 5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  key: const ValueKey('wb-input-mode-toggle'),
-                  tooltip: voiceMode
-                      ? (stringsOf(context).mobileSwitchToKeyboard2f4cc281())
-                      : (stringsOf(context).mobileSwitchToDictation740f6546()),
-                  onPressed: enabled && !holding ? onInputModeToggle : null,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(6),
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                  icon: Icon(
-                    voiceMode
-                        ? Icons.keyboard_alt_outlined
-                        : Icons.mic_none_outlined,
-                    size: 22,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: voiceMode
-                      ? GestureDetector(
-                          key: const ValueKey('wb-voice-hold'),
-                          behavior: HitTestBehavior.opaque,
-                          onLongPressStart: enabled
-                              ? (_) => onVoiceDown()
-                              : null,
-                          onLongPressMoveUpdate: enabled ? onVoiceMove : null,
-                          onLongPressEnd: enabled ? (_) => onVoiceUp() : null,
-                          onLongPressCancel: enabled ? onVoiceUp : null,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: holding
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(21),
-                            ),
-                            child: Text(
-                              holding
-                                  ? (stringsOf(
-                                      context,
-                                    ).mobileReleaseToFinishSlideUpToCancel5755f1f0())
-                                  : (stringsOf(
-                                      context,
-                                    ).mobileHoldToSpeakF4dcaf7f()),
-                              style: TextStyle(
-                                color: holding
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.onPrimaryContainer
-                                    : Theme.of(context).colorScheme.onSurface,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        )
-                      : TextField(
-                          key: const ValueKey('wb-composer'),
-                          controller: controller,
-                          focusNode: focus,
-                          enabled: enabled,
-                          contextMenuBuilder: (context, editable) =>
-                              AdaptiveTextSelectionToolbar.buttonItems(
-                                anchors: editable.contextMenuAnchors,
-                                buttonItems: [
-                                  ...editable.contextMenuButtonItems,
-                                  if (onPasteResource != null)
-                                    ContextMenuButtonItem(
-                                      label: stringsOf(
-                                        context,
-                                      ).resourcecenterPaste(),
-                                      onPressed: () {
-                                        editable.hideToolbar();
-                                        onPasteResource!();
-                                      },
-                                    ),
-                                ],
-                              ),
-                          minLines: 1,
-                          maxLines: 4,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 16,
-                          ),
-                          cursorColor: Theme.of(context).colorScheme.primary,
-                          textInputAction: TextInputAction.send,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            hintText: (stringsOf(
-                              context,
-                            ).mobileMessage97302219()),
-                            hintStyle: TextStyle(
-                              color: Color(0xFF8A8A8A),
-                              fontSize: 16,
-                            ),
-                          ),
-                          onSubmitted: (_) => onSubmit(),
-                        ),
-                ),
-                IconButton(
-                  key: const ValueKey('wb-plus'),
-                  tooltip: (stringsOf(context).mobileAddAFileOrImageBbfddc0f()),
-                  onPressed: enabled && configurationEnabled
-                      ? onAttachment
-                      : null,
-                  icon: WbIcon(
-                    WbGlyph.plus,
-                    size: 22,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                Flexible(
-                  child: _ComposerChip(
-                    key: const ValueKey('wb-permission'),
-                    icon: Icons.admin_panel_settings_outlined,
-                    label: permissionLabel,
-                    onTap: enabled && configurationEnabled
-                        ? onPermission
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: _ComposerChip(
-                    key: const ValueKey('wb-model'),
-                    icon: Icons.auto_awesome_outlined,
-                    label: modelLabel,
-                    onTap: enabled && configurationEnabled ? onModel : null,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                if (running)
-                  IconButton.filledTonal(
-                    key: const ValueKey('wb-stop'),
-                    tooltip: (stringsOf(
-                      context,
-                    ).mobileStopGenerating21733a02()),
-                    onPressed: onCancel,
-                    icon: Icon(Icons.stop_rounded, size: 20),
-                  )
-                else
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller,
-                    builder: (context, value, _) => IconButton.filled(
-                      key: const ValueKey('wb-send'),
-                      tooltip: (stringsOf(context).mobileSend8457aed9()),
-                      onPressed:
-                          enabled &&
-                              (value.text.trim().isNotEmpty || hasAttachments)
-                          ? onSubmit
-                          : null,
-                      style: IconButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        disabledBackgroundColor: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHigh,
-                        foregroundColor: Theme.of(
-                          context,
-                        ).colorScheme.onPrimary,
-                        disabledForegroundColor: Theme.of(
-                          context,
-                        ).colorScheme.onSurfaceVariant,
-                      ),
-                      icon: Icon(Icons.arrow_upward_rounded, size: 20),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-final class _ComposerChip extends StatelessWidget {
-  const _ComposerChip({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(18),
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 15,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          const SizedBox(width: 2),
-          Icon(
-            Icons.expand_more,
-            size: 14,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ],
-      ),
     ),
   );
 }
@@ -4184,10 +3925,16 @@ final class _RunSettingsSheet extends StatelessWidget {
     required this.workspaceName,
     required this.onDevice,
     required this.onWorkspace,
+    required this.showWorkspace,
+    required this.permissionLabel,
+    required this.onPermission,
   });
 
   final String deviceName;
   final String workspaceName;
+  final bool showWorkspace;
+  final String permissionLabel;
+  final VoidCallback onPermission;
   final VoidCallback onDevice;
   final VoidCallback onWorkspace;
 
@@ -4203,7 +3950,7 @@ final class _RunSettingsSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  (stringsOf(context).mobileTaskSettings2fc94999()),
+                  stringsOf(context).commonTaskRunSettings(),
                   key: ValueKey('wb-run-settings'),
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurface,
@@ -4231,13 +3978,22 @@ final class _RunSettingsSheet extends StatelessWidget {
             showDesktop: true,
             onTap: onDevice,
           ),
-          const SizedBox(height: 10),
-          _SettingCard(
-            key: const ValueKey('wb-pick-workspace'),
-            label: (stringsOf(context).mobileWorkspaceCbc7c9de()),
-            value: workspaceName,
-            onTap: onWorkspace,
-          ),
+          if (showWorkspace) ...[
+            const SizedBox(height: 10),
+            _SettingCard(
+              key: const ValueKey('wb-pick-workspace'),
+              label: (stringsOf(context).mobileWorkspaceCbc7c9de()),
+              value: workspaceName,
+              onTap: onWorkspace,
+            ),
+            const SizedBox(height: 1),
+            _SettingCard(
+              key: const ValueKey('wb-pick-permission'),
+              label: stringsOf(context).commonPermissionMode(),
+              value: permissionLabel,
+              onTap: onPermission,
+            ),
+          ],
           const SizedBox(height: 8),
         ],
       ),
@@ -4261,7 +4017,7 @@ final class _SettingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -4524,11 +4280,15 @@ final class _DesktopBindSheet extends StatelessWidget {
     required this.paired,
     required this.selectedDeviceId,
     required this.onConnect,
+    required this.onCloud,
+    required this.onRecent,
   });
 
   final PairedDesktopMobileController? paired;
   final String selectedDeviceId;
   final Future<void> Function(AccountDevice device) onConnect;
+  final VoidCallback onCloud;
+  final VoidCallback onRecent;
 
   @override
   Widget build(BuildContext context) {
@@ -4582,6 +4342,21 @@ final class _DesktopBindSheet extends StatelessWidget {
               if (paired?.directory?.snapshot.loading == true)
                 const LinearProgressIndicator(),
               const SizedBox(height: 12),
+              ListTile(
+                key: const ValueKey('wb-open-history'),
+                leading: const Icon(Icons.history),
+                title: Text(stringsOf(context).mobileRecentTasksCdbbd048()),
+                onTap: onRecent,
+              ),
+              ListTile(
+                key: const ValueKey('wb-device-cloud'),
+                leading: const Icon(Icons.cloud_outlined),
+                title: Text(stringsOf(context).mobileCloud118c7f15()),
+                trailing: selectedDeviceId == kCloudDeviceId
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: onCloud,
+              ),
               if (desktops.isEmpty &&
                   paired?.directory?.snapshot.loading != true)
                 Text(

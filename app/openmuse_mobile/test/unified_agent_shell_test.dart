@@ -108,6 +108,15 @@ void main() {
           find.byKey(const ValueKey('wb-composer')),
           'cloud first task draft',
         );
+        await tester.pumpAndSettle();
+        // Cloud exposes its configured recipient; opening Desktop's model
+        // editor here would mutate a different execution location.
+        expect(
+          tester
+              .widget<TextButton>(find.byKey(const ValueKey('wb-model')))
+              .onPressed,
+          isNull,
+        );
         c.openTaskById('cloud.task.t2');
         await tester.pumpAndSettle();
         await tester.enterText(

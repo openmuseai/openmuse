@@ -17,10 +17,18 @@ final class OpenMuseAuthenticatedIdentity {
   const OpenMuseAuthenticatedIdentity({
     required this.subject,
     required this.email,
+    this.phone,
   });
 
   final String subject;
   final String email;
+  final String? phone;
+  String? get contactLabel => email.isNotEmpty
+      ? email
+      : phone?.isNotEmpty == true
+      ? phone
+      : null;
+  String get displayLabel => contactLabel ?? subject;
 }
 
 @immutable
@@ -90,4 +98,34 @@ abstract interface class OpenMuseAuthenticationContributor {
     BuildContext context, {
     required Widget authenticatedChild,
   });
+}
+
+/// Optional methods owned by an authentication plugin. Public metadata may load
+/// before consent; actual authentication still requires explicit consent.
+enum OpenMuseSignInMethod { wechat, google, apple, phone }
+
+/// Optional, local-only catalogue for presenting sign-in choices before consent.
+/// Values come from the installed policy, never a network request. They describe
+/// configured choices, not verified availability or permission to authenticate.
+abstract interface class OpenMuseConfiguredSignInMethods {
+  Set<OpenMuseSignInMethod> get configuredSignInMethods;
+}
+
+/// Optional, non-sensitive discovery diagnostic for user-facing notices.
+enum OpenMuseSignInMethodsFailure { network, service, other }
+
+abstract interface class OpenMuseSignInMethodsDiagnostics {
+  OpenMuseSignInMethodsFailure? get signInMethodsFailure;
+}
+
+abstract interface class OpenMuseAlternativeAuthenticationController {
+  Set<OpenMuseSignInMethod> get signInMethods;
+  bool get discoveringSignInMethods;
+  bool get signInMethodsFailed;
+  Duration get phoneCodeCooldown;
+  Future<void> prepareSignInMethods();
+  Future<void> signInWithProvider(OpenMuseSignInMethod method);
+  Future<void> requestPhoneCode(String phone);
+  Future<void> verifyPhoneCode(String phone, String code);
+  void cancelAlternativeSignIn();
 }

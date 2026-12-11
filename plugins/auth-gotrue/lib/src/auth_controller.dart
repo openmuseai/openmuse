@@ -5,6 +5,8 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'auth_models.dart';
 import 'auth_ports.dart';
+import 'additional_auth_policy.dart';
+part 'additional_auth_controller.dart';
 
 const localAnonymousUserId = 'local.anonymous';
 
@@ -26,7 +28,10 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     implements
         OpenMuseAuthenticationController,
         OpenMuseEmailCodeAuthenticationController,
-        OpenMuseAccountAuthenticationController {
+        OpenMuseAccountAuthenticationController,
+        OpenMuseAlternativeAuthenticationController,
+        OpenMuseConfiguredSignInMethods,
+        OpenMuseSignInMethodsDiagnostics {
   GoTrueAuthenticationController({
     required GoTrueAuthProvider provider,
     required AuthSessionStore store,
@@ -36,6 +41,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     this.refreshSkew = const Duration(minutes: 2),
     this.requirePersistedSession = false,
     this.networkGuard,
+    this.signInPolicy = const GoTrueSignInPolicy(),
+    this.oauthBrowser,
   }) : _provider = provider,
        _store = store,
        _bootstrapper = bootstrapper,
@@ -48,6 +55,85 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   final Duration refreshSkew;
   final bool requirePersistedSession;
   final void Function()? networkGuard;
+
+  final GoTrueSignInPolicy signInPolicy;
+  final GoTrueOAuthBrowser? oauthBrowser;
+  int _alternativeRevision = 0;
+  bool _disposed = false,
+      _alternativeActive = false,
+      _discoveringMethods = false,
+      _methodsFailed = false;
+  OpenMuseSignInMethodsFailure? _methodsFailure;
+  @override
+  OpenMuseSignInMethodsFailure? get signInMethodsFailure => _methodsFailure;
+  Set<OpenMuseSignInMethod> _methods = const {};
+  Future<void>? _discovery;
+  Future<void> _persistenceTail = Future.value();
+  @override
+  Set<OpenMuseSignInMethod> get signInMethods => _methods;
+  @override
+  Set<OpenMuseSignInMethod> get configuredSignInMethods => Set.unmodifiable(
+    signInPolicy.methods.where(
+      (method) =>
+          method == OpenMuseSignInMethod.google ||
+          method == OpenMuseSignInMethod.apple,
+    ),
+  );
+  @override
+  bool get discoveringSignInMethods => _discoveringMethods;
+  @override
+  bool get signInMethodsFailed => _methodsFailed;
+  void _notifyMethods() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  Duration get phoneCodeCooldown => Duration.zero;
+
+  @override
+  Future<void> prepareSignInMethods() => _discoverMethods();
+  @override
+  Future<void> signInWithProvider(OpenMuseSignInMethod method) =>
+      _socialSignIn(method);
+  @override
+  Future<void> requestPhoneCode(String phone) async => _publishFailure(
+    const AuthFailure(
+      AuthFailureKind.unavailable,
+      'Phone sign-in is unavailable.',
+    ),
+  );
+  @override
+  Future<void> verifyPhoneCode(String phone, String code) =>
+      requestPhoneCode(phone);
+  @override
+  void cancelAlternativeSignIn() {
+    _alternativeRevision++;
+    final wasActive = _alternativeActive;
+    _alternativeActive = false;
+    _methods = const {};
+    _methodsFailed = false;
+    _methodsFailure = null;
+    _discoveringMethods = false;
+    _discovery = null;
+    unawaited(
+      (oauthBrowser?.cancel() ?? Future<void>.value()).catchError(
+        (Object _) {},
+      ),
+    );
+    if (!_disposed) {
+      if (wasActive && !snapshot.isAuthenticated)
+        _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
+      else
+        notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    cancelAlternativeSignIn();
+    super.dispose();
+  }
 
   GoTrueSession? _session;
   GoTrueSession? _recoverySession;
@@ -229,6 +315,10 @@ final class GoTrueAuthenticationController extends ChangeNotifier
 
   @override
   void cancelPendingFlow() {
+    if (_alternativeActive) {
+      cancelAlternativeSignIn();
+      return;
+    }
     if (_busy) return;
     _recoverySession = null;
     _signUpUsesSignInCode = false;
@@ -423,16 +513,18 @@ final class GoTrueAuthenticationController extends ChangeNotifier
 
   @override
   Future<void> signOut() async {
+    cancelAlternativeSignIn();
     _recoverySession = null;
     final session = _anonymous ? null : _session;
     _anonymous = false;
+    // Local revocation must complete before waiting for a remote service.
+    // A slow/offline logout must not leave credentials available to a reload.
+    await _clearSession();
+    _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
     try {
       if (session != null) await _provider.logout(session.accessToken);
     } catch (_) {
       // Local sign-out is authoritative; remote revocation is best effort.
-    } finally {
-      await _clearSession();
-      _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
     }
   }
 
@@ -458,6 +550,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         identity: OpenMuseAuthenticatedIdentity(
           subject: session.user.id,
           email: session.user.email,
+          phone: session.user.phone,
         ),
       ),
     );
@@ -465,15 +558,34 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     tracked = _provider
         .refresh(session.refreshToken)
         .then((next) async {
+          void checkCurrent() {
+            if (_disposed || !identical(_session, session)) {
+              throw const AuthFailure(
+                AuthFailureKind.canceled,
+                'The session changed during refresh.',
+              );
+            }
+          }
+
+          checkCurrent();
           _session = next;
           _publishAuthenticated(next);
           try {
-            await _persistWithRetry(next);
+            await _persistWithRetry(
+              next,
+              isCurrent: () => !_disposed && identical(_session, next),
+            );
           } catch (error, stackTrace) {
             // A rotated refresh token must remain usable in memory even when
             // Windows credential storage is temporarily unavailable.
             _authLog(
               'refresh persist failed type=${error.runtimeType} error=$error\n$stackTrace',
+            );
+          }
+          if (_disposed || !identical(_session, next)) {
+            throw const AuthFailure(
+              AuthFailureKind.canceled,
+              'The session changed during refresh.',
             );
           }
           return next;
@@ -492,15 +604,27 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     return tracked;
   }
 
-  Future<void> _finishSignIn(GoTrueSession session) async {
+  Future<void> _finishSignIn(
+    GoTrueSession session, {
+    bool Function()? isCurrent,
+  }) async {
+    bool current() => !_disposed && (isCurrent?.call() ?? true);
+    void checkCurrent() {
+      if (!current()) throw const _AuthFlowCanceled();
+    }
+
+    checkCurrent();
     _anonymous = false;
     _authLog('bootstrap started');
     await _bootstrap(session);
+    checkCurrent();
     _authLog('bootstrap finished');
     try {
       _authLog('session persist started');
-      await _persistWithRetry(session);
+      await _persistWithRetry(session, isCurrent: current);
       _authLog('session persist finished');
+    } on _AuthFlowCanceled {
+      rethrow;
     } catch (error, stackTrace) {
       // Keychain entitlement or ACL failures must not discard a session that
       // GoTrue and the account workspace already accepted.
@@ -514,22 +638,51 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         );
       }
     }
+    checkCurrent();
+    _alternativeActive = false;
     _session = session;
     _publishAuthenticated(session);
     _authLog('sign-in completed phase=${_snapshot.phase.name}');
   }
 
-  Future<void> _persistWithRetry(GoTrueSession session) async {
+  Future<void> _persistWithRetry(
+    GoTrueSession session, {
+    bool Function()? isCurrent,
+  }) {
+    final result = _persistenceTail.then(
+      (_) => _persistSessionWithRetry(session, isCurrent: isCurrent),
+    );
+    _persistenceTail = result.catchError((Object _) {});
+    return result;
+  }
+
+  Future<void> _persistSessionWithRetry(
+    GoTrueSession session, {
+    bool Function()? isCurrent,
+  }) async {
     Object? failure;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
+        if (isCurrent?.call() == false) throw const _AuthFlowCanceled();
         await _store.write(session);
+        if (isCurrent?.call() == false) {
+          final saved = await _store.read();
+          if (saved?.accessToken == session.accessToken) await _store.delete();
+          throw const _AuthFlowCanceled();
+        }
         if (!requirePersistedSession) return;
         final verified = await _store.read();
+        if (isCurrent?.call() == false) {
+          if (verified?.accessToken == session.accessToken)
+            await _store.delete();
+          throw const _AuthFlowCanceled();
+        }
         if (verified?.refreshToken == session.refreshToken &&
             verified?.user.id == session.user.id)
           return;
         failure = StateError('session read-back mismatch');
+      } on _AuthFlowCanceled {
+        rethrow;
       } on Object catch (error) {
         failure = error;
       }
@@ -595,6 +748,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         identity: OpenMuseAuthenticatedIdentity(
           subject: session.user.id,
           email: session.user.email,
+          phone: session.user.phone,
         ),
       ),
     );
@@ -611,6 +765,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   }
 
   void _setSnapshot(OpenMuseAuthenticationSnapshot value) {
+    if (_disposed) return;
     _snapshot = value;
     notifyListeners();
   }

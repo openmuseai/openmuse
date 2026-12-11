@@ -335,5 +335,6 @@
         }
       }
     }
-  ]
+  ],
+  "defaultRegion": "us"
 }

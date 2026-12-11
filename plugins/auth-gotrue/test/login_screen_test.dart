@@ -4,6 +4,42 @@ import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('welcome screen supports large text in $brightness', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = _FakeController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: OpenMuseLoginScreen(authentication: controller),
+        ),
+      );
+      expect(find.byKey(const ValueKey('auth.email')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('auth.agreement')));
+      await tester.tap(find.byKey(const ValueKey('auth.agreement')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('auth.start-email')),
+      );
+      await tester.tap(find.byKey(const ValueKey('auth.start-email')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('auth.email')), findsOneWidget);
+      expect(controller.codeRequests, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final size in const [
     Size(320, 568),
     Size(390, 844),
@@ -17,6 +53,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(_app(_FakeController()));
+      await _acceptConsent(tester);
 
       expect(find.text('Welcome to OpenMuse'), findsOneWidget);
       expect(find.byKey(const ValueKey('auth.email')), findsOneWidget);
@@ -36,6 +73,7 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
 
     await tester.pumpWidget(_app(_FakeController()));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -63,7 +101,9 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.byKey(const ValueKey('auth.terms')));
     await tester.tap(find.byKey(const ValueKey('auth.terms')));
+    await tester.ensureVisible(find.byKey(const ValueKey('auth.privacy')));
     await tester.tap(find.byKey(const ValueKey('auth.privacy')));
     await tester.pump();
 
@@ -84,13 +124,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('auth.anonymous')));
     await tester.pump();
 
-    expect(find.text('Anonymous mode'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
     expect(anonymous, 1);
     expect(find.byKey(const ValueKey('auth.password')), findsNothing);
   });
 
   testWidgets('invalid email stays on the email page', (tester) async {
     await tester.pumpWidget(_app(_FakeController()));
+    await _acceptConsent(tester);
     await tester.enterText(find.byKey(const ValueKey('auth.email')), 'invalid');
     await tester.tap(find.byKey(const ValueKey('auth.continue-password')));
     await tester.pump();
@@ -104,6 +145,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -126,6 +168,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -150,6 +193,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -168,6 +212,7 @@ void main() {
     await tester.pumpWidget(
       _app(_FakeController(), locale: const Locale('zh')),
     );
+    await _acceptConsent(tester);
 
     expect(find.text('欢迎使用 OpenMuse'), findsOneWidget);
     expect(find.text('使用密码继续'), findsOneWidget);
@@ -177,6 +222,7 @@ void main() {
   testWidgets('localizes a known failure code in Chinese', (tester) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller, locale: const Locale('zh')));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -194,6 +240,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -211,6 +258,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -256,6 +304,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.tap(find.byKey(const ValueKey('auth.sign-up')));
     await tester.pump();
 
@@ -273,6 +322,7 @@ void main() {
   ) async {
     final controller = _FakeController();
     await tester.pumpWidget(_app(controller));
+    await _acceptConsent(tester);
     await tester.enterText(
       find.byKey(const ValueKey('auth.email')),
       'muse@example.com',
@@ -295,6 +345,81 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('auth.submit-passcode')));
     await tester.pump();
     expect(find.byKey(const ValueKey('auth.new-password')), findsOneWidget);
+  });
+  testWidgets('unchecked consent blocks clicks and keyboard auth requests', (
+    tester,
+  ) async {
+    final controller = _FakeController();
+    await tester.pumpWidget(_app(controller));
+    expect(
+      tester
+          .widget<Checkbox>(find.byKey(const ValueKey('auth.agreement')))
+          .value,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const ValueKey('auth.start-email')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('auth.email')), findsNothing);
+    await _acceptConsent(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('auth.agreement')));
+    await tester.tap(find.byKey(const ValueKey('auth.agreement')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('auth.email')),
+      'muse@example.com',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('auth.continue-email')),
+    );
+    await tester.tap(find.byKey(const ValueKey('auth.continue-email')));
+    await tester.pumpAndSettle();
+    expect(controller.codeRequests, 0);
+    expect(controller.signInCalls, 0);
+    expect(find.byKey(const ValueKey('auth.password')), findsNothing);
+    expect(find.byKey(const ValueKey('auth.agreement-error')), findsOneWidget);
+    await _acceptConsent(tester);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('auth.continue-email')),
+    );
+    await tester.tap(find.byKey(const ValueKey('auth.continue-email')));
+    await tester.pumpAndSettle();
+    expect(controller.codeRequests, 1);
+    expect(find.byKey(const ValueKey('auth.passcode')), findsOneWidget);
+  });
+
+  testWidgets('legal links do not grant consent and changed terms reset it', (
+    tester,
+  ) async {
+    final controller = _FakeController();
+    final opened = <Uri>[];
+    Widget app(String version) => MaterialApp(
+      home: OpenMuseLoginScreen(
+        authentication: controller,
+        termsUri: Uri.parse('https://openmuseai.com/terms?v=$version'),
+        privacyUri: Uri.parse('https://openmuseai.com/privacy'),
+        onOpenLegalUri: opened.add,
+      ),
+    );
+    await tester.pumpWidget(app('1'));
+    await tester.ensureVisible(find.byKey(const ValueKey('auth.terms')));
+    await tester.tap(find.byKey(const ValueKey('auth.terms')));
+    expect(opened, hasLength(1));
+    expect(
+      tester
+          .widget<Checkbox>(find.byKey(const ValueKey('auth.agreement')))
+          .value,
+      isFalse,
+    );
+    await _acceptConsent(tester);
+    await tester.pumpWidget(app('2'));
+    expect(
+      tester
+          .widget<Checkbox>(find.byKey(const ValueKey('auth.agreement')))
+          .value,
+      isFalse,
+    );
+    expect(controller.codeRequests, 0);
   });
 }
 
@@ -404,4 +529,19 @@ final class _FakeController extends ChangeNotifier
     );
     notifyListeners();
   }
+}
+
+Future<void> _acceptConsent(WidgetTester tester) async {
+  final checkbox = find.byKey(const ValueKey('auth.agreement'));
+  await tester.ensureVisible(checkbox);
+  await tester.tap(checkbox);
+  await tester.pumpAndSettle();
+  final entry = find.byKey(const ValueKey('auth.start-email'));
+  if (entry.evaluate().isNotEmpty) {
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+  }
+  final email = find.byKey(const ValueKey('auth.email'));
+  if (email.evaluate().isNotEmpty) await tester.ensureVisible(email);
 }

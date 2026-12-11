@@ -28,7 +28,7 @@
   "setNewPassword": "设置新密码",
   "passwordTooShort": "密码至少需要 8 个字符。",
   "passwordMismatch": "两次输入的密码不一致。",
-  "agreementPrefix": "继续即表示你同意我们的",
+  "agreementPrefix": "已阅读并同意 ",
   "termsOfService": "服务条款",
   "agreementConjunction": "和",
   "privacyPolicy": "隐私政策",

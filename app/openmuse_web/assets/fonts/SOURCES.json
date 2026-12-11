@@ -21,11 +21,11 @@
   "OpenMuseWebHan-UI.otf": {
     "source": "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
     "sourceSha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
-    "sha256": "a3a914b16f9831e9c2df81da6b59d8c1389fe65a53c21747e245753c0ee7a76a",
+    "sha256": "9ae0279deaf3840871219c3c36fa5966c2be51527b156f5b6ac67f6f0e0c68bc",
     "license": "OFL-1.1",
     "licenseFile": "NotoSansCJKsc-OFL.txt",
     "recipe": "scripts/ci/build-web-ui-font.py",
-    "requiredUiCharacters": 631,
+    "requiredUiCharacters": 653,
     "scope": "Renamed derivative subset for bundled UI translations; arbitrary document text is not certified."
   }
 }

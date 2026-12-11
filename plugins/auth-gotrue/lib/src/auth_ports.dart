@@ -45,3 +45,22 @@ final class MemoryAuthSessionStore implements AuthSessionStore {
   @override
   Future<void> write(GoTrueSession session) async => _session = session;
 }
+
+/// Incremental GoTrue capability; old providers and email-only test doubles keep
+/// their existing contract. All sessions still use AuthSessionStore.
+abstract interface class GoTrueAlternativeProvider {
+  Uri authorizationUri({
+    required String provider,
+    required Uri redirectTo,
+    required String challenge,
+  });
+  Future<GoTrueSession> exchangeAuthorizationCode(String code, String verifier);
+  Future<void> requestPhoneCode(String phone);
+  Future<GoTrueSession> verifyPhoneCode(String phone, String code);
+}
+
+abstract interface class GoTrueOAuthBrowser {
+  Uri get callbackUri;
+  Future<Uri> authenticate(Uri authorizationUri);
+  Future<void> cancel();
+}

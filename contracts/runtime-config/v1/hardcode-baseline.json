@@ -252,6 +252,15 @@
       "classification": "protocol",
       "owner": "client-platform",
       "reason": "Reserved .invalid origin for isolated embedded HTML; navigation is denied except local about/data documents, not a backend service."
+    },
+    {
+      "file": "plugins/auth-gotrue/lib/src/oauth_browser_native.dart",
+      "rule": "absolute-url",
+      "value": "http://127.0.0.1:43879/openmuse/oauth/callback",
+      "count": 1,
+      "classification": "protocol",
+      "owner": "authentication-platform",
+      "reason": "Native OAuth loopback redirect identity in the Windows/Linux adapter. Listener binds only loopbackIPv4 and verifies exact origin/path and transaction nonce; this registered redirect is not a backend or region selector. Restricted to this file, value and one occurrence; no arbitrary HTTP destination exception."
     }
   ]
 }

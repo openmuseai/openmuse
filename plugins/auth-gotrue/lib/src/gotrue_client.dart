@@ -53,7 +53,8 @@ final class GoTrueClientConfig {
   }
 }
 
-final class GoTrueHttpClient implements GoTrueAuthProvider {
+final class GoTrueHttpClient
+    implements GoTrueAuthProvider, GoTrueAlternativeProvider {
   GoTrueHttpClient({
     required GoTrueClientConfig config,
     this.networkGuard,
@@ -211,20 +212,54 @@ final class GoTrueHttpClient implements GoTrueAuthProvider {
   }
 
   @override
-  Future<GoTrueSettings> settings() async {
-    final value = await _jsonRequest('GET', '/settings');
-    final providers = <String>{};
-    final external = value['external'];
-    if (external is Map) {
-      for (final entry in external.entries) {
-        if (entry.value == true) providers.add(entry.key.toString());
-      }
-    }
-    return GoTrueSettings(
-      emailEnabled: value['email'] != false,
-      providers: providers,
+  Future<GoTrueSettings> settings() async =>
+      GoTrueSettings.fromJson(await _jsonRequest('GET', '/settings'));
+
+  @override
+  Uri authorizationUri({
+    required String provider,
+    required Uri redirectTo,
+    required String challenge,
+  }) {
+    checkAuthNetwork(networkGuard);
+    return _origin.replace(
+      path: '${_origin.path}/authorize',
+      queryParameters: {
+        'provider': provider,
+        'redirect_to': redirectTo.toString(),
+        'code_challenge': challenge,
+        'code_challenge_method': 's256',
+      },
     );
   }
+
+  @override
+  Future<GoTrueSession> exchangeAuthorizationCode(
+    String code,
+    String verifier,
+  ) async => GoTrueSession.fromJson(
+    await _jsonRequest(
+      'POST',
+      '/token',
+      query: {'grant_type': 'pkce'},
+      body: {'auth_code': code, 'code_verifier': verifier},
+    ),
+    clock: _clock,
+  );
+
+  // The shared SDK retains the optional phone port for compatible consumers.
+  // Its domestic implementation belongs to the CN PR and performs no I/O here.
+  @override
+  Future<void> requestPhoneCode(String phone) async => throw const AuthFailure(
+    AuthFailureKind.unavailable,
+    'Phone sign-in is unavailable.',
+  );
+  @override
+  Future<GoTrueSession> verifyPhoneCode(String phone, String code) async =>
+      throw const AuthFailure(
+        AuthFailureKind.unavailable,
+        'Phone sign-in is unavailable.',
+      );
 
   Future<Map<String, Object?>> _jsonRequest(
     String method,

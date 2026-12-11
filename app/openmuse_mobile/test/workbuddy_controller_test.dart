@@ -3,6 +3,89 @@ import 'package:openmuse_mobile/workbuddy/workbuddy_controller.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_models.dart';
 
 void main() {
+  test(
+    'account change clears remote projections while preserving local workspaces',
+    () {
+      const local = WbWorkspace(
+        id: 'local.work',
+        name: 'Local',
+        deviceId: 'local.device',
+      );
+      final c = WorkBuddyController(extraWorkspaces: [local]);
+      addTearDown(c.dispose);
+      c.upsertDevice(
+        const WbDevice(
+          id: 'paired.private',
+          name: 'Private',
+          kind: WbDeviceKind.local,
+        ),
+      );
+      c.replacePairedCatalog(
+        deviceId: 'paired.private',
+        workspaces: [
+          const WbWorkspace(
+            id: 'private.work',
+            name: 'Private workspace',
+            deviceId: 'paired.private',
+          ),
+        ],
+        sessions: [],
+      );
+      c.selectWorkspace('private.work');
+      c.resetAccountWorkspaceProjection();
+      expect(c.selectedDeviceId, kPendingDeviceId);
+      expect(c.workspaces.any((w) => w.id == 'private.work'), isFalse);
+      expect(c.devices.any((d) => d.id == 'paired.private'), isFalse);
+      expect(c.workspaces.any((w) => w.id == local.id), isTrue);
+    },
+  );
+
+  test(
+    'switching devices remembers workspace and identical choices do not reset a task',
+    () {
+      final c = WorkBuddyController();
+      addTearDown(c.dispose);
+      for (final id in ['paired.a', 'paired.b']) {
+        c.upsertDevice(WbDevice(id: id, name: id, kind: WbDeviceKind.local));
+        c.replacePairedCatalog(
+          deviceId: id,
+          workspaces: [
+            WbWorkspace(id: '$id.first', name: 'First', deviceId: id),
+            WbWorkspace(id: '$id.second', name: 'Second', deviceId: id),
+          ],
+          sessions: [
+            WbTask(
+              id: '$id.task',
+              title: 'Existing task',
+              workspaceId: '$id.second',
+              deviceId: id,
+              status: WbTaskStatus.completed,
+              messages: [],
+            ),
+          ],
+        );
+      }
+      c.selectWorkspace('paired.a.second');
+      c.openTaskById('paired.a.task');
+      var changes = 0;
+      c.addListener(() => changes++);
+      c.selectWorkspace('paired.a.second');
+      c.selectDevice('paired.a');
+      expect(c.openTaskId, 'paired.a.task');
+      expect(changes, 0);
+      c.selectDevice('paired.b');
+      c.selectWorkspace('paired.b.second');
+      c.selectDevice('paired.a');
+      expect(c.selectedWorkspaceId, 'paired.a.second');
+      expect(
+        c.tasks.firstWhere((t) => t.id == 'paired.a.task').workspaceId,
+        'paired.a.second',
+      );
+      c.startNewTask();
+      expect(c.selectedWorkspaceId, 'paired.a.second');
+    },
+  );
+
   test('workspace selection keeps the catalog and restores its last task', () {
     final controller = WorkBuddyController();
     addTearDown(controller.dispose);
@@ -45,10 +128,10 @@ void main() {
 
     controller.openTaskById(firstTask.id);
     controller.selectTab(WbTab.home);
-    expect(controller.openTask?.id,firstTask.id);
-    expect(controller.selectedDeviceId,deviceId);
+    expect(controller.openTask?.id, firstTask.id);
+    expect(controller.selectedDeviceId, deviceId);
     controller.selectTab(WbTab.tasks);
-    expect(controller.openTask?.id,firstTask.id);
+    expect(controller.openTask?.id, firstTask.id);
     controller.selectWorkspace(second.id);
     expect(controller.selectedWorkspaceId, second.id);
     expect(controller.openTask, isNull);

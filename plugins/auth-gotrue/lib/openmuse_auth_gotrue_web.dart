@@ -7,3 +7,5 @@ export 'src/auth_ports.dart';
 export 'src/login_screen.dart';
 
 export 'src/auth_localizations.dart';
+
+export 'src/additional_auth_policy.dart';

@@ -79,6 +79,8 @@ $BuildInfo = Join-Path $DistRoot 'build-info.txt'
 # up (or drops).
 $DartPackages = @(
     'packages/openmuse_plugin_sdk',
+    'packages/openmuse_remote_agent',
+    'packages/openmuse_remote_agent_frontend',
     'packages/muse_appflowy_realtime',
     'packages/muse_resource_contract',
     'packages/muse_engine_adapter',
@@ -183,6 +185,9 @@ if (-not $SkipDart -or -not $SkipFlutterBuild) {
         (Join-Path $RepoRoot 'scripts/ci/prepare-smart-document.py'), '--fetch'
     ) -WorkingDirectory $RepoRoot -What 'prepare pinned SmartDoc composition'
 }
+
+Invoke-Native -FilePath 'python' -Arguments @('scripts/ci/test_verify_dsh_frontend.py') -WorkingDirectory $RepoRoot -What 'verify Git checkout provenance'
+Invoke-Native -FilePath 'python' -Arguments @('scripts/ci/verify-dsh-frontend.py') -WorkingDirectory $RepoRoot -What 'verify canonical DSH frontend'
 
 # --- rust domain -------------------------------------------------------------
 if (-not $SkipRust) {

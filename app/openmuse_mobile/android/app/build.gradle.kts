@@ -59,7 +59,7 @@ android {
             providers.environmentVariable("OPENMUSE_ANDROID_DEBUG_APPLICATION_ID_SUFFIX")
                 .orNull?.let {
                     applicationIdSuffix = it
-                    if (it == ".acceptance") manifestPlaceholders["openmuseAppLabel"] = "OpenMuse QA"
+                    if (it.isNotBlank()) manifestPlaceholders["openmuseAppLabel"] = "OpenMuse QA"
                 }
         }
         release {

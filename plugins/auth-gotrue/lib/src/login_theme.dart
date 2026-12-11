@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 abstract final class OpenMuseLoginColors {
+  static const linkLight = Color(0xff245fc4);
+  static const linkDark = Color(0xffa8c7fa);
   static const primaryText = Color(0xff21232a);
   static const secondaryText = Color(0xff6f748c);
   static const tertiaryText = Color(0xff989eb7);
@@ -21,54 +23,50 @@ abstract final class OpenMuseLoginSpacing {
 }
 
 abstract final class OpenMuseLoginTheme {
-  static ThemeData data() => ThemeData(
-    useMaterial3: true,
-    scaffoldBackgroundColor: OpenMuseLoginColors.background,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: OpenMuseLoginColors.action,
-      brightness: Brightness.light,
-      primary: OpenMuseLoginColors.action,
-      error: OpenMuseLoginColors.error,
-      surface: OpenMuseLoginColors.background,
-    ),
-    textTheme: const TextTheme(
-      headlineSmall: TextStyle(
-        color: OpenMuseLoginColors.primaryText,
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        height: 1.3,
+  static ThemeData data({
+    Brightness brightness = Brightness.light,
+    ThemeData? base,
+  }) {
+    final colors = ColorScheme.fromSeed(
+      seedColor: const Color(0xff536747),
+      brightness: brightness,
+    );
+    final dark = brightness == Brightness.dark;
+    // The shell owns bundled font families and local CJK fallbacks.
+    final typography =
+        base?.textTheme ?? ThemeData(brightness: brightness).textTheme;
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colors.copyWith(
+        primary: dark ? const Color(0xffe7ebe2) : const Color(0xff202320),
+        onPrimary: dark ? const Color(0xff202320) : Colors.white,
       ),
-      bodyMedium: TextStyle(
-        color: OpenMuseLoginColors.primaryText,
-        fontSize: 14,
-        height: 1.4,
+      scaffoldBackgroundColor: dark
+          ? const Color(0xff191c19)
+          : const Color(0xfff6f7f4),
+      textTheme: typography.copyWith(
+        headlineSmall: (typography.headlineSmall ?? const TextStyle()).copyWith(
+          fontSize: 26,
+          fontWeight: FontWeight.w600,
+          color: colors.onSurface,
+        ),
       ),
-      bodySmall: TextStyle(
-        color: OpenMuseLoginColors.secondaryText,
-        fontSize: 12,
-        height: 1.4,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surfaceContainerLowest,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: colors.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: colors.outlineVariant),
+        ),
       ),
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      filled: true,
-      fillColor: OpenMuseLoginColors.background,
-      contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        borderSide: BorderSide(color: OpenMuseLoginColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        borderSide: BorderSide(color: OpenMuseLoginColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        borderSide: BorderSide(color: OpenMuseLoginColors.action, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        borderSide: BorderSide(color: OpenMuseLoginColors.error),
-      ),
-    ),
-  );
+    );
+  }
 }

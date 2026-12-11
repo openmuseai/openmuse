@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
+import 'package:openmuse_remote_agent_frontend/openmuse_remote_agent_frontend.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue_web.dart';
 
@@ -237,7 +238,10 @@ final class _WebSessionPageState extends State<WebSessionPage> {
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('OpenMuse 账号'),
-      content: Text(widget.authentication.snapshot.identity?.email ?? ''),
+      content: Text(
+        widget.authentication.snapshot.identity?.contactLabel ??
+            stringsOf(context).format('auth.accountSectionTitle'),
+      ),
       actions: [
         TextButton(
           onPressed: () {
@@ -322,7 +326,7 @@ final class _WebSessionPageState extends State<WebSessionPage> {
           : _connectionStatus(),
       onReconnect: () => unawaited(_reconnect()),
       dshPaneBuilder: (_) => _cloudSelected && _cloudAgent != null
-          ? RemoteAgentConversation(
+          ? RemoteAgentDshConversation(
               controller: _cloudAgent!,
               showComposer: true,
             )
@@ -595,7 +599,8 @@ final class _WebSessionPageState extends State<WebSessionPage> {
       ),
       const SizedBox(height: 8),
       Text(
-        widget.authentication.snapshot.identity?.email ?? '',
+        widget.authentication.snapshot.identity?.contactLabel ??
+            stringsOf(context).format('auth.accountSectionTitle'),
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall,
       ),

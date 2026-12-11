@@ -178,5 +178,6 @@
       }
     }
   ],
-  "fixedRegion": "cn"
+  "fixedRegion": "cn",
+  "defaultRegion": "cn"
 }

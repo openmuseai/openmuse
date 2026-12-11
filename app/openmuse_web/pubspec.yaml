@@ -5,6 +5,8 @@ publish_to: none
 environment:
   sdk: ^3.12.2
 dependencies:
+  openmuse_remote_agent_frontend:
+    path: ../../packages/openmuse_remote_agent_frontend
   muse_dsh_conversation_core:
     path: ../../packages/muse_dsh_conversation_core
   muse_dsh_conversation_protocol:

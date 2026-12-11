@@ -11,6 +11,7 @@ final class InstalledRelease {
     this.market,
     this.defaultLocale,
     this.fixedRegion,
+    this.defaultRegion,
     this.regions,
   );
   factory InstalledRelease.parse(String source) {
@@ -25,6 +26,7 @@ final class InstalledRelease {
       'defaultLocale',
       'selection',
       'fixedRegion',
+      'defaultRegion',
       'regions',
     }, 'installed release');
     if (!RegExp(
@@ -116,16 +118,25 @@ final class InstalledRelease {
     if (data['market'] == 'china' && (fixed != 'cn' || regions.length != 1)) {
       throw const FormatException('Domestic release must be fixed to China');
     }
+    final defaultRegion = data['defaultRegion'] == null
+        ? fixed
+        : configText(data['defaultRegion'], 'default region');
+    if (defaultRegion != null &&
+        (!regions.any((r) => r.id == defaultRegion && r.available) ||
+            (fixed != null && defaultRegion != fixed))) {
+      throw const FormatException('Unavailable default region');
+    }
     return InstalledRelease._(
       configText(data['id'], 'release ID'),
       data['market'] as String,
       configText(data['defaultLocale'], 'default locale'),
       fixed,
+      defaultRegion,
       List.unmodifiable(regions),
     );
   }
   final String id, market, defaultLocale;
-  final String? fixedRegion;
+  final String? fixedRegion, defaultRegion;
   final List<InstalledRegion> regions;
 }
 
