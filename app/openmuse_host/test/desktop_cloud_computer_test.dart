@@ -12,6 +12,132 @@ import 'package:openmuse_host/src/host/workspace_controller.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 void main() {
+  testWidgets('retained cloud page pauses polling and catches up on return', (
+    tester,
+  ) async {
+    final auth = _Auth();
+    final plugin = DesktopCloudComputerPlugin(
+      authentication: auth,
+      cloudOrigin: Uri.parse('https://cloud.example.test'),
+    );
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final root = Directory.systemTemp.createTempSync('cloud-page-visibility-');
+    addTearDown(() => root.delete(recursive: true));
+    final registry = OpenMusePluginRegistry(
+      context: OpenMusePluginContext(executeHostCommand: (_, _) async => null),
+    );
+    registry.install(plugin);
+    registry.install(_OtherWorkspacePlugin());
+    await registry.activate(plugin.descriptor.id);
+    await registry.activate('test.other-workspace');
+    final workspace = LocalWorkspaceController(
+      rootPath: root.path,
+      initialResources: const [],
+      resourceInspector: (resource) async => resource,
+    );
+    addTearDown(workspace.dispose);
+    var taskReads = 0;
+    var completedElsewhere = false;
+    final mutations = <String>[];
+    final client = MockClient((request) async {
+      expect(request.headers['authorization'], 'Bearer alice');
+      final path = request.url.path.replaceFirst(
+        '/api/openmuse/remote-agent/v1',
+        '',
+      );
+      if (request.method != 'GET') mutations.add(request.method);
+      final task = {
+        'id': 'retired-task',
+        'workspaceId': 'shared-workspace',
+        'title': 'Retained cloud task',
+        'active': false,
+      };
+      final Object body = switch (path) {
+        '/workspaces' => {
+          'recipient': 'fixture',
+          'workspaces': [
+            {'id': 'shared-workspace', 'title': 'Shared workspace'},
+          ],
+        },
+        '/tasks' => {
+          'tasks': [task],
+        },
+        '/tasks/retired-task' => {
+          ...task,
+          'activeLeaseRef': null,
+          'events': [
+            {
+              'seq': 1,
+              'method': 'assistant.text',
+              'params': {'text': 'Earlier answer'},
+            },
+            {'seq': 2, 'method': 'session.idle', 'params': <String, Object?>{}},
+            if (completedElsewhere) ...[
+              {
+                'seq': 3,
+                'method': 'assistant.text',
+                'params': {'text': 'Completed while hidden'},
+              },
+              {
+                'seq': 4,
+                'method': 'session.idle',
+                'params': <String, Object?>{},
+              },
+            ],
+          ],
+        },
+        _ => throw StateError('Unexpected request $path'),
+      };
+      if (path == '/tasks/retired-task') taskReads++;
+      return http.Response(jsonEncode(body), 200);
+    });
+    await http.runWithClient(() async {
+      auth.use('alice');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(
+        OpenMuseHostApp(registry: registry, workspace: workspace),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('desktop-cloud-computer.open')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Earlier answer'), findsOneWidget);
+      final visibleReads = taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(taskReads, greaterThan(visibleReads));
+      await tester.enterText(
+        find.byKey(const ValueKey('dsh-native.composer')),
+        'Keep this draft',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('other-workspace.open')));
+      await tester.pumpAndSettle();
+      expect(find.text('Another workspace page'), findsOneWidget);
+      final hiddenReads = taskReads;
+      completedElsewhere = true;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(taskReads, hiddenReads);
+
+      await tester.tap(
+        find.byKey(const ValueKey('desktop-cloud-computer.open')),
+      );
+      await tester.pumpAndSettle();
+      expect(taskReads, greaterThan(hiddenReads));
+      expect(find.text('Completed while hidden'), findsOneWidget);
+      expect(find.text('Keep this draft'), findsOneWidget);
+      expect(mutations, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      final disposedReads = taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      expect(taskReads, disposedReads);
+    }, () => client);
+    await plugin.deactivate();
+    auth.dispose();
+  });
+
   testWidgets(
     'Desktop restores a remote task and sends to its existing lease',
     (tester) async {
@@ -151,6 +277,45 @@ void main() {
       auth.dispose();
     },
   );
+}
+
+final class _OtherWorkspacePlugin
+    implements OpenMusePlugin, OpenMuseExplorerContributor {
+  @override
+  final descriptor = const OpenMusePluginDescriptor(
+    id: 'test.other-workspace',
+    name: 'Other workspace',
+    version: '1.0.0',
+    runtime: OpenMusePluginRuntime.builtIn,
+    activationEvents: [],
+    permissions: {},
+  );
+
+  @override
+  Future<void> activate(OpenMusePluginContext context) async {}
+
+  @override
+  Future<void> deactivate() async {}
+
+  @override
+  Widget buildExplorerSection(BuildContext context) => TextButton(
+    key: const ValueKey('other-workspace.open'),
+    onPressed: () => OpenMuseWorkspaceRouting.maybeOf(context)!.open(
+      OpenMuseWorkspacePage(
+        id: 'test.other-workspace',
+        title: 'Another page',
+        builder: (_) => const Center(child: Text('Another workspace page')),
+      ),
+    ),
+    child: const Text('Another page'),
+  );
+
+  @override
+  Widget buildEditor(BuildContext context, OpenMuseResource resource) =>
+      throw UnsupportedError('Workspace page only');
+
+  @override
+  Widget? buildPanel(BuildContext context, String panelId) => null;
 }
 
 final class _Auth extends ChangeNotifier

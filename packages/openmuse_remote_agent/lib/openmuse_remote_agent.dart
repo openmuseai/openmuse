@@ -831,20 +831,29 @@ final class RemoteAgentConversation extends StatefulWidget {
 final class _RemoteAgentConversationState
     extends State<RemoteAgentConversation> {
   late final AppLifecycleListener _lifecycle;
+  bool _pageVisible = false;
   RemoteAgentController get controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onStateChange: _updateVisibility);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Retained workspace pages and mobile tabs share this activity signal.
+    _pageVisible = TickerMode.valuesOf(context).enabled;
     _updateVisibility(WidgetsBinding.instance.lifecycleState);
   }
 
   void _updateVisibility(AppLifecycleState? state) =>
       controller.setTaskViewVisible(
-        state == null ||
-            state == AppLifecycleState.resumed ||
-            state == AppLifecycleState.inactive,
+        _pageVisible &&
+            (state == null ||
+                state == AppLifecycleState.resumed ||
+                state == AppLifecycleState.inactive),
       );
 
   @override

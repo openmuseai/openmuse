@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
@@ -17,6 +18,88 @@ Future<void> settle() async {
 }
 
 void main() {
+  testWidgets('task polling follows both page and app visibility', (
+    tester,
+  ) async {
+    final server = _Server()..retired = true;
+    await http.runWithClient(() async {
+      final c = controller();
+      addTearDown(c.dispose);
+      await tester.runAsync(() async {
+        await c.load();
+        await settle();
+      });
+      c.draft.text = 'Unsent task draft';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      Widget view(bool visible) => MaterialApp(
+        home: Scaffold(
+          body: TickerMode(
+            enabled: visible,
+            child: Offstage(
+              offstage: !visible,
+              child: RemoteAgentConversation(controller: c),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(view(false));
+      await tester.pumpAndSettle();
+      final initiallyHiddenReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, initiallyHiddenReads);
+
+      await tester.pumpWidget(view(true));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, greaterThan(initiallyHiddenReads));
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      final backgroundReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, backgroundReads);
+
+      await tester.pumpWidget(view(false));
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      final resumedHiddenReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, resumedHiddenReads);
+
+      server.externalCompleted = true;
+      await tester.pumpWidget(view(true));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, greaterThan(resumedHiddenReads));
+      expect(
+        c.store.snapshot.rows.map((row) => row.text),
+        containsAllInOrder(['Earlier reply', 'Completed elsewhere']),
+      );
+      expect(c.draft.text, 'Unsent task draft');
+      expect(server.createdLeases, 0);
+      expect(server.delivered, isEmpty);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      final disposedViewReads = server.taskReads;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(server.taskReads, disposedViewReads);
+    }, server.client);
+  });
+
   test(
     'initial catalog loading does not enable sending or overwrite an early draft',
     () async {
