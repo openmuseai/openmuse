@@ -15,7 +15,8 @@ final class DshFrontendLoopback {
   final _streams = <HttpResponse, _EventSink>{};
   bool _closed = false;
   String get _cookie => 'openmuse_cloud_${_server.port}';
-  Uri get origin => Uri.parse('http://127.0.0.1:${_server.port}');
+  Uri get origin =>
+      Uri(scheme: 'http', host: _server.address.address, port: _server.port);
   Uri get launchUrl =>
       origin.replace(path: '/', queryParameters: {'token': _token});
   static const _files = {
