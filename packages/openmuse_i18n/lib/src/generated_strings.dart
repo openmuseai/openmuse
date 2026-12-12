@@ -148,6 +148,10 @@ final class OpenMuseStrings {
   String authDeleting() => format("auth.deleting");
   String authDeletionDidNotCompletePleaseRetryOrContactSupport() =>
       format("auth.deletion.did.not.complete.please.retry.or.contact.support");
+  String authDouyinAccount() => format("auth.douyinAccount");
+  String authDouyinSignIn() => format("auth.douyinSignIn");
+  String authDouyinUserFallback({required Object? id}) =>
+      format("auth.douyinUserFallback", {"id": id});
   String authEmailHint() => format("auth.emailHint");
   String authEmailSignIn() => format("auth.emailSignIn");
   String authEmailSignInShort() => format("auth.emailSignInShort");

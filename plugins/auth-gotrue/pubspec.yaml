@@ -33,6 +33,13 @@ dev_dependencies:
   platform: 3.2.0
 
 flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.openmuse.auth.gotrue
+        pluginClass: DouyinAuthPlugin
+      ios:
+        pluginClass: DouyinAuthPlugin
   generate: true
   uses-material-design: true
   assets:

@@ -54,7 +54,10 @@ final class GoTrueClientConfig {
 }
 
 final class GoTrueHttpClient
-    implements GoTrueAuthProvider, GoTrueAlternativeProvider {
+    implements
+        GoTrueAuthProvider,
+        GoTrueAlternativeProvider,
+        GoTrueDouyinProvider {
   GoTrueHttpClient({
     required GoTrueClientConfig config,
     this.networkGuard,
@@ -247,18 +250,42 @@ final class GoTrueHttpClient
     clock: _clock,
   );
 
-  // The shared SDK retains the optional phone port for compatible consumers.
-  // Its domestic implementation belongs to the CN PR and performs no I/O here.
   @override
-  Future<void> requestPhoneCode(String phone) async => throw const AuthFailure(
-    AuthFailureKind.unavailable,
-    'Phone sign-in is unavailable.',
-  );
+  Future<GoTrueSession> exchangeDouyinCode(String code) async {
+    if (!RegExp(r'^[A-Za-z0-9._~-]{1,2048}$').hasMatch(code)) {
+      throw const AuthFailure.invalidResponse();
+    }
+    return GoTrueSession.fromJson(
+      await _jsonRequest(
+        'POST',
+        '/token',
+        query: {'grant_type': 'douyin'},
+        body: {'code': code},
+      ),
+      clock: _clock,
+    );
+  }
+
+  @override
+  Future<void> requestPhoneCode(String phone) async {
+    await _jsonRequest(
+      'POST',
+      '/otp',
+      body: {'phone': phone, 'channel': 'sms', 'create_user': true},
+      acceptEmpty: true,
+    );
+  }
+
   @override
   Future<GoTrueSession> verifyPhoneCode(String phone, String code) async =>
-      throw const AuthFailure(
-        AuthFailureKind.unavailable,
-        'Phone sign-in is unavailable.',
+      GoTrueSession.fromJson(
+        await _jsonRequest(
+          'POST',
+          '/verify',
+          body: {'phone': phone, 'token': code, 'type': 'sms'},
+          invalidCredentialsOnUnauthorized: true,
+        ),
+        clock: _clock,
       );
 
   Future<Map<String, Object?>> _jsonRequest(

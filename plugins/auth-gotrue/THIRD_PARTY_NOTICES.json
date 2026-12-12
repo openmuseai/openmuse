@@ -1,0 +1,19 @@
+{
+  "components": [
+    {
+      "name": "Douyin Open SDK",
+      "androidVersion": "0.2.0.10",
+      "iosVersion": "4.2.6",
+      "source": "https://artifact.bytedance.com/repository/AwemeOpenSDK",
+      "license": "Copyright ByteDance. All rights reserved. Subject to the SDK developer agreement.",
+      "distribution": "Adapter source only; SDK binaries are resolved separately. Distribution rights must be reviewed before release.",
+      "sha256": {
+        "androidCommon": "e4ebf0abf2f34557a7940ee70b459d8e6725f6e0b6878f536bd84d3c58161deb",
+        "androidChina": "7191162384f97fed215ab5de489b0dc7d5aa7f7c23b81ca3121454f0092fb18a",
+        "androidNetwork": "8c41931a87bb51f0b6f5e45f3a5b7fb0e2e0aeaf1c6f33be078ec45d8032c7c8",
+        "androidImage": "f6780c599a6d99533d3a147e17df888c3b466f39f65d3993169552f61b6717a1",
+        "iosSdk": "5f45cae5e853bbc9d05066b9ed5fc50099046e394628fa74fbdff73e7889aef5"
+      }
+    }
+  ]
+}

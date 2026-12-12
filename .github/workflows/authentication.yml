@@ -1,0 +1,35 @@
+name: Authentication adapters
+
+on:
+  push:
+    paths:
+      - .github/workflows/authentication.yml
+      - plugins/auth-gotrue/server/**
+  pull_request:
+    paths:
+      - .github/workflows/authentication.yml
+      - plugins/auth-gotrue/server/**
+
+permissions:
+  contents: read
+
+jobs:
+  sms-hook-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: Muse-Client/plugins/auth-gotrue/server/aliyun-sms-hook
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: Muse-Client
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.16.0
+          cache: npm
+          cache-dependency-path: Muse-Client/plugins/auth-gotrue/server/aliyun-sms-hook/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      # Synthetic recipients, local HTTP fixtures and stubbed transports only.
+      - run: npm test

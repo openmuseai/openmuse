@@ -1,0 +1,31 @@
+group 'io.openmuse.auth.gotrue'
+version '0.1.0'
+
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace 'io.openmuse.auth.gotrue'
+    compileSdk 36
+    defaultConfig { minSdk 24; consumerProguardFiles 'consumer-rules.pro' }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://artifact.bytedance.com/repository/AwemeOpenSDK' }
+}
+
+dependencies {
+    // Official complete release for native-only authorization. Its H5 activity
+    // is disabled in our manifest; do not remove that restriction independently.
+    implementation 'com.bytedance.ies.ugc.aweme:opensdk-china-external:0.2.0.10'
+    implementation 'com.bytedance.ies.ugc.aweme:opensdk-common:0.2.0.10'
+    implementation 'com.bytedance.ies.ugc.aweme:openokhttp-china-external:0.2.0.10'
+    implementation 'com.bytedance.ies.ugc.aweme:openpicasso-china-external:0.2.0.10'
+}

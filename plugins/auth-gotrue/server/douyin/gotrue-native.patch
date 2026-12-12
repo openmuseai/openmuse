@@ -1,0 +1,502 @@
+diff --git a/internal/api/helpers.go b/internal/api/helpers.go
+index a314635..c311b66 100644
+--- a/internal/api/helpers.go
++++ b/internal/api/helpers.go
+@@ -52,6 +52,7 @@ type RequestParams interface {
+ 		EnrollFactorParams |
+ 		GenerateLinkParams |
+ 		IdTokenGrantParams |
++		DouyinCodeGrantParams |
+ 		InviteParams |
+ 		OtpParams |
+ 		PKCEGrantParams |
+diff --git a/internal/api/provider/douyin_code.go b/internal/api/provider/douyin_code.go
+new file mode 100644
+index 0000000..46555b9
+--- /dev/null
++++ b/internal/api/provider/douyin_code.go
+@@ -0,0 +1,125 @@
++package provider
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"errors"
++	"io"
++	"net/http"
++	"net/url"
++	"regexp"
++	"strings"
++	"time"
++	"unicode"
++	"unicode/utf8"
++)
++
++var douyinCodePattern = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
++var douyinSubjectPattern = regexp.MustCompile(`^[A-Za-z0-9._~-]{1,256}$`)
++
++// No endpoint or client key may come from the incoming request.
++func ExchangeDouyinCode(ctx context.Context, clientKey, secret, code string) (*UserProvidedData, error) {
++	client := &http.Client{
++		Timeout:       10 * time.Second,
++		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return errors.New("redirect rejected") },
++	}
++	return exchangeDouyinCode(ctx, client, clientKey, secret, code)
++}
++
++func exchangeDouyinCode(ctx context.Context, client *http.Client, clientKey, secret, code string) (*UserProvidedData, error) {
++	invalid := errors.New("Douyin authorization failed")
++	if len(code) > 2048 || !douyinCodePattern.MatchString(code) || clientKey == "" || secret == "" {
++		return nil, invalid
++	}
++	form := url.Values{"client_key": {clientKey}, "client_secret": {secret}, "code": {code}, "grant_type": {"authorization_code"}}
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://open.douyin.com/oauth/access_token/", strings.NewReader(form.Encode()))
++	if err != nil {
++		return nil, invalid
++	}
++	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
++	req.Header.Set("Accept", "application/json")
++	res, err := client.Do(req)
++	if err != nil {
++		return nil, invalid
++	}
++	defer res.Body.Close()
++	if res.StatusCode != http.StatusOK {
++		return nil, invalid
++	}
++	var body struct {
++		Data struct {
++			ErrorCode   *int   `json:"error_code"`
++			OpenID      string `json:"open_id"`
++			AccessToken string `json:"access_token"`
++			Scope       string `json:"scope"`
++		} `json:"data"`
++	}
++	payload, err := io.ReadAll(io.LimitReader(res.Body, 65537))
++	if err != nil || len(payload) > 65536 || json.Unmarshal(payload, &body) != nil {
++		return nil, invalid
++	}
++	d := body.Data
++	if d.ErrorCode == nil || *d.ErrorCode != 0 || !douyinSubjectPattern.MatchString(d.OpenID) || d.AccessToken == "" {
++		return nil, invalid
++	}
++	loginScope := false
++	for _, scope := range strings.Split(d.Scope, ",") {
++		if scope == "user_info" {
++			loginScope = true
++		}
++	}
++	if !loginScope {
++		return nil, invalid
++	}
++	name, err := douyinProfileName(ctx, client, d.AccessToken, d.OpenID)
++	if err != nil {
++		return nil, invalid
++	}
++	// Profile data is display-only. App-scoped IDs remain the identity key.
++	return &UserProvidedData{Metadata: &Claims{Subject: clientKey + ":" + d.OpenID, Name: name, FullName: name, NickName: name}}, nil
++}
++
++// Profile unavailability must not invalidate a verified login. A successful
++// profile for a different subject is rejected rather than mixed into the user.
++func douyinProfileName(ctx context.Context, client *http.Client, token, openID string) (string, error) {
++	payload, _ := json.Marshal(map[string]string{"access_token": token, "open_id": openID})
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://open.douyin.com/oauth/userinfo/", bytes.NewReader(payload))
++	if err != nil {
++		return "", nil
++	}
++	req.Header.Set("Content-Type", "application/json")
++	req.Header.Set("Accept", "application/json")
++	res, err := client.Do(req)
++	if err != nil {
++		return "", nil
++	}
++	defer res.Body.Close()
++	if res.StatusCode != http.StatusOK {
++		return "", nil
++	}
++	var body struct {
++		ErrNo *int `json:"err_no"`
++		Data  struct {
++			ErrorCode json.RawMessage `json:"error_code"`
++			OpenID    string          `json:"open_id"`
++			Nickname  string          `json:"nickname"`
++		} `json:"data"`
++	}
++	data, err := io.ReadAll(io.LimitReader(res.Body, 65537))
++	if err != nil || len(data) > 65536 || json.Unmarshal(data, &body) != nil {
++		return "", nil
++	}
++	status := strings.TrimSpace(string(body.Data.ErrorCode))
++	if body.ErrNo == nil || *body.ErrNo != 0 || (status != "0" && status != `"0"`) {
++		return "", nil
++	}
++	if body.Data.OpenID != openID {
++		return "", errors.New("profile identity mismatch")
++	}
++	name := strings.TrimSpace(body.Data.Nickname)
++	if utf8.RuneCountInString(name) > 128 || strings.ContainsFunc(name, unicode.IsControl) {
++		return "", nil
++	}
++	return name, nil
++}
+diff --git a/internal/api/provider/douyin_code_test.go b/internal/api/provider/douyin_code_test.go
+new file mode 100644
+index 0000000..335e040
+--- /dev/null
++++ b/internal/api/provider/douyin_code_test.go
+@@ -0,0 +1,88 @@
++package provider
++
++import (
++	"context"
++	"encoding/json"
++	"io"
++	"net/http"
++	"strings"
++	"testing"
++)
++
++type douyinTransport func(*http.Request) (*http.Response, error)
++
++func (f douyinTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
++func TestDouyinCodeExchange(t *testing.T) {
++	good := `{"data":{"error_code":0,"open_id":"real-subject","scope":"user_info","access_token":"not-returned"}}`
++	for _, tc := range []struct {
++		name, body string
++		status     int
++		ok         bool
++	}{
++		{"success", good, 200, true},
++		{"HTTP200BusinessError", `{"data":{"error_code":10007,"open_id":"spoof","scope":"user_info","access_token":"unused"}}`, 200, false},
++		{"missingStatus", `{"data":{"open_id":"spoof","scope":"user_info","access_token":"unused"}}`, 200, false},
++		{"missingIdentity", `{"data":{"error_code":0,"scope":"user_info","access_token":"unused"}}`, 200, false},
++		{"trialIsNotLogin", `{"data":{"error_code":0,"open_id":"id","scope":"trial.whitelist","access_token":"unused"}}`, 200, false},
++		{"redirect", good, 302, false},
++		{"oversized", strings.Repeat("x", 65537), 200, false},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			client := &http.Client{Transport: douyinTransport(func(r *http.Request) (*http.Response, error) {
++				if r.URL.String() == "https://open.douyin.com/oauth/userinfo/" {
++					var body map[string]string
++					if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&body) != nil || body["access_token"] != "not-returned" || body["open_id"] != "real-subject" {
++						t.Fatal("bad profile request")
++					}
++					return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"err_no":0,"data":{"error_code":"0","open_id":"real-subject","nickname":"测试昵称"}}`)), Header: make(http.Header)}, nil
++				}
++				if r.URL.String() != "https://open.douyin.com/oauth/access_token/" || r.Method != "POST" {
++					t.Fatal("unexpected endpoint")
++				}
++				if err := r.ParseForm(); err != nil {
++					t.Fatal(err)
++				}
++				if r.PostForm.Get("client_key") != "test-key" || r.PostForm.Get("client_secret") != "test-secret" || r.PostForm.Get("code") != "one-time-code" {
++					t.Fatal("bad request")
++				}
++				return &http.Response{StatusCode: tc.status, Body: io.NopCloser(strings.NewReader(tc.body)), Header: make(http.Header)}, nil
++			})}
++			data, err := exchangeDouyinCode(context.Background(), client, "test-key", "test-secret", "one-time-code")
++			if (err == nil) != tc.ok {
++				t.Fatalf("unexpected result: %v", err)
++			}
++			if tc.ok && (data.Metadata.Subject != "test-key:real-subject" || len(data.Emails) != 0 || data.Metadata.Email != "") {
++				t.Fatal("invalid identity mapping")
++			}
++			if tc.ok && data.Metadata.FullName != "测试昵称" {
++				t.Fatal("missing verified display profile")
++			}
++		})
++	}
++}
++
++func TestDouyinProfileValidation(t *testing.T) {
++	for _, tc := range []struct {
++		name, body, want string
++		reject           bool
++	}{
++		{"numericStatus", `{"err_no":0,"data":{"error_code":0,"open_id":"subject","nickname":"昵称"}}`, "昵称", false},
++		{"mismatchedIdentity", `{"err_no":0,"data":{"error_code":0,"open_id":"different","nickname":"wrong"}}`, "", true},
++		{"businessError", `{"err_no":28001003,"data":{"error_code":0,"open_id":"subject","nickname":"wrong"}}`, "", false},
++		{"missingStatus", `{"data":{"error_code":0,"open_id":"subject","nickname":"wrong"}}`, "", false},
++		{"controlText", `{"err_no":0,"data":{"error_code":"0","open_id":"subject","nickname":"line\nbreak"}}`, "", false},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			client := &http.Client{Transport: douyinTransport(func(r *http.Request) (*http.Response, error) {
++				if r.URL.RawQuery != "" || r.Method != "POST" {
++					t.Fatal("profile credentials must not be in URL")
++				}
++				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(tc.body)), Header: make(http.Header)}, nil
++			})}
++			name, err := douyinProfileName(context.Background(), client, "private-token", "subject")
++			if (err != nil) != tc.reject || name != tc.want {
++				t.Fatal("unexpected profile trust result")
++			}
++		})
++	}
++}
+diff --git a/internal/api/settings.go b/internal/api/settings.go
+index be7ac50..6249716 100644
+--- a/internal/api/settings.go
++++ b/internal/api/settings.go
+@@ -3,6 +3,7 @@ package api
+ import "net/http"
+ 
+ type ProviderSettings struct {
++	Douyin         bool `json:"douyin"`
+ 	AnonymousUsers bool `json:"anonymous_users"`
+ 	Apple          bool `json:"apple"`
+ 	Azure          bool `json:"azure"`
+@@ -46,6 +47,7 @@ func (a *API) Settings(w http.ResponseWriter, r *http.Request) error {
+ 
+ 	return sendJSON(w, http.StatusOK, &Settings{
+ 		ExternalProviders: ProviderSettings{
++			Douyin:         douyinReady(config.External.Douyin),
+ 			AnonymousUsers: config.External.AnonymousUsers.Enabled,
+ 			Apple:          config.External.Apple.Enabled,
+ 			Azure:          config.External.Azure.Enabled,
+diff --git a/internal/api/token.go b/internal/api/token.go
+index 3a1acea..d6e16eb 100644
+--- a/internal/api/token.go
++++ b/internal/api/token.go
+@@ -45,6 +45,8 @@ func (a *API) Token(w http.ResponseWriter, r *http.Request) error {
+ 	limiter := a.limiterOpts.Token
+ 
+ 	switch grantType {
++	case "douyin":
++		handler = a.DouyinCodeGrant
+ 	case "password":
+ 		// set above
+ 	case "refresh_token":
+diff --git a/internal/api/token_douyin.go b/internal/api/token_douyin.go
+new file mode 100644
+index 0000000..7967761
+--- /dev/null
++++ b/internal/api/token_douyin.go
+@@ -0,0 +1,89 @@
++package api
++
++import (
++	"context"
++	"net/http"
++	"os"
++	"strings"
++
++	"github.com/supabase/auth/internal/api/apierrors"
++	"github.com/supabase/auth/internal/api/provider"
++	"github.com/supabase/auth/internal/conf"
++	"github.com/supabase/auth/internal/models"
++	"github.com/supabase/auth/internal/storage"
++)
++
++type DouyinCodeGrantParams struct {
++	Code string `json:"code"`
++}
++
++func douyinSecret(c conf.DouyinNativeConfiguration) (string, error) {
++	file, err := os.Open(c.ClientSecretFile)
++	if err != nil {
++		return "", err
++	}
++	defer file.Close()
++	info, err := file.Stat()
++	if err != nil {
++		return "", err
++	}
++	if !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 256 {
++		return "", os.ErrPermission
++	}
++	data := make([]byte, info.Size())
++	n, err := file.Read(data)
++	if err != nil || int64(n) != info.Size() {
++		return "", os.ErrInvalid
++	}
++	value := strings.TrimSpace(string(data))
++	if len(value) < 20 {
++		return "", os.ErrInvalid
++	}
++	return value, nil
++}
++
++func douyinReady(c conf.DouyinNativeConfiguration) bool {
++	if !c.Enabled || c.ClientKey == "" || c.ClientSecretFile == "" {
++		return false
++	}
++	_, err := douyinSecret(c)
++	return err == nil
++}
++
++// DouyinCodeGrant mints ordinary GoTrue sessions only after Douyin verifies the
++// SDK's single-use code. Client-supplied open_id/profile/contact data is unused.
++func (a *API) DouyinCodeGrant(ctx context.Context, w http.ResponseWriter, r *http.Request) error {
++	cfg := a.config.External.Douyin
++	if !douyinReady(cfg) {
++		return apierrors.NewBadRequestError(apierrors.ErrorCodeProviderDisabled, "Douyin sign-in is unavailable")
++	}
++	var params DouyinCodeGrantParams
++	if err := retrieveRequestParams(r, &params); err != nil {
++		return err
++	}
++	secret, err := douyinSecret(cfg)
++	if err != nil {
++		return apierrors.NewBadRequestError(apierrors.ErrorCodeProviderDisabled, "Douyin sign-in is unavailable")
++	}
++	userData, err := provider.ExchangeDouyinCode(ctx, cfg.ClientKey, secret, params.Code)
++	if err != nil {
++		return apierrors.NewBadRequestError(apierrors.ErrorCodeInvalidCredentials, "Douyin authorization did not complete")
++	}
++	var token *AccessTokenResponse
++	var grantParams models.GrantParams
++	grantParams.FillGrantParams(r)
++	err = a.db.WithContext(ctx).Transaction(func(tx *storage.Connection) error {
++		_, user, err := a.createAccountFromExternalIdentity(tx, r, userData, "douyin", true)
++		if err != nil {
++			return err
++		}
++		token, err = a.issueRefreshToken(r, w.Header(), tx, user, models.OAuth, grantParams)
++		return err
++	})
++	if err != nil {
++		return err
++	}
++	w.Header().Set("Cache-Control", "no-store")
++	w.Header().Set("Pragma", "no-cache")
++	return sendJSON(w, http.StatusOK, token)
++}
+diff --git a/internal/api/token_douyin_test.go b/internal/api/token_douyin_test.go
+new file mode 100644
+index 0000000..a28bdf1
+--- /dev/null
++++ b/internal/api/token_douyin_test.go
+@@ -0,0 +1,112 @@
++package api
++
++import (
++	"bytes"
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"os"
++	"path/filepath"
++	"regexp"
++	"testing"
++
++	"github.com/stretchr/testify/require"
++	"github.com/supabase/auth/internal/conf"
++	"github.com/supabase/auth/internal/models"
++	"github.com/supabase/auth/internal/storage"
++	"gopkg.in/h2non/gock.v1"
++)
++
++func TestDouyinReadinessRequiresPrivateSecret(t *testing.T) {
++	path := filepath.Join(t.TempDir(), "secret")
++	require.NoError(t, os.WriteFile(path, []byte("fixture-secret-not-a-real-credential"), 0600))
++	cfg := conf.DouyinNativeConfiguration{Enabled: true, ClientKey: "test-key", ClientSecretFile: path}
++	require.True(t, douyinReady(cfg))
++	require.NoError(t, os.Chmod(path, 0644))
++	require.False(t, douyinReady(cfg))
++	cfg.Enabled = false
++	require.False(t, douyinReady(cfg))
++}
++
++func TestDouyinGrantIdentityLifecycle(t *testing.T) {
++	// Destructive integration coverage requires an explicitly disposable local
++	// database. Never inherit the upstream suite's regular database connection.
++	databaseURL := os.Getenv("OPENMUSE_TEST_DATABASE_URL")
++	if databaseURL == "" || os.Getenv("OPENMUSE_ALLOW_DISPOSABLE_DB") != "1" {
++		t.Skip("requires an explicitly disposable local test database")
++	}
++	database, parseError := url.Parse(databaseURL)
++	require.True(t, parseError == nil, "test database URL must be valid")
++	require.True(t, database.Scheme == "postgres" || database.Scheme == "postgresql")
++	require.True(t, database.Hostname() == "127.0.0.1" || database.Hostname() == "localhost")
++	require.True(t, regexp.MustCompile(`^/openmuse_douyin_test_[a-z0-9_]+$`).MatchString(database.Path))
++	api, config, err := setupAPIForTestWithCallback(func(c *conf.GlobalConfiguration, _ *storage.Connection) {
++		if c != nil {
++			c.DB.URL = databaseURL
++		}
++	})
++	require.NoError(t, err)
++	defer api.db.Close()
++	defer gock.Off()
++	models.TruncateAll(api.db)
++	path := filepath.Join(t.TempDir(), "secret")
++	require.NoError(t, os.WriteFile(path, []byte("fixture-secret-not-a-real-credential"), 0600))
++	config.External.Douyin = conf.DouyinNativeConfiguration{Enabled: true, ClientKey: "test-key", ClientSecretFile: path}
++	config.Mailer.Autoconfirm = false
++	// No email/phone claim is returned or invented by the new provider.
++	login := func(code string) *httptest.ResponseRecorder {
++		payload, _ := json.Marshal(map[string]string{"code": code, "open_id": "attacker-ignored"})
++		req := httptest.NewRequest(http.MethodPost, "http://localhost/token?grant_type=douyin", bytes.NewReader(payload))
++		req.Header.Set("Content-Type", "application/json")
++		w := httptest.NewRecorder()
++		api.handler.ServeHTTP(w, req)
++		return w
++	}
++	config.External.Douyin.Enabled = false
++	require.Equal(t, http.StatusBadRequest, login("disabled").Code)
++	config.External.Douyin.Enabled = true
++	response := `{"data":{"error_code":0,"scope":"user_info","open_id":"verified-douyin-id","access_token":"test-provider-token-must-stay-server-side"}}`
++	for _, code := range []string{"first-single-use-code", "second-single-use-code"} {
++		gock.New("https://open.douyin.com").Post("/oauth/access_token/").Reply(200).JSON(response)
++		gock.New("https://open.douyin.com").Post("/oauth/userinfo/").Reply(200).JSON(`{"err_no":0,"data":{"error_code":"0","open_id":"verified-douyin-id","nickname":"Verified nickname"}}`)
++		_ = code
++	}
++	first := login("first-single-use-code")
++	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
++	var one AccessTokenResponse
++	require.NoError(t, json.Unmarshal(first.Body.Bytes(), &one))
++	require.NotEmpty(t, one.RefreshToken)
++	require.NotNil(t, one.User)
++	require.Empty(t, one.User.GetEmail())
++	require.Equal(t, "douyin", one.User.AppMetaData["provider"])
++	require.Equal(t, "Verified nickname", one.User.UserMetaData["full_name"])
++	require.NotContains(t, first.Body.String(), "test-provider-token-must-stay-server-side")
++	second := login("second-single-use-code")
++	require.Equal(t, http.StatusOK, second.Code, second.Body.String())
++	var two AccessTokenResponse
++	require.NoError(t, json.Unmarshal(second.Body.Bytes(), &two))
++	require.Equal(t, one.User.ID, two.User.ID)
++	gock.New("https://open.douyin.com").Post("/oauth/access_token/").Reply(200).JSON(`{"data":{"error_code":10007}}`)
++	require.Equal(t, http.StatusBadRequest, login("first-single-use-code").Code)
++	payload, _ := json.Marshal(map[string]string{"refresh_token": one.RefreshToken})
++	r := httptest.NewRequest(http.MethodPost, "http://localhost/token?grant_type=refresh_token", bytes.NewReader(payload))
++	r.Header.Set("Content-Type", "application/json")
++	w := httptest.NewRecorder()
++	api.handler.ServeHTTP(w, r)
++	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
++	var refreshed AccessTokenResponse
++	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &refreshed))
++	require.Equal(t, one.User.ID, refreshed.User.ID)
++	userRequest := httptest.NewRequest(http.MethodGet, "http://localhost/user", nil)
++	userRequest.Header.Set("Authorization", "Bearer "+refreshed.Token)
++	userReply := httptest.NewRecorder()
++	api.handler.ServeHTTP(userReply, userRequest)
++	require.Equal(t, http.StatusOK, userReply.Code)
++	logout := httptest.NewRequest(http.MethodPost, "http://localhost/logout?scope=local", nil)
++	logout.Header.Set("Authorization", "Bearer "+refreshed.Token)
++	loggedOut := httptest.NewRecorder()
++	api.handler.ServeHTTP(loggedOut, logout)
++	require.Equal(t, http.StatusNoContent, loggedOut.Code)
++	require.True(t, gock.IsDone())
++}
+diff --git a/internal/conf/configuration.go b/internal/conf/configuration.go
+index 1bd5bbd..603c513 100644
+--- a/internal/conf/configuration.go
++++ b/internal/conf/configuration.go
+@@ -467,7 +467,14 @@ type NotificationsConfiguration struct {
+ 	MFAFactorUnenrolledEnabled bool `json:"mfa_factor_unenrolled_enabled" split_words:"true" default:"false"`
+ }
+ 
++type DouyinNativeConfiguration struct {
++	Enabled          bool   `json:"enabled"`
++	ClientKey        string `json:"client_key" split_words:"true"`
++	ClientSecretFile string `json:"client_secret_file" split_words:"true"`
++}
++
+ type ProviderConfiguration struct {
++	Douyin                  DouyinNativeConfiguration      `json:"douyin"`
+ 	AnonymousUsers          AnonymousProviderConfiguration `json:"anonymous_users" split_words:"true"`
+ 	Apple                   OAuthProviderConfiguration     `json:"apple"`
+ 	Azure                   OAuthProviderConfiguration     `json:"azure"`

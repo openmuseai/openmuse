@@ -1,0 +1,13 @@
+# Merge into the existing domestic auth service only after candidate validation.
+# Preserve its database, network, JWT, session, SMS and mail configuration.
+services:
+  gotrue:
+    image: openmuse/gotrue:douyin-ux104
+    build: .
+    environment:
+      GOTRUE_EXTERNAL_DOUYIN_ENABLED: "true"
+      GOTRUE_EXTERNAL_DOUYIN_CLIENT_KEY: "awo7yber0l4m9pcy"
+      GOTRUE_EXTERNAL_DOUYIN_CLIENT_SECRET_FILE: /run/secrets/douyin-client-secret
+    volumes:
+      # Private file: mode 0600, readable by container UID 1000.
+      - ./secrets/douyin-client-secret:/run/secrets/douyin-client-secret:ro

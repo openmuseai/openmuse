@@ -43,6 +43,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     this.networkGuard,
     this.signInPolicy = const GoTrueSignInPolicy(),
     this.oauthBrowser,
+    this.douyinAuthorization,
+    this.douyinPreviewWhitelist = false,
   }) : _provider = provider,
        _store = store,
        _bootstrapper = bootstrapper,
@@ -58,6 +60,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
 
   final GoTrueSignInPolicy signInPolicy;
   final GoTrueOAuthBrowser? oauthBrowser;
+  final DouyinAuthorization? douyinAuthorization;
+  final bool douyinPreviewWhitelist;
   int _alternativeRevision = 0;
   bool _disposed = false,
       _alternativeActive = false,
@@ -69,16 +73,13 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Set<OpenMuseSignInMethod> _methods = const {};
   Future<void>? _discovery;
   Future<void> _persistenceTail = Future.value();
+  String? _phoneChallenge;
+  DateTime? _phoneChallengeAt, _nextPhoneCodeAt;
   @override
   Set<OpenMuseSignInMethod> get signInMethods => _methods;
   @override
-  Set<OpenMuseSignInMethod> get configuredSignInMethods => Set.unmodifiable(
-    signInPolicy.methods.where(
-      (method) =>
-          method == OpenMuseSignInMethod.google ||
-          method == OpenMuseSignInMethod.apple,
-    ),
-  );
+  Set<OpenMuseSignInMethod> get configuredSignInMethods =>
+      Set.unmodifiable(signInPolicy.methods);
   @override
   bool get discoveringSignInMethods => _discoveringMethods;
   @override
@@ -88,7 +89,10 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   }
 
   @override
-  Duration get phoneCodeCooldown => Duration.zero;
+  Duration get phoneCodeCooldown {
+    final remaining = (_nextPhoneCodeAt ?? _clock()).difference(_clock());
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
 
   @override
   Future<void> prepareSignInMethods() => _discoverMethods();
@@ -96,20 +100,17 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Future<void> signInWithProvider(OpenMuseSignInMethod method) =>
       _socialSignIn(method);
   @override
-  Future<void> requestPhoneCode(String phone) async => _publishFailure(
-    const AuthFailure(
-      AuthFailureKind.unavailable,
-      'Phone sign-in is unavailable.',
-    ),
-  );
+  Future<void> requestPhoneCode(String phone) => _sendPhoneCode(phone);
   @override
   Future<void> verifyPhoneCode(String phone, String code) =>
-      requestPhoneCode(phone);
+      _verifyPhoneCode(phone, code);
   @override
   void cancelAlternativeSignIn() {
     _alternativeRevision++;
     final wasActive = _alternativeActive;
     _alternativeActive = false;
+    _phoneChallenge = null;
+    _phoneChallengeAt = null;
     _methods = const {};
     _methodsFailed = false;
     _methodsFailure = null;
@@ -117,6 +118,11 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     _discovery = null;
     unawaited(
       (oauthBrowser?.cancel() ?? Future<void>.value()).catchError(
+        (Object _) {},
+      ),
+    );
+    unawaited(
+      (douyinAuthorization?.cancel() ?? Future<void>.value()).catchError(
         (Object _) {},
       ),
     );
@@ -551,6 +557,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
           subject: session.user.id,
           email: session.user.email,
           phone: session.user.phone,
+          displayName: session.user.displayName,
+          provider: session.user.oauthProvider,
         ),
       ),
     );
@@ -749,6 +757,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
           subject: session.user.id,
           email: session.user.email,
           phone: session.user.phone,
+          displayName: session.user.displayName,
+          provider: session.user.oauthProvider,
         ),
       ),
     );

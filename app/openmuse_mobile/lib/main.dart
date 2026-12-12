@@ -117,6 +117,11 @@ Future<Widget> bootOpenMuseMobile(
   final authentication = GoTrueAuthenticationController(
     signInPolicy: GoTrueSignInPolicy.fromConfig(runtimeConfig),
     oauthBrowser: NativeGoTrueOAuthBrowser(),
+    douyinAuthorization: Platform.isAndroid || Platform.isIOS
+        ? NativeDouyinAuthorization()
+        : null,
+    douyinPreviewWhitelist:
+        runtimeConfig.settings.features['auth.douyin.previewWhitelist'] == true,
     networkGuard: runtime.checkNetwork,
     requirePersistedSession: true,
     provider: GoTrueHttpClient(
