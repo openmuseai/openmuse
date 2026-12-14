@@ -43,6 +43,8 @@ final class DshNativeGatewayClient {
   final HttpClient _client;
   final Map<String, Cookie> _cookies = {};
   bool _bootstrapped = false;
+  int _credentialGeneration = 0;
+  Future<void>? _sessionRecovery;
 
   Future<DshGatewayHello>? _initialization;
 
@@ -111,7 +113,13 @@ final class DshNativeGatewayClient {
     ),
   );
 
-  Stream<DshFollowFrame> follow(String sessionId) async* {
+  Stream<DshFollowFrame> follow(String sessionId) => _follow(sessionId);
+
+  Stream<DshFollowFrame> _follow(
+    String sessionId, {
+    bool recover = true,
+  }) async* {
+    final generation = _credentialGeneration;
     final span = trace.start('dsh.follow_first_frame');
     try {
       final uri = origin
@@ -123,6 +131,13 @@ final class DshNativeGatewayClient {
       final response = await request.close().timeout(requestTimeout);
       span.mark('headers', status: response.statusCode);
       _rememberCookies(response.cookies);
+      if (response.statusCode == 401 && recover && bootstrapPath.isNotEmpty) {
+        await response.drain<void>();
+        span.end(ok: false);
+        await _recoverSession(generation);
+        yield* _follow(sessionId, recover: false);
+        return;
+      }
       if (response.statusCode != HttpStatus.ok) {
         throw DshNativeGatewayException(
           await _failureMessage(response),
@@ -353,6 +368,7 @@ final class DshNativeGatewayClient {
 
   Future<void> _bootstrap() async {
     if (_bootstrapped || bootstrapPath.isEmpty) return;
+    _validateOrigin();
     return trace.measure('dsh.bootstrap', (span) async {
       var target = origin.resolve(bootstrapPath);
       for (var redirect = 0; redirect < 4; redirect++) {
@@ -390,7 +406,50 @@ final class DshNativeGatewayClient {
     });
   }
 
+  Future<void> _recoverSession(int generation) async {
+    if (_credentialGeneration != generation) return;
+    final running = _sessionRecovery;
+    if (running != null) return running;
+    final operation = trace.measure('dsh.session_recover', (_) async {
+      _bootstrapped = false;
+      _cookies.clear();
+      await _bootstrap();
+      _credentialGeneration++;
+    });
+    _sessionRecovery = operation;
+    try {
+      await operation;
+    } finally {
+      if (identical(_sessionRecovery, operation)) _sessionRecovery = null;
+    }
+  }
+
   Future<JsonMap> _jsonRequest(
+    String method,
+    String path, {
+    JsonMap? body,
+  }) async {
+    final generation = _credentialGeneration;
+    try {
+      return await _jsonRequestOnce(method, path, body: body);
+    } on DshNativeGatewayException catch (error) {
+      // A restarted host invalidates its HTTP session cookie. Recover through
+      // the existing authorized bootstrap; never replay a command or creation.
+      final readOnly =
+          method == 'GET' ||
+          (method == 'POST' &&
+              const {
+                '/openmuse-native/v1/session/page',
+                '/openmuse-native/v1/negotiate',
+              }.contains(path));
+      if (error.statusCode != 401 || !readOnly || bootstrapPath.isEmpty)
+        rethrow;
+      await _recoverSession(generation);
+      return _jsonRequestOnce(method, path, body: body);
+    }
+  }
+
+  Future<JsonMap> _jsonRequestOnce(
     String method,
     String path, {
     JsonMap? body,
@@ -412,9 +471,16 @@ final class DshNativeGatewayClient {
           .fold<List<int>>(<int>[], (value, chunk) => value..addAll(chunk))
           .timeout(requestTimeout);
       span.mark('body', bytes: bytes.length);
-      final decoded = bytes.isEmpty
-          ? <String, Object?>{}
-          : jsonDecode(utf8.decode(bytes));
+      Object? decoded;
+      try {
+        decoded = bytes.isEmpty
+            ? <String, Object?>{}
+            : jsonDecode(utf8.decode(bytes));
+      } on FormatException {
+        // A reverse proxy may return an HTML/plain-text authorization error.
+        // Preserve its HTTP status so bounded session recovery still applies.
+        if (response.statusCode >= 200 && response.statusCode < 300) rethrow;
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final value = decoded is Map ? decoded.cast<String, Object?>() : null;
         throw DshNativeGatewayException(

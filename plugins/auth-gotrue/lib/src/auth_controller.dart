@@ -49,6 +49,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   final bool requirePersistedSession;
   final void Function()? networkGuard;
 
+  bool _disposed = false;
+  Future<void> _storeMutation = Future<void>.value();
   GoTrueSession? _session;
   GoTrueSession? _recoverySession;
   bool _signUpUsesSignInCode = false;
@@ -237,10 +239,14 @@ final class GoTrueAuthenticationController extends ChangeNotifier
 
   @override
   Future<void> restore() async {
+    final trace = StartupTrace()..mark('auth.restore.begin');
     _recoverySession = null;
     _setSnapshot(const OpenMuseAuthenticationSnapshot.restoring());
     try {
-      final restored = await _store.read();
+      final restored = await trace.measure(
+        'auth.keychain_read',
+        () => _mutateStore(_store.read),
+      );
       if (restored == null) {
         _session = null;
         _anonymous = false;
@@ -256,8 +262,11 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       _anonymous = false;
       _session = restored;
       final usable = await _usableSession();
-      await _bootstrap(usable);
+      // A persisted session was already bootstrapped at sign-in. Token refresh
+      // remains mandatory when needed; repeat cloud provisioning must not hold
+      // the local workspace behind a network timeout on every process start.
       _publishAuthenticated(usable);
+      unawaited(_revalidateRestoredSession(usable, trace));
     } on AuthFailure catch (error) {
       if (error.kind == AuthFailureKind.sessionExpired ||
           error.kind == AuthFailureKind.invalidResponse) {
@@ -279,7 +288,49 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       _publishFailure(
         const AuthFailure(AuthFailureKind.sessionStorage, '登录状态暂时无法读取，请稍后重试。'),
       );
+    } finally {
+      trace.mark('auth.restore.end', ok: _snapshot.failureCode == null);
     }
+  }
+
+  Future<void> _revalidateRestoredSession(
+    GoTrueSession session,
+    StartupTrace trace,
+  ) async {
+    try {
+      await trace.measure('auth.restore_bootstrap', () => _bootstrap(session));
+    } on AuthFailure catch (error) {
+      if (_disposed ||
+          !identical(_session, session) ||
+          !_snapshot.isAuthenticated)
+        return;
+      if (error.kind == AuthFailureKind.sessionExpired ||
+          error.kind == AuthFailureKind.invalidResponse) {
+        final clearing = _clearSession();
+        _publishFailure(error);
+        await clearing;
+      } else {
+        _authLog('restore bootstrap deferred code=${error.code}');
+      }
+    } catch (_) {
+      // No background error may escape into an unhandled async exception.
+      _authLog('restore bootstrap deferred');
+    }
+  }
+
+  Future<T> _mutateStore<T>(Future<T> Function() action) {
+    final operation = _storeMutation.then((_) => action());
+    _storeMutation = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace __) {},
+    );
+    return operation;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   @override
@@ -296,8 +347,11 @@ final class GoTrueAuthenticationController extends ChangeNotifier
       ),
     );
     try {
-      final session = await _provider.signInWithPassword(email, password);
-      _authLog('password sign-in accepted user=${session.user.id}');
+      final session = await StartupTrace().measure(
+        'auth.password',
+        () => _provider.signInWithPassword(email, password),
+      );
+      _authLog('password sign-in accepted');
       _setSnapshot(
         const OpenMuseAuthenticationSnapshot(
           phase: OpenMuseAuthenticationPhase.bootstrapping,
@@ -495,11 +549,14 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Future<void> _finishSignIn(GoTrueSession session) async {
     _anonymous = false;
     _authLog('bootstrap started');
-    await _bootstrap(session);
+    await StartupTrace().measure('auth.bootstrap', () => _bootstrap(session));
     _authLog('bootstrap finished');
     try {
       _authLog('session persist started');
-      await _persistWithRetry(session);
+      await StartupTrace().measure(
+        'auth.persist',
+        () => _persistWithRetry(session),
+      );
       _authLog('session persist finished');
     } catch (error, stackTrace) {
       // Keychain entitlement or ACL failures must not discard a session that
@@ -519,26 +576,29 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     _authLog('sign-in completed phase=${_snapshot.phase.name}');
   }
 
-  Future<void> _persistWithRetry(GoTrueSession session) async {
-    Object? failure;
-    for (var attempt = 0; attempt < 3; attempt++) {
-      try {
-        await _store.write(session);
-        if (!requirePersistedSession) return;
-        final verified = await _store.read();
-        if (verified?.refreshToken == session.refreshToken &&
-            verified?.user.id == session.user.id)
-          return;
-        failure = StateError('session read-back mismatch');
-      } on Object catch (error) {
-        failure = error;
-      }
-      if (attempt < 2) {
-        await Future<void>.delayed(Duration(milliseconds: 100 * (attempt + 1)));
-      }
-    }
-    throw StateError('session persistence failed: $failure');
-  }
+  Future<void> _persistWithRetry(GoTrueSession session) =>
+      _mutateStore(() async {
+        Object? failure;
+        for (var attempt = 0; attempt < 3; attempt++) {
+          try {
+            await _store.write(session);
+            if (!requirePersistedSession) return;
+            final verified = await _store.read();
+            if (verified?.refreshToken == session.refreshToken &&
+                verified?.user.id == session.user.id)
+              return;
+            failure = StateError('session read-back mismatch');
+          } on Object catch (error) {
+            failure = error;
+          }
+          if (attempt < 2) {
+            await Future<void>.delayed(
+              Duration(milliseconds: 100 * (attempt + 1)),
+            );
+          }
+        }
+        throw StateError('session persistence failed: $failure');
+      });
 
   Future<void> _bootstrap(GoTrueSession session) async {
     try {
@@ -581,7 +641,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     _anonymous = false;
     _refreshInFlight = null;
     try {
-      await _store.delete();
+      await _mutateStore(_store.delete);
     } catch (_) {
       // A Keychain ACL or transient storage failure must not leave the UI in
       // the restoring phase forever. The in-memory credential is still gone.

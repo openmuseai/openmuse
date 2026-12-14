@@ -11,6 +11,7 @@ import 'package:openmuse_dsh_plugin/openmuse_dsh_plugin.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'design_system.dart';
+import 'account_workspace_gate.dart';
 import 'layout/layout.dart';
 import 'layout/surface_mutation_guard.dart';
 import 'local_settings.dart';
@@ -29,6 +30,8 @@ final class OpenMuseHostApp extends StatefulWidget {
     this.mutationGuards,
     this.authentication,
     this.readyAccount,
+    this.accountFailed,
+    this.retryAccount,
     this.resources,
     this.updates,
     this.desktopUpdate,
@@ -45,6 +48,9 @@ final class OpenMuseHostApp extends StatefulWidget {
   final SurfaceMutationGuards? mutationGuards;
   final OpenMuseAuthenticationContributor? authentication;
   final ValueListenable<String?>? readyAccount;
+  final ValueListenable<bool>? accountFailed;
+  final VoidCallback? retryAccount;
+  static final _noFailure = ValueNotifier(false);
   final ValueListenable<NativeResourceCenter?>? resources;
   final OpenMuseUpdateController? updates;
   final OpenMuseDesktopUpdate? desktopUpdate;
@@ -83,6 +89,13 @@ final class _OpenMuseHostAppState extends State<OpenMuseHostApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final trace = StartupTrace()..mark('desktop.lifecycle.${state.name}');
+    if (state == AppLifecycleState.resumed) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => trace.mark('desktop.resume.frame'),
+      );
+      WidgetsBinding.instance.scheduleFrame();
+    }
     if (state == AppLifecycleState.resumed && widget.updates != null) {
       unawaited(widget.updates!.check());
     }
@@ -255,21 +268,14 @@ final class _OpenMuseHostAppState extends State<OpenMuseHostApp>
               }
               final accountGate = widget.readyAccount == null
                   ? workbench
-                  : ValueListenableBuilder<String?>(
-                      valueListenable: widget.readyAccount!,
-                      builder: (context, ready, _) {
-                        final subject =
-                            auth.authentication.snapshot.identity?.subject;
-                        if (ready == null || ready != subject) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        return KeyedSubtree(
-                          key: ValueKey(subject),
-                          child: workbench,
-                        );
-                      },
+                  : AccountWorkspaceGate(
+                      ready: widget.readyAccount!,
+                      subject: () =>
+                          auth.authentication.snapshot.identity?.subject,
+                      failed:
+                          widget.accountFailed ?? OpenMuseHostApp._noFailure,
+                      onRetry: widget.retryAccount ?? () {},
+                      child: workbench,
                     );
               return OpenMuseStartupUpdatePrompt(
                 controller: widget.updates,

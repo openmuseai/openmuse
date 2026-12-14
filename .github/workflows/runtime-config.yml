@@ -21,6 +21,12 @@ jobs:
           channel: stable
           flutter-version: "3.44.2"
           cache: true
+      - name: Install source inventory tool
+        run: |
+          if ! command -v rg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ripgrep
+          fi
       - name: Reject new business hardcoding
         run: python3 scripts/ci/check_globalization.py
       - name: Verify control plane and immutable publishing

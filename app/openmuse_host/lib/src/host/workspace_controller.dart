@@ -350,11 +350,21 @@ final class LocalWorkspaceController extends ChangeNotifier {
 
   Future<void> initialize() async {
     await Future.wait([
-      for (final mount in _mounts) refreshDirectory(mount.root),
+      for (final mount in _mounts) _initializeMount(mount),
       _versionStore.load(),
     ]);
     for (final mount in _mounts) {
       _watchMount(mount);
+    }
+  }
+
+  Future<void> _initializeMount(WorkspaceMount mount) async {
+    try {
+      await refreshDirectory(mount.root);
+    } on FileSystemException {
+      // Saved mounts may be removable volumes or expired temporary folders.
+      // Preserve the mount for a later refresh, without blocking account login.
+      debugPrint('OpenMuse workspace: mount_unavailable');
     }
   }
 

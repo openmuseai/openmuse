@@ -5,14 +5,18 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 enum DshSidecarState { stopped, configurationRequired, starting, ready, failed }
 
 final class DshSidecarSupervisor extends ChangeNotifier {
-  DshSidecarSupervisor({Map<String, String>? environment})
+  DshSidecarSupervisor({Map<String, String>? environment, this.canStart})
     : environment = environment ?? Platform.environment;
 
   final Map<String, String> environment;
+
+  /// The host owns account readiness; the plugin stays usable in other hosts.
+  final bool Function()? canStart;
   static const requiresAiSharingConsent = bool.fromEnvironment(
     'OPENMUSE_MAC_APP_STORE',
   );
@@ -95,6 +99,10 @@ final class DshSidecarSupervisor extends ChangeNotifier {
 
   Future<void> ensureStarted() async {
     if (!aiSharingAllowed) return;
+    if (canStart?.call() == false) {
+      StartupTrace().mark('desktop.dsh.deferred');
+      return;
+    }
     if (state == DshSidecarState.ready) return;
     final inFlight = _starting;
     if (inFlight != null) return inFlight;
@@ -108,6 +116,7 @@ final class DshSidecarSupervisor extends ChangeNotifier {
   }
 
   Future<void> _start() async {
+    final trace = StartupTrace()..mark('desktop.dsh.begin');
     final generation = _generation;
     final cli = cliPath;
     debugPrint(
@@ -215,6 +224,7 @@ final class DshSidecarSupervisor extends ChangeNotifier {
         workingDirectory: dshClosureRoot(cli),
       );
       _process = process;
+      trace.mark('desktop.dsh.process_spawned');
       launchCount++;
       _capture(process.stdout, reportedEndpoint: reportedEndpoint);
       _capture(process.stderr, reportedEndpoint: reportedEndpoint);
@@ -241,6 +251,7 @@ final class DshSidecarSupervisor extends ChangeNotifier {
           'DSH did not report its ephemeral loopback endpoint',
         ),
       );
+      trace.mark('desktop.dsh.endpoint_reported');
       await waitForHttp(
         candidate,
         const Duration(seconds: 45),
@@ -249,6 +260,7 @@ final class DshSidecarSupervisor extends ChangeNotifier {
       if (generation != _generation) return;
       endpoint = candidate;
       state = DshSidecarState.ready;
+      trace.mark('desktop.dsh.http_ready');
       debugPrint('OpenMuse dsh: ready origin=${candidate.origin}');
       notifyListeners();
     } catch (error) {
@@ -256,6 +268,7 @@ final class DshSidecarSupervisor extends ChangeNotifier {
       _process?.kill();
       _process = null;
       state = DshSidecarState.failed;
+      trace.mark('desktop.dsh.failed', ok: false);
       lastError = error;
       debugPrint(
         'OpenMuse dsh: failed type=${error.runtimeType} error=$error tail=${logTail.join(' | ')}',

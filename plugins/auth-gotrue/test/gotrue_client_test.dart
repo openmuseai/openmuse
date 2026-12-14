@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,88 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
 
 void main() {
+  test(
+    'account initialization bounds a response body that stops arriving',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final serving = server.forEach((request) async {
+        request.response.bufferOutput = false;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write('{"code":');
+        await request.response.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        request.response.write('0}');
+        await request.response.close();
+      });
+      final bootstrapper = AppFlowyAccountBootstrapper(
+        cloudOrigin: Uri.parse('http://127.0.0.1:${server.port}'),
+        allowInsecureLoopback: true,
+        requestTimeout: const Duration(milliseconds: 200),
+      );
+      try {
+        await expectLater(
+          bootstrapper.bootstrap(
+            GoTrueSession(
+              accessToken: 'fixture-access',
+              refreshToken: 'fixture-refresh',
+              expiresAt: DateTime.now().add(const Duration(hours: 1)),
+              user: const GoTrueUser(
+                id: 'fixture-user',
+                email: 'fixture@example.test',
+              ),
+            ),
+          ),
+          throwsA(
+            isA<AuthFailure>().having(
+              (e) => e.kind,
+              'kind',
+              AuthFailureKind.network,
+            ),
+          ),
+        );
+      } finally {
+        await server.close(force: true);
+        await serving;
+      }
+    },
+  );
+
+  test('authentication shares one deadline across headers and body', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final serving = server.forEach((request) async {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      request.response.bufferOutput = false;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{');
+      await request.response.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      request.response.write('}');
+      await request.response.close();
+    });
+    final client = GoTrueHttpClient(
+      config: GoTrueClientConfig(
+        origin: Uri.parse('http://127.0.0.1:${server.port}'),
+        allowInsecureLoopback: true,
+      ),
+      requestTimeout: const Duration(milliseconds: 250),
+    );
+    try {
+      await expectLater(
+        client.settings(),
+        throwsA(
+          isA<AuthFailure>().having(
+            (e) => e.kind,
+            'kind',
+            AuthFailureKind.network,
+          ),
+        ),
+      );
+    } finally {
+      await server.close(force: true);
+      await serving;
+    }
+  });
+
   test('signing out of mobile preserves the paired desktop session', () async {
     final sessions = {'mobile-access', 'desktop-access'};
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

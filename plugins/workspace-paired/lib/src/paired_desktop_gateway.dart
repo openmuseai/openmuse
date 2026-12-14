@@ -85,6 +85,36 @@ final class PairedPluginMarketRequest {
   final Map<String, Object?> options;
 }
 
+/// A domain failure safe to carry across the paired market boundary. Arbitrary
+/// exception text, paths and subprocess output must stay on the resource host.
+final class PairedPluginMarketFailure implements Exception {
+  const PairedPluginMarketFailure(this.code);
+
+  static const safeCodes = {
+    'DEPENDENCY_REQUIRED',
+    'DEPENDENTS_INSTALLED',
+    'DETECTION_REQUIRED',
+    'SERVICE_DISABLED',
+    'CONFIGURATION_CONFLICT',
+    'SDK_REQUIRED',
+    'ENOENT',
+    'INVALID_CONFIGURATION',
+    'TIMEOUT',
+    'ARTIFACT_UNAVAILABLE',
+    'ARTIFACT_INVALID',
+    'ARTIFACT_DIGEST_MISMATCH',
+    'DISABLED',
+    'STOP_FAILED',
+    'PLUGIN_NOT_FOUND',
+    'PLUGIN_NOT_INSTALLED',
+    'DETECTION_FAILED',
+  };
+  final String code;
+
+  @override
+  String toString() => safeCodes.contains(code) ? code : 'MANAGEMENT_FAILED';
+}
+
 typedef WorkspaceMirrorResourceReader =
     Future<WorkspaceMirrorResource> Function(
       WorkspaceMirrorResourceQuery query,
@@ -796,16 +826,27 @@ final class PairedDesktopGateway {
         '插件市场请求无效。',
       );
     }
-    final result = await dispatcher(
-      PairedPluginMarketRequest(
-        operation: decoded['operation'] as String,
-        accountRef: grant.accountRef,
-        pluginId: decoded['pluginId'] as String?,
-        options: Map<String, Object?>.from(
-          decoded['options'] as Map? ?? const {},
+    late Map<String, Object?> result;
+    PairedPluginMarketFailure? failure;
+    Object? dispatchError;
+    StackTrace? dispatchStack;
+    try {
+      result = await dispatcher(
+        PairedPluginMarketRequest(
+          operation: decoded['operation'] as String,
+          accountRef: grant.accountRef,
+          pluginId: decoded['pluginId'] as String?,
+          options: Map<String, Object?>.from(
+            decoded['options'] as Map? ?? const {},
+          ),
         ),
-      ),
-    );
+      );
+    } on PairedPluginMarketFailure catch (error) {
+      failure = error;
+    } catch (error, stack) {
+      dispatchError = error;
+      dispatchStack = stack;
+    }
     if (_grantFromCookie(request.cookies) != grant ||
         grant.expiresAtMs <= DateTime.now().millisecondsSinceEpoch ||
         currentAccountRef() != grant.accountRef) {
@@ -814,6 +855,16 @@ final class PairedDesktopGateway {
         'GRANT_REQUIRED',
         'Desktop 登录或授权已变化。',
       );
+    }
+    if (failure != null) {
+      throw _GatewayFailure(
+        HttpStatus.conflict,
+        failure.toString(),
+        failure.toString(),
+      );
+    }
+    if (dispatchError != null) {
+      Error.throwWithStackTrace(dispatchError, dispatchStack!);
     }
     _json(request.response, HttpStatus.ok, result);
   }

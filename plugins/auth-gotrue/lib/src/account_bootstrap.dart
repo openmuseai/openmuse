@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'auth_models.dart';
 import 'auth_ports.dart';
@@ -16,12 +17,14 @@ final class AppFlowyAccountBootstrapper implements CloudAccountBootstrapper {
     this.networkGuard,
     bool allowInsecureLoopback = false,
     AuthHttpClientFactory? clientFactory,
+    this.requestTimeout = const Duration(seconds: 20),
   }) : _origin = _validateOrigin(cloudOrigin, allowInsecureLoopback),
        _clientFactory = clientFactory ?? HttpClient.new;
 
   final Uri _origin;
   final void Function()? networkGuard;
   final AuthHttpClientFactory _clientFactory;
+  final Duration requestTimeout;
 
   static Uri _validateOrigin(Uri value, bool allowInsecureLoopback) {
     final path = value.path.isEmpty || value.path == '/';
@@ -55,13 +58,24 @@ final class AppFlowyAccountBootstrapper implements CloudAccountBootstrapper {
       final uri = _origin.replace(
         path: '/api/user/verify/${Uri.encodeComponent(session.accessToken)}',
       );
-      final request = await client.getUrl(uri);
-      checkAuthNetwork(networkGuard);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close().timeout(
-        const Duration(seconds: 20),
-      );
-      final responseText = await utf8.decoder.bind(response).join();
+      final trace = StartupTrace();
+      final (response, responseText) = await (() async {
+        final request = await trace.measure(
+          'auth.cloud_verify.open',
+          () => client.getUrl(uri),
+        );
+        checkAuthNetwork(networkGuard);
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final response = await trace.measure(
+          'auth.cloud_verify.headers',
+          request.close,
+        );
+        final text = await trace.measure(
+          'auth.cloud_verify.body',
+          () => utf8.decoder.bind(response).join(),
+        );
+        return (response, text);
+      })().timeout(requestTimeout);
       debugPrint(
         'OpenMuse auth: verify host=${_origin.host} status=${response.statusCode} bytes=${responseText.length}',
       );
@@ -73,8 +87,7 @@ final class AppFlowyAccountBootstrapper implements CloudAccountBootstrapper {
       }
       final decoded = jsonDecode(responseText);
       final code = decoded is Map ? decoded['code'] : null;
-      final message = decoded is Map ? decoded['message'] : null;
-      debugPrint('OpenMuse auth: verify business code=$code message=$message');
+      debugPrint('OpenMuse auth: verify business code=$code');
       if (code is! num || code.toInt() != 0) {
         throw const AuthFailure(
           AuthFailureKind.bootstrap,

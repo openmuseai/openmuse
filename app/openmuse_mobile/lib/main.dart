@@ -45,7 +45,10 @@ import 'workbuddy/workbuddy_models.dart';
 import 'workbuddy/workbuddy_shell.dart';
 import 'workbuddy/workbuddy_theme.dart';
 
+final _startupTrace = StartupTrace();
+
 Future<void> main() async {
+  _startupTrace.mark('mobile.boot.begin');
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     OpenMuseRegionBootstrap(
@@ -143,8 +146,11 @@ Future<Widget> bootOpenMuseMobile(
     onOpenDatabase: (page) => smartDocuments.databases.openDatabase(page),
   );
   smartDocuments = AppFlowyDocumentWorkspace(
-    authentication: authentication, service: cloudPlugin.service,
-    browserBaseUri: runtimeConfig.documentBrowserUri ?? deploymentBundle.snapshot.documentBrowserUri,
+    authentication: authentication,
+    service: cloudPlugin.service,
+    browserBaseUri:
+        runtimeConfig.documentBrowserUri ??
+        deploymentBundle.snapshot.documentBrowserUri,
   );
   final deviceDirectory = AccountDeviceDirectoryController(
     authentication: authentication,
@@ -226,6 +232,7 @@ Future<Widget> bootOpenMuseMobile(
       debugPrint('App update check unavailable: $error');
     }
   }
+  _startupTrace.mark('mobile.boot.composed');
   return OpenMuseRuntimeHost(
     runtime: runtime,
     child: OpenMuseMobileApplication(
@@ -1032,7 +1039,11 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
           if (!mounted || epoch != _resourceEpoch) {
             throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
           }
-          await presentResourceEditor(context, resources.controller, presentation);
+          await presentResourceEditor(
+            context,
+            resources.controller,
+            presentation,
+          );
         };
         widget.smartDocuments?.attach(resources.controller);
         setState(() {
@@ -1196,6 +1207,13 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final trace = StartupTrace()..mark('mobile.lifecycle.${state.name}');
+    if (state == AppLifecycleState.resumed) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => trace.mark('mobile.resume.frame'),
+      );
+      WidgetsBinding.instance.scheduleFrame();
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(widget.pairedDesktop.directory?.reconcile());
       _resourcePairChanged();

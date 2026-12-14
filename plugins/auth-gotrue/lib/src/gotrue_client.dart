@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'auth_models.dart';
 import 'auth_ports.dart';
@@ -244,27 +245,35 @@ final class GoTrueHttpClient implements GoTrueAuthProvider {
         path: '${_origin.path}$suffix',
         queryParameters: query,
       );
-      final request = await client
-          .openUrl(method, uri)
-          .timeout(_requestTimeout);
-      checkAuthNetwork(networkGuard);
-      request.followRedirects = false;
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      if (accessToken != null) {
-        request.headers.set(
-          HttpHeaders.authorizationHeader,
-          'Bearer $accessToken',
+      final trace = StartupTrace();
+      final (response, responseText) = await (() async {
+        final request = await trace.measure(
+          'auth.http.open',
+          () => client.openUrl(method, uri),
         );
-      }
-      if (body != null) {
-        request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(body));
-      }
-      final response = await request.close().timeout(_requestTimeout);
-      final responseText = await utf8.decoder
-          .bind(response)
-          .join()
-          .timeout(_requestTimeout);
+        checkAuthNetwork(networkGuard);
+        request.followRedirects = false;
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        if (accessToken != null) {
+          request.headers.set(
+            HttpHeaders.authorizationHeader,
+            'Bearer $accessToken',
+          );
+        }
+        if (body != null) {
+          request.headers.contentType = ContentType.json;
+          request.write(jsonEncode(body));
+        }
+        final response = await trace.measure(
+          'auth.http.headers',
+          request.close,
+        );
+        final text = await trace.measure(
+          'auth.http.body',
+          () => utf8.decoder.bind(response).join(),
+        );
+        return (response, text);
+      })().timeout(_requestTimeout);
       debugPrint(
         'OpenMuse auth: $method $path status=${response.statusCode} bytes=${responseText.length}',
       );
