@@ -153,6 +153,7 @@ Future<Widget> bootOpenMuseHost({
     subject: localAnonymousUserId,
   );
   final readyAccount = ValueNotifier<String?>(null);
+  final failedAccount = ValueNotifier<String?>(null);
   final settings = OpenMuseLocalSettings(
     file: File(p.join(support.path, 'OpenMuse', 'settings-v1.json')),
   );
@@ -831,6 +832,8 @@ Future<Widget> bootOpenMuseHost({
   );
   Future<void> scopeTransition = Future.value();
   String? requestedSubject;
+  var scopeEpoch = 0;
+  var storageLoaded = true;
   void syncAccountStorage() {
     final snapshot = authenticationController.snapshot;
     final subject = snapshot.isAuthenticated
@@ -838,7 +841,9 @@ Future<Widget> bootOpenMuseHost({
         : null;
     if (subject == null) {
       final hadAccount = requestedSubject != null;
+      scopeEpoch++;
       requestedSubject = null;
+      failedAccount.value = null;
       readyAccount.value = null;
       scheduledTasks.dispose();
       if (hadAccount) {
@@ -852,13 +857,19 @@ Future<Widget> bootOpenMuseHost({
       return;
     }
     if (subject == requestedSubject) return;
+    final epoch = ++scopeEpoch;
     requestedSubject = subject;
+    failedAccount.value = null;
     readyAccount.value = null;
     scopeTransition = scopeTransition
         .then((_) async {
-          if (requestedSubject != subject) return;
-          if (accountStorage.subject != subject) {
+          if (epoch != scopeEpoch) return;
+          if (!storageLoaded || accountStorage.subject != subject) {
             await dshSupervisor.stop();
+            if (epoch != scopeEpoch) return;
+            // switchStorage clears the previous scope before its first await.
+            // If it fails, even a return to the old subject must reload storage.
+            storageLoaded = false;
             settings.setAccountSubject(subject);
             final next = HostAccountStorage(
               supportPath: support.path,
@@ -871,17 +882,20 @@ Future<Widget> bootOpenMuseHost({
             );
             dshSupervisor.environment['DSH_HOME'] = next.dshHome;
             accountStorage = next;
+            storageLoaded = true;
           }
+          if (epoch != scopeEpoch) return;
           scheduledTasks.dispose();
           scheduledTasks = DesktopScheduledTaskService(
             storeFile: File(accountStorage.scheduledTasksPath),
             executor: executeScheduledPrompt,
           );
           await scheduledTasks.restore();
-          if (requestedSubject == subject) readyAccount.value = subject;
+          if (epoch == scopeEpoch) readyAccount.value = subject;
         })
         .catchError((Object error) {
-          debugPrint('Account workspace switch failed: $error');
+          if (epoch == scopeEpoch) failedAccount.value = subject;
+          debugPrint('Account workspace switch failed: ${error.runtimeType}');
         });
   }
 
@@ -1392,6 +1406,15 @@ Future<Widget> bootOpenMuseHost({
       mutationGuards: SurfaceMutationGuards(),
       authentication: authenticationPlugin,
       readyAccount: readyAccount,
+      failedAccount: failedAccount,
+      retryAccount: () {
+        if (failedAccount.value == null ||
+            failedAccount.value != requestedSubject) {
+          return;
+        }
+        requestedSubject = null;
+        syncAccountStorage();
+      },
       resources: resourceCenter,
     ),
   );
