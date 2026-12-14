@@ -85,6 +85,36 @@ final class PairedPluginMarketRequest {
   final Map<String, Object?> options;
 }
 
+/// A domain failure safe to carry across the paired market boundary. Arbitrary
+/// exception text, paths and subprocess output must stay on the resource host.
+final class PairedPluginMarketFailure implements Exception {
+  const PairedPluginMarketFailure(this.code);
+
+  static const safeCodes = {
+    'DEPENDENCY_REQUIRED',
+    'DEPENDENTS_INSTALLED',
+    'DETECTION_REQUIRED',
+    'SERVICE_DISABLED',
+    'CONFIGURATION_CONFLICT',
+    'SDK_REQUIRED',
+    'ENOENT',
+    'INVALID_CONFIGURATION',
+    'TIMEOUT',
+    'ARTIFACT_UNAVAILABLE',
+    'ARTIFACT_INVALID',
+    'ARTIFACT_DIGEST_MISMATCH',
+    'DISABLED',
+    'STOP_FAILED',
+    'PLUGIN_NOT_FOUND',
+    'PLUGIN_NOT_INSTALLED',
+    'DETECTION_FAILED',
+  };
+  final String code;
+
+  @override
+  String toString() => safeCodes.contains(code) ? code : 'MANAGEMENT_FAILED';
+}
+
 typedef WorkspaceMirrorResourceReader =
     Future<WorkspaceMirrorResource> Function(
       WorkspaceMirrorResourceQuery query,
@@ -785,8 +815,16 @@ final class PairedDesktopGateway {
         'Invalid App request',
       );
     }
-    if(body['method']!='apps/list'&&(body['appId'] is! String||!RegExp(r'^[a-zA-Z0-9._-]{1,128}$').hasMatch(body['appId'] as String))){
-      throw const _GatewayFailure(HttpStatus.badRequest,'APP_REQUEST_INVALID','Invalid App identity');
+    if (body['method'] != 'apps/list' &&
+        (body['appId'] is! String ||
+            !RegExp(
+              r'^[a-zA-Z0-9._-]{1,128}$',
+            ).hasMatch(body['appId'] as String))) {
+      throw const _GatewayFailure(
+        HttpStatus.badRequest,
+        'APP_REQUEST_INVALID',
+        'Invalid App identity',
+      );
     }
     final result = await dispatcher(
       PairedResourceRequest(
@@ -883,25 +921,38 @@ final class PairedDesktopGateway {
         '插件市场请求无效。',
       );
     }
-    final result = await dispatcher(
-      PairedPluginMarketRequest(
-        operation: decoded['operation'] as String,
-        accountRef: grant.accountRef,
-        pluginId: decoded['pluginId'] as String?,
-        options: Map<String, Object?>.from(
-          decoded['options'] as Map? ?? const {},
-        ),
-      ),
-    );
-    if (_grantFromCookie(request.cookies) != grant ||
-        grant.expiresAtMs <= DateTime.now().millisecondsSinceEpoch ||
-        currentAccountRef() != grant.accountRef) {
-      throw const _GatewayFailure(
-        HttpStatus.unauthorized,
-        'GRANT_REQUIRED',
-        'Desktop 登录或授权已变化。',
-      );
+    void checkGrant() {
+      if (_grantFromCookie(request.cookies) != grant ||
+          grant.expiresAtMs <= DateTime.now().millisecondsSinceEpoch ||
+          currentAccountRef() != grant.accountRef) {
+        throw const _GatewayFailure(
+          HttpStatus.unauthorized,
+          'GRANT_REQUIRED',
+          'Desktop 登录或授权已变化。',
+        );
+      }
     }
+
+    checkGrant();
+    final Map<String, Object?> result;
+    try {
+      result = await dispatcher(
+        PairedPluginMarketRequest(
+          operation: decoded['operation'] as String,
+          accountRef: grant.accountRef,
+          pluginId: decoded['pluginId'] as String?,
+          options: Map<String, Object?>.from(
+            decoded['options'] as Map? ?? const {},
+          ),
+        ),
+      );
+    } catch (error) {
+      checkGrant();
+      if (error is! PairedPluginMarketFailure) rethrow;
+      final code = error.toString();
+      throw _GatewayFailure(HttpStatus.conflict, code, code);
+    }
+    checkGrant();
     _json(request.response, HttpStatus.ok, result);
   }
 

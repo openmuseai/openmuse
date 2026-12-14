@@ -42,6 +42,8 @@ final class DshNativeGatewayClient {
   final String pathPrefix;
   Uri _url(String path) => origin.resolve('$pathPrefix$path');
   bool _bootstrapped = false;
+  int _sessionGeneration = 0;
+  Future<void>? _recovery;
 
   Future<DshGatewayHello>? _initialization;
 
@@ -116,11 +118,11 @@ final class DshNativeGatewayClient {
       final uri = _url(
         '/openmuse-native/v1/session/follow',
       ).replace(queryParameters: {'sessionId': sessionId});
-      final response = await _client.send(
+      final response = await _sendWithRecovery(
         'GET',
         uri,
         headers: _headers(span),
-        timeout: requestTimeout,
+        readOnly: true,
       );
       span.mark('headers', status: response.statusCode);
       if (response.statusCode != 200) {
@@ -354,7 +356,11 @@ final class DshNativeGatewayClient {
   Future<void> _bootstrap() async {
     if (_bootstrapped || bootstrapPath.isEmpty) return;
     return trace.measure('dsh.bootstrap', (span) async {
+      _validateOrigin();
       var target = origin.resolve(bootstrapPath);
+      if (!_sameOrigin(target, origin) || target.userInfo.isNotEmpty) {
+        throw const DshNativeGatewayException('Unsafe DSH bootstrap origin');
+      }
       for (var redirect = 0; redirect < 4; redirect++) {
         final response = await _client.send(
           'GET',
@@ -362,7 +368,7 @@ final class DshNativeGatewayClient {
           headers: _headers(span),
           timeout: requestTimeout,
         );
-        await response.stream.drain<void>();
+        await response.stream.drain<void>().timeout(requestTimeout);
         if (![301, 302, 303, 307, 308].contains(response.statusCode)) {
           if (response.statusCode >= 400) {
             throw DshNativeGatewayException(
@@ -391,30 +397,78 @@ final class DshNativeGatewayClient {
     });
   }
 
+  Future<void> _renewSession() async {
+    _bootstrapped = false;
+    await _bootstrap();
+    _sessionGeneration++;
+  }
+
+  // Recover only before consuming a successful body or yielding a stream.
+  // Concurrent 401s share a bootstrap, including late replies from the old session.
+  Future<DshHttpResponse> _sendWithRecovery(
+    String method,
+    Uri uri, {
+    required Map<String, String> headers,
+    required bool readOnly,
+    List<int>? body,
+  }) async {
+    Future<DshHttpResponse> send() => _client.send(
+      method,
+      uri,
+      headers: headers,
+      body: body,
+      timeout: requestTimeout,
+    );
+    final generation = _sessionGeneration;
+    final response = await send();
+    if (response.statusCode != 401 || !readOnly || bootstrapPath.isEmpty) {
+      return response;
+    }
+    await response.stream.drain<void>().timeout(requestTimeout);
+    if (generation == _sessionGeneration) {
+      await (_recovery ??= _renewSession().whenComplete(
+        () => _recovery = null,
+      ));
+    }
+    return send();
+  }
+
   Future<JsonMap> _jsonRequest(
     String method,
     String path, {
     JsonMap? body,
   }) async {
     return trace.measure('http.${ConnectionTrace.route(path)}', (span) async {
-      final response = await _client.send(
+      final response = await _sendWithRecovery(
         method,
         _url(path),
+        readOnly:
+            method == 'GET' ||
+            (method == 'POST' &&
+                const {
+                  '/openmuse-native/v1/session/page',
+                  '/openmuse-native/v1/negotiate',
+                }.contains(path)),
         headers: {
           ..._headers(span),
           if (body != null) 'Content-Type': 'application/json',
         },
         body: body == null ? null : utf8.encode(jsonEncode(body)),
-        timeout: requestTimeout,
       );
       span.mark('headers', status: response.statusCode);
       final bytes = await response.stream
           .fold<List<int>>(<int>[], (value, chunk) => value..addAll(chunk))
           .timeout(requestTimeout);
       span.mark('body', bytes: bytes.length);
-      final decoded = bytes.isEmpty
-          ? <String, Object?>{}
-          : jsonDecode(utf8.decode(bytes));
+      Object? decoded;
+      try {
+        decoded = bytes.isEmpty
+            ? <String, Object?>{}
+            : jsonDecode(utf8.decode(bytes));
+      } on FormatException {
+        // Proxies may return plain text instead of a JSON error.
+        if (response.statusCode >= 200 && response.statusCode < 300) rethrow;
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final value = decoded is Map ? decoded.cast<String, Object?>() : null;
         throw DshNativeGatewayException(

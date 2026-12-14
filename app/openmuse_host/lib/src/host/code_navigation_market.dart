@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:openmuse_workspace_paired/openmuse_workspace_paired.dart'
+    show PairedPluginMarketFailure;
 
 /// Trusted local adapter. Only this Host selects the account partition and
 /// supplies the bridge token. Remote market bodies cannot override either.
@@ -56,7 +58,9 @@ final class CodeNavigationMarket {
       final value = jsonDecode(utf8.decode(bytes));
       if (value is! Map) throw StateError('插件管理响应无效');
       if (response.statusCode != 200) {
-        throw StateError('${value['error'] ?? 'MANAGEMENT_FAILED'}');
+        throw PairedPluginMarketFailure(
+          '${value['error'] ?? 'MANAGEMENT_FAILED'}',
+        );
       }
       return Map<String, Object?>.from(value);
     } finally {
