@@ -11,6 +11,7 @@ const json=(res,value,status=200)=>{res.writeHead(status,{'content-type':'applic
 const body=async req=>{let text='';for await(const chunk of req)text+=chunk;return JSON.parse(text)}
 export async function startGatewayFixture(webOrigin){
   const metrics={allocations:0,deletions:0,prompts:[],taskReads:0,previewCalls:0}
+  const pool=randomBytes(32).toString('hex')
   const delegated=new Map(),agents=new Map(),resource='2'.repeat(64)
   let resourceWorkspace
   const upstream=http.createServer(async(req,res)=>{
@@ -18,6 +19,18 @@ export async function startGatewayFixture(webOrigin){
     const account=Object.keys(subjects).find(a=>req.headers.authorization===`Bearer ${token(a)}`)
     if(path==='/gotrue/user')return account?json(res,{id:subjects[account]}):json(res,{error:'UNAUTHENTICATED'},401)
     if(path==='/api/workspace')return account?json(res,{code:0,data:[{workspace_id:workspaces[account],workspace_name:`Fixture ${account}`,role:'Owner'}]}):json(res,{error:'UNAUTHENTICATED'},401)
+    if(account && path.endsWith('/bootstrap'))return json(res,{
+      capability:'pilot',defaultModelId:'fixture',defaultRunMaxMicropoints:'5000000',
+      policy:{version:'test',noticeUrl:'https://notice.example/policy'}})
+    if(account && path.endsWith('/models'))return json(res,{items:[{
+      id:'fixture',displayName:'Fixture model recipient',priceVersion:1,status:'available',
+      limits:{maxOutputTokens:512,maxContextTokens:8192}}]})
+    if(account && (path.endsWith('/consents') || path.endsWith('/wallet/activate')))return json(res,{})
+    if(account && path.endsWith('/cloud/runs') && req.headers['x-model-platform-pool']===pool)
+      return json(res,{run:{id:randomBytes(16).toString('hex')},
+        grant:{token:randomBytes(32).toString('hex'),expiresAt:new Date(Date.now()+900000)}})
+    if(path.startsWith('/internal/model-platform/v1/runs/') && req.headers.authorization==='Bearer '+pool)
+      return json(res,{})
     if(req.headers.authorization!=='Bearer '+ 'fixture-issuer'.padEnd(64,'0')&&!path.startsWith('/v1/'))return json(res,{error:'UNAUTHENTICATED'},401)
     if(path==='/internal/v1/leases'){
       const input=await body(req),leaseRef=randomBytes(32).toString('hex')
@@ -62,8 +75,8 @@ export async function startGatewayFixture(webOrigin){
   })
   runtime.listen(0,'127.0.0.1');await once(runtime,'listening')
   const runtimeOrigin=`http://127.0.0.1:${runtime.address().port}`
-  const service=createGateway({cloudOrigin:upstreamOrigin,sharedOrigin:upstreamOrigin,brokerOrigin:upstreamOrigin,modelOrigin:upstreamOrigin,
-    modelKey:'fixture-model-key',issuerToken:'fixture-issuer'.padEnd(64,'0'),modelRecipient:'Fixture model recipient',endpointOrigins:[runtimeOrigin],allowedOrigins:[webOrigin],ttlSeconds:900},
+  const service=createGateway({cloudOrigin:upstreamOrigin,sharedOrigin:upstreamOrigin,brokerOrigin:upstreamOrigin,modelPlatformOrigin:upstreamOrigin,
+    modelPlatformPoolToken:pool,issuerToken:'fixture-issuer'.padEnd(64,'0'),endpointOrigins:[runtimeOrigin],allowedOrigins:[webOrigin],ttlSeconds:900},
     {async create(input){metrics.allocations++;agents.set(input.leaseRef,{workspace:delegated.get(input.leaseRef).workspaceId,events:[],streams:new Set(),closed:false});return {sandboxId:input.leaseRef,endpoint:runtimeOrigin,headers:{'x-fixture-lease':input.leaseRef}}},
       async delete(id){metrics.deletions++;const a=agents.get(id);if(a){a.closed=true;for(const s of a.streams)s.end()}}})
   service.gateway.prependListener('request',req=>{if(/^\/api\/openmuse\/remote-agent\/v1\/tasks\/[a-f0-9]{64}(?:\?|$)/.test(req.url))metrics.taskReads++})

@@ -31,8 +31,10 @@ def verify(origin, accounts, office_fixture=False):
             return result
 
     def start(account):
+        directory = request('GET', '/workspaces', account)
         response = request('POST', '/leases', account,
-                           {'workspaceId': accounts[account]['workspace'], 'recipient': RECIPIENT}, 201)
+                           {'workspaceId': accounts[account]['workspace'], 'recipient': directory['recipient'],
+                            'managedQuote': directory['managedQuote']}, 201)
         assert set(response) == {'leaseRef', 'workspaceId', 'expiresAtMs'}
         return response['leaseRef']
 
@@ -56,7 +58,7 @@ def verify(origin, accounts, office_fixture=False):
     request('POST', '/leases', 'b', {'workspaceId': accounts['a']['workspace'],
                                      'recipient': RECIPIENT}, 404)
     request('POST', '/leases', 'a', {'workspaceId': accounts['a']['workspace'],
-                                     'recipient': 'unknown'}, 400)
+                                     'recipient': 'unknown'}, 409)
     leases = {}
     try:
         with concurrent.futures.ThreadPoolExecutor() as pool:

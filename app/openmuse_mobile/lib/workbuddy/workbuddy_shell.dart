@@ -1434,7 +1434,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       final sentScope = _currentDraftScope;
       final sent = await cloud.send(
         text,
-        approve: (recipient) => approveRemoteAgentSend(context, recipient),
+        approve: (recipient) => approveRemoteAgentSend(
+          context,
+          recipient,
+          budgetMicropoints: cloud.budgetMicropoints,
+          noticeUrl: cloud.modelNotice,
+        ),
       );
       if (!mounted ||
           controller.selectedDeviceId != kCloudDeviceId ||

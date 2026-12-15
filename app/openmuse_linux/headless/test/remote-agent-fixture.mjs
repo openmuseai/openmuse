@@ -14,9 +14,10 @@ import { modelEnvironment } from '../provider.mjs';
 const run = promisify(execFile);
 const { GVISOR_DIR, EXECD, SHARED_ORIGIN, ISSUER_TOKEN, FIXTURE_CONFIG } = process.env;
 const config = JSON.parse(await readFile(FIXTURE_CONFIG, 'utf8'));
-const liveKey = process.env.OPENCODE_GO_TEST_KEY;
-const dockerEnvironment = { ...process.env };
-delete dockerEnvironment.OPENCODE_GO_TEST_KEY;
+const poolToken = randomBytes(32).toString('hex');
+const issuedRuns = new Map();
+const modelRecipients = 'Local E2E model fixture';
+const quote = { modelId:'fixture-catalog-alias', priceVersion:1, policyVersion:'fixture-notice', maxMicropoints:'10000000' };
 const image = config.image ?? 'openmuse-agent:1.0.4-local';
 const allocations = new Map();
 const modelCalls = [];
@@ -32,6 +33,8 @@ const all = async req => {
   return JSON.parse(Buffer.concat(chunks));
 };
 const statusPrefix = '/api/openmuse/remote-agent/v1';
+const publicModel = '/api/muse/model-platform/v1';
+const internalModel = '/internal/model-platform/v1';
 const tokenFor = key => config.accounts[key]?.token;
 const subjectFor = key => config.accounts[key]?.subject;
 const workspaceFor = key => config.accounts[key]?.workspace;
@@ -101,10 +104,35 @@ async function handleUpstream(req, res) {
     return json(res, { code: 404 }, 404);
   }
   if (url.pathname === '/api/v1/pairing/devices') return json(res, { items: [] });
-  if (url.pathname === '/v1/messages' && req.method === 'POST') {
+  if (url.pathname.startsWith(publicModel + '/')) {
+    if (!key) return json(res, { code:'UNAUTHENTICATED' }, 401);
+    const path=url.pathname.slice(publicModel.length);
+    if (path==='/bootstrap') return json(res, { capability:'pilot', defaultModelId:quote.modelId,
+      defaultRunMaxMicropoints:quote.maxMicropoints, policy:{version:quote.policyVersion, noticeUrl:'https://notice.example/policy'} });
+    if (path==='/models') return json(res, { items:[{ id:quote.modelId, displayName:modelRecipients, status:'available',
+      priceVersion:quote.priceVersion, limits:{maxOutputTokens:1024,maxContextTokens:8192} }] });
+    if (path==='/wallet/activate'||path==='/consents') return json(res,{});
+  }
+  if (url.pathname===internalModel+'/cloud/runs') {
+    if (!key || req.headers['x-model-platform-pool']!==poolToken) return json(res,{code:'UNAUTHENTICATED'},401);
+    const id=randomBytes(16).toString('hex'), token=randomBytes(32).toString('hex');
+    const info={run:{id},grant:{token,expiresAt:new Date(Date.now()+900000)}};
+    issuedRuns.set(id,info);
+    return json(res,info);
+  }
+  if (url.pathname.startsWith(internalModel+'/runs/') && /\/(finish|revoke)$/.test(url.pathname)) {
+    if (req.headers.authorization!=='Bearer '+poolToken) return json(res,{code:'UNAUTHENTICATED'},401);
+    issuedRuns.delete(url.pathname.split('/')[5]);
+    res.writeHead(204);
+    return res.end();
+  }
+  if (url.pathname === internalModel + '/inference/openai/v1/chat/completions' && req.method === 'POST') {
+    if (![...issuedRuns.values()].some(run=>req.headers.authorization==='Bearer '+run.grant.token)) {
+      return json(res,{code:'UNAUTHENTICATED'},401);
+    }
     const input = await all(req);
     const result = input.messages.at(-1).content;
-    const toolResults = Array.isArray(result) && result.filter(block => block.type === 'tool_result');
+    const toolResults = input.messages.filter(block => block.role === 'tool');
     let start, delta, reason;
     if (toolResults?.length) {
       const output = JSON.stringify(toolResults);
@@ -118,7 +146,7 @@ async function handleUpstream(req, res) {
       delta = { type: 'text_delta', text: 'REMOTE_AGENT_FOLLOWUP_OK' };
       reason = 'end_turn';
     } else {
-      const tool = input.tools.find(tool => tool.name === 'bash' || tool.name.endsWith('__bash'));
+      const tool = input.tools.find(tool => tool.function?.name === 'bash' || tool.function?.name.endsWith('__bash')).function;
       const text = JSON.stringify(result);
       const marker = text.includes('tenant-b') ? 'BETA' : 'ALPHA';
       const isolation = marker === 'ALPHA'
@@ -137,17 +165,19 @@ async function handleUpstream(req, res) {
       delta = { type: 'input_json_delta', partial_json: JSON.stringify({ command }) };
       reason = 'tool_use';
     }
-    const id = 'msg-' + randomBytes(6).toString('hex');
+    const frame = { id:'chatcmpl-'+randomBytes(6).toString('hex'), object:'chat.completion.chunk',
+      model:quote.modelId, created:1 };
+    const choice = reason==='tool_use' ? { tool_calls:[{
+      index:0, id:start.id, type:'function', function:{name:start.name, arguments:delta.partial_json},
+    }] } : { content:delta.text };
     const events = [
-      { type: 'message_start', message: { id, type: 'message', role: 'assistant', model: input.model, content: [], usage: { input_tokens: 30, output_tokens: 0 } } },
-      { type: 'content_block_start', index: 0, content_block: start },
-      { type: 'content_block_delta', index: 0, delta },
-      { type: 'content_block_stop', index: 0 },
-      { type: 'message_delta', delta: { stop_reason: reason, stop_sequence: null }, usage: { output_tokens: 16 } },
-      { type: 'message_stop' },
+      {...frame, choices:[{index:0,delta:choice,finish_reason:null}]},
+      {...frame, choices:[{index:0,delta:{},finish_reason:reason==='tool_use'?'tool_calls':'stop'}]},
+      {...frame, choices:[], usage:{prompt_tokens:30,completion_tokens:16,total_tokens:46}},
+      '[DONE]',
     ];
     res.writeHead(200, { 'content-type': 'text/event-stream' });
-    return res.end(events.map(event => 'event: ' + event.type + '\ndata: ' + JSON.stringify(event) + '\n\n').join(''));
+    return res.end(events.map(event => 'data: ' + (typeof event==='string'?event:JSON.stringify(event)) + '\n\n').join(''));
   }
   if (url.pathname === '/fixture/results') {
     return json(res, { modelCalls, activeContainers: allocations.size, ...deviceChecks });
@@ -240,14 +270,14 @@ async function verifyOffice() {
 
 let service;
 const provider = {
-  async create({ leaseRef, capability, sharedEndpoint, modelEndpoint, modelKey, modelId, modelProtocol, ttlSeconds }) {
+  async create({ leaseRef, capability, sharedEndpoint, brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit, ttlSeconds }) {
     const agentToken = randomBytes(32).toString('hex');
     const execdToken = randomBytes(32).toString('hex');
     const document = office && await seedOffice(capability);
     const environment = {
       AGENT_ACCESS_TOKEN: agentToken, OPENMUSE_CAPABILITY: capability,
       OPENMUSE_ENDPOINT: sharedEndpoint, AGENT_TTL_MS: String(ttlSeconds * 1000),
-      ...modelEnvironment({ modelEndpoint, modelKey, modelId, modelProtocol }),
+      ...modelEnvironment({ brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit }),
       EXECD_ACCESS_TOKEN: execdToken, OM_PROBE_EXECD: '1',
       ...(document && { OPENMUSE_RESOURCE_REF: document.resourceRef, OPENMUSE_REVISION: document.revision }),
     };
@@ -260,7 +290,7 @@ const provider = {
       ...Object.keys(environment).flatMap(key => ['-e', key]),
       '--user', '0', '--entrypoint', 'node', image, '/opt/oci-probe.mjs',
     ];
-    const { stdout: id } = await run('docker', lifecycle, { env: { ...dockerEnvironment, ...environment } });
+    const { stdout: id } = await run('docker', lifecycle, { env: { PATH:process.env.PATH, ...environment } });
     try {
       const { stdout: address } = await run('docker', ['port', id.trim(), '44772/tcp']);
       allocations.set(leaseRef, { id: id.trim(), execdToken, document, endpoint: 'http://' + address.trim() + '/proxy/8080' });
@@ -281,12 +311,8 @@ const brokerPort = config.brokerPort;
 service = createGateway({
   cloudOrigin: origin, sharedOrigin: SHARED_ORIGIN, issuerToken: ISSUER_TOKEN,
   agentSharedOrigin: SHARED_ORIGIN.replace('127.0.0.1', 'host.docker.internal'),
-  brokerOrigin: 'http://host.docker.internal:' + brokerPort, modelOrigin: origin,
-  modelKey: 'local-model-fixture', endpointOrigins: [ingress],
-  modelRecipient: 'Local E2E model fixture',
-  ...(liveKey && { modelOrigin: 'https://opencode.ai/zen/go/v1', modelKey: liveKey,
-    modelProtocol: 'opencode-go', modelId: config.opencodeGoModel,
-    modelRecipient: 'OpenCode Go / DeepSeek V4.1 Flash' }),
+  brokerOrigin: 'http://host.docker.internal:' + brokerPort, modelPlatformOrigin: origin,
+  modelPlatformPoolToken: poolToken, endpointOrigins: [ingress],
   allowedOrigins: ['http://localhost:' + gatewayPort, 'http://127.0.0.1:' + gatewayPort],
   taskDatabase: config.taskDatabase,
   ttlSeconds: 900,

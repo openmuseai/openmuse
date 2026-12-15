@@ -57,7 +57,12 @@ final class _RemoteAgentDshConversationState
       unavailableLabel: () => stringsOf(context).commonRemoteAgentUnavailable(),
       resourceLabel: () => stringsOf(context).commonCloudDocument(),
       retryLabel: () => stringsOf(context).commonRemoteAgentRetry(),
-      approve: (recipient) => approveRemoteAgentSend(context, recipient),
+      approve: (recipient) => approveRemoteAgentSend(
+        context,
+        recipient,
+        budgetMicropoints: widget.controller.budgetMicropoints,
+        noticeUrl: widget.controller.modelNotice,
+      ),
       openResource: (resource) async {
         final task = widget.controller.selectedTask;
         final data = await widget.controller.preview(resource);

@@ -795,6 +795,13 @@ Future<Widget> bootOpenMuseHost({
   await cliBroker.start();
   bootPhase('cli broker started');
   final dshSupervisor = DshSidecarSupervisor(
+    managedAccount: ManagedModelAccount(
+      origin: endpoints.cloudOrigin,
+      accessToken: authenticationController.accessToken,
+      networkGuard: runtime.checkNetwork,
+      subject: () => readyAccount.value,
+      allowInsecureLoopback: endpoints.allowInsecureLoopback,
+    ),
     environment: {
       ...Platform.environment,
       'DSH_HOME': accountStorage.dshHome,

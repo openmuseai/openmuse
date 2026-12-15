@@ -16144,8 +16144,8 @@
     "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": {
       "parameters": [],
       "messages": {
-        "en": "Your messages, attachments and file content you ask the assistant to use are sent to DeepSeek or the other model provider you configure. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
-        "zh-Hans": "你发送的消息、附件，以及要求助手使用的文件内容，会传给 DeepSeek 或你配置的其他模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。"
+        "en": "Your messages, attachments and file content you ask the assistant to use are sent to the selected model provider. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
+        "zh-Hans": "你发送的消息、附件，以及要求助手使用的文件内容，会传给所选模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。"
       },
       "namespace": "dsh",
       "sourceRevision": 3,
@@ -16437,6 +16437,84 @@
           "member": "_onMethodsChanged"
         }
       ]
+    },
+    "dsh.managed.wallet": {
+      "parameters": [
+        "plan",
+        "available",
+        "reserved"
+      ],
+      "messages": {
+        "en": "Plan {plan} · {available} available · {reserved} reserved points",
+        "zh-Hans": "会员 {plan} · 可用 {available} 积分 · 已预留 {reserved} 积分"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 1,
+      "sources": []
+    },
+    "dsh.managed.consent": {
+      "parameters": [
+        "points"
+      ],
+      "messages": {
+        "en": "OpenMuse sends your messages and required task content to the managed model provider. Each call reserves up to {points} points. You pay for actual usage. A task may make several calls.",
+        "zh-Hans": "OpenMuse 会将消息和必要的任务内容发送给托管模型供应商。每次调用最多预留 {points} 积分，按实际用量结算。一个任务可能包含多次调用。"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 1,
+      "sources": []
+    },
+    "dsh.managed.unavailable": {
+      "parameters": [],
+      "messages": {
+        "en": "Managed AI could not be enabled. Try again.",
+        "zh-Hans": "暂时无法启用托管 AI，请重试。"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 1,
+      "sources": []
+    },
+    "dsh.managed.enable": {
+      "parameters": [],
+      "messages": {
+        "en": "Enable managed AI",
+        "zh-Hans": "启用托管 AI"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 1,
+      "sources": []
+    },
+    "common.managed.session.reserve": {
+      "parameters": [
+        "points"
+      ],
+      "messages": {
+        "en": "This cloud session reserves up to {points} points. You pay for actual usage.",
+        "zh-Hans": "本次云电脑会话最多预留 {points} 积分，按实际用量结算。"
+      },
+      "namespace": "common",
+      "sourceRevision": 1,
+      "sources": []
+    },
+    "dsh.managed.signIn": {
+      "parameters": [],
+      "messages": {
+        "en": "Sign in to use managed AI.",
+        "zh-Hans": "登录后使用托管 AI。"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 1,
+      "sources": []
+    },
+    "dsh.managed.disabled": {
+      "parameters": [],
+      "messages": {
+        "en": "Managed AI is unavailable for this account or region.",
+        "zh-Hans": "当前账号或地区尚未开通托管 AI。"
+      },
+      "namespace": "dsh",
+      "sourceRevision": 1,
+      "sources": []
     }
   }
 }

@@ -85,7 +85,7 @@ async function allocate(account, concurrency) {
   const started = performance.now();
   try {
     const task = await api(account, apiPrefix + '/tasks', { workspaceId: account.workspace });
-    const created = await api(account, apiPrefix + '/leases', { workspaceId: account.workspace, taskId: task.id, recipient: account.recipient });
+    const created = await api(account, apiPrefix + '/leases', { workspaceId: account.workspace, taskId: task.id, recipient: account.recipient, managedQuote: account.managedQuote });
     const lease = { account, taskId: task.id, leaseRef: created.leaseRef, cursor: 0 };
     allocations.set(account.label, lease);
     await record({ at: timestamp(), concurrency, workload: 'cold-allocation', account: account.label, ok: true, milliseconds: performance.now() - started });
@@ -189,6 +189,7 @@ try {
     account.token = session.access_token;
     const info = await api(account, apiPrefix + '/workspaces');
     account.recipient = info.recipient;
+    account.managedQuote = info.managedQuote;
   }
   await sleep(5000);
   for (const concurrency of levels.split(',').map(Number)) {
@@ -200,7 +201,7 @@ try {
     if (concurrency === 8 && accounts.length > 8 && leases.length === 8) {
       const extra = accounts[8]; let status, overflow;
       const task = await api(extra, apiPrefix + '/tasks', { workspaceId: extra.workspace });
-      try { overflow = await api(extra, apiPrefix + '/leases', { workspaceId: extra.workspace, taskId: task.id, recipient: extra.recipient }); status = 201; }
+      try { overflow = await api(extra, apiPrefix + '/leases', { workspaceId: extra.workspace, taskId: task.id, recipient: extra.recipient, managedQuote: extra.managedQuote }); status = 201; }
       catch (error) { status = error.status; }
       if (overflow) await api(extra, `${apiPrefix}/leases/${overflow.leaseRef}`, undefined, 'DELETE');
       await record({ at: timestamp(), concurrency, workload: 'ninth-tenant-capacity', status, ok: status === 429 });

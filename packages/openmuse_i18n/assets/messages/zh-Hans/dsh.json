@@ -108,7 +108,13 @@
     "dsh.confirm.ai.data.sharing.in.the.agent.pane": "请在 Agent 主区确认 AI 数据共享。",
     "dsh.unable.to.connect.to.dsh.sidebar": "无法连接 DSH 侧栏",
     "dsh.ai.data.sharing": "AI 数据共享",
-    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": "你发送的消息、附件，以及要求助手使用的文件内容，会传给 DeepSeek 或你配置的其他模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。",
-    "dsh.allow.ai.sharing": "允许 AI 共享"
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": "你发送的消息、附件，以及要求助手使用的文件内容，会传给所选模型供应商，并受该供应商的条款和保留政策约束。请仅使用你愿意分享的内容。无需启用 AI 也可以使用本地文档功能。",
+    "dsh.allow.ai.sharing": "允许 AI 共享",
+    "dsh.managed.wallet": "会员 {plan} · 可用 {available} 积分 · 已预留 {reserved} 积分",
+    "dsh.managed.consent": "OpenMuse 会将消息和必要的任务内容发送给托管模型供应商。每次调用最多预留 {points} 积分，按实际用量结算。一个任务可能包含多次调用。",
+    "dsh.managed.unavailable": "暂时无法启用托管 AI，请重试。",
+    "dsh.managed.enable": "启用托管 AI",
+    "dsh.managed.signIn": "登录后使用托管 AI。",
+    "dsh.managed.disabled": "当前账号或地区尚未开通托管 AI。"
   }
 }
