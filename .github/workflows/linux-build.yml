@@ -66,6 +66,7 @@ jobs:
           docker run --rm --shm-size=1g --workdir /Muse-Client \
             -v "$PWD:/Muse-Client" \
             -v "$PWD/../Muse-Plugin-Ecosystem:/Muse-Plugin-Ecosystem" \
+            -v "$PWD/../pdf-product/sdk:/pdf-product/sdk:ro" \
             -v openmuse-linux-pub:/root/.pub-cache \
             -v openmuse-linux-cargo-registry:/root/.cargo/registry \
             -v openmuse-linux-cargo-git:/root/.cargo/git \

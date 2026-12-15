@@ -181,4 +181,74 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
+  testWidgets(
+    'Host write grant expires for original and copy',
+    (tester) async {
+      if (!OpenMusePdfComponent.supported) return;
+      final plugin = OpenMusePdfComponent();
+      await plugin.activate(host);
+      final original = session(sample());
+      var commits = 0, copies = 0;
+      final doc =
+          ResourceEditorSession(
+              opened: original.opened,
+              lifetime: ResourceSessionLifetime(),
+              allowEditing: true,
+              commitContent: (version, bytes, key) async {
+                expect(version, original.record.version);
+                expect(bytes, sample());
+                expect(key, isNotEmpty);
+                commits++;
+                return original.record;
+              },
+              onOpened: (_) {},
+              onChanged: (_) {},
+            )
+            ..saveCopyContent = (name, bytes) async {
+              expect(name, matches(r'^sample-copy-\d+\.pdf$'));
+              expect(bytes, sample());
+              copies++;
+              return original.record;
+            };
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      final ctx = tester.element(find.byType(Scaffold));
+      final body = plugin.buildResourceEditor(
+        ctx,
+        plugin.resourceHandlers.single.id,
+        doc,
+      );
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: body)));
+      for (
+        int i = 0;
+        i < 30 && find.byType(PdfWorkspace).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final workspace = tester.widget<PdfWorkspace>(find.byType(PdfWorkspace));
+      expect(workspace.enabledFeatures, contains('pdf.textEdit'));
+      expect(doc.onNavigationBack, isNotNull);
+      workspace.onUnsavedChangesChanged!(true);
+      await workspace.saveCopyDocument!(sample(), 'sample.pdf');
+      expect(doc.dirty, isTrue);
+      await workspace.saveDocument!(sample());
+      expect(doc.dirty, isFalse);
+      doc.lifetime!.invalidate();
+      await expectLater(
+        workspace.saveCopyDocument!(sample(), 'sample.pdf'),
+        throwsA(isA<ResourceFailure>()),
+      );
+      await expectLater(
+        workspace.saveDocument!(sample()),
+        throwsA(isA<ResourceFailure>()),
+      );
+      expect((commits, copies), (1, 1));
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(doc.onNavigationBack, isNull);
+      expect(doc.flushPendingChanges, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      await plugin.deactivate();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 }

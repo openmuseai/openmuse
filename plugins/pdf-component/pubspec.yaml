@@ -21,3 +21,6 @@ dev_dependencies:
 dependency_overrides:
   pdfium_dart:
     path: ../../../pdf-product/sdk/third_party/pdfium_dart
+
+flutter:
+  uses-material-design: true

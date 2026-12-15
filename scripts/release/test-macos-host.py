@@ -27,6 +27,10 @@ def main():
                     f'{prefix}_PUBLIC_KEY': str(directory / 'public.pem'),
                     f'{prefix}_KEY_ID': identity['keyId'],
                     f'{prefix}_VERSION': identity['version']})
+    fixture = Path(env.get('PDF_PRODUCT_EDITABLE_FIXTURE', ''))
+    if not fixture.is_file():
+        raise SystemExit('Set PDF_PRODUCT_EDITABLE_FIXTURE to an editable two-page PDF')
+    env['PDF_PRODUCT_EDITABLE_FIXTURE'] = str(fixture.resolve())
     office = ROOT.parent / 'ioffice'
     flutter = Path(subprocess.check_output(['which', 'flutter'], text=True).strip()).resolve().parents[1]
     env.update(
@@ -36,6 +40,7 @@ def main():
         WORD_CORE_CJK_FONT='/System/Library/Fonts/Supplemental/Arial Unicode.ttf',
         WORD_CORE_FFI=str(office / 'samples/docx-mvp-render/native/target/aarch64-apple-darwin/release/libword_core_ffi.dylib'),
         OPENMUSE_GRIDCRAFT_DYLIB=str(office / 'samples/libs/spreadsheet/gridcraft_bridge/target/release/libopenmuse_gridcraft_bridge.dylib'),
+        KSP_PDFIUM_VIEWER_DYLIB=str(ROOT.parent / 'pdf-product/sdk/assets/native/libpdfium.dylib'),
         KSP_MAC_EDIT_DYLIB=str(ROOT.parent / 'pdf-product/sdk/assets/native/libkspfreetext.dylib'),
         OPENMUSE_SAMPLE_DOCX=str(office / 'samples/docx-mvp-render/flutter/assets/hello.docx'),
         OPENMUSE_SAMPLE_PDF=str(office / '.agenticOffice/test-cases/pdf/samples/sample.pdf'),

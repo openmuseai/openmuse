@@ -12,6 +12,14 @@ export GRADLE_USER_HOME="$gradle_home"
 "$repo_root/scripts/build_paired_relay_mobile_artifacts.sh"
 python3 -m unittest discover -s scripts/ci -p test_verify_mobile_package.py
 
+(
+  cd plugins/pdf-component
+  export KSP_MAC_EDIT_DYLIB="$repo_root/../pdf-product/sdk/assets/native/libkspfreetext.dylib"
+  export KSP_PDFIUM_VIEWER_DYLIB="$repo_root/../pdf-product/sdk/assets/native/libpdfium.dylib"
+  flutter pub get --enforce-lockfile
+  flutter analyze --no-pub
+  flutter test --no-pub
+)
 (cd packages/openmuse_host_shell && flutter analyze && flutter test)
 (cd app/openmuse_mobile && flutter analyze)
 "$repo_root/scripts/test_mobile_app.sh"
