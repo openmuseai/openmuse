@@ -73,7 +73,7 @@ void main() {
       );
 
       final fixture = File(
-        '../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/assets/test/editable-two-page.pdf',
+        Platform.environment['PDF_PRODUCT_EDITABLE_FIXTURE']!,
       ).absolute;
       expect(await fixture.exists(), isTrue);
       resource = OpenMuseResource(
@@ -658,7 +658,7 @@ void main() {
         expectedVersion: expectedVersion,
       );
       final fixture = File(
-        '../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/assets/test/editable-two-page.pdf',
+        Platform.environment['PDF_PRODUCT_EDITABLE_FIXTURE']!,
       ).absolute;
       final bytes = await fixture.readAsBytes();
       final record = ResourceRecord(
@@ -757,7 +757,7 @@ void main() {
     final settings = OpenMuseLocalSettings();
     await settings.setGeneratedOutputDirectory(output.path);
     final fixture = File(
-      '../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/assets/test/editable-two-page.pdf',
+      Platform.environment['PDF_PRODUCT_EDITABLE_FIXTURE']!,
     ).absolute;
     final resource = OpenMuseResource(
       uri: fixture.uri,

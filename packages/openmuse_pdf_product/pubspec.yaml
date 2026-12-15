@@ -11,4 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
   pdf_rebuild_flutter:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
+    path: ../../../pdf-product/sdk
+
+dependency_overrides:
+  pdfium_dart:
+    path: ../../../pdf-product/sdk/third_party/pdfium_dart

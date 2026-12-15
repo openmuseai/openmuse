@@ -36,7 +36,7 @@ def main():
         WORD_CORE_CJK_FONT='/System/Library/Fonts/Supplemental/Arial Unicode.ttf',
         WORD_CORE_FFI=str(office / 'samples/docx-mvp-render/native/target/aarch64-apple-darwin/release/libword_core_ffi.dylib'),
         OPENMUSE_GRIDCRAFT_DYLIB=str(office / 'samples/libs/spreadsheet/gridcraft_bridge/target/release/libopenmuse_gridcraft_bridge.dylib'),
-        KSP_MAC_EDIT_DYLIB=str(office / 'koffice/pdf/rebuild/pdf-flutter-app/assets/native/libkspfreetext.dylib'),
+        KSP_MAC_EDIT_DYLIB=str(ROOT.parent / 'pdf-product/sdk/assets/native/libkspfreetext.dylib'),
         OPENMUSE_SAMPLE_DOCX=str(office / 'samples/docx-mvp-render/flutter/assets/hello.docx'),
         OPENMUSE_SAMPLE_PDF=str(office / '.agenticOffice/test-cases/pdf/samples/sample.pdf'),
         OPENMUSE_SAMPLE_DIR=str(ROOT / 'app/openmuse_host/test/fixtures'),

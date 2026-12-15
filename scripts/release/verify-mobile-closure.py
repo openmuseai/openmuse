@@ -10,6 +10,7 @@ import io
 import zlib
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import struct
 import zipfile
@@ -56,6 +57,37 @@ def load_profile(name):
     return value
 
 
+def pdf_profile(platform):
+    # Only the Android alpha and unsigned iOS beta use this SDK composition.
+    prepare = Path(__file__).resolve().parents[1] / 'ci/prepare-pdf-product.py'
+    files = runpy.run_path(str(prepare))['verify']()
+    android = platform == 'android'
+    assets = 'assets/' if android else 'Frameworks/App.framework/'
+    prefix = assets + 'flutter_assets/packages/pdf_rebuild_flutter/'
+    native = 'lib/arm64-v8a/' if android else 'Frameworks/'
+    source = 'platform/android/arm64-v8a/' if android else 'platform/ios-device/'
+    pinned = {prefix + name: digest for name, digest in files.items()
+              if name.startswith(('assets/product/', 'assets/licenses/', 'assets/fonts/'))}
+    for lib in (['libpdfium.so', 'libkspfreetext.so'] if android else
+                ['libpdfium.dylib', 'libksp_product.dylib']):
+        pinned[native + lib] = files[source + lib]
+    return dict(pdfFiles=pinned, allowedHostIdentifiers=[], bundledArtifacts={},
+                pdfMetadata={assets + 'flutter_assets/' + name for name in
+                             ['AssetManifest.bin', 'AssetManifest.json', 'NOTICES.Z',
+                              'NOTICES.Z!/expanded', 'FontManifest.json']} |
+                            ({'lib/arm64-v8a/libapp.so'} if android else
+                             {'Frameworks/App.framework/App'}))
+
+
+def invalid_name(name, profile):
+    if profile and 'pdfFiles' in profile:
+        if name.endswith(('.dart', '.dill', '.rs', '.cpp', '.h', '.map', 'kernel_blob.bin')):
+            return True
+        if name in profile['pdfFiles']:
+            return False
+    return bool(forbidden_matches(name.encode(), profile))
+
+
 def forbidden_matches(data, profile=None, approved_bundle=False):
     normalized = data.replace(b'\x00', b'')
     if profile:
@@ -81,7 +113,20 @@ def inspect_payload(name, data, depth=0, budget=None, profile=None, approved_bun
                     return [name + ': reviewed bundled artifact SHA-256 mismatch']
                 approved_bundle = True
     # UTF-16 strings appear in Android XML/DEX resources and native metadata.
+    if profile and 'pdfFiles' in profile:
+        digest = profile['pdfFiles'].get(name)
+        if digest:
+            if hashlib.sha256(data).hexdigest() != digest:
+                return [name + ': PDF product SHA-256 mismatch']
+            return []
+        if invalid_name(name, profile):
+            bad.append(name)
     matches = forbidden_matches(data, profile, approved_bundle)
+    if profile and name in profile.get('pdfMetadata', ()):
+        # Flutter includes package identifiers in AOT, manifests and notices.
+        matches = [m for m in matches if m not in {'pdf_rebuild', 'pdfrx', 'pdfium', 'kspfreetext'}]
+        if b'pdfium_flutter' in data.replace(b'\x00', b'').lower():
+            matches.append('pdfium_flutter')
     if matches:
         bad.append(name + ': ' + ', '.join(matches))
     if data.startswith(b'PK\x03\x04'):
@@ -112,7 +157,7 @@ def verify(path, profile=None):
         bad = sorted(name for name in names if name in FORBIDDEN_PACKAGES or FORBIDDEN.search(name))
     elif path.is_dir():
         artifact_names = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file()]
-        bad = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file() and forbidden_matches(str(p.relative_to(path)).encode(), profile)]
+        bad = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file() and invalid_name(str(p.relative_to(path)), profile)]
         for file in path.rglob('*'):
             if file.is_file():
                 bad.extend(inspect_payload(str(file.relative_to(path)), file.read_bytes(), profile=profile))
@@ -123,7 +168,7 @@ def verify(path, profile=None):
     else:
         with zipfile.ZipFile(path) as archive:
             artifact_names = archive.namelist()
-            bad = [name for name in archive.namelist() if forbidden_matches(name.encode(), profile)]
+            bad = [name for name in archive.namelist() if invalid_name(name, profile)]
             for item in archive.infolist():
                 if not item.is_dir():
                     bad.extend(inspect_payload(item.filename, archive.read(item), profile=profile))
@@ -160,6 +205,9 @@ def verify(path, profile=None):
                 native_count += 1
             print(f'Android ELF load-segment alignment: PASS ({native_count} arm64 libraries)')
     if profile and artifact_names is not None:
+        for name in profile.get('pdfFiles', {}):
+            if artifact_names.count(name) != 1:
+                bad.append('Missing or duplicate PDF product file: ' + name)
         for suffix in profile['bundledArtifacts']:
             if sum(name == suffix or name.endswith('/' + suffix) for name in artifact_names) != 1:
                 bad.append('Missing or duplicate reviewed bundled artifact: ' + suffix)
@@ -171,6 +219,8 @@ def verify(path, profile=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('artifact', type=Path)
-    parser.add_argument('--profile', choices=['mobile-1.0.3'])
+    composition = parser.add_mutually_exclusive_group()
+    composition.add_argument('--pdf-product', choices=['android', 'ios'])
+    composition.add_argument('--profile', choices=['mobile-1.0.3'])
     args = parser.parse_args()
-    verify(args.artifact, load_profile(args.profile))
+    verify(args.artifact, pdf_profile(args.pdf_product) if args.pdf_product else load_profile(args.profile))

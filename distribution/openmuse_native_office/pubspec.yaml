@@ -24,7 +24,7 @@ dependencies:
   spreadsheet_editor:
     path: ../../../ioffice/samples/libs/spreadsheet/spreadsheet_editor
   pdf_rebuild_flutter:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app
+    path: ../../../pdf-product/sdk
   crypto: ^3.0.6
   file_picker: ^10.3.10
   path: ^1.9.1
@@ -38,6 +38,6 @@ dependency_overrides:
   word_render:
     path: ../../../ioffice/samples/libs/word/word_render
   pdfrx:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfrx
+    path: ../../../pdf-product/sdk/third_party/pdfrx
   pdfium_dart:
-    path: ../../../ioffice/koffice/pdf/rebuild/pdf-flutter-app/third_party/pdfium_dart
+    path: ../../../pdf-product/sdk/third_party/pdfium_dart

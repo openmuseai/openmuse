@@ -576,6 +576,39 @@ final class ResourceCenterController extends ChangeNotifier {
       onOpened: (record) => unawaited(this.opened(record, choice.key)),
       onChanged: (record) => unawaited(hub.refreshRecord(record)),
     );
+    final destination = hub.visibleProviders
+        .where((p) => p.source.local && p.available && p.source.canCreate)
+        .firstOrNull;
+    if (destination != null &&
+        session.allowEditing &&
+        choice.plugin.descriptor.permissions.contains(
+          'filesystem.workspace.write',
+        )) {
+      session.saveCopyContent = (name, bytes) async {
+        final id = choice.plugin.descriptor.id;
+        if (!session.isPresentationActive ||
+            registry.stateOf(id) != OpenMusePluginState.active ||
+            !identical(registry.plugin(id), choice.plugin) ||
+            !hub.visibleProviders.contains(destination) ||
+            !destination.available ||
+            !destination.source.canCreate) {
+          throw const ResourceFailure('DENIED');
+        }
+        final copy = await destination.create(
+          parentRef: 'root',
+          name: checkedName(name),
+          mediaType: session.record.mediaType,
+          bytes: bytes,
+          idempotencyKey: resourceOperationKey('editor-copy'),
+          access: hub.access(
+            'editor-copy:$id',
+            operations: {ResourceOperation.create},
+          ),
+        );
+        if (session.isPresentationActive) await hub.refreshRecord(copy);
+        return copy;
+      };
+    }
     _editorSessions.add(session);
     unawaited(session.released.then((_) => _editorSessions.remove(session)));
     return session;

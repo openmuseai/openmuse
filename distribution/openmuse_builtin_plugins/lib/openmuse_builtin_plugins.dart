@@ -1,5 +1,6 @@
 library;
 
+import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'package:openmuse_smart_document_plugins/openmuse_smart_document_plugins.dart';
 
 import 'package:openmuse_client_plugins/openmuse_client_plugins.dart';
@@ -27,6 +28,7 @@ List<OpenMusePlugin> createOpenMuseBuiltInPlugins({
   OpenMuseHelixPlugin(),
   OpenMuseCliPlugin(),
   OpenMusePluginMarket(nativeEditorBuilder: nativeMcpEditorBuilder),
+  if (OpenMusePdfComponent.supported) OpenMusePdfComponent(),
   OpenMuseFileViewerPlugin(),
   OpenMuseDshPlugin(
     supervisor: dshSupervisor,

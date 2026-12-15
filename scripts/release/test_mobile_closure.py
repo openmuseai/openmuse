@@ -15,6 +15,20 @@ spec.loader.exec_module(closure)
 
 
 class MobileClosureTests(unittest.TestCase):
+    def test_pdf_sdk_allows_only_pinned_files_and_never_flutter_sources(self):
+        name = 'Frameworks/libpdfium.dylib'
+        data = b'pdfium'
+        profile = dict(pdfFiles={name: hashlib.sha256(data).hexdigest()},
+                       pdfMetadata={'lib/arm64-v8a/libapp.so'},
+                       bundledArtifacts={}, allowedHostIdentifiers=[])
+        self.assertFalse(closure.inspect_payload(name, data, profile=profile))
+        self.assertTrue(closure.inspect_payload(name, data + b'x', profile=profile))
+        self.assertTrue(closure.inspect_payload('other.so', data, profile=profile))
+        for path in ['lib/foo.dart', 'app.dill', 'assets/kernel_blob.bin', 'lib/core.cpp']:
+            self.assertTrue(closure.inspect_payload(path, b'x', profile=profile))
+        for marker in [b'pdfium_flutter', b'word_core', b'cn_wps', b'genoffice']:
+            self.assertTrue(closure.inspect_payload('lib/arm64-v8a/libapp.so', marker, profile=profile))
+
     def test_neutral_file_name_does_not_hide_implementation(self):
         self.assertTrue(closure.inspect_payload('libapp.so', b'package:openmuse_siyuan_client/view.dart'))
         self.assertTrue(closure.inspect_payload('classes.dex', 'GenOffice'.encode('utf-16le')))

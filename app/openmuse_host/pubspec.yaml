@@ -97,3 +97,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/licenses/
+
+dependency_overrides:
+  pdfium_dart:
+    path: ../../../pdf-product/sdk/third_party/pdfium_dart

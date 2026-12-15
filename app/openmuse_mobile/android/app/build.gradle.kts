@@ -33,6 +33,7 @@ android {
 
     sourceSets.getByName("main").jniLibs.setSrcDirs(listOf(
         rootProject.file("../../../target/paired-relay/android"),
+        rootProject.file("../../../target/pdf-product-mobile/android"),
     ))
 
     // OpenMuse's paired bridge currently ships only arm64. Some
@@ -40,6 +41,7 @@ android {
     // package advertises ABIs that cannot launch the complete application.
     packaging {
         jniLibs {
+            keepDebugSymbols += setOf("**/libkspfreetext.so", "**/libpdfium.so")
             excludes += setOf("**/armeabi-v7a/**", "**/x86_64/**", "**/x86/**")
         }
     }
@@ -84,9 +86,19 @@ val verifyOpenMusePairedNative by tasks.registering {
     }
 }
 
+val verifyOpenMusePdfNative by tasks.registering(Exec::class) {
+    val script = rootProject.file("../../../scripts/release/verify-android-16k.py")
+    val native = rootProject.file("../../../target/pdf-product-mobile/android")
+    inputs.files(script, native.resolve("arm64-v8a/libkspfreetext.so"), native.resolve("arm64-v8a/libpdfium.so"))
+    val report = native.resolve("16k-verification.json")
+    outputs.file(report)
+    commandLine("python3", script.absolutePath, native.absolutePath, "--output", report.absolutePath)
+}
+
 tasks.named("preBuild").configure {
     dependsOn(
         verifyOpenMusePairedNative,
+        verifyOpenMusePdfNative,
     )
 }
 

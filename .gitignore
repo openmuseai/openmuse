@@ -190,3 +190,8 @@ id_rsa.pub
 # Internal authentication design and acceptance material.
 /plugins/auth-gotrue/doc/
 /scripts/ci/verify_ux104.dart
+
+# Verified PDF runtime staged by scripts/ci/prepare-pdf-product.py
+/app/openmuse_web/web/ksp_product.mjs
+/app/openmuse_web/web/ksp_product.wasm
+/app/openmuse_web/web/ksp_product_bridge.mjs

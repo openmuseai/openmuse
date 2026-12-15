@@ -1,0 +1,23 @@
+name: openmuse_pdf_component
+publish_to: none
+version: 1.0.4
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  openmuse_plugin_sdk:
+    path: ../../packages/openmuse_plugin_sdk
+  openmuse_pdf_product:
+    path: ../../packages/openmuse_pdf_product
+  pdf_rebuild_flutter:
+    path: ../../../pdf-product/sdk
+  openmuse_i18n:
+    path: ../../packages/openmuse_i18n
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+dependency_overrides:
+  pdfium_dart:
+    path: ../../../pdf-product/sdk/third_party/pdfium_dart

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Verify the sibling PDF SDK and stage only the platform runtime files."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+SDK = ROOT.parent / 'pdf-product' / 'sdk'
+
+
+def require(condition, reason):
+    if not condition:
+        raise SystemExit('Invalid PDF product: ' + reason)
+
+
+def verify():
+    pin = json.loads((ROOT / 'config/pdf-product.json').read_bytes())
+    commit = subprocess.check_output(['git', '-C', str(SDK), 'rev-parse', 'HEAD'], text=True).strip()
+    require(commit == pin['commit'], 'unexpected revision')
+    manifest = SDK / 'manifest.json'
+    require(not manifest.is_symlink(), 'manifest link')
+    data = manifest.read_bytes()
+    require(hashlib.sha256(data).hexdigest() == pin['manifestSha256'], 'manifest digest')
+    spec = json.loads(data)
+    require((spec['version'], spec['abi'], spec['editAbi']) == (pin['version'], 3, 6), 'ABI')
+    files = spec['files']
+    for path in SDK.rglob('*'):
+        name = path.relative_to(SDK).as_posix()
+        if name.split('/')[0] in {'.dart_tool', 'build', '.flutter-plugins-dependencies',
+                                  'pubspec.lock', 'manifest.json', '.gitattributes'}:
+            continue
+        require(not path.is_symlink() and (path.is_dir() or name in files), name)
+    for name, digest in files.items():
+        path = SDK / name
+        require(path.resolve().is_relative_to(SDK.resolve()) and path.is_file(), name)
+        require(path.suffix not in {'.rs', '.h', '.cpp', '.c', '.dill', '.map', '.a'}, name)
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == digest, name)
+    return files
+
+
+def main():
+    files = verify()
+    for name, digest in files.items():
+        if not name.startswith('platform/'):
+            continue
+        platform, relative = name.split('/', 2)[1:]
+        if platform == 'web':
+            target = ROOT / 'app/openmuse_web/web' / relative
+        else:
+            target = ROOT / 'target/pdf-product-mobile' / platform / relative
+        data = (SDK / name).read_bytes()
+        require(hashlib.sha256(data).hexdigest() == digest, name)
+        require(target.resolve() == target, 'linked output')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    print(f'PDF product ABI 3 / edit ABI 6 verified ({len(files)} files)')
+
+
+if __name__ == '__main__':
+    main()

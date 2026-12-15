@@ -53,7 +53,7 @@ grep -q '_openmuse_paired_channel_seal' <<<"$native_symbols"
 grep -q '_openmuse_paired_channel_open' <<<"$native_symbols"
 grep -q '_openmuse_paired_native_handle_close' <<<"$native_symbols"
 
-python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$app"
+python3 "$repo_root/scripts/release/verify-mobile-closure.py" --pdf-product ios "$app"
 
 if codesign --verify --deep --strict "$app" 2>"$evidence_dir/codesign.txt"; then
   echo "The no-codesign artifact unexpectedly has a valid signature" >&2

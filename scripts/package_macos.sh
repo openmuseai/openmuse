@@ -245,7 +245,7 @@ fi
 
 if (( pdf_selected )); then
   pdf_native_assets="$app_path/Contents/Frameworks/App.framework/Resources/flutter_assets/packages/pdf_rebuild_flutter/assets/native"
-  for library in libkspfreetext.dylib libpdfium.dylib libpdfium_viewer.dylib; do
+  for library in libkspfreetext.dylib libpdfium.dylib; do
     require_component_file PDF "$pdf_native_assets/$library"
   done
 fi
