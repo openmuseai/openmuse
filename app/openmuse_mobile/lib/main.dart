@@ -1,3 +1,4 @@
+import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'host/bundled_mcp_packages.dart';
 import 'legacy_plugin_notice.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
@@ -467,6 +468,7 @@ final class OpenMuseMobileApplicationState
     ),
     OpenMuseResourceNotesPlugin(),
     ...createNativeSmartDocumentPlugins(cloudDocuments: widget.smartDocuments),
+    OpenMusePdfComponent(),
     _fileViewer,
   ];
   late final OpenMuseRemoteWorkbenchPlugin _workbench;

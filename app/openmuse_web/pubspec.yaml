@@ -5,6 +5,9 @@ publish_to: none
 environment:
   sdk: ^3.12.2
 dependencies:
+  openmuse_pdf_component:
+    path: ../../plugins/pdf-component
+  file_picker: ^10.3.10
   openmuse_remote_agent_frontend:
     path: ../../packages/openmuse_remote_agent_frontend
   muse_dsh_conversation_core:

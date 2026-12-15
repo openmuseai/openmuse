@@ -16,6 +16,7 @@ import openmuse_file_viewer
 import openmuse_native_text_gate
 import openmuse_resource_clipboard
 import package_info_plus
+import pdfium_flutter
 import url_launcher_macos
 import webview_flutter_wkwebview
 import window_to_front
@@ -32,6 +33,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   OpenMuseNativeTextPlugin.register(with: registry.registrar(forPlugin: "OpenMuseNativeTextPlugin"))
   ResourceClipboardPlugin.register(with: registry.registrar(forPlugin: "ResourceClipboardPlugin"))
   FPPPackageInfoPlusPlugin.register(with: registry.registrar(forPlugin: "FPPPackageInfoPlusPlugin"))
+  PDFiumFlutterPlugin.register(with: registry.registrar(forPlugin: "PDFiumFlutterPlugin"))
   UrlLauncherPlugin.register(with: registry.registrar(forPlugin: "UrlLauncherPlugin"))
   WebViewFlutterPlugin.register(with: registry.registrar(forPlugin: "WebViewFlutterPlugin"))
   WindowToFrontPlugin.register(with: registry.registrar(forPlugin: "WindowToFrontPlugin"))
