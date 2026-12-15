@@ -593,6 +593,8 @@ final class OpenMuseStrings {
   String commonLegalTermsDetail() => format("common.legalTermsDetail");
   String commonLegalTitle() => format("common.legalTitle");
   String commonLegalWorkspace() => format("common.legalWorkspace");
+  String commonManagedSessionReserve({required Object? points}) =>
+      format("common.managed.session.reserve", {"points": points});
   String commonNoMatchingModels() => format("common.noMatchingModels");
   String commonOffline() => format("common.offline");
   String commonPermissionMode() => format("common.permissionMode");
@@ -676,6 +678,21 @@ final class OpenMuseStrings {
   String dshFullFrontend() => format("dsh.fullFrontend");
   String dshGoal() => format("dsh.goal");
   String dshInput() => format("dsh.input");
+  String dshManagedConsent({required Object? points}) =>
+      format("dsh.managed.consent", {"points": points});
+  String dshManagedDisabled() => format("dsh.managed.disabled");
+  String dshManagedEnable() => format("dsh.managed.enable");
+  String dshManagedSignIn() => format("dsh.managed.signIn");
+  String dshManagedUnavailable() => format("dsh.managed.unavailable");
+  String dshManagedWallet({
+    required Object? plan,
+    required Object? available,
+    required Object? reserved,
+  }) => format("dsh.managed.wallet", {
+    "plan": plan,
+    "available": available,
+    "reserved": reserved,
+  });
   String dshMoreFileActions({required Object? name}) =>
       format("dsh.moreFileActions", {"name": name});
   String dshNewFile() => format("dsh.newFile");

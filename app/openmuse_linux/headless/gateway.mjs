@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
@@ -11,6 +11,8 @@ import { projectAgentFrame, artifactRefs } from './task-events.mjs';
 import { OpenSandboxProvider } from './provider.mjs';
 
 const prefix = '/api/openmuse/remote-agent/v1';
+const platformPublic = '/api/muse/model-platform/v1';
+const platformPrivate = '/internal/model-platform/v1';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ref = /^[0-9a-f]{64}$/;
 const writeRoles = new Set(['Owner', 'Member', 1, 2]);
@@ -55,21 +57,16 @@ async function hostAvailableMiB() {
 }
 
 export function createGateway(config, provider = new OpenSandboxProvider(config.provider), availableMemory = hostAvailableMiB) {
-  const { cloudOrigin, sharedOrigin, issuerToken, brokerOrigin, modelOrigin, modelKey, modelProtocol,
-    endpointOrigins = [], allowedOrigins = [], allowedSubjects, modelRecipient,
+  const { cloudOrigin, sharedOrigin, issuerToken, brokerOrigin, modelPlatformOrigin, modelPlatformPoolToken,
+    endpointOrigins = [], allowedOrigins = [], allowedSubjects,
     maxLeases = 2, ttlSeconds = 900 } = config;
-  for (const value of [cloudOrigin, sharedOrigin, brokerOrigin, modelOrigin, ...endpointOrigins, ...allowedOrigins]) {
+  for (const value of [cloudOrigin, sharedOrigin, brokerOrigin, modelPlatformOrigin, ...endpointOrigins, ...allowedOrigins]) {
     const url = new URL(value);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash || url.search) throw Error('GATEWAY_URL_INVALID');
   }
-  const opencodeGo = modelProtocol === 'opencode-go';
-  const goOrigin = 'https://opencode.ai/zen/go/v1';
-  if (modelProtocol !== undefined && (!opencodeGo || modelOrigin !== goOrigin || !config.modelId)) {
-    throw Error('GATEWAY_MODEL_PROTOCOL_INVALID');
-  }
-  if (typeof modelRecipient !== 'string' || !modelRecipient.trim() || modelRecipient.length > 100 ||
-      !modelKey || issuerToken?.length < 32 || !issuerToken || !endpointOrigins.length ||
-      (config.modelId && !/^[a-z0-9][a-z0-9.-]{0,63}$/.test(config.modelId)) ||
+  const platformUrl = new URL(modelPlatformOrigin);
+  if (platformUrl.pathname !== '/' || !modelPlatformPoolToken || modelPlatformPoolToken.length < 32 ||
+      issuerToken?.length < 32 || !issuerToken || !endpointOrigins.length ||
       !Number.isInteger(maxLeases) || maxLeases < 1 || maxLeases > 8 ||
       !Number.isInteger(ttlSeconds) || ttlSeconds < 60 || ttlSeconds > 900 ||
       (config.hostMemoryReserveMiB !== undefined && (!Number.isInteger(config.hostMemoryReserveMiB) ||
@@ -78,12 +75,14 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
 
   const tasks = new TaskStore(config.taskDatabase);
   const leases = new Map();
-  const allocating = new Set();
+  const allocating = new Map();
+  let closing = false;
   const modelLeases = new Map();
   let artifactDownloads = 0;
 
   async function account(req) {
-    const headers = { authorization: 'Bearer ' + auth(req) };
+    const userToken = auth(req);
+    const headers = { authorization: 'Bearer ' + userToken };
     const userResponse = await forward(target(cloudOrigin, '/gotrue/user'), { headers });
     if ([401, 403].includes(userResponse.status)) throw new HttpError(401, 'UNAUTHENTICATED');
     if (!userResponse.ok) throw new HttpError(502, 'ACCOUNT_UNAVAILABLE');
@@ -98,7 +97,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
     if (envelope.code !== 0 || !Array.isArray(envelope.data)) throw new HttpError(502, 'WORKSPACE_UNAVAILABLE');
     const workspaces = envelope.data.filter(item => uuid.test(item?.workspace_id) && writeRoles.has(item.role) &&
       typeof item.workspace_name === 'string').map(item => ({ id: item.workspace_id.toLowerCase(), title: item.workspace_name }));
-    return { subject, workspaces };
+    return { subject, workspaces, userToken };
   }
 
   async function shared(path, input, release = false) {
@@ -106,9 +105,57 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
       method: 'POST', headers: { authorization: 'Bearer ' + issuerToken, ...jsonHeaders },
       body: JSON.stringify(input),
     });
-    if (release && response.status === 404) return;
+    if (release && (response.status === 404 || response.ok)) { await response.body?.cancel(); return; }
     if (!response.ok) throw new HttpError(502, 'SHARED_RUNTIME_UNAVAILABLE');
     return response.json();
+  }
+
+  async function platform(path, { token, payload, key, pool = false, noContent = false } = {}) {
+    const response = await forward(target(modelPlatformOrigin, path), {
+      method: payload === undefined ? 'GET' : 'POST',
+      headers: { ...jsonHeaders,
+        ...(token && { authorization: 'Bearer ' + token }),
+        ...(key && { 'idempotency-key': key }),
+        ...(pool && { 'x-model-platform-pool': modelPlatformPoolToken }),
+      },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const publicStatuses = [402, 403, 409, 422, 429];
+      const value = await response.json().catch(() => null);
+      const code = value?.code;
+      throw new HttpError(publicStatuses.includes(response.status) ? response.status : 502,
+        typeof code === 'string' && /^[A-Z_]{3,64}$/.test(code) ? code : 'MODEL_PLATFORM_UNAVAILABLE');
+    }
+    return noContent ? undefined : response.json();
+  }
+
+  async function modelQuote(identity) {
+    const options = { token: identity.userToken };
+    const bootstrap = await platform(platformPublic + '/bootstrap', options);
+    if (bootstrap.capability !== 'pilot' || !bootstrap.defaultModelId) return null;
+    const { items } = await platform(platformPublic + '/models', options);
+    const model = items?.find(item => item.id === bootstrap.defaultModelId && item.status === 'available');
+    if (!model || typeof bootstrap.defaultRunMaxMicropoints !== 'string' ||
+        !/^[1-9][0-9]{0,15}$/.test(bootstrap.defaultRunMaxMicropoints) ||
+        !Number.isSafeInteger(model.priceVersion) || !bootstrap.policy?.version ||
+        !/^https?:\/\//.test(bootstrap.policy.noticeUrl ?? '')) return null;
+    return {
+      displayName: model.displayName,
+      modelId: model.id,
+      priceVersion: model.priceVersion,
+      policyVersion: bootstrap.policy.version,
+      noticeUrl: bootstrap.policy.noticeUrl,
+      maxMicropoints: bootstrap.defaultRunMaxMicropoints,
+      outputLimit: model.limits.maxOutputTokens,
+      contextWindow: model.limits.maxContextTokens,
+    };
+  }
+
+  async function closeRun(runId, leaseId, intent) {
+    await platform(platformPrivate + '/runs/' + encodeURIComponent(runId) + '/' + intent, {
+      token: modelPlatformPoolToken, payload: { leaseId }, noContent: true,
+    });
   }
 
   function agentUrl(endpoint, path) {
@@ -121,26 +168,38 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
     return url;
   }
 
-  function release(lease) {
+  // The first close fixes the settlement intent. A retry must never turn a
+  // successful finish into a revocation or repeat a completed side effect.
+  function release(lease, intent = 'revoke') {
     if (lease.cleanup) return lease.cleanup;
-    lease.closed = true;
-    // Cancellation/expiry closes the durable task too. Other devices and the
-    // native conversation must not retain an unfinished turn after the runtime
-    // has been released. The collector may already have recorded this frame.
-    lease.streams.abort();
-    modelLeases.delete(lease.modelToken);
-    lease.cleanup = Promise.allSettled([
-      shared('/internal/v1/leases/' + lease.ref + '/release', {}, true),
-      provider.delete(lease.allocation.sandboxId),
-      Promise.resolve().then(() => {
-        if (lease.taskId && tasks.events(lease.taskId).at(-1)?.method !== 'lease.closed') {
+    if (!lease.pending) {
+      lease.closed = true;
+      lease.streams.abort();
+      modelLeases.delete(lease.modelToken);
+      lease.pending = new Map();
+      lease.pending.set('shared-revocation', () =>
+        shared('/internal/v1/leases/' + lease.ref + '/release', {}, true));
+      if (lease.allocation) {
+        lease.pending.set('sandbox-removal', () => provider.delete(lease.allocation.sandboxId));
+      }
+      if (lease.taskId) lease.pending.set('task-journal', () => {
+        if (tasks.events(lease.taskId).at(-1)?.method !== 'lease.closed') {
           tasks.append(lease.taskId, { method: 'lease.closed' });
         }
-      }),
-    ]).then(results => {
-      if (results.some(result => result.status === 'rejected')) {
+      });
+      if (lease.runId) lease.pending.set('run-release', async () => {
+        if (intent === 'finish') tasks.recordRun(lease.ref, lease.runId, intent);
+        await closeRun(lease.runId, lease.ref, intent);
+        tasks.forgetRun(lease.ref, lease.runId);
+      });
+    }
+    lease.cleanup = Promise.allSettled([...lease.pending].map(async ([name, perform]) => {
+      await perform();
+      lease.pending.delete(name);
+    })).then(() => {
+      if (lease.pending.size) {
         process.stderr.write(JSON.stringify({ event: 'lease.cleanup.pending',
-          failedComponents: results.flatMap((result, index) => result.status === 'rejected' ? [['shared-revocation', 'sandbox-removal', 'task-journal'][index]] : []) }) + '\n');
+          failedComponents: [...lease.pending.keys()] }) + '\n');
         lease.cleanup = undefined;
         throw new HttpError(502, 'LEASE_CLEANUP_PENDING');
       }
@@ -149,25 +208,51 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
     return lease.cleanup;
   }
 
+  for (const row of tasks.interruptedRuns()) {
+    const lease = { ...row, streams: new AbortController() };
+    leases.set(lease.ref, lease);
+    release(lease, row.intent).catch(() => {});
+  }
+
+  function agentClosed(lease, frame) {
+    const normal = ['IDLE_EXPIRED', 'TTL_EXPIRED'].includes(frame.params?.reason);
+    return release(lease, normal ? 'finish' : 'revoke');
+  }
+
+  function checkQuote(input, quote) {
+    const approved = input.managedQuote;
+    if (!quote || input.recipient !== quote.displayName || !approved ||
+        !['modelId', 'policyVersion', 'priceVersion', 'maxMicropoints'].every(field => approved[field] === quote[field])) {
+      throw new HttpError(409, 'MODEL_QUOTE_CHANGED');
+    }
+  }
+
   async function start(identity, input) {
-    if (!input || Object.keys(input).some(key => !['workspaceId', 'recipient', 'taskId'].includes(key)) ||
-        !uuid.test(input.workspaceId) || input.recipient !== modelRecipient) throw new HttpError(400, 'INVALID_CONSENT_OR_WORKSPACE');
+    if (!input || Object.keys(input).some(key => !['workspaceId', 'recipient', 'taskId', 'managedQuote'].includes(key)) ||
+        !uuid.test(input.workspaceId) || typeof input.recipient !== 'string') throw new HttpError(400, 'INVALID_CONSENT_OR_WORKSPACE');
     const workspaceId = input.workspaceId.toLowerCase();
     const task = input.taskId && tasks.get(input.taskId, identity.subject);
     if (input.taskId && (!task || task.workspaceId !== workspaceId)) throw new HttpError(404, 'TASK_NOT_FOUND');
     if (!identity.workspaces.some(workspace => workspace.id === workspaceId)) throw new HttpError(404, 'WORKSPACE_NOT_FOUND');
-    for (const lease of leases.values()) {
-      if (lease.subject !== identity.subject) continue;
-      if (!lease.closed && lease.expiresAtMs > Date.now() && lease.workspaceId === workspaceId && lease.taskId === input.taskId) return lease;
-      if (!lease.closed && lease.expiresAtMs > Date.now()) throw new HttpError(409, 'ACCOUNT_LEASE_LIMIT');
-    }
+    if (closing) throw new HttpError(503, 'GATEWAY_CLOSING');
     if (allocating.has(identity.subject)) throw new HttpError(409, 'AGENT_STARTING');
-    if (allocating.size + leases.size >= maxLeases) throw new HttpError(429, 'CAPACITY_EXCEEDED');
-    allocating.add(identity.subject);
-    let delegated, allocation;
+    const done = Promise.withResolvers();
+    allocating.set(identity.subject, done.promise);
+    let delegated, allocation, opened;
     const modelToken = randomBytes(32).toString('hex');
     const lifetime = new AbortController();
     try {
+      for (const lease of leases.values()) {
+        if (lease.subject !== identity.subject) continue;
+        if (lease.closed || lease.expiresAtMs <= Date.now()) {
+          await release(lease, 'finish');
+          continue;
+        }
+        if (lease.workspaceId !== workspaceId || lease.taskId !== input.taskId) throw new HttpError(409, 'ACCOUNT_LEASE_LIMIT');
+        checkQuote(input, lease.quote);
+        return lease;
+      }
+      if (allocating.size + leases.size > maxLeases) throw new HttpError(429, 'CAPACITY_EXCEEDED');
       if (config.hostMemoryReserveMiB !== undefined) {
         let available;
         try { available = await availableMemory(); } catch { throw new HttpError(503, 'CAPACITY_CHECK_UNAVAILABLE'); }
@@ -178,27 +263,57 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
           throw new HttpError(429, 'CAPACITY_EXCEEDED');
         }
       }
+      const quote = await modelQuote(identity);
+      checkQuote(input, quote);
+      const key = randomUUID();
+      const options = { token: identity.userToken, key };
+      await platform(platformPublic + '/consents', { ...options, payload: { policyVersion: quote.policyVersion } });
+      const activation = await forward(target(modelPlatformOrigin, platformPublic + '/wallet/activate'), {
+        method: 'POST', headers: { authorization: 'Bearer ' + identity.userToken, 'idempotency-key': key },
+      });
+      await activation.body?.cancel();
+      if (!activation.ok) throw new HttpError(502, 'WALLET_UNAVAILABLE');
       const tenantId = createHash('sha256').update('openmuse-agent:' + identity.subject).digest('hex');
       delegated = await shared('/internal/v1/leases', { tenantId, workspaceId, ttlMs: ttlSeconds * 1000 });
       if (!ref.test(delegated.leaseRef) || !ref.test(delegated.capability) || !Number.isSafeInteger(delegated.expiresAtMs)) throw Error('INVALID_DELEGATION');
+      const clientTaskId = randomUUID();
+      const reserve = () => platform(platformPrivate + '/cloud/runs', { ...options, pool: true, payload: {
+        workspaceId, leaseId: delegated.leaseRef,
+        quote: { clientTaskId, modelId: quote.modelId, policyVersion: quote.policyVersion,
+          priceVersion: quote.priceVersion, maxMicropoints: quote.maxMicropoints },
+      } });
+      // A lost response can hide a successful reservation. Reuse both keys.
+      try {
+        opened = await reserve();
+      } catch (error) {
+        if (error instanceof HttpError && error.status !== 502) throw error;
+        opened = await reserve();
+      }
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(opened?.run?.id ?? '')) throw Error('INVALID_RUN');
+      tasks.recordRun(delegated.leaseRef, opened.run.id, 'revoke');
+      if (!opened.grant?.token || !Number.isFinite(Date.parse(opened.grant.expiresAt))) throw Error('INVALID_GRANT');
       modelLeases.set(modelToken, { expiresAtMs: delegated.expiresAtMs, lifetime, requests: 0,
-        active: false, session: randomBytes(16).toString('hex') });
+        runId: opened.run.id, grant: opened.grant, active: false, binding: {
+          workspaceId, clientTaskId, subject: identity.subject, sessionRef: 'pool.' + delegated.leaseRef,
+          leaseId: delegated.leaseRef,
+        } });
       allocation = await provider.create({
         leaseRef: delegated.leaseRef, capability: delegated.capability,
-        sharedEndpoint: config.agentSharedOrigin ?? sharedOrigin, modelEndpoint: brokerOrigin,
-        modelKey: modelToken, modelId: config.modelId, modelProtocol, ttlSeconds,
+        sharedEndpoint: config.agentSharedOrigin ?? sharedOrigin,
+        brokerEndpoint: brokerOrigin, brokerToken: modelToken,
+        modelId: quote.modelId, contextWindow: quote.contextWindow, outputLimit: quote.outputLimit, ttlSeconds,
       });
       const deadline = Math.min(delegated.expiresAtMs, Date.now() + 65000);
       const url = agentUrl(allocation.endpoint, '/health');
       let ready = false;
-      while (!ready && Date.now() < deadline) {
+      while (!closing && !ready && Date.now() < deadline) {
         ready = await forward(url, { headers: allocation.headers }, 1500)
           .then(response => response.ok).catch(() => false);
         if (!ready) await new Promise(resolve => setTimeout(resolve, 250));
       }
       if (!ready) throw new HttpError(503, 'AGENT_START_TIMEOUT');
-      const lease = { ref: delegated.leaseRef, workspaceId, expiresAtMs: delegated.expiresAtMs,
-        subject: identity.subject, modelToken, allocation, streams: lifetime,
+      const lease = { ref: delegated.leaseRef, workspaceId, quote, expiresAtMs: delegated.expiresAtMs,
+        subject: identity.subject, modelToken, allocation, streams: lifetime, runId: opened.run.id,
         capability: delegated.capability, taskId: input.taskId, collectorCursor: 0 };
       leases.set(lease.ref, lease);
       if (lease.taskId) lease.collector = collectTask(lease);
@@ -206,17 +321,17 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
     } catch (error) {
       lifetime.abort();
       modelLeases.delete(modelToken);
-      if (allocation) {
+      if (ref.test(delegated?.leaseRef)) {
+        // A reservation exists before provider.create returns a sandbox ID.
         const orphan = { ref: delegated.leaseRef, workspaceId, expiresAtMs: delegated.expiresAtMs,
-          subject: identity.subject, modelToken, allocation, streams: new AbortController() };
+          subject: identity.subject, modelToken, allocation, streams: lifetime, runId: opened?.run?.id };
         leases.set(orphan.ref, orphan);
         await release(orphan).catch(() => {});
-      } else if (ref.test(delegated?.leaseRef)) {
-        await shared('/internal/v1/leases/' + delegated.leaseRef + '/release', {}, true).catch(() => {});
       }
       throw error;
     } finally {
       allocating.delete(identity.subject);
+      done.resolve();
     }
   }
 
@@ -246,7 +361,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
             if (event.params?.text) for (const secret of [lease.capability, lease.modelToken]) event.params.text = event.params.text.replaceAll(secret, '[redacted]');
             tasks.append(lease.taskId, event);
             if (event.method === 'lease.closed') {
-              await release(lease).catch(() => {});
+              await agentClosed(lease, frame).catch(() => {});
               return;
             }
             if (event.method === 'tool.result') for (const resourceRef of artifactRefs(event.params.text)) {
@@ -345,7 +460,10 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
     }
     const relative = pathname.slice(prefix.length);
     const identity = await account(req);
-    if (req.method === 'GET' && relative === '/workspaces') return send(res, 200, { workspaces: identity.workspaces, recipient: modelRecipient });
+    if (req.method === 'GET' && relative === '/workspaces') {
+      const managedQuote = await modelQuote(identity);
+      return send(res, 200, { workspaces: identity.workspaces, recipient: managedQuote?.displayName ?? null, managedQuote });
+    }
     if (relative === '/tasks' && req.method === 'GET') return send(res, 200, { tasks: tasks.list(identity.subject, identity.workspaces.map(workspace => workspace.id))
       .map(task => ({ ...task, active: !!activeTaskLease(task.id, identity.subject) })) });
     if (relative === '/tasks' && req.method === 'POST') {
@@ -472,7 +590,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
           }
           if (frame.method === 'lease.closed') {
             res.end();
-            release(lease).catch(() => {});
+            agentClosed(lease, frame).catch(() => {});
             break;
           }
         }
@@ -490,37 +608,35 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
   }
 
   async function model(req, res) {
-    const credential = req.headers['x-api-key'] ?? bearer.exec(req.headers.authorization ?? '')?.[1];
+    const credential = bearer.exec(req.headers.authorization ?? '')?.[1];
     const permit = modelLeases.get(credential);
     if (!permit || Date.now() >= permit.expiresAtMs) throw new HttpError(401, 'MODEL_LEASE_EXPIRED');
-    const paths = opencodeGo ? ['/v1/chat/completions'] : ['/v1/messages', '/v1/messages/count_tokens'];
-    if (req.method !== 'POST' || !paths.includes(req.url)) throw new HttpError(404, 'NOT_FOUND');
+    if (req.method !== 'POST' || req.url !== '/v1/chat/completions') throw new HttpError(404, 'NOT_FOUND');
     if (permit.active || permit.requests >= 128) throw new HttpError(429, 'MODEL_QUOTA_EXCEEDED');
     permit.active = true;
     permit.requests++;
     try {
-      const input = await body(req, 2 * 1024 * 1024);
+      const input = await body(req, 128 * 1024);
       if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'INVALID_INPUT');
-      const maxTokens = input.max_completion_tokens ?? input.max_tokens;
-      if (!req.url.endsWith('/count_tokens') && (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 4096)) {
-        throw new HttpError(400, 'MODEL_OUTPUT_LIMIT');
+      if (Date.parse(permit.grant.expiresAt) <= Date.now() + 5000) {
+        permit.grant = await platform(platformPrivate + '/cloud/runs/' + permit.runId + '/refresh', {
+          payload: permit.binding, pool: true,
+        });
       }
-      if (config.modelId && input.model !== config.modelId) throw new HttpError(400, 'MODEL_ID_DENIED');
       const client = new AbortController();
       res.on('close', () => client.abort());
-      const upstream = opencodeGo ? '/chat/completions' : req.url;
-      const upstreamAuth = opencodeGo
-        ? { authorization: 'Bearer ' + modelKey, 'x-opencode-session': permit.session, 'user-agent': 'OpenMuse-DSH/1.0.4' }
-        : { 'x-api-key': modelKey, 'anthropic-version': '2023-06-01' };
-      const response = await forward(target(modelOrigin, upstream), { method: 'POST',
-        signal: AbortSignal.any([permit.lifetime.signal, client.signal, AbortSignal.timeout(Math.min(120000, Math.max(1, permit.expiresAtMs - Date.now())))]),
-        headers: { 'content-type': 'application/json', ...upstreamAuth },
-        body: JSON.stringify(input) });
+      const response = await forward(target(modelPlatformOrigin, platformPrivate + '/inference/openai/v1/chat/completions'), {
+        method: 'POST',
+        signal: AbortSignal.any([permit.lifetime.signal, client.signal, AbortSignal.timeout(115000)]),
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + permit.grant.token },
+        body: JSON.stringify(input),
+      });
       if (!response.ok || !response.body) {
         await response.body?.cancel();
-        throw new HttpError(502, 'MODEL_UNAVAILABLE');
+        const status = [402, 409, 422, 429].includes(response.status) ? response.status : 502;
+        throw new HttpError(status, status === 402 ? 'INSUFFICIENT_POINTS' : 'MODEL_UNAVAILABLE');
       }
-      res.writeHead(200, { 'content-type': response.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': response.headers.get('content-type') ?? 'text/event-stream', 'cache-control': 'no-store' });
       await pipeline(Readable.fromWeb(response.body), res);
     } finally {
       permit.active = false;
@@ -540,16 +656,19 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
   const broker = server(model);
   const sweeper = setInterval(() => {
     for (const lease of leases.values()) {
-      if (lease.closed || lease.expiresAtMs <= Date.now()) release(lease).catch(() => {});
+      if (lease.closed || lease.expiresAtMs <= Date.now()) release(lease, 'finish').catch(() => {});
     }
   }, 5000);
   sweeper.unref();
   return { gateway, broker, async close() {
+    closing = true;
     clearInterval(sweeper);
     gateway.close();
     broker.close();
+    // A pending start can still receive a reservation or a sandbox ID.
+    await Promise.all(allocating.values());
     const active = [...leases.values()];
-    await Promise.allSettled(active.map(release));
+    await Promise.allSettled(active.map(lease => release(lease)));
     await Promise.allSettled(active.map(lease => lease.collector));
     tasks.close();
   } };
@@ -557,6 +676,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const cfg = JSON.parse(await readFile(process.argv[2], 'utf8'));
+  cfg.modelPlatformPoolToken = process.env.OPENMUSE_MODEL_PLATFORM_POOL_TOKEN;
   const service = createGateway(cfg);
   service.gateway.listen(cfg.port, cfg.host ?? '127.0.0.1');
   service.broker.listen(cfg.brokerPort, cfg.brokerHost ?? '127.0.0.1');

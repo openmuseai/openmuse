@@ -113,6 +113,7 @@
     "common.cloudConnectHelp": "如何连接",
     "common.cloudNoDesktop": "暂无在线 Desktop。",
     "common.cloudLoadingDesktop": "正在查找 Desktop…",
-    "common.cloudDesktopError": "暂时无法加载设备，请重新打开。"
+    "common.cloudDesktopError": "暂时无法加载设备，请重新打开。",
+    "common.managed.session.reserve": "本次云电脑会话最多预留 {points} 积分，按实际用量结算。"
   }
 }

@@ -7,6 +7,7 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'dsh_sidecar.dart';
 import 'dsh_web_view.dart';
+import 'managed_model.dart';
 import 'plugin_interaction.dart';
 
 final class DshPanel extends StatefulWidget {
@@ -30,6 +31,27 @@ final class DshPanel extends StatefulWidget {
 
 final class _DshPanelState extends State<DshPanel> {
   int _reloadToken = 0;
+  bool _approving = false;
+  String? _approvalError;
+
+  Future<void> _enableManaged() async {
+    setState(() {
+      _approving = true;
+      _approvalError = null;
+    });
+    try {
+      await widget.supervisor.approveManagedModel();
+    } on Object catch (error) {
+      if (mounted)
+        setState(
+          () => _approvalError = error is ManagedModelFailure
+              ? error.code
+              : 'MODEL_SERVICE_UNAVAILABLE',
+        );
+    } finally {
+      if (mounted) setState(() => _approving = false);
+    }
+  }
 
   @override
   void initState() {
@@ -80,6 +102,17 @@ final class _DshPanelState extends State<DshPanel> {
           children: [
             Column(
               children: [
+                if (widget.supervisor.managedWallet case final wallet?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 42, 8),
+                    child: Text(
+                      stringsOf(context).dshManagedWallet(
+                        plan: wallet.plan,
+                        available: displayManagedPoints(wallet.available),
+                        reserved: displayManagedPoints(wallet.reserved),
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: !widget.supervisor.aiSharingAllowed
                       ? Center(
@@ -118,6 +151,14 @@ final class _DshPanelState extends State<DshPanel> {
                             ),
                           ),
                         )
+                      : widget.supervisor.managedQuote != null &&
+                            !widget.supervisor.managedApproved
+                      ? _ManagedConsent(
+                          quote: widget.supervisor.managedQuote!,
+                          busy: _approving,
+                          error: _approvalError,
+                          approve: _enableManaged,
+                        )
                       : _PanelBody(
                           supervisor: widget.supervisor,
                           activeMountPath: widget.activeMount.value,
@@ -141,6 +182,54 @@ final class _DshPanelState extends State<DshPanel> {
     } catch (_) {
       // State and redacted diagnostics remain inside the plugin panel.
     }
+  }
+}
+
+final class _ManagedConsent extends StatelessWidget {
+  const _ManagedConsent({
+    required this.quote,
+    required this.busy,
+    required this.error,
+    required this.approve,
+  });
+  final ManagedQuote quote;
+  final bool busy;
+  final String? error;
+  final VoidCallback approve;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = stringsOf(context);
+    final points = displayManagedPoints(quote.budget);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(quote.title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Text(strings.dshManagedConsent(points: points)),
+              const SizedBox(height: 8),
+              SelectableText(quote.notice.toString()),
+              if (error != null) ...[
+                const SizedBox(height: 8),
+                Text(strings.dshManagedUnavailable()),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const ValueKey('enable-managed-ai'),
+                onPressed: busy ? null : approve,
+                child: Text(strings.dshManagedEnable()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -207,7 +296,8 @@ final class _PanelBody extends StatelessWidget {
               ),
               const SizedBox(height: 7),
               Text(
-                _friendlyError(supervisor.lastError) ?? 'DSH sidecar 未能自动启动。',
+                _friendlyError(context, supervisor.lastError) ??
+                    'DSH sidecar 未能自动启动。',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
@@ -232,8 +322,14 @@ final class _PanelBody extends StatelessWidget {
   }
 }
 
-String? _friendlyError(Object? error) {
+String? _friendlyError(BuildContext context, Object? error) {
   if (error == null) return null;
+  if (error is ManagedModelFailure)
+    return switch (error.code) {
+      'SIGN_IN_REQUIRED' => stringsOf(context).dshManagedSignIn(),
+      'MODEL_DISABLED' => stringsOf(context).dshManagedDisabled(),
+      _ => stringsOf(context).dshManagedUnavailable(),
+    };
   return error.toString().replaceFirst(
     RegExp(r'^(Bad state|StateError):\s*'),
     '',

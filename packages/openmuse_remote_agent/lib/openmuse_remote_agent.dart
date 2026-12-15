@@ -98,6 +98,7 @@ final class RemoteAgentController extends ChangeNotifier {
   final _input = TextEditingController();
   List<({String id, String title})> _workspaces = [];
   String? _selected, _recipient, _lease, _task;
+  Map<String, dynamic>? _managedQuote;
   List<Map<String, dynamic>> _tasks = [];
   final _records = <Map<String, dynamic>>[];
   final _drafts = <String, String>{};
@@ -127,6 +128,8 @@ final class RemoteAgentController extends ChangeNotifier {
   String? get selectedWorkspace => _selected;
   String? get selectedTask => _task;
   String? get recipient => _recipient;
+  String? get budgetMicropoints => _managedQuote?['maxMicropoints'] as String?;
+  String? get modelNotice => _managedQuote?['noticeUrl'] as String?;
   int? get status => _status;
   bool get loading => _loading || _switching;
   bool get sending => _sending;
@@ -338,7 +341,8 @@ final class RemoteAgentController extends ChangeNotifier {
             : workspaces.length == 1
             ? workspaces.single.id
             : null;
-        _recipient = data['recipient'] as String;
+        _recipient = data['recipient'] as String?;
+        _managedQuote = data['managedQuote'] as Map<String, dynamic>?;
         _selected ??= workspaces.isEmpty ? null : workspaces.first.id;
       });
       await _loadTasks();
@@ -402,6 +406,7 @@ final class RemoteAgentController extends ChangeNotifier {
       if (approvalEpoch != _approvalEpoch) return false;
       var lease = _lease;
       if (lease == null) {
+        final approvedQuote = _managedQuote;
         if (!await _consent(recipient) || !mounted) return false;
         // Reconcile the transcript before opening another runtime. A closed
         // runtime can append its final event after our last SSE cursor; replaying
@@ -418,10 +423,23 @@ final class RemoteAgentController extends ChangeNotifier {
             ..addAll(history);
           _cursor = _lastSequence(history);
         });
+        if (approvalEpoch != _approvalEpoch ||
+            !identical(approvedQuote, _managedQuote))
+          return false;
         final value = await _api.json(_client, 'POST', '/leases', {
           'workspaceId': workspace,
           'recipient': recipient,
           'taskId': _task,
+          if (approvedQuote case final quote?)
+            'managedQuote': {
+              for (final field in [
+                'modelId',
+                'policyVersion',
+                'priceVersion',
+                'maxMicropoints',
+              ])
+                field: quote[field],
+            },
         });
         lease = value['leaseRef'] as String;
         if (!mounted) {
@@ -480,6 +498,22 @@ final class RemoteAgentController extends ChangeNotifier {
     } on Object catch (error) {
       if (!mounted) return false;
       final status = error is _Failure ? error.status : 0;
+      if (!accepted &&
+          status == 409 &&
+          attemptedLease == null &&
+          _managedQuote != null) {
+        try {
+          final latest = await _api.json(_client, 'GET', '/workspaces');
+          if (mounted && approvalEpoch == _approvalEpoch) {
+            setState(() {
+              _recipient = latest['recipient'] as String?;
+              _managedQuote = latest['managedQuote'] as Map<String, dynamic>?;
+            });
+          }
+        } on Object {
+          // Preserve the current draft and show the conflict through the existing status.
+        }
+      }
       if (!accepted &&
           retryExpiredLease &&
           attemptedLease != null &&
@@ -893,15 +927,37 @@ final class RemoteAgentController extends ChangeNotifier {
 
 Future<bool> approveRemoteAgentSend(
   BuildContext context,
-  String recipient,
-) async {
+  String recipient, {
+  String? budgetMicropoints,
+  String? noticeUrl,
+}) async {
   final s = stringsOf(context);
+  if (budgetMicropoints != null &&
+      !RegExp(r'^[1-9][0-9]{0,15}$').hasMatch(budgetMicropoints)) {
+    return false;
+  }
+  final digits = budgetMicropoints?.padLeft(7, '0');
+  final points = digits == null
+      ? null
+      : '${digits.substring(0, digits.length - 6)}.${digits.substring(digits.length - 6)}';
   return await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
           title: Text(s.commonRemoteAgentConsentTitle()),
-          content: Text(
-            s.commonRemoteAgentConsentMessage(recipient: recipient),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.commonRemoteAgentConsentMessage(recipient: recipient)),
+              if (points case final value?) ...[
+                const SizedBox(height: 12),
+                Text(s.commonManagedSessionReserve(points: value)),
+              ],
+              if (noticeUrl case final url?) ...[
+                const SizedBox(height: 8),
+                SelectableText(url),
+              ],
+            ],
           ),
           actions: [
             TextButton(
@@ -1015,8 +1071,12 @@ final class _RemoteAgentConversationState
             onSend: (text, {mode = 'queue'}) async {
               final sent = await controller.send(
                 text,
-                approve: (recipient) =>
-                    approveRemoteAgentSend(context, recipient),
+                approve: (recipient) => approveRemoteAgentSend(
+                  context,
+                  recipient,
+                  budgetMicropoints: controller.budgetMicropoints,
+                  noticeUrl: controller.modelNotice,
+                ),
               );
               if (!sent) throw const DshSendDeclined();
             },

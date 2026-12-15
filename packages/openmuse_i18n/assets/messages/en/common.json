@@ -113,6 +113,7 @@
     "common.cloudConnectHelp": "How to connect",
     "common.cloudNoDesktop": "No desktops online.",
     "common.cloudLoadingDesktop": "Looking for desktops…",
-    "common.cloudDesktopError": "Couldn’t load devices. Reopen to try again."
+    "common.cloudDesktopError": "Couldn’t load devices. Reopen to try again.",
+    "common.managed.session.reserve": "This cloud session reserves up to {points} points. You pay for actual usage."
   }
 }

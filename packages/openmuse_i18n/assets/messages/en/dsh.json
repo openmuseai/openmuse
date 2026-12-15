@@ -108,7 +108,13 @@
     "dsh.confirm.ai.data.sharing.in.the.agent.pane": "Confirm AI data sharing in the Agent pane.",
     "dsh.unable.to.connect.to.dsh.sidebar": "Unable to connect to DSH sidebar",
     "dsh.ai.data.sharing": "AI data sharing",
-    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": "Your messages, attachments and file content you ask the assistant to use are sent to DeepSeek or the other model provider you configure. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
-    "dsh.allow.ai.sharing": "Allow AI sharing"
+    "dsh.your.messages.attachments.and.file.content.you.ask.the.assistant": "Your messages, attachments and file content you ask the assistant to use are sent to the selected model provider. The provider’s terms and retention policies apply. Only share content you intend to send. Local document features remain available without AI.",
+    "dsh.allow.ai.sharing": "Allow AI sharing",
+    "dsh.managed.wallet": "Plan {plan} · {available} available · {reserved} reserved points",
+    "dsh.managed.consent": "OpenMuse sends your messages and required task content to the managed model provider. Each call reserves up to {points} points. You pay for actual usage. A task may make several calls.",
+    "dsh.managed.unavailable": "Managed AI could not be enabled. Try again.",
+    "dsh.managed.enable": "Enable managed AI",
+    "dsh.managed.signIn": "Sign in to use managed AI.",
+    "dsh.managed.disabled": "Managed AI is unavailable for this account or region."
   }
 }

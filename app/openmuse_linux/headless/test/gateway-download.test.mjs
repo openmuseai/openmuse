@@ -52,8 +52,8 @@ test('artifact download preserves bytes, confines ownership, validates content a
   });
   upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
   const origin = 'http://127.0.0.1:' + upstream.address().port;
-  const service = createGateway({ cloudOrigin: origin, sharedOrigin: origin, brokerOrigin: origin, modelOrigin: origin,
-    modelKey: 'server-key', issuerToken: 'i'.repeat(64), modelRecipient: 'Test', endpointOrigins: [origin], taskDatabase: path }, {});
+  const service = createGateway({ cloudOrigin: origin, sharedOrigin: origin, brokerOrigin: origin, modelPlatformOrigin: origin,
+    modelPlatformPoolToken: 'p'.repeat(64), issuerToken: 'i'.repeat(64), endpointOrigins: [origin], taskDatabase: path }, {});
   service.gateway.listen(0, '127.0.0.1'); await once(service.gateway, 'listening');
   const base = 'http://127.0.0.1:' + service.gateway.address().port + '/api/openmuse/remote-agent/v1';
   const download = '/tasks/' + task.id + '/resources/' + resourceRef + '/download';

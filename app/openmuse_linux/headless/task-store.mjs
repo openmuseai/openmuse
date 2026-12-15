@@ -9,9 +9,25 @@ export class TaskStore {
       CREATE TABLE IF NOT EXISTS tasks (
         id TEXT PRIMARY KEY, subject TEXT NOT NULL, workspace TEXT NOT NULL,
         title TEXT NOT NULL, updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS managed_runs (
+        lease TEXT PRIMARY KEY, run TEXT NOT NULL,
+        intent TEXT NOT NULL CHECK(intent IN ('finish', 'revoke')));
       CREATE TABLE IF NOT EXISTS task_events (
         task TEXT NOT NULL REFERENCES tasks(id), seq INTEGER NOT NULL,
         body TEXT NOT NULL, PRIMARY KEY(task, seq));`);
+  }
+  // A new process cannot recover a live model capability. Only persist the
+  // identifiers needed to release the reservation, never account/grant tokens.
+  recordRun(lease, run, intent) {
+    this.db.prepare(`INSERT INTO managed_runs VALUES(?,?,?)
+      ON CONFLICT(lease) DO UPDATE SET intent=excluded.intent WHERE run=excluded.run`)
+      .run(lease, run, intent);
+  }
+  interruptedRuns() {
+    return this.db.prepare('SELECT lease AS ref, run AS runId, intent FROM managed_runs').all();
+  }
+  forgetRun(lease, run) {
+    this.db.prepare('DELETE FROM managed_runs WHERE lease=? AND run=?').run(lease, run);
   }
   list(subject, workspaces) {
     return this.db.prepare('SELECT id, workspace AS workspaceId, title, updated FROM tasks WHERE subject=? ORDER BY updated DESC LIMIT 100')
