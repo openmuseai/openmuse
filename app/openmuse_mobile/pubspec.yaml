@@ -28,6 +28,8 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  openmuse_pdf_component:
+    path: ../../plugins/pdf-component
   openmuse_remote_agent:
     path: ../../packages/openmuse_remote_agent
   openmuse_task_notifications:
@@ -168,3 +170,7 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+dependency_overrides:
+  pdfium_dart:
+    path: ../../../pdf-product/sdk/third_party/pdfium_dart

@@ -31,7 +31,9 @@ runs:
         if not os.environ.get('SOURCE_TOKEN'):
             raise SystemExit('MUSE_PLUGIN_READ_TOKEN is required with Contents:read access to the Ecosystem and its 15 private plugin repositories.')
         pin = json.loads(Path('config/release/mobile-1.0.3-sources.json').read_text())['ecosystem']
+        pdf = json.loads(Path('config/pdf-product.json').read_text())
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+            out.write('pdf_commit=' + pdf['commit'] + '\n')
             out.write('repository=' + pin['repository'] + '\n')
             out.write('commit=' + pin['commit'] + '\n')
         PY
@@ -44,8 +46,18 @@ runs:
         path: Muse-Plugin-Ecosystem
         submodules: recursive
         persist-credentials: false
+    - name: Checkout pinned PDF adapter and binaries
+      uses: actions/checkout@v4
+      with:
+        repository: openmuseai/muse-plugin-pdf-product
+        ref: ${{ steps.pin.outputs.pdf_commit }}
+        token: ${{ inputs.token }}
+        path: pdf-product
+        sparse-checkout: sdk
+        persist-credentials: false
     - name: Verify the canonical sibling composition
       shell: bash
       working-directory: ${{ github.workspace }}/Muse-Client
       run: |
         python3 scripts/ci/verify_plugin_sources.py --ecosystem ../Muse-Plugin-Ecosystem
+        python3 scripts/ci/prepare-pdf-product.py

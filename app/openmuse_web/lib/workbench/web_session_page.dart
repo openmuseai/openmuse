@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:openmuse_remote_agent_frontend/openmuse_remote_agent_frontend.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
@@ -102,6 +105,58 @@ final class _WebSessionPageState extends State<WebSessionPage> {
         drafts: agent.savedDrafts,
         sessions: agent.savedSessions,
       );
+    }
+  }
+
+  Future<void> _openLocalPdf(BrowserCloudDocuments workspace) async {
+    final subject = widget.authentication.snapshot.identity?.subject;
+    bool current() =>
+        mounted &&
+        identical(workspace, _documents) &&
+        subject != null &&
+        widget.authentication.snapshot.isAuthenticated &&
+        widget.authentication.snapshot.identity?.subject == subject;
+    if (!current()) return;
+    try {
+      final selection = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+        withData: false,
+        withReadStream: true,
+      );
+      if (selection == null || !current()) return;
+      final file = selection.files.single;
+      if (file.size > OpenMusePdfComponent.maxBytes) {
+        throw const ResourceFailure('RESOURCE_TOO_LARGE');
+      }
+      final stream = file.readStream;
+      if (stream == null || !file.name.toLowerCase().endsWith('.pdf')) {
+        throw const ResourceFailure('INVALID_REFERENCE');
+      }
+      final bytes = Uint8List(file.size);
+      var offset = 0;
+      await for (final chunk in stream) {
+        if (!current()) return;
+        bytes.setRange(offset, offset + chunk.length, chunk);
+        offset += chunk.length;
+      }
+      if (!mounted || !current()) return;
+      if (offset != bytes.length) {
+        throw const ResourceFailure('DIGEST_MISMATCH');
+      }
+      final preview = workspace.pdf.previewBytes(bytes, name: file.name);
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(
+              title: Text(file.name, overflow: TextOverflow.ellipsis),
+            ),
+            body: preview,
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (mounted && current()) showResourceError(context, error);
     }
   }
 
@@ -300,9 +355,15 @@ final class _WebSessionPageState extends State<WebSessionPage> {
             icon: const Icon(Icons.auto_awesome_outlined),
             label: Text(stringsOf(context).commonCloudChooseDevice()),
           ),
-        if (_documents case final documents?)
-          ...documents.cloud.buildWorkspaceActions(context)
-        else
+        if (_documents case final documents?) ...[
+          TextButton.icon(
+            key: const ValueKey('web-open-local-pdf'),
+            onPressed: () => _openLocalPdf(documents),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('PDF'),
+          ),
+          ...documents.cloud.buildWorkspaceActions(context),
+        ] else
           TextButton.icon(
             key: const ValueKey('web-cloud-documents-load'),
             onPressed: _openingDocuments ? null : _openDocuments,

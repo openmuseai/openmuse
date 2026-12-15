@@ -16,9 +16,8 @@ void main() {
         'word_editor',
         'word_render',
         'spreadsheet_editor',
-        'pdf_rebuild_flutter',
+        'pdfium_flutter',
         'openmuse_word_product',
-        'openmuse_pdf_product',
         'openmuse_spreadsheet_product',
       ]) {
         expect(
@@ -27,6 +26,13 @@ void main() {
           reason: '$name is explicitly optional',
         );
       }
+      final adapter = packages.singleWhere(
+        (p) => p['name'] == 'pdf_rebuild_flutter',
+      );
+      expect(
+        Uri.parse(adapter['rootUri'] as String).path,
+        matches(r'/pdf-product/sdk/?$'),
+      );
       for (final value in packages) {
         final source = (value as Map)['rootUri'] as String;
         expect(Uri.parse(source).pathSegments, isNot(contains('ioffice')));

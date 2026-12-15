@@ -288,6 +288,14 @@ final class ResourceEditorSession extends ChangeNotifier {
   /// autosaving editor; format knowledge and persistence remain in the plugin.
   Future<void> Function()? flushPendingChanges;
 
+  /// Return true when the editor consumed Back or the user cancelled closure.
+  Future<bool> Function()? onNavigationBack;
+
+  /// Available only when the host can create a local copy without changing
+  /// the original resource or its dirty state.
+  Future<ResourceRecord> Function(String name, List<int> bytes)?
+  saveCopyContent;
+
   /// Optional local presentation restoration after placement changes. This
   /// never saves, changes permissions, or reconstructs a content owner.
   Future<void> Function()? onPlacementRestored;

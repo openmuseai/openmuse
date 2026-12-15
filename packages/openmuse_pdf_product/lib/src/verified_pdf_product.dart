@@ -52,7 +52,7 @@ final class VerifiedPdfProduct {
         if (file == null || !file.isFile) {
           throw FormatException('Pdf product resource missing: $path');
         }
-        final content = file.content;
+        final Object? content = file.content;
         if (content is Uint8List) return content;
         if (content is List<int>) return Uint8List.fromList(content);
         throw FormatException('Pdf resource unreadable: $path');
@@ -68,6 +68,35 @@ final class VerifiedPdfProduct {
     required String trustedPublicKeyPem,
     required String expectedKeyId,
     String? expectedVersion,
+  }) async {
+    return _verify(
+      read: read,
+      trustedPublicKeyPem: trustedPublicKeyPem,
+      expectedKeyId: expectedKeyId,
+      expectedVersion: expectedVersion,
+      surfaceOnly: false,
+    );
+  }
+
+  /// The compiled surface consumes only data signed by the PDF publisher.
+  /// Do not ship or execute the marketplace server in a client application.
+  static Future<VerifiedPdfProduct> loadSurface(
+    Future<Uint8List> Function(String file) read,
+  ) => _verify(
+    read: read,
+    trustedPublicKeyPem:
+        'MCowBQYDK2VwAyEAVMLmXsh31IFvuIxIzjYsxwSJa4wY8mBs1yKKuEKWAys=',
+    expectedKeyId: 'pdf-dev-2026',
+    expectedVersion: '0.1.33',
+    surfaceOnly: true,
+  );
+
+  static Future<VerifiedPdfProduct> _verify({
+    required Future<Uint8List> Function(String relativePath) read,
+    required String trustedPublicKeyPem,
+    required String expectedKeyId,
+    required String? expectedVersion,
+    required bool surfaceOnly,
   }) async {
     final catalogBytes = await read('catalog.json');
     final signature = _object(
@@ -102,9 +131,7 @@ final class VerifiedPdfProduct {
           prefix.length,
           (index) => der[index] == prefix[index],
         ).every((value) => value)) {
-      throw const FormatException(
-        'Pdf product public key is not Ed25519 SPKI',
-      );
+      throw const FormatException('Pdf product public key is not Ed25519 SPKI');
     }
     final verified = await Ed25519().verify(
       catalogBytes,
@@ -113,8 +140,7 @@ final class VerifiedPdfProduct {
         publicKey: SimplePublicKey(der.sublist(12), type: KeyPairType.ed25519),
       ),
     );
-    if (!verified)
-      throw const FormatException('Pdf product signature invalid');
+    if (!verified) throw const FormatException('Pdf product signature invalid');
 
     final catalog = _object(jsonDecode(utf8.decode(catalogBytes)));
     final version = catalog['version'];
@@ -138,7 +164,18 @@ final class VerifiedPdfProduct {
           !seen.add(path)) {
         throw const FormatException('Pdf product catalog path invalid');
       }
-      final bytes = await read(path);
+      if (surfaceOnly &&
+          !const {
+            'product/product.json',
+            'product/features.json',
+            'product/chrome.json',
+            'product/icons.json',
+            'product/commands.json',
+          }.contains(path))
+        continue;
+      final bytes = await read(
+        surfaceOnly ? path.substring('product/'.length) : path,
+      );
       if (bytes.length != item['bytes'] ||
           sha256.convert(bytes).toString() != item['sha256']) {
         throw FormatException('Pdf product resource digest invalid: $path');
@@ -167,7 +204,8 @@ final class VerifiedPdfProduct {
     final commandData = resource(paths['commands'] as String);
     final featureData = resource(paths['features'] as String);
     if (chrome['profile'] != 'openmuse-pdf-chrome/1' ||
-        (iconData.isNotEmpty && iconData['profile'] != 'openmuse-pdf-icons/1') ||
+        (iconData.isNotEmpty &&
+            iconData['profile'] != 'openmuse-pdf-icons/1') ||
         commandData['profile'] != 'openmuse-pdf-commands/1' ||
         featureData['profile'] != 'openmuse-pdf-features/1') {
       throw const FormatException('Pdf product resource profile incompatible');

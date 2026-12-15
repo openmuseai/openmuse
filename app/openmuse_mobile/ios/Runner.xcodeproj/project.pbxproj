@@ -215,6 +215,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				73CFB9BDC480665CBC640995 /* Embed PDF Product */,
 				84D2674F80587E0CB749C387 /* [CP] Embed Pods Frameworks */,
 				8CD6DC0A8D4E681F2C013802 /* [CP] Copy Pods Resources */,
 			);
@@ -297,6 +298,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		73CFB9BDC480665CBC640995 /* Embed PDF Product */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed PDF Product";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\ncase \"$PLATFORM_NAME\" in\n  iphonesimulator) mode=simulator ;;\n  iphoneos) mode=device ;;\n  *) exit 0 ;;\nesac\ninput=\"$PROJECT_DIR/../../../target/pdf-product-mobile/ios-$mode\"\noutput=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"\nmkdir -p \"$output\"\nfor name in libksp_product.dylib libpdfium.dylib; do\n  cp \"$input/$name\" \"$output/$name\"\n  if [ \"${CODE_SIGNING_ALLOWED:-YES}\" = YES ]; then\n    codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$output/$name\"\n  fi\ndone\n";
+		};
 		3B06AD1E1E4923F5004D2608 /* Thin Binary */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

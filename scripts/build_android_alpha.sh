@@ -75,6 +75,6 @@ paired_symbols="$(nm -D "$artifact_check_dir/libopenmuse_paired_relay.so")"
 for symbol in abi_version device_public issue_offer begin_handshake confirm_handshake channel_seal channel_open native_handle_close; do
   grep -q "openmuse_paired_$symbol" <<<"$paired_symbols"
 done
-python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$apk"
+python3 "$repo_root/scripts/release/verify-mobile-closure.py" --pdf-product android "$apk"
 cp "$apk" "$alpha_dir/OpenMuse-Android-Alpha-arm64.apk"
 shasum -a 256 "$alpha_dir/OpenMuse-Android-Alpha-arm64.apk" > "$alpha_dir/artifact.sha256"

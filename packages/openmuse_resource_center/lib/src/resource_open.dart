@@ -522,6 +522,8 @@ final class _ResourceEditorPageState extends State<_ResourceEditorPage> {
             if (popped || handlingPop) return;
             handlingPop = true;
             try {
+              if (await session.onNavigationBack?.call() == true) return;
+              if (!context.mounted || !session.isPresentationActive) return;
               if (session.flushPendingChanges != null &&
                   !session.closePrepared) {
                 if (await session.prepareToClose()) {

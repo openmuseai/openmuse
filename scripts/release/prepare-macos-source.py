@@ -73,8 +73,7 @@ def main():
                  'plugins/appflowy-editor/vendor/appflowy_editor', 'packages/plugin-sdk']:
         roots.append((ecosystem / name, 'Muse-Plugin-Ecosystem/' + name))
     for name in ['libs', 'samples/libs', 'samples/docx-mvp-render/native',
-                 'vendors/gridcraft', 'koffice/pdf/rebuild/pdf-flutter-app',
-                 'koffice/pdf/rebuild/pdf-rebuild']:
+                 'vendors/gridcraft']:
         roots.append((office / name, 'ioffice/' + name))
     inventory, rejected, omitted = {}, [], []
     for root, prefix in roots:
