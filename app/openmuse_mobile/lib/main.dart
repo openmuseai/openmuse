@@ -53,6 +53,13 @@ import 'workbuddy/workbuddy_models.dart';
 import 'workbuddy/workbuddy_shell.dart';
 import 'workbuddy/workbuddy_theme.dart';
 
+// Mobile distributes the Cloud client by default. The service still
+// authorizes every request; restricted distributions can opt out.
+const _mobileCloudEnabled = bool.fromEnvironment(
+  'OPENMUSE_REMOTE_AGENT',
+  defaultValue: true,
+);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
@@ -153,6 +160,7 @@ Future<Widget> bootOpenMuseMobile(
   );
   late final AppFlowyDocumentWorkspace smartDocuments;
   final cloudPlugin = OpenMuseCloudWorkspacePlugin(
+    loadSessionPresence: !_mobileCloudEnabled,
     authentication: authentication,
     cloudOrigin: endpoints.cloudOrigin,
     deviceId: deviceId,
@@ -1399,7 +1407,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       pairedDesktop: widget.pairedDesktop,
       deviceSelectionStore: const FlutterSecureValueStore(),
       catalog: _composition.workspaceCatalog,
-      remoteAgentEndpoint: remoteAgentEnabled && _accountSubject != null
+      remoteAgentEndpoint: _mobileCloudEnabled && _accountSubject != null
           ? RemoteAgentEndpoint(
               widget.cloudService.baseUri,
               widget.authentication.accessToken,

@@ -12,7 +12,6 @@
   "modelPlatformOrigin": "http://127.0.0.1:18704",
   "allowedOrigins": ["https://app.openmuseai.com", "https://cn.openmuseai.com"],
   "endpointOrigins": ["http://127.0.0.1:18755"],
-  "allowedSubjects": [],
   "maxLeases": 2,
   "ttlSeconds": 900,
   "provider": {

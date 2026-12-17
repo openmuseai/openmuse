@@ -49,6 +49,7 @@ final class OpenMuseCloudWorkspacePlugin
     AppFlowyCloudWorkspaceService? service,
     this.onOpenDocument,
     this.onOpenDatabase,
+    this.loadSessionPresence = true,
   }) : service =
            service ??
            AppFlowyCloudWorkspaceService(
@@ -67,12 +68,14 @@ final class OpenMuseCloudWorkspacePlugin
   final AppFlowyCloudWorkspaceService service;
   final OpenCloudDocument? onOpenDocument;
   final OpenCloudDatabase? onOpenDatabase;
+  final bool loadSessionPresence;
   late final CloudWorkspacePluginController controller =
       CloudWorkspacePluginController(
         authentication: authentication,
         service: service,
         onOpenDocument: onOpenDocument,
         onOpenDatabase: onOpenDatabase,
+        loadSessionPresence: loadSessionPresence,
       );
 
   @override
@@ -124,17 +127,43 @@ final class OpenMuseCloudWorkspacePlugin
       key: const ValueKey('cloud-workspace.open'),
       icon: const Icon(Icons.group_outlined, size: 18),
       label: Text(stringsOf(context).format('cloud.shared.workspaces')),
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: 'openmuse.cloud-workspaces'),
-          builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(stringsOf(context).cloudTitle())),
-            body: CloudWorkspacePluginPanel(controller: controller),
+      onPressed: () async {
+        final route = context
+            .getInheritedWidgetOfExactType<CloudTaskRouting>()
+            ?.connect;
+        final ref = await Navigator.of(context).push<String>(
+          MaterialPageRoute<String>(
+            settings: const RouteSettings(name: 'openmuse.cloud-workspaces'),
+            builder: (pageContext) => Scaffold(
+              appBar: AppBar(title: Text(stringsOf(pageContext).cloudTitle())),
+              body: CloudWorkspacePluginPanel(
+                controller: controller,
+                onConnect: route == null
+                    ? null
+                    : (id) => Navigator.of(pageContext).pop(id),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+        if (context.mounted && ref != null) route?.call(ref);
+      },
     ),
   ];
+}
+
+/// A host with a unified task surface can take over workspace selection.
+/// Standalone panels retain the remote-session connector.
+final class CloudTaskRouting extends InheritedWidget {
+  const CloudTaskRouting({
+    super.key,
+    required this.connect,
+    required super.child,
+  });
+  final ValueChanged<String>? connect;
+
+  @override
+  bool updateShouldNotify(CloudTaskRouting oldWidget) =>
+      oldWidget.connect != connect;
 }
 
 @immutable
@@ -172,12 +201,14 @@ final class CloudWorkspacePluginController extends ChangeNotifier {
     required this.service,
     this.onOpenDocument,
     this.onOpenDatabase,
+    this.loadSessionPresence = true,
   });
 
   final OpenMuseAuthenticationController authentication;
   final AppFlowyCloudWorkspaceService service;
   final OpenCloudDocument? onOpenDocument;
   final OpenCloudDatabase? onOpenDatabase;
+  final bool loadSessionPresence;
   Future<void> openPage(AppFlowyWorkspacePage page) async {
     switch (page) {
       case AppFlowyDocumentPage():
@@ -243,7 +274,7 @@ final class CloudWorkspacePluginController extends ChangeNotifier {
       final workspaces = await service.listWorkspaces();
       var sessions = const <DshSessionSummary>[];
       try {
-        sessions = await service.listSessions();
+        if (loadSessionPresence) sessions = await service.listSessions();
       } on Object {
         // DSH session presence is optional catalog enrichment. Keep the
         // account's workspaces usable while the execution pool recovers.
@@ -314,7 +345,13 @@ final class CloudWorkspacePluginController extends ChangeNotifier {
 }
 
 final class CloudWorkspacePluginPanel extends StatelessWidget {
-  const CloudWorkspacePluginPanel({super.key, required this.controller});
+  const CloudWorkspacePluginPanel({
+    super.key,
+    required this.controller,
+    this.onConnect,
+  });
+
+  final ValueChanged<String>? onConnect;
 
   final CloudWorkspacePluginController controller;
 
@@ -468,9 +505,13 @@ final class CloudWorkspacePluginPanel extends StatelessWidget {
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () => controller.openWorkspace(
-                                      workspace.workspaceRef,
-                                    ),
+                                    onPressed: onConnect == null
+                                        ? () => controller.openWorkspace(
+                                            workspace.workspaceRef,
+                                          )
+                                        : () => onConnect!(
+                                            workspace.workspaceRef,
+                                          ),
                                     child: Text(
                                       session == null
                                           ? stringsOf(context).cloudConnect()

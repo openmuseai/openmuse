@@ -7,6 +7,8 @@ COPY third_party/dsh/package.json third_party/dsh/package-lock.json ./
 COPY third_party/dsh/tarballs ./tarballs
 COPY third_party/dsh/plugins ./plugins
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --omit=dev --omit=optional --no-audit --no-fund && node install-native.mjs && node node_modules/@deepseek-ai/dsh-subprocess-local/scripts/ensure-spawn-helper.mjs && node -e "if(require('@deepseek-ai/dsh/package.json').version!=='0.2.0-rc.2')process.exit(1);require('node-pty');require('koffi')"
+COPY app/openmuse_linux/headless/tools/index-installation.mjs ./index-installation.mjs
+RUN node index-installation.mjs && rm index-installation.mjs
 FROM ${NODE_IMAGE}
 COPY --from=closure /opt/dsh /opt/dsh
 COPY app/openmuse_linux/headless/agent.mjs app/openmuse_linux/headless/openmuse.mjs /opt/openmuse/

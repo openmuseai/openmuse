@@ -26,7 +26,7 @@ test('artifact download preserves bytes, confines ownership, validates content a
   const held = [];
   const upstream = http.createServer((req, res) => {
     const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
-    if (req.url === '/gotrue/user') return json({ id: req.headers.authorization === 'Bearer ' + 'a'.repeat(32) ? subject : foreign });
+    if (req.url === '/gotrue/user') return json({ role: 'authenticated', id: req.headers.authorization === 'Bearer ' + 'a'.repeat(32) ? subject : foreign });
     if (req.url.startsWith('/api/workspace')) return json({ code: 0, data: member ? [{ workspace_id: workspace, workspace_name: 'work', role: 'Owner' }] : [] });
     if (req.url === '/internal/v1/leases') { minted++; return json({ leaseRef: randomBytes(32).toString('hex'), capability: 'e'.repeat(64) }); }
     if (req.url.endsWith('/release')) { revoked++; return json({ state: 'released' }); }
