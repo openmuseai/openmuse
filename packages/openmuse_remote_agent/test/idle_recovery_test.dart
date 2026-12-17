@@ -18,6 +18,68 @@ Future<void> settle() async {
 }
 
 void main() {
+  test(
+    'an accepted prompt does not wait for or inherit sidebar failure',
+    () async {
+      final server = _Server(expireOnWatch: false);
+      await http.runWithClient(() async {
+        final c = controller();
+        await c.load();
+        server.sidebarGate = Completer<void>();
+        final sent = c.send('One prompt', approve: (_) async => true);
+        await settle();
+        expect(c.sending, isFalse);
+        expect(await sent, true);
+        server.sidebarGate!.completeError(StateError('list unavailable'));
+        await settle();
+        expect(c.status, isNull);
+        expect(server.delivered, ['One prompt']);
+        c.dispose();
+      }, server.client);
+    },
+  );
+
+  for (final replaced in [false, true]) {
+    test(
+      'stalled event stream reconciles only the active lease, replaced=$replaced',
+      () async {
+        final server = _Server(expireOnWatch: false)..pauseEvents = true;
+        await http.runWithClient(() async {
+          final c = controller();
+          await c.load();
+          expect(await c.send('One prompt', approve: (_) async => true), true);
+          await settle();
+          expect(c.running, isTrue);
+          expect(server.pausedStream, isNotNull);
+          final before = server.taskReads;
+          if (replaced) server.detailLease = 'other';
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          expect(server.taskReads, before);
+          await Future<void>.delayed(const Duration(seconds: 3));
+          expect(server.taskReads, before + 1);
+          expect(c.running, replaced);
+          final reply = {
+            'seq': 5,
+            'method': 'assistant.text',
+            'params': {'text': 'From task journal'},
+          };
+          if (!replaced) {
+            server.pausedStream!.add(
+              utf8.encode('data: ${jsonEncode(reply)}\n\n'),
+            );
+            await settle();
+          }
+          expect(
+            c.transcriptEvents.where((e) => e['seq'] == 5).length,
+            replaced ? 0 : 1,
+          );
+          expect(server.delivered, ['One prompt']);
+          c.dispose();
+        }, server.client);
+      },
+    );
+  }
+
   testWidgets('task polling follows both page and app visibility', (
     tester,
   ) async {
@@ -220,6 +282,59 @@ void main() {
       c.dispose();
     }, server.client);
   });
+  for (final accepted in [true, false]) {
+    test(
+      'renewal respects scoped server consent, accepted=$accepted',
+      () async {
+        final server = _Server()
+          ..quote = {'accepted': accepted, 'consentScope': 'current'};
+        await http.runWithClient(() async {
+          final c = controller();
+          await c.load();
+          await settle();
+          var prompts = 0;
+          expect(
+            await c.send(
+              'Continue',
+              approve: (_) async {
+                prompts++;
+                return true;
+              },
+            ),
+            true,
+          );
+          expect(prompts, accepted ? 0 : 1);
+          expect(server.approval, server.quote);
+          expect(server.delivered, ['Continue']);
+          c.dispose();
+        }, server.client);
+      },
+    );
+  }
+
+  test('revoked consent blocks silent retry and refreshes approval', () async {
+    final server = _Server()
+      ..quote = {'accepted': true, 'consentScope': 'old'}
+      ..revoke = true;
+    await http.runWithClient(() async {
+      final c = controller();
+      await c.load();
+      await settle();
+      var prompts = 0;
+      Future<bool> decline(String _) async {
+        prompts++;
+        return false;
+      }
+
+      expect(await c.send('Keep draft', approve: decline), false);
+      expect(prompts, 0);
+      expect(await c.send('Keep draft', approve: decline), false);
+      expect(prompts, 1);
+      expect(server.delivered, isEmpty);
+      c.dispose();
+    }, server.client);
+  });
+
   test('declined consent preserves draft and sends nothing', () async {
     final server = _Server();
     await http.runWithClient(() async {
@@ -358,7 +473,12 @@ class _Server {
     this.rejectReplacement = false,
   });
   final Completer<void>? workspaceGate;
-  Completer<void>? taskGate;
+  Completer<void>? taskGate, sidebarGate;
+  Map<String, dynamic>? quote, approval;
+  bool revoke = false;
+  bool pauseEvents = false;
+  String? detailLease;
+  StreamController<List<int>>? pausedStream;
   final bool expireOnWatch, denyTaskAfterExpiry, rejectReplacement;
   bool retired = false;
   bool externalLease = false, externalCompleted = false;
@@ -424,11 +544,14 @@ class _Server {
           {'id': 'workspace-1', 'title': 'My Workspace'},
         ],
         'recipient': 'QA model recipient',
+        if (quote != null) 'managedQuote': quote,
       });
-    if (path == '/tasks' && request.method == 'GET')
+    if (path == '/tasks' && request.method == 'GET') {
+      await sidebarGate?.future;
       return json({
         'tasks': [task],
       });
+    }
     if (path == '/tasks' && request.method == 'POST') {
       createdTasks++;
       throw StateError('Renewal must retain the existing task');
@@ -438,10 +561,36 @@ class _Server {
       await taskGate?.future;
       if (retired && denyTaskAfterExpiry)
         return json({'error': 'NOT_FOUND'}, 404);
+      if (pauseEvents && delivered.isNotEmpty) {
+        return json({
+          ...task,
+          'activeLeaseRef': detailLease ?? 'lease-2',
+          'events': [
+            ...task['events'] as List,
+            {
+              'seq': 4,
+              'method': 'user.text',
+              'params': {'text': delivered.single},
+            },
+            {
+              'seq': 5,
+              'method': 'assistant.text',
+              'params': {'text': 'From task journal'},
+            },
+            {'seq': 6, 'method': 'session.idle', 'params': {}},
+          ],
+        });
+      }
       return json(task);
     }
     if (path == '/leases' && request.method == 'POST') {
       expect(jsonDecode((request as http.Request).body)['taskId'], 'task-1');
+      approval =
+          jsonDecode(request.body)['managedQuote'] as Map<String, dynamic>?;
+      if (revoke) {
+        quote = {'accepted': false, 'consentScope': 'new'};
+        return json({}, 409);
+      }
       createdLeases++;
       return json({'leaseRef': 'lease-2'});
     }
@@ -471,6 +620,10 @@ class _Server {
         replacementWatchCursor = request.url.queryParameters['after'];
         if (!replacementSubscribed.isCompleted)
           replacementSubscribed.complete();
+        if (pauseEvents) {
+          pausedStream = stream;
+          return http.StreamedResponse(stream.stream, 200);
+        }
         final cursor = int.parse(replacementWatchCursor ?? '0');
         final replySequence = externalLease ? 5 : 4;
         for (final frame in [

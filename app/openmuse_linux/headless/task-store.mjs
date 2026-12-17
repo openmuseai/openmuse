@@ -3,6 +3,27 @@ import { randomBytes } from 'node:crypto';
 
 // The gateway is the only writer. SQLite transactions preserve task/event ordering.
 export class TaskStore {
+  #watchers = new Map();
+  // Notifications carry no content. Each reader resumes from its own cursor.
+  waitForChange(id, signal, timeoutMs) {
+    return new Promise(resolve => {
+      if (signal.aborted) return resolve(false);
+      const listeners = this.#watchers.get(id) ?? new Set();
+      this.#watchers.set(id, listeners);
+      const wake = () => finish(true);
+      const stop = () => finish(false);
+      const timer = setTimeout(stop, timeoutMs);
+      const finish = changed => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', stop);
+        listeners.delete(wake);
+        if (!listeners.size) this.#watchers.delete(id);
+        resolve(changed);
+      };
+      listeners.add(wake);
+      signal.addEventListener('abort', stop, { once: true });
+    });
+  }
   constructor(path = ':memory:') {
     this.db = new DatabaseSync(path);
     this.db.exec(`PRAGMA journal_mode=WAL;
@@ -42,8 +63,8 @@ export class TaskStore {
   get(id, subject) {
     return this.db.prepare('SELECT id, workspace AS workspaceId, title, updated FROM tasks WHERE id=? AND subject=?').get(id, subject);
   }
-  events(id) {
-    return this.db.prepare('SELECT body FROM task_events WHERE task=? ORDER BY seq').all(id).map(row => JSON.parse(row.body));
+  events(id, after = 0) {
+    return this.db.prepare('SELECT body FROM task_events WHERE task=? AND seq>? ORDER BY seq').all(id, after).map(row => JSON.parse(row.body));
   }
   append(id, event) {
     this.db.exec('BEGIN IMMEDIATE');
@@ -55,6 +76,7 @@ export class TaskStore {
       this.db.prepare('UPDATE tasks SET updated=? WHERE id=?').run(Date.now(), id);
       if (event.method === 'user.text') this.db.prepare("UPDATE tasks SET title=? WHERE id=? AND title=''").run(event.params.text.slice(0, 80), id);
       this.db.exec('COMMIT');
+      for (const wake of this.#watchers.get(id) ?? []) wake();
       return record;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }

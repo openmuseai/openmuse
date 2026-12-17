@@ -29,10 +29,13 @@ void main() {
       final gateway = await Process.start('node', [
         '../../web/dsh-pane/test/support/gateway-process.mjs',
       ]);
-      final line = await gateway.stdout
+      // Keep draining the fixture's stdout after the startup record.
+      // Cancelling the pipe on the first line kills Node on its next log.
+      final lines = gateway.stdout
           .transform(utf8.decoder)
           .transform(const LineSplitter())
-          .first;
+          .asBroadcastStream();
+      final line = await lines.first;
       final origin = (jsonDecode(line) as Map)['origin'] as String;
       final errors = gateway.stderr.drain<void>();
       addTearDown(() async {

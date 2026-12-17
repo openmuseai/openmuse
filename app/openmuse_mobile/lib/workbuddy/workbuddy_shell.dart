@@ -3,6 +3,8 @@ import 'workbuddy_composer.dart';
 import 'workbuddy_model_picker.dart';
 import '../mobile_plugins/mobile_apps_page.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
+import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart'
+    show CloudTaskRouting;
 import 'package:muse_dsh_conversation_core/muse_dsh_conversation_core.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
@@ -1438,6 +1440,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           context,
           recipient,
           budgetMicropoints: cloud.budgetMicropoints,
+          tokenPricing: cloud.tokenPricing,
           noticeUrl: cloud.modelNotice,
         ),
       );
@@ -2226,6 +2229,27 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     );
   }
 
+  Future<void> _connectCloudWorkspace(String ref) async {
+    final cloud = _cloudAgent;
+    if (cloud == null) return;
+    bool hasWorkspace() => cloud.workspaces.any((item) => item.id == ref);
+    if (cloud.loading || !hasWorkspace()) await cloud.load();
+    if (!mounted || cloud != _cloudAgent) return;
+    if (!hasWorkspace()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cloud.availabilityMessage(stringsOf(context)) ??
+                stringsOf(context).commonCloudNoWritableWorkspace(),
+          ),
+        ),
+      );
+      return;
+    }
+    controller.selectWorkspace('cloud.$ref');
+    await controller.selectTab(WbTab.tasks);
+  }
+
   void _openRemoteAgent() {
     controller.selectDevice(kCloudDeviceId);
     unawaited(controller.selectTab(WbTab.tasks));
@@ -2260,51 +2284,58 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                     onOpenRemoteAgent: widget.remoteAgentEndpoint == null
                         ? null
                         : _openRemoteAgent,
-                    homePage: ListenableBuilder(
-                      listenable: Listenable.merge([widget.pluginRegistry]),
-                      builder: (context, _) => widget.resources == null
-                          ? ResourceCenterPlaceholder(
-                              error: widget.resourceFailure,
-                              onRetry: widget.onRetryResources,
-                            )
-                          : ResourceCenterView(
-                              controller: widget.resources!.controller,
-                              headerActions: [
-                                if (widget.remoteAgentEndpoint != null)
-                                  IconButton(
-                                    key: const ValueKey(
-                                      'open-cloud-remote-agent',
+                    homePage: CloudTaskRouting(
+                      connect: _cloudAgent == null
+                          ? null
+                          : _connectCloudWorkspace,
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([widget.pluginRegistry]),
+                        builder: (context, _) => widget.resources == null
+                            ? ResourceCenterPlaceholder(
+                                error: widget.resourceFailure,
+                                onRetry: widget.onRetryResources,
+                              )
+                            : ResourceCenterView(
+                                controller: widget.resources!.controller,
+                                headerActions: [
+                                  if (widget.remoteAgentEndpoint != null)
+                                    IconButton(
+                                      key: const ValueKey(
+                                        'open-cloud-remote-agent',
+                                      ),
+                                      tooltip: stringsOf(
+                                        context,
+                                      ).commonRemoteAgentTitle(),
+                                      icon: const Icon(
+                                        Icons.auto_awesome_outlined,
+                                      ),
+                                      onPressed: _openRemoteAgent,
                                     ),
-                                    tooltip: stringsOf(
-                                      context,
-                                    ).commonRemoteAgentTitle(),
-                                    icon: const Icon(
-                                      Icons.auto_awesome_outlined,
-                                    ),
-                                    onPressed: _openRemoteAgent,
-                                  ),
-                                if (widget.pluginRegistry case final registry?)
-                                  for (final descriptor in registry.descriptors)
-                                    if (registry.stateOf(descriptor.id) ==
-                                        OpenMusePluginState.active)
-                                      if (registry.plugin(descriptor.id)
-                                          case final OpenMuseWorkspaceActionsContributor
-                                              contributor)
-                                        ...contributor.buildWorkspaceActions(
-                                          context,
-                                        ),
-                              ],
-                              onAddToConversation: (record) async {
-                                try {
-                                  widget.resources!.draft.attach(record);
-                                  controller.selectTab(WbTab.tasks);
-                                } on Object catch (error) {
-                                  if (mounted) {
-                                    showResourceError(context, error);
+                                  if (widget.pluginRegistry
+                                      case final registry?)
+                                    for (final descriptor
+                                        in registry.descriptors)
+                                      if (registry.stateOf(descriptor.id) ==
+                                          OpenMusePluginState.active)
+                                        if (registry.plugin(descriptor.id)
+                                            case final OpenMuseWorkspaceActionsContributor
+                                                contributor)
+                                          ...contributor.buildWorkspaceActions(
+                                            context,
+                                          ),
+                                ],
+                                onAddToConversation: (record) async {
+                                  try {
+                                    widget.resources!.draft.attach(record);
+                                    controller.selectTab(WbTab.tasks);
+                                  } on Object catch (error) {
+                                    if (mounted) {
+                                      showResourceError(context, error);
+                                    }
                                   }
-                                }
-                              },
-                            ),
+                                },
+                              ),
+                      ),
                     ),
                     resourceDraft: widget.resources?.draft,
                     workbenchKey: _workbenchKey,
@@ -2880,9 +2911,7 @@ final class _MainColumn extends StatelessWidget {
                             ? cloudAgent!.running
                             : snapshot?.running ?? false,
                         enabled: cloudSelected
-                            ? !cloudAgent!.loading &&
-                                  !cloudAgent!.sending &&
-                                  cloudAgent!.selectedWorkspace != null
+                            ? cloudAgent!.canCompose && !cloudAgent!.sending
                             : !nativeTaskSelected || sessionHandle.ready,
                       ),
                     _TabBar(controller: controller),

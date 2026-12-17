@@ -61,6 +61,7 @@ final class _RemoteAgentDshConversationState
         context,
         recipient,
         budgetMicropoints: widget.controller.budgetMicropoints,
+        tokenPricing: widget.controller.tokenPricing,
         noticeUrl: widget.controller.modelNotice,
       ),
       openResource: (resource) async {
@@ -143,15 +144,10 @@ final class _RemoteAgentDshConversationState
     builder: (context, _) => Column(
       children: [
         if (widget.controller.loading) const LinearProgressIndicator(),
-        if (widget.controller.status case final status?)
+        if (widget.controller.availabilityMessage(stringsOf(context))
+            case final message?)
           MaterialBanner(
-            content: Text(
-              status == 401
-                  ? stringsOf(context).commonRemoteAgentSignIn()
-                  : status == 429
-                  ? stringsOf(context).commonRemoteAgentCapacity()
-                  : stringsOf(context).commonRemoteAgentUnavailable(),
-            ),
+            content: Text(message),
             actions: [
               TextButton(
                 onPressed: widget.controller.load,

@@ -59,7 +59,7 @@ final class RemoteAgentFrontendBridge extends ChangeNotifier {
         '',
     'loading': controller.loading,
     'running': controller.running,
-    'canSend': canCompose && controller.selectedWorkspace != null,
+    'canSend': canCompose && controller.canCompose,
     'draft': controller.draft.text,
     'language': language?.call() ?? 'en',
     'appearance': appearance?.call() ?? 'light',

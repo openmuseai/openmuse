@@ -14261,6 +14261,85 @@
       },
       "sources": []
     },
+    "common.cloudAccessDenied": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "This account does not have access to Cloud. Check your workspace permissions.",
+        "zh-Hans": "当前账号没有云电脑访问权限，请检查工作区权限。"
+      },
+      "sources": []
+    },
+    "common.cloudNoWritableWorkspace": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No writable cloud workspace. Choose a workspace with edit access.",
+        "zh-Hans": "没有可写的云工作区，请选择有编辑权限的工作区。"
+      },
+      "sources": []
+    },
+    "common.cloudModelUnavailable": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No model is available in this region. Try again later.",
+        "zh-Hans": "当前地区暂时没有可用模型，请稍后重试。"
+      },
+      "sources": []
+    },
+    "common.cloudTokenPrice": {
+      "namespace": "common",
+      "parameters": [
+        "inputRate",
+        "outputRate",
+        "daily"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Per million tokens, input costs {inputRate} points and output costs {outputRate}. Each call temporarily holds points. You pay only for actual usage. Free accounts can use {daily} points per day (UTC).",
+        "zh-Hans": "每百万 token 输入 {inputRate} 点，输出 {outputRate} 点。每次调用先预留积分，按实际用量结算并释放差额。免费账号每日可用 {daily} 点，按 UTC 日重置。"
+      },
+      "sources": [],
+      "parameterTypes": {
+        "inputRate": "String",
+        "outputRate": "String",
+        "daily": "String"
+      }
+    },
+    "common.cloudInsufficient": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Insufficient points for this call. Check your balance.",
+        "zh-Hans": "可用积分不足，请检查余额。"
+      },
+      "sources": []
+    },
+    "common.cloudDailyLimit": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Daily points limit reached. Try again after 00:00 UTC.",
+        "zh-Hans": "已达每日积分限额，请在 UTC 0 点后重试。"
+      },
+      "sources": []
+    },
+    "common.cloudBusy": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Finish your active cloud session before starting another.",
+        "zh-Hans": "已有云电脑任务在运行，请先结束该任务。"
+      },
+      "sources": []
+    },
     "common.remoteAgentRetry": {
       "namespace": "common",
       "parameters": [],

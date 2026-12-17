@@ -31,7 +31,7 @@ async function fixture(t, { failCreate = false, failClose = 0, dropFirst = false
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(data));
     };
-    if (req.url === '/gotrue/user') return json({ id: workspaceId });
+    if (req.url === '/gotrue/user') return json({ role: 'authenticated', id: workspaceId });
     if (req.url.startsWith('/api/workspace')) return json({ code: 0, data: [
       { workspace_id: workspaceId, workspace_name: 'test', role: 'Owner' },
     ] });

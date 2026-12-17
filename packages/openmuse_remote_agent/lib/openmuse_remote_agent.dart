@@ -71,11 +71,28 @@ final class RemoteAgentEndpoint {
     String path, [
     Map<String, Object?>? data,
   ]) async {
-    final stream = await open(client, method, path, data: data);
+    final stream = await open(
+      client,
+      method,
+      path,
+      data: data,
+      query: path == '/workspaces' && method == 'GET'
+          ? const {'includeTasks': 'true'}
+          : null,
+    );
     final response = await http.Response.fromStream(
       stream,
     ).timeout(const Duration(seconds: 10));
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 429) {
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map && data['error'] is String)
+            throw _Failure(429, data['error'] as String);
+        } on FormatException {
+          /* Non-JSON rate limit response. */
+        }
+      }
       throw _Failure(response.statusCode);
     }
     return jsonDecode(response.body) as Map<String, dynamic>;
@@ -83,7 +100,8 @@ final class RemoteAgentEndpoint {
 }
 
 final class _Failure implements Exception {
-  const _Failure(this.status);
+  const _Failure(this.status, [this.code]);
+  final String? code;
   final int status;
 }
 
@@ -104,6 +122,7 @@ final class RemoteAgentController extends ChangeNotifier {
   final _drafts = <String, String>{};
   bool _switching = false;
   int? _status;
+  String? _quotaError;
   int _cursor = 0;
   int _epoch = 0;
   int _viewGeneration = 0;
@@ -116,6 +135,8 @@ final class RemoteAgentController extends ChangeNotifier {
   bool _closed = false, _closing = false;
   bool _taskViewVisible = false, _taskSyncInProgress = false;
   Timer? _taskSyncTimer;
+  Timer? _replyCheck;
+  int _catalogGeneration = 0;
 
   bool _disposed = false;
   bool get mounted => !_disposed;
@@ -128,6 +149,8 @@ final class RemoteAgentController extends ChangeNotifier {
   String? get selectedWorkspace => _selected;
   String? get selectedTask => _task;
   String? get recipient => _recipient;
+  Map<String, dynamic>? get tokenPricing =>
+      _managedQuote?['tokenPricing'] as Map<String, dynamic>?;
   String? get budgetMicropoints => _managedQuote?['maxMicropoints'] as String?;
   String? get modelNotice => _managedQuote?['noticeUrl'] as String?;
   int? get status => _status;
@@ -189,7 +212,36 @@ final class RemoteAgentController extends ChangeNotifier {
   Future<bool> Function(String)? _approve;
   int _approvalEpoch = 0;
   void revokePendingSend() => _approvalEpoch++;
-  Future<void> load() => _load();
+  Future<void>? _catalogRequest;
+  Future<void> load() =>
+      _catalogRequest ??= _load().whenComplete(() => _catalogRequest = null);
+  bool get canCompose =>
+      !loading &&
+      _selected != null &&
+      _recipient != null &&
+      _status != 403 &&
+      _status != 401;
+
+  String? availabilityMessage(OpenMuseStrings strings) {
+    if (loading) return null;
+    if (_status != null) {
+      return switch (_status) {
+        401 => strings.commonRemoteAgentSignIn(),
+        402 => strings.commonCloudInsufficient(),
+        403 => strings.commonCloudAccessDenied(),
+        429 when _quotaError == 'DAILY_POINTS_LIMIT' =>
+          strings.commonCloudDailyLimit(),
+        429 when _quotaError == 'CLOUD_CONCURRENCY_LIMIT' =>
+          strings.commonCloudBusy(),
+        429 => strings.commonRemoteAgentCapacity(),
+        _ => strings.commonRemoteAgentUnavailable(),
+      };
+    }
+    if (_selected == null) return strings.commonCloudNoWritableWorkspace();
+    if (_recipient == null) return strings.commonCloudModelUnavailable();
+    return null;
+  }
+
   Future<void> refreshTasks() => _loadTasks();
   Future<void> selectTask(Map<String, dynamic>? task, {String? workspace}) =>
       _selectTask(task, workspace: workspace);
@@ -208,7 +260,7 @@ final class RemoteAgentController extends ChangeNotifier {
     required Future<bool> Function(String) approve,
     String? clientRequestId,
   }) async {
-    if (_loading || _switching || _sending || _busy) return false;
+    if (!canCompose || _sending || _busy) return false;
     _approve = approve;
     _input.text = text;
     final context = viewContext;
@@ -319,6 +371,7 @@ final class RemoteAgentController extends ChangeNotifier {
 
   bool _loadedOnce = false;
   Future<void> _load() async {
+    _catalogGeneration++;
     _replaceView();
     final previousWorkspace = _selected, previousTask = _task;
     setState(() {
@@ -334,7 +387,19 @@ final class RemoteAgentController extends ChangeNotifier {
             (id: item['id'] as String, title: item['title'] as String),
       ];
       if (!mounted) return;
+      // Older gateways return only the catalog. New gateways authorize the
+      // catalog and task list together, avoiding a second mobile round trip.
+      final taskData = data.containsKey('tasks')
+          ? data
+          : await _api.json(_client, 'GET', '/tasks');
+      if (!mounted) return;
+      final visibleIds = workspaces.map((w) => w.id).toSet();
+      final tasks = (taskData['tasks'] as List)
+          .cast<Map<String, dynamic>>()
+          .where((t) => visibleIds.contains(t['workspaceId']))
+          .toList();
       setState(() {
+        _tasks = tasks;
         _workspaces = workspaces;
         _selected = workspaces.any((w) => w.id == previousWorkspace)
             ? previousWorkspace
@@ -345,7 +410,6 @@ final class RemoteAgentController extends ChangeNotifier {
         _managedQuote = data['managedQuote'] as Map<String, dynamic>?;
         _selected ??= workspaces.isEmpty ? null : workspaces.first.id;
       });
-      await _loadTasks();
       final activeTask = _tasks
           .where((task) => task['active'] == true)
           .firstOrNull;
@@ -362,8 +426,19 @@ final class RemoteAgentController extends ChangeNotifier {
       }
       _loadedOnce = true;
     } on Object catch (error) {
-      if (mounted)
-        setState(() => _status = error is _Failure ? error.status : 0);
+      if (!mounted) return;
+      final status = error is _Failure ? error.status : 0;
+      if (status == 401 || status == 403) {
+        revokePendingSend();
+        _forgetLease();
+        _workspaces = [];
+        _tasks = [];
+        _records.clear();
+        _selected = _recipient = _task = null;
+        _managedQuote = null;
+        _loadedOnce = false;
+      }
+      setState(() => _status = status);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -407,7 +482,14 @@ final class RemoteAgentController extends ChangeNotifier {
       var lease = _lease;
       if (lease == null) {
         final approvedQuote = _managedQuote;
-        if (!await _consent(recipient) || !mounted) return false;
+        // Only a server-scoped approval may survive a lease. The gateway
+        // rechecks it against the current account before allocating a runtime.
+        final scoped =
+            approvedQuote?['consentScope'] is String &&
+            (approvedQuote!['consentScope'] as String).isNotEmpty;
+        final reuse = scoped && approvedQuote['accepted'] == true;
+        if (!reuse && !await _consent(recipient)) return false;
+        if (!mounted) return false;
         // Reconcile the transcript before opening another runtime. A closed
         // runtime can append its final event after our last SSE cursor; replaying
         // that historical event as live would close the replacement runtime UI.
@@ -432,13 +514,16 @@ final class RemoteAgentController extends ChangeNotifier {
           'taskId': _task,
           if (approvedQuote case final quote?)
             'managedQuote': {
+              if (scoped) 'accepted': reuse,
+              if (scoped) 'consentScope': quote['consentScope'],
               for (final field in [
                 'modelId',
                 'policyVersion',
                 'priceVersion',
                 'maxMicropoints',
+                'tokenPricing',
               ])
-                field: quote[field],
+                if (quote.containsKey(field)) field: quote[field],
             },
         });
         lease = value['leaseRef'] as String;
@@ -447,6 +532,9 @@ final class RemoteAgentController extends ChangeNotifier {
           return false;
         }
         setState(() {
+          if (scoped && identical(approvedQuote, _managedQuote)) {
+            _managedQuote = {...approvedQuote, 'accepted': true};
+          }
           _lease = lease;
           _closed = false;
         });
@@ -456,6 +544,7 @@ final class RemoteAgentController extends ChangeNotifier {
         return false;
       }
       final active = lease;
+      final newSubscription = _eventsClient == null;
       setState(() => _busy = true);
       final promptCursor = _cursor;
       if (clientRequestId != null) {
@@ -493,7 +582,10 @@ final class RemoteAgentController extends ChangeNotifier {
         _input.clear();
       });
       if (_eventsClient == null) unawaited(_watch(active, ++_epoch));
-      await _loadTasks();
+      // The prompt is already committed. The sidebar may lag or be offline
+      // without delaying the composer or turning success into a failed send.
+      if (newSubscription) unawaited(_refreshAfterSend());
+      _checkReply(active);
       _jumpToLatest();
     } on Object catch (error) {
       if (!mounted) return false;
@@ -527,6 +619,7 @@ final class RemoteAgentController extends ChangeNotifier {
         if (!mounted) return false;
         if (status == 404 || status == 410) _forgetLease();
         setState(() {
+          _quotaError = error is _Failure ? error.code : null;
           _status = status;
           _busy = false;
         });
@@ -662,8 +755,10 @@ final class RemoteAgentController extends ChangeNotifier {
       case 'lease.closed':
         _forgetLease();
       case 'session.idle':
+        _replyCheck?.cancel();
         setState(() => _busy = false);
       case 'turn.failed':
+        _replyCheck?.cancel();
         setState(() {
           _busy = false;
           _status = 502;
@@ -676,9 +771,50 @@ final class RemoteAgentController extends ChangeNotifier {
     }
   }
 
+  Future<void> _refreshAfterSend() async {
+    try {
+      await _loadTasks();
+    } on Object {
+      // Keep the existing list. Opening the task picker refreshes it again.
+    }
+  }
+
+  // A half-open event stream can stall until the HTTP timeout. Read the
+  // authoritative journal once, never resubmit a potentially billable prompt.
+  void _checkReply(String lease) {
+    _replyCheck?.cancel();
+    final id = _task;
+    final epoch = _epoch;
+    if (id == null || !_busy) return;
+    bool current() =>
+        mounted && _epoch == epoch && _lease == lease && _task == id && _busy;
+    _replyCheck = Timer(const Duration(seconds: 3), () async {
+      if (!current()) return;
+      try {
+        final detail = await _api.json(_client, 'GET', '/tasks/$id');
+        if (!current() ||
+            detail['id'] != id ||
+            detail['workspaceId'] != _selected ||
+            detail['activeLeaseRef'] != lease)
+          return;
+        for (final event
+            in (detail['events'] as List).cast<Map<String, dynamic>>()) {
+          if (!current()) break;
+          final seq = event['seq'] as int;
+          if (seq <= _cursor) continue;
+          _cursor = seq;
+          _event(event);
+        }
+      } on Object {
+        // SSE and its authenticated reconnect remain the primary transport.
+      }
+    });
+  }
+
   Future<void> _loadTasks() async {
+    final generation = ++_catalogGeneration;
     final data = await _api.json(_client, 'GET', '/tasks');
-    if (mounted)
+    if (mounted && generation == _catalogGeneration)
       setState(
         () => _tasks = (data['tasks'] as List).cast<Map<String, dynamic>>(),
       );
@@ -735,6 +871,7 @@ final class RemoteAgentController extends ChangeNotifier {
   }
 
   void _forgetLease() {
+    _replyCheck?.cancel();
     _epoch++;
     _eventsClient?.close();
     _eventsClient = null;
@@ -916,6 +1053,7 @@ final class RemoteAgentController extends ChangeNotifier {
     revokePendingSend();
     _epoch++;
     _taskSyncTimer?.cancel();
+    _replyCheck?.cancel();
     _eventsClient?.close();
     _client.close();
     _input.dispose();
@@ -929,12 +1067,33 @@ Future<bool> approveRemoteAgentSend(
   BuildContext context,
   String recipient, {
   String? budgetMicropoints,
+  Map<String, dynamic>? tokenPricing,
   String? noticeUrl,
 }) async {
   final s = stringsOf(context);
   if (budgetMicropoints != null &&
       !RegExp(r'^[1-9][0-9]{0,15}$').hasMatch(budgetMicropoints)) {
     return false;
+  }
+  String? priceNotice;
+  if (tokenPricing != null) {
+    final input = tokenPricing['inputMicropointsPerToken'];
+    final output = tokenPricing['outputMicropointsPerToken'];
+    final daily = tokenPricing['freeDailyMicropoints'];
+    if (budgetMicropoints != null ||
+        input is! int ||
+        input <= 0 ||
+        output is! int ||
+        output <= 0 ||
+        daily is! int ||
+        daily <= 0 ||
+        daily % 1000000 != 0)
+      return false;
+    priceNotice = s.commonCloudTokenPrice(
+      inputRate: input.toString(),
+      outputRate: output.toString(),
+      daily: (daily ~/ 1000000).toString(),
+    );
   }
   final digits = budgetMicropoints?.padLeft(7, '0');
   final points = digits == null
@@ -943,12 +1102,17 @@ Future<bool> approveRemoteAgentSend(
   return await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(s.commonRemoteAgentConsentTitle()),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(s.commonRemoteAgentConsentMessage(recipient: recipient)),
+              if (priceNotice case final text?) ...[
+                const SizedBox(height: 12),
+                Text(text),
+              ],
               if (points case final value?) ...[
                 const SizedBox(height: 12),
                 Text(s.commonManagedSessionReserve(points: value)),
@@ -1039,20 +1203,13 @@ final class _RemoteAgentConversationState
     builder: (context, _) => Column(
       children: [
         if (controller.loading) const LinearProgressIndicator(),
-        if (controller.status case final status?)
+        if (controller.availabilityMessage(stringsOf(context))
+            case final message?)
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    status == 401
-                        ? stringsOf(context).commonRemoteAgentSignIn()
-                        : status == 429
-                        ? stringsOf(context).commonRemoteAgentCapacity()
-                        : stringsOf(context).commonRemoteAgentUnavailable(),
-                  ),
-                ),
+                Expanded(child: Text(message)),
                 TextButton(
                   onPressed: controller.loading ? null : controller.load,
                   child: Text(stringsOf(context).commonRemoteAgentRetry()),
@@ -1060,61 +1217,65 @@ final class _RemoteAgentConversationState
               ],
             ),
           ),
-        Expanded(
-          child: DshConversationSurface(
-            store: controller.store,
-            showHeader: false,
-            showComposer: widget.showComposer,
-            composer: controller.draft,
-            composerModelLabel: controller.recipient,
-            allowPresentedReveal: false,
-            onSend: (text, {mode = 'queue'}) async {
-              final sent = await controller.send(
-                text,
-                approve: (recipient) => approveRemoteAgentSend(
-                  context,
-                  recipient,
-                  budgetMicropoints: controller.budgetMicropoints,
-                  noticeUrl: controller.modelNotice,
-                ),
-              );
-              if (!sent) throw const DshSendDeclined();
-            },
-            onCancel: controller.cancel,
-            onFallbackRequested: () {},
-            onOpenPresentedFile: (seq, index, action) async {
-              final resource = controller.resourceAt(seq);
-              if (resource == null) throw StateError('Missing task resource');
-              final task = controller.selectedTask;
-              final data = await controller.preview(resource);
-              if (!context.mounted || controller.selectedTask != task) return;
-              final preview = data['preview'] as Map?;
-              await showDialog<void>(
-                context: context,
-                builder: (dialog) => AlertDialog(
-                  title: Text(stringsOf(context).commonCloudDocument()),
-                  content: SingleChildScrollView(
-                    child: SelectableText(
-                      (preview?['text'] ??
-                              (data['paragraphs'] as List?)?.join('\n\n') ??
-                              data['text'] ??
-                              '')
-                          .toString(),
-                    ),
+        if (controller.selectedWorkspace == null)
+          const Spacer()
+        else
+          Expanded(
+            child: DshConversationSurface(
+              store: controller.store,
+              showHeader: false,
+              showComposer: widget.showComposer,
+              composer: controller.draft,
+              composerModelLabel: controller.recipient,
+              allowPresentedReveal: false,
+              onSend: (text, {mode = 'queue'}) async {
+                final sent = await controller.send(
+                  text,
+                  approve: (recipient) => approveRemoteAgentSend(
+                    context,
+                    recipient,
+                    budgetMicropoints: controller.budgetMicropoints,
+                    tokenPricing: controller.tokenPricing,
+                    noticeUrl: controller.modelNotice,
                   ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialog),
-                      child: Text(
-                        MaterialLocalizations.of(dialog).closeButtonLabel,
+                );
+                if (!sent) throw const DshSendDeclined();
+              },
+              onCancel: controller.cancel,
+              onFallbackRequested: () {},
+              onOpenPresentedFile: (seq, index, action) async {
+                final resource = controller.resourceAt(seq);
+                if (resource == null) throw StateError('Missing task resource');
+                final task = controller.selectedTask;
+                final data = await controller.preview(resource);
+                if (!context.mounted || controller.selectedTask != task) return;
+                final preview = data['preview'] as Map?;
+                await showDialog<void>(
+                  context: context,
+                  builder: (dialog) => AlertDialog(
+                    title: Text(stringsOf(context).commonCloudDocument()),
+                    content: SingleChildScrollView(
+                      child: SelectableText(
+                        (preview?['text'] ??
+                                (data['paragraphs'] as List?)?.join('\n\n') ??
+                                data['text'] ??
+                                '')
+                            .toString(),
                       ),
                     ),
-                  ],
-                ),
-              );
-            },
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialog),
+                        child: Text(
+                          MaterialLocalizations.of(dialog).closeButtonLabel,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-        ),
       ],
     ),
   );
