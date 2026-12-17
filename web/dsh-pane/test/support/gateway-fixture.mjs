@@ -17,7 +17,7 @@ export async function startGatewayFixture(webOrigin){
   const upstream=http.createServer(async(req,res)=>{
     const path=new URL(req.url,'http://fixture').pathname
     const account=Object.keys(subjects).find(a=>req.headers.authorization===`Bearer ${token(a)}`)
-    if(path==='/gotrue/user')return account?json(res,{id:subjects[account]}):json(res,{error:'UNAUTHENTICATED'},401)
+    if(path==='/gotrue/user')return account?json(res,{id:subjects[account],role:'authenticated'}):json(res,{error:'UNAUTHENTICATED'},401)
     if(path==='/api/workspace')return account?json(res,{code:0,data:[{workspace_id:workspaces[account],workspace_name:`Fixture ${account}`,role:'Owner'}]}):json(res,{error:'UNAUTHENTICATED'},401)
     if(account && path.endsWith('/bootstrap'))return json(res,{
       capability:'pilot',defaultModelId:'fixture',defaultRunMaxMicropoints:'5000000',
