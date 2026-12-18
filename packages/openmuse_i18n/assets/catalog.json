@@ -8534,10 +8534,10 @@
     "dsh.commands": {
       "namespace": "dsh",
       "parameters": [],
-      "sourceRevision": 2,
+      "sourceRevision": 3,
       "messages": {
         "en": "Run commands",
-        "zh-Hans": "运行了命令"
+        "zh-Hans": "执行命令"
       },
       "sources": [
         {
@@ -8791,10 +8791,10 @@
       "parameters": [
         "tools"
       ],
-      "sourceRevision": 2,
+      "sourceRevision": 3,
       "messages": {
         "en": "Tools: {tools}",
-        "zh-Hans": "加载了工具{tools}"
+        "zh-Hans": "工具 · {tools}"
       },
       "sources": [
         {
@@ -16593,6 +16593,116 @@
       },
       "namespace": "dsh",
       "sourceRevision": 1,
+      "sources": []
+    },
+    "common.cloudWaiting": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Waiting",
+        "zh-Hans": "等待中"
+      },
+      "sources": []
+    },
+    "common.cloudThinking": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Thinking",
+        "zh-Hans": "思考中"
+      },
+      "sources": []
+    },
+    "common.cloudWorking": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Working",
+        "zh-Hans": "工作中"
+      },
+      "sources": []
+    },
+    "common.cloudLowCredits": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Not enough credits. Message not sent.",
+        "zh-Hans": "积分不足，这条消息未发送。"
+      },
+      "sources": []
+    },
+    "common.cloudViewCredits": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "View credits",
+        "zh-Hans": "查看积分"
+      },
+      "sources": []
+    },
+    "common.cloudUsage": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Credits & usage",
+        "zh-Hans": "积分与用量"
+      },
+      "sources": []
+    },
+    "common.cloudEditMessage": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Edit message",
+        "zh-Hans": "重新编辑"
+      },
+      "sources": []
+    },
+    "common.cloudNotSent": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Message not sent. No credits used.",
+        "zh-Hans": "暂时无法回复，本次未扣费。"
+      },
+      "sources": []
+    },
+    "common.cloudReplyInterrupted": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No reply right now. Check the conversation before sending again.",
+        "zh-Hans": "暂时无法回复，请先查看对话，避免重复发送。"
+      },
+      "sources": []
+    },
+    "common.cloudTooLong": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Message too long. Shorten it and try again.",
+        "zh-Hans": "消息过长，请精简后再发送。"
+      },
+      "sources": []
+    },
+    "common.cloudPreviousActive": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "The previous task is still using Cloud PC. Try again shortly.",
+        "zh-Hans": "上一个任务仍在使用云电脑，请稍后重试。"
+      },
       "sources": []
     }
   }

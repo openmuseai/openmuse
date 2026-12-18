@@ -279,6 +279,15 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           : 'cloud.task.${cloud.selectedTask}',
     );
     _updatingCloud = false;
+    // Allocation promotes the current draft to a task without navigating.
+    // Keep anything typed while the request was in flight in the same editor.
+    if (controller.selectedDeviceId == kCloudDeviceId &&
+        cloud.sending &&
+        changedCloudScope &&
+        _draftScope?.endsWith('/new') == true) {
+      _draftScope = _currentDraftScope;
+      return;
+    }
     _locationChanged();
     if (controller.selectedDeviceId == kCloudDeviceId && changedCloudScope) {
       _composer.text = _locationDrafts[_currentDraftScope] ?? cloud.draft.text;
@@ -303,7 +312,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     );
     _cloudAgent = widget.remoteAgentEndpoint == null
         ? null
-        : RemoteAgentController(endpoint: widget.remoteAgentEndpoint!);
+        : RemoteAgentController(
+            endpoint: widget.remoteAgentEndpoint!,
+            inlineReplies: true,
+          );
     _cloudAgent?.addListener(_syncCloudAgent);
     controller.addListener(_locationChanged);
     controller.addListener(_syncDrawer);
@@ -467,7 +479,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _cloudAgent?.dispose();
       _cloudAgent = identity == null || widget.remoteAgentEndpoint == null
           ? null
-          : RemoteAgentController(endpoint: widget.remoteAgentEndpoint!);
+          : RemoteAgentController(
+              endpoint: widget.remoteAgentEndpoint!,
+              inlineReplies: true,
+            );
       _cloudAgent?.addListener(_syncCloudAgent);
       _lastCloudPublishedScope = null;
       if (_appsAccountSubject != null) {
@@ -1367,6 +1382,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     builder: (context) => ListenableBuilder(
       listenable: Listenable.merge([controller, _sessionHandle]),
       builder: (context, _) => _RunSettingsSheet(
+        credits: controller.selectedDeviceId == kCloudDeviceId
+            ? _cloudAgent
+            : null,
         deviceName: controller.selectedDevice.kind == WbDeviceKind.cloud
             ? (stringsOf(context).mobileCloud118c7f15())
             : controller.selectedDevice.name,
@@ -1397,6 +1415,34 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _submitting = false;
       if (mounted) setState(() => _creatingPrompt = null);
     }
+  }
+
+  Future<bool> _sendToCloud(RemoteAgentController cloud, String text) =>
+      cloud.send(
+        text,
+        approve: (recipient) async =>
+            mounted &&
+            identical(_cloudAgent, cloud) &&
+            await approveRemoteAgentSend(
+              context,
+              recipient,
+              budgetMicropoints: cloud.budgetMicropoints,
+              tokenPricing: cloud.tokenPricing,
+              noticeUrl: cloud.modelNotice,
+            ),
+      );
+
+  void _editCloudMessage(String text) {
+    final next = _composer.text;
+    if (next == text || next.startsWith('$text\n')) {
+      _focus.requestFocus();
+      return;
+    }
+    _composer.value = TextEditingValue(
+      text: next.isEmpty ? text : '$text\n$next',
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _focus.requestFocus();
   }
 
   Future<void> _submitOnce() async {
@@ -1432,27 +1478,23 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         );
         return;
       }
-      final workspace = controller.selectedWorkspaceId;
-      final sentScope = _currentDraftScope;
-      final sent = await cloud.send(
-        text,
-        approve: (recipient) => approveRemoteAgentSend(
-          context,
-          recipient,
-          budgetMicropoints: cloud.budgetMicropoints,
-          tokenPricing: cloud.tokenPricing,
-          noticeUrl: cloud.modelNotice,
-        ),
-      );
-      if (!mounted ||
-          controller.selectedDeviceId != kCloudDeviceId ||
-          controller.selectedWorkspaceId != workspace) {
+      if (!cloud.canCompose || cloud.sending || cloud.running || text.isEmpty) {
         return;
       }
-      if (sent) {
-        _locationDrafts.remove(sentScope);
-        _composer.clear();
-        _focus.unfocus();
+      final view = cloud.viewGeneration;
+      _locationDrafts.remove(_currentDraftScope);
+      _composer.clear();
+      _focus.unfocus();
+      final sent = await _sendToCloud(cloud, text);
+      // Only a cancelled approval needs its original draft back. An inline
+      // failure owns its message, including the explicit edit action.
+      if (!sent &&
+          mounted &&
+          identical(cloud, _cloudAgent) &&
+          controller.selectedDeviceId == kCloudDeviceId &&
+          cloud.viewGeneration == view &&
+          !cloud.hasInlineFailure) {
+        _editCloudMessage(text);
       }
       return;
     }
@@ -2485,7 +2527,11 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   Widget? _nativeConversation() {
     if (controller.selectedDeviceId == kCloudDeviceId && _cloudAgent != null) {
-      return RemoteAgentConversation(controller: _cloudAgent!);
+      return RemoteAgentConversation(
+        controller: _cloudAgent!,
+        onEdit: _editCloudMessage,
+        onRetry: (text) => _sendToCloud(_cloudAgent!, text),
+      );
     }
     final connection = widget.pairedDesktop?.snapshot.connection;
     if (connection == null) return null;
@@ -2695,6 +2741,11 @@ final class _MainColumn extends StatelessWidget {
                   children: [
                     if (showComposer)
                       _HomeHeader(
+                        title: cloudSelected ? selectedTask?.title : null,
+                        onNewTask: cloudSelected && !cloudAgent!.sending
+                            ? onNewTask
+                            : null,
+                        onMore: cloudSelected ? onRunSettings : null,
                         deviceName:
                             controller.selectedDevice.kind == WbDeviceKind.cloud
                             ? (stringsOf(context).mobileCloud118c7f15())
@@ -2907,11 +2958,14 @@ final class _MainColumn extends StatelessWidget {
                                 snapshot?.model,
                                 snapshot?.reasoningEffort,
                               ),
+                        submitEnabled:
+                            !cloudSelected ||
+                            (!cloudAgent!.sending && !cloudAgent!.running),
                         running: cloudSelected
-                            ? cloudAgent!.running
+                            ? false
                             : snapshot?.running ?? false,
                         enabled: cloudSelected
-                            ? cloudAgent!.canCompose && !cloudAgent!.sending
+                            ? cloudAgent!.canCompose
                             : !nativeTaskSelected || sessionHandle.ready,
                       ),
                     _TabBar(controller: controller),
@@ -2940,7 +2994,12 @@ final class _MainColumn extends StatelessWidget {
 }
 
 final class _HomeHeader extends StatelessWidget {
+  final String? title;
+  final VoidCallback? onNewTask, onMore;
   const _HomeHeader({
+    this.title,
+    this.onNewTask,
+    this.onMore,
     this.cloud = false,
     required this.deviceName,
     required this.workspaceName,
@@ -2969,7 +3028,13 @@ final class _HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('OpenMuse', key: ValueKey('wb-title'), style: wbTitle),
+              Text(
+                title?.trim().isNotEmpty == true ? title! : 'OpenMuse',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                key: const ValueKey('wb-title'),
+                style: cloud ? wbTitle.copyWith(fontSize: 17) : wbTitle,
+              ),
               const SizedBox(height: 3),
               GestureDetector(
                 key: const ValueKey('wb-device-workspace'),
@@ -2998,7 +3063,7 @@ final class _HomeHeader extends StatelessWidget {
                         style: wbSub,
                       ),
                     ),
-                    Text('  |  ', style: wbSub),
+                    Text(cloud ? ' · ' : '  |  ', style: wbSub),
                     Flexible(
                       child: Text(
                         workspaceName,
@@ -3020,6 +3085,28 @@ final class _HomeHeader extends StatelessWidget {
             ],
           ),
         ),
+        if (onMore != null)
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(28),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const ValueKey('cloud-new-task'),
+                  onPressed: onNewTask,
+                  tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
+                  icon: const Icon(Icons.add_comment_outlined, size: 19),
+                ),
+                IconButton(
+                  key: const ValueKey('cloud-more'),
+                  onPressed: onMore,
+                  tooltip: stringsOf(context).commonTaskRunSettings(),
+                  icon: const Icon(Icons.more_horiz, size: 21),
+                ),
+              ],
+            ),
+          ),
       ],
     ),
   );
@@ -3954,7 +4041,9 @@ final class _WorkspaceRow extends StatelessWidget {
 }
 
 final class _RunSettingsSheet extends StatelessWidget {
+  final RemoteAgentController? credits;
   const _RunSettingsSheet({
+    this.credits,
     required this.deviceName,
     required this.workspaceName,
     required this.onDevice,
@@ -4012,6 +4101,13 @@ final class _RunSettingsSheet extends StatelessWidget {
             showDesktop: true,
             onTap: onDevice,
           ),
+          if (credits case final agent?)
+            ListTile(
+              leading: const Icon(Icons.account_balance_wallet_outlined),
+              title: Text(stringsOf(context).commonCloudUsage()),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showCloudCredits(context, agent),
+            ),
           if (showWorkspace) ...[
             const SizedBox(height: 10),
             _SettingCard(

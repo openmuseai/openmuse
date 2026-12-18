@@ -1120,7 +1120,7 @@ void main() {
     );
 
     expect(find.text('分析这个ppt。润色'), findsOneWidget);
-    expect(find.text('加载了工具读取文件'), findsOneWidget);
+    expect(find.text('工具 · 读取文件'), findsOneWidget);
     expect(find.text('已读取 slide-01.jpg'), findsNothing);
     expect(find.text('正在读取 slide-06.jpg'), findsNothing);
     expect(find.text('先看第六页'), findsNothing);

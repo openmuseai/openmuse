@@ -41,6 +41,13 @@ final class DshProcessMoment {
   final bool pendingThinking;
   final String key;
 
+  // The journal replaces a call row with a result at a different sequence.
+  String get identity {
+    final tool = row?.nativeContext['tool'];
+    final id = tool is Map ? tool['callId'] : null;
+    return id is String && id.isNotEmpty ? 'call:$id' : key;
+  }
+
   bool get isRunningTool {
     final value = row;
     if (value == null) return false;
@@ -53,14 +60,15 @@ final class DshProcessMoment {
 List<DshTimelineEntry> dshTimelineEntries(
   List<DshConversationRow> rows, {
   required bool Function(DshConversationRow row) foldsTool,
+  bool activeProcess = false,
 }) {
   final entries = <DshTimelineEntry>[];
   final moments = <DshProcessMoment>[];
 
-  void flush() {
+  void flush({bool keepTrail = false}) {
     if (moments.isEmpty) return;
     final only = moments.length == 1 ? moments.single : null;
-    if (only != null && only.row != null && !only.isRunningTool) {
+    if (!keepTrail && only != null && only.row != null && !only.isRunningTool) {
       entries.add(DshTimelineRowEntry(only.row!));
     } else {
       entries.add(DshTimelineProcessEntry(List<DshProcessMoment>.of(moments)));
@@ -111,7 +119,8 @@ List<DshTimelineEntry> dshTimelineEntries(
     flush();
     entries.add(DshTimelineRowEntry(row));
   }
-  flush();
+  // A completed first call can still be followed by another tool or text.
+  flush(keepTrail: activeProcess);
   return entries;
 }
 
@@ -135,6 +144,7 @@ String dshProcessSummary(
   }
   if (!hasTool)
     return thinking ? strings.dshReasoning() : strings.dshTaskProgress();
+  if (phrases.isEmpty) return strings.dshTaskProgress();
   return strings.dshToolsSummary(tools: phrases.join(', '));
 }
 
@@ -154,6 +164,7 @@ String? _categoryPhrase(String? name, OpenMuseStrings strings) =>
 String dshProcessActivityLabel(
   DshConversationRow row, {
   OpenMuseStrings? strings,
+  bool showCommand = true,
 }) {
   strings ??= OpenMuseStrings.fallback;
   final arguments = _toolArguments(row);
@@ -166,7 +177,7 @@ String dshProcessActivityLabel(
         : running
         ? strings.dshRunning()
         : strings.dshRan();
-    if (command == null) return verb;
+    if (!showCommand || command == null) return verb;
     return '$verb ${_oneLine(command)}';
   }
   final path = _argumentPath(arguments);
@@ -223,6 +234,14 @@ Object? _toolResult(DshConversationRow row) {
   return tool is Map ? tool['result'] : null;
 }
 
+/// Simplify a shell input without dropping any other arguments.
+String? dshShellCommand(DshConversationRow row) {
+  if (!_isShell(row.nativeKey)) return null;
+  final args = _toolArguments(row);
+  if (args is Map && args.length != 1) return null;
+  return _commandOf(args);
+}
+
 String? _commandOf(Object? arguments) {
   if (arguments is String && arguments.trim().isNotEmpty) {
     return arguments.trim();
@@ -255,7 +274,13 @@ IconData _momentIcon(String? name) => switch (name) {
 ///
 /// The opened list stays within half the screen and scrolls inside that bound.
 final class DshProcessTrail extends StatefulWidget {
-  const DshProcessTrail({super.key, required this.moments, this.sessionId});
+  const DshProcessTrail({
+    super.key,
+    required this.moments,
+    this.sessionId,
+    this.activeLabel,
+  });
+  final Widget? activeLabel;
   final String? sessionId;
 
   final List<DshProcessMoment> moments;
@@ -265,7 +290,36 @@ final class DshProcessTrail extends StatefulWidget {
 }
 
 final class _DshProcessTrailState extends State<DshProcessTrail> {
-  bool _expanded = false;
+  // Preserve explicit choices when a long list recycles its rows.
+  Object get _identity => (
+    widget.sessionId,
+    widget.moments.first.identity,
+    widget.activeLabel != null,
+  );
+  bool? _choice;
+  bool get _expanded =>
+      _choice ??
+      PageStorage.maybeOf(context)?.readState(context, identifier: _identity)
+          as bool? ??
+      widget.activeLabel != null;
+
+  void _toggle() {
+    final next = !_expanded;
+    PageStorage.maybeOf(
+      context,
+    )?.writeState(context, next, identifier: _identity);
+    setState(() => _choice = next);
+  }
+
+  @override
+  void didUpdateWidget(DshProcessTrail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessionId != widget.sessionId ||
+        oldWidget.moments.first.identity != widget.moments.first.identity ||
+        (oldWidget.activeLabel == null) != (widget.activeLabel == null)) {
+      _choice = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -273,52 +327,77 @@ final class _DshProcessTrailState extends State<DshProcessTrail> {
     final anchor = widget.moments.first.key;
     final halfScreen = MediaQuery.sizeOf(context).height / 2;
     final listMaxHeight = (halfScreen - 48).clamp(80.0, halfScreen);
+    final active = widget.activeLabel != null;
     return Padding(
       key: ValueKey('dsh-native.process:$anchor'),
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: active ? 4 : 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TrailLine(
-            key: ValueKey('dsh-native.process.toggle:$anchor'),
-            icon: true,
-            label: dshProcessSummary(
-              widget.moments,
-              strings: stringsOf(context),
-            ),
-            muted: muted,
-            expanded: _expanded,
-            onTap: () => setState(() => _expanded = !_expanded),
-          ),
-          if (_expanded)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: listMaxHeight),
-              child: ListView(
-                key: ValueKey('dsh-native.process.scroll:$anchor'),
-                shrinkWrap: true,
-                primary: false,
-                padding: const EdgeInsets.only(top: 2),
+          if (widget.activeLabel case final label?)
+            InkWell(
+              onTap: _toggle,
+              child: Row(
                 children: [
-                  for (final moment in widget.moments)
-                    if (moment.row case final row?)
-                      _ProcessToolRow(row: row, sessionId: widget.sessionId)
-                    else
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 4, 0, 8),
-                        child: Text(
-                          (moment.reasoning == null ||
-                                  moment.reasoning!.isEmpty)
-                              ? stringsOf(context).dshThinking()
-                              : moment.reasoning!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.45,
-                            color: muted,
+                  Flexible(child: label),
+                  Icon(
+                    _expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                    color: muted,
+                  ),
+                ],
+              ),
+            )
+          else
+            _TrailLine(
+              key: ValueKey('dsh-native.process.toggle:$anchor'),
+              icon: true,
+              label: dshProcessSummary(
+                widget.moments,
+                strings: stringsOf(context),
+              ),
+              muted: muted,
+              expanded: _expanded,
+              onTap: _toggle,
+            ),
+          if (_expanded)
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: listMaxHeight),
+                child: ListView(
+                  key: ValueKey('dsh-native.process.scroll:$anchor'),
+                  // Keep the running step in view when the keyboard limits space.
+                  reverse: active,
+                  shrinkWrap: true,
+                  primary: false,
+                  padding: const EdgeInsets.only(top: 2),
+                  children: [
+                    for (final moment
+                        in active ? widget.moments.reversed : widget.moments)
+                      if (moment.row case final row?)
+                        _ProcessToolRow(
+                          key: ValueKey(moment.identity),
+                          row: row,
+                          sessionId: widget.sessionId,
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 4, 0, 8),
+                          child: Text(
+                            (moment.reasoning == null ||
+                                    moment.reasoning!.isEmpty)
+                                ? stringsOf(context).dshThinking()
+                                : moment.reasoning!,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.45,
+                              color: muted,
+                            ),
                           ),
                         ),
-                      ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
@@ -375,7 +454,7 @@ final class _TrailLine extends StatelessWidget {
 }
 
 final class _ProcessToolRow extends StatefulWidget {
-  const _ProcessToolRow({required this.row, this.sessionId});
+  const _ProcessToolRow({super.key, required this.row, this.sessionId});
   final String? sessionId;
 
   final DshConversationRow row;
@@ -393,7 +472,11 @@ final class _ProcessToolRowState extends State<_ProcessToolRow> {
     final shell = _isShell(row.nativeKey);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final command = _commandOf(_toolArguments(row));
-    final output = _resultText(_toolResult(row)) ?? _resultText(row.text);
+    final output =
+        _resultText(_toolResult(row)) ??
+        (DshProcessMoment.tool(row).isRunningTool
+            ? null
+            : _resultText(row.text));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -414,7 +497,11 @@ final class _ProcessToolRowState extends State<_ProcessToolRow> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    dshProcessActivityLabel(row, strings: stringsOf(context)),
+                    dshProcessActivityLabel(
+                      row,
+                      strings: stringsOf(context),
+                      showCommand: !_open,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 14, color: muted),
@@ -486,9 +573,7 @@ final class _ShellCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Shell', style: TextStyle(fontSize: 13, color: muted)),
           if (command.isNotEmpty) ...[
-            const SizedBox(height: 8),
             SelectableText(
               '\$ $command',
               style: const TextStyle(

@@ -121,6 +121,17 @@
     "common.cloudNoDesktop": "暂无在线 Desktop。",
     "common.cloudLoadingDesktop": "正在查找 Desktop…",
     "common.cloudDesktopError": "暂时无法加载设备，请重新打开。",
-    "common.managed.session.reserve": "本次云电脑会话最多预留 {points} 积分，按实际用量结算。"
+    "common.managed.session.reserve": "本次云电脑会话最多预留 {points} 积分，按实际用量结算。",
+    "common.cloudWaiting": "等待中",
+    "common.cloudThinking": "思考中",
+    "common.cloudWorking": "工作中",
+    "common.cloudLowCredits": "积分不足，这条消息未发送。",
+    "common.cloudViewCredits": "查看积分",
+    "common.cloudUsage": "积分与用量",
+    "common.cloudEditMessage": "重新编辑",
+    "common.cloudNotSent": "暂时无法回复，本次未扣费。",
+    "common.cloudReplyInterrupted": "暂时无法回复，请先查看对话，避免重复发送。",
+    "common.cloudTooLong": "消息过长，请精简后再发送。",
+    "common.cloudPreviousActive": "上一个任务仍在使用云电脑，请稍后重试。"
   }
 }

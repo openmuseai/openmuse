@@ -44,6 +44,10 @@ final class DshConversationSurface extends StatefulWidget {
     this.onReportResponse,
     this.onLoadOlder,
     this.showHeader = true,
+    this.replyFooter,
+    this.activeProcessLabel,
+    this.compactMessages = false,
+    this.submissionRevision,
     this.showComposer = true,
     this.composer,
     this.composerModelLabel,
@@ -69,6 +73,12 @@ final class DshConversationSurface extends StatefulWidget {
   final ValueChanged<DshConversationRow>? onReportResponse;
   final Future<void> Function()? onLoadOlder;
   final bool showHeader;
+  final Widget? replyFooter, activeProcessLabel;
+  final bool compactMessages;
+
+  /// An external composer increments this only on local submission. When set,
+  /// keep the latest turn visible across resizes until the reader scrolls up.
+  final int? submissionRevision;
   final bool showComposer;
   final TextEditingController? composer;
   final String? composerModelLabel, composerPermissionLabel;
@@ -85,6 +95,43 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
   StreamSubscription<void>? _changes;
   bool _sending = false;
   bool _loadingOlder = false;
+  bool _followLatest = true;
+  bool _userScrolling = false;
+
+  void _pinLatest() {
+    if (!mounted ||
+        !_followLatest ||
+        _userScrolling ||
+        _loadingOlder ||
+        !_scroll.hasClients ||
+        widget.submissionRevision == null)
+      return;
+    final position = _scroll.position;
+    if (position.hasContentDimensions && position.extentAfter > 0) {
+      _scroll.jumpTo(position.maxScrollExtent);
+    }
+  }
+
+  Widget _trackViewport(Widget timeline) {
+    if (widget.submissionRevision == null) return timeline;
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (event) {
+        if (event.depth != 0) return false;
+        _userScrolling = event.direction != ScrollDirection.idle;
+        _followLatest = !_userScrolling && event.metrics.extentAfter < 1;
+        return false;
+      },
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: (event) {
+          // Includes keyboard, tab chrome and asynchronously growing rows.
+          // Ignore nested scroll views such as the tool details.
+          if (event.depth == 0) _pinLatest();
+          return false;
+        },
+        child: timeline,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -103,6 +150,10 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
 
   void _onStoreChanged(void _) {
     if (!mounted) return;
+    if (widget.submissionRevision != null) {
+      setState(() {});
+      return;
+    }
     final follow =
         !_loadingOlder &&
         (!_scroll.hasClients || _scroll.position.extentAfter < 160);
@@ -117,6 +168,12 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
   @override
   void didUpdateWidget(covariant DshConversationSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store ||
+        widget.submissionRevision != oldWidget.submissionRevision) {
+      _followLatest = true;
+      _userScrolling = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pinLatest());
+    }
     if (oldWidget.composer != widget.composer) {
       if (oldWidget.composer == null) _composer.dispose();
       _composer = widget.composer ?? TextEditingController();
@@ -221,7 +278,7 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
               snapshot: snapshot,
               onFallbackRequested: widget.onFallbackRequested,
             ),
-          _ConnectionBanner(snapshot: snapshot),
+          if (widget.replyFooter == null) _ConnectionBanner(snapshot: snapshot),
           if (widget.compatibilityPlugins.any(
             (value) => value['mode'] == 'incompatible',
           ))
@@ -247,62 +304,93 @@ final class _DshConversationSurfaceState extends State<DshConversationSurface> {
               ),
             ),
           Expanded(
-            child: snapshot.rows.isEmpty
+            child: snapshot.rows.isEmpty && widget.replyFooter == null
                 ? const _EmptyConversation()
-                : Builder(
-                    builder: (context) {
+                : LayoutBuilder(
+                    builder: (context, viewport) {
                       final entries = dshTimelineEntries(
                         snapshot.rows,
                         foldsTool: _foldsTool,
+                        activeProcess: widget.activeProcessLabel != null,
                       );
-                      return ListView.builder(
-                        key: const ValueKey('dsh-native.timeline'),
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(16, 30, 16, 18),
-                        itemCount: entries.length,
-                        itemBuilder: (context, index) {
-                          final entry = entries[index];
-                          return Align(
-                            alignment: Alignment.topCenter,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 720),
-                              child: switch (entry) {
-                                DshTimelineProcessEntry(:final moments) =>
-                                  DshProcessTrail(
-                                    moments: moments,
-                                    sessionId: widget.store.snapshot.sessionId,
-                                  ),
-                                DshTimelineRowEntry(
-                                  :final row,
-                                  :final hideReasoning,
-                                ) =>
-                                  _ConversationRow(
-                                    row: row,
-                                    sessionId: widget.store.snapshot.sessionId,
-                                    hideReasoning: hideReasoning,
-                                    nativeContributions:
-                                        widget.nativeContributions,
-                                    componentRegistry: widget.componentRegistry,
-                                    onNativeCommand: widget.onNativeCommand,
-                                    onQuestionAnswer: widget.onQuestionAnswer,
-                                    onLoadWorkspaceChanges:
-                                        widget.onLoadWorkspaceChanges,
-                                    onLoadWorkspaceChangePreview:
-                                        widget.onLoadWorkspaceChangePreview,
-                                    onOpenWorkspaceChange:
-                                        widget.onOpenWorkspaceChange,
-                                    onOpenPresentedFile:
-                                        widget.onOpenPresentedFile,
-                                    allowPresentedReveal:
-                                        widget.allowPresentedReveal,
-                                    onReportResponse: widget.onReportResponse,
-                                    onFallbackRequested:
-                                        widget.onFallbackRequested,
-                                  ),
-                              },
-                            ),
-                          );
-                        },
+                      final compactTrail =
+                          widget.activeProcessLabel != null &&
+                          viewport.maxHeight <
+                              MediaQuery.sizeOf(context).height / 2;
+                      final bottom = compactTrail ? 4.0 : 18.0;
+                      return _trackViewport(
+                        ListView.builder(
+                          key: const ValueKey('dsh-native.timeline'),
+                          controller: _scroll,
+                          padding: EdgeInsets.fromLTRB(16, 30, 16, bottom),
+                          itemCount:
+                              entries.length +
+                              (widget.replyFooter == null ? 0 : 1),
+                          itemBuilder: (context, index) {
+                            if (index == entries.length)
+                              return widget.replyFooter!;
+                            final entry = entries[index];
+                            final active = index == entries.length - 1
+                                ? widget.activeProcessLabel
+                                : null;
+                            return Align(
+                              alignment: Alignment.topCenter,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: 720,
+                                  maxHeight:
+                                      compactTrail &&
+                                          active != null &&
+                                          entry is DshTimelineProcessEntry
+                                      ? (viewport.maxHeight - bottom).clamp(
+                                          80.0,
+                                          double.infinity,
+                                        )
+                                      : double.infinity,
+                                ),
+                                child: switch (entry) {
+                                  DshTimelineProcessEntry(:final moments) =>
+                                    DshProcessTrail(
+                                      moments: moments,
+                                      activeLabel: active,
+                                      sessionId:
+                                          widget.store.snapshot.sessionId,
+                                    ),
+                                  DshTimelineRowEntry(
+                                    :final row,
+                                    :final hideReasoning,
+                                  ) =>
+                                    _ConversationRow(
+                                      compact: widget.compactMessages,
+                                      row: row,
+                                      sessionId:
+                                          widget.store.snapshot.sessionId,
+                                      hideReasoning: hideReasoning,
+                                      nativeContributions:
+                                          widget.nativeContributions,
+                                      componentRegistry:
+                                          widget.componentRegistry,
+                                      onNativeCommand: widget.onNativeCommand,
+                                      onQuestionAnswer: widget.onQuestionAnswer,
+                                      onLoadWorkspaceChanges:
+                                          widget.onLoadWorkspaceChanges,
+                                      onLoadWorkspaceChangePreview:
+                                          widget.onLoadWorkspaceChangePreview,
+                                      onOpenWorkspaceChange:
+                                          widget.onOpenWorkspaceChange,
+                                      onOpenPresentedFile:
+                                          widget.onOpenPresentedFile,
+                                      allowPresentedReveal:
+                                          widget.allowPresentedReveal,
+                                      onReportResponse: widget.onReportResponse,
+                                      onFallbackRequested:
+                                          widget.onFallbackRequested,
+                                    ),
+                                },
+                              ),
+                            );
+                          },
+                        ),
                       );
                     },
                   ),
@@ -532,6 +620,7 @@ final class _EmptyConversation extends StatelessWidget {
 
 final class _ConversationRow extends StatelessWidget {
   const _ConversationRow({
+    required this.compact,
     this.sessionId,
     required this.row,
     required this.nativeContributions,
@@ -549,6 +638,7 @@ final class _ConversationRow extends StatelessWidget {
   });
   final String? sessionId;
   final DshConversationRow row;
+  final bool compact;
   final bool hideReasoning;
   final List<DshNativeContribution> nativeContributions;
   final DshNativeComponentRegistry componentRegistry;
@@ -625,6 +715,36 @@ final class _ConversationRow extends StatelessWidget {
     }
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (compact && _user && row.text.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: LayoutBuilder(
+            builder: (context, box) => Container(
+              key: ValueKey('dsh-native.message:${row.key}'),
+              constraints: BoxConstraints(maxWidth: box.maxWidth * .84),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: dark
+                    ? colors.surfaceContainerHigh
+                    : const Color(0xffebeef3),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(5),
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(20),
+                ),
+              ),
+              child: SelectableText(
+                row.text,
+                style: const TextStyle(fontSize: 15, height: 1.55),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       key: ValueKey(row.key),
       padding: const EdgeInsets.only(bottom: 24),
@@ -2278,7 +2398,7 @@ final class _ToolCardState extends State<_ToolCard> {
                   if (arguments != null)
                     _ToolPayload(
                       label: stringsOf(context).dshInput(),
-                      value: arguments,
+                      value: dshShellCommand(row) ?? arguments,
                     ),
                   if (result != null)
                     _ToolPayload(

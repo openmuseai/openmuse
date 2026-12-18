@@ -22,6 +22,7 @@ final class WorkBuddyComposer extends StatefulWidget {
     required this.modelLabel,
     required this.running,
     required this.enabled,
+    this.submitEnabled = true,
     this.hasAttachments = false,
     this.onPasteResource,
   });
@@ -33,6 +34,7 @@ final class WorkBuddyComposer extends StatefulWidget {
   final bool hasAttachments;
   final bool running;
   final bool enabled;
+  final bool submitEnabled;
   final String modelLabel;
   final VoidCallback onSubmit;
   final VoidCallback onInputModeToggle;
@@ -236,7 +238,9 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
                                   context,
                                 ).mobileMessage97302219(),
                               ),
-                              onSubmitted: (_) => widget.onSubmit(),
+                              onSubmitted: widget.submitEnabled
+                                  ? (_) => widget.onSubmit()
+                                  : null,
                               contextMenuBuilder: (context, editable) =>
                                   AdaptiveTextSelectionToolbar.buttonItems(
                                     anchors: editable.contextMenuAnchors,
@@ -343,6 +347,7 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
                                       ).mobileSend8457aed9(),
                                       onPressed:
                                           widget.enabled &&
+                                              widget.submitEnabled &&
                                               (widget.controller.text
                                                       .trim()
                                                       .isNotEmpty ||
