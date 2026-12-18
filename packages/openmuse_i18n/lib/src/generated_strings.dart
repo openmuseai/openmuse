@@ -552,8 +552,10 @@ final class OpenMuseStrings {
   String commonCloudDesktopError() => format("common.cloudDesktopError");
   String commonCloudDevice() => format("common.cloudDevice");
   String commonCloudDocument() => format("common.cloudDocument");
+  String commonCloudEditMessage() => format("common.cloudEditMessage");
   String commonCloudInsufficient() => format("common.cloudInsufficient");
   String commonCloudLoadingDesktop() => format("common.cloudLoadingDesktop");
+  String commonCloudLowCredits() => format("common.cloudLowCredits");
   String commonCloudModelUnavailable() =>
       format("common.cloudModelUnavailable");
   String commonCloudName() => format("common.cloudName");
@@ -561,11 +563,16 @@ final class OpenMuseStrings {
   String commonCloudNoDesktop() => format("common.cloudNoDesktop");
   String commonCloudNoWritableWorkspace() =>
       format("common.cloudNoWritableWorkspace");
+  String commonCloudNotSent() => format("common.cloudNotSent");
+  String commonCloudPreviousActive() => format("common.cloudPreviousActive");
+  String commonCloudReplyInterrupted() =>
+      format("common.cloudReplyInterrupted");
   String commonCloudRunning() => format("common.cloudRunning");
   String commonCloudSaved() => format("common.cloudSaved");
   String commonCloudStart() => format("common.cloudStart");
   String commonCloudTaskSettings() => format("common.cloudTaskSettings");
   String commonCloudTasks() => format("common.cloudTasks");
+  String commonCloudThinking() => format("common.cloudThinking");
   String commonCloudTokenPrice({
     required String inputRate,
     required String outputRate,
@@ -575,6 +582,11 @@ final class OpenMuseStrings {
     "outputRate": outputRate,
     "daily": daily,
   });
+  String commonCloudTooLong() => format("common.cloudTooLong");
+  String commonCloudUsage() => format("common.cloudUsage");
+  String commonCloudViewCredits() => format("common.cloudViewCredits");
+  String commonCloudWaiting() => format("common.cloudWaiting");
+  String commonCloudWorking() => format("common.cloudWorking");
   String commonConfigAbout() => format("common.configAbout");
   String commonConfigBundled() => format("common.configBundled");
   String commonConfigCheckFailed() => format("common.configCheckFailed");
