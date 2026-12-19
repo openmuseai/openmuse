@@ -8,6 +8,8 @@ import 'package:muse_dsh_conversation_core/muse_dsh_conversation_core.dart';
 import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.dart';
 import 'package:muse_dsh_conversation_flutter/muse_dsh_conversation_flutter.dart';
 
+part 'src/reply_feedback.dart';
+
 const remoteAgentEnabled = bool.fromEnvironment('OPENMUSE_REMOTE_AGENT');
 const _api = '/api/openmuse/remote-agent/v1';
 
@@ -84,13 +86,13 @@ final class RemoteAgentEndpoint {
       stream,
     ).timeout(const Duration(seconds: 10));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      if (response.statusCode == 429) {
+      if (response.statusCode == 429 || response.statusCode == 409) {
         try {
           final data = jsonDecode(response.body);
           if (data is Map && data['error'] is String)
-            throw _Failure(429, data['error'] as String);
+            throw _Failure(response.statusCode, data['error'] as String);
         } on FormatException {
-          /* Non-JSON rate limit response. */
+          /* Non-JSON rejection. */
         }
       }
       throw _Failure(response.statusCode);
@@ -107,7 +109,21 @@ final class _Failure implements Exception {
 
 /// Cloud transport and state; the Host owns navigation, header and composer.
 final class RemoteAgentController extends ChangeNotifier {
-  RemoteAgentController({required this.endpoint, this.workspaceId});
+  RemoteAgentController({
+    required this.endpoint,
+    this.workspaceId,
+    this.inlineReplies = false,
+  });
+  final bool inlineReplies;
+  // View-local presentation only. It never advances the server cursor or
+  // becomes part of the conversation sent to the model.
+  _LocalTurn? _local;
+  int _submissionRevision = 0;
+  bool get hasInlineFailure =>
+      _local?.failure != null ||
+      (inlineReplies &&
+          _status == 502 &&
+          _records.lastOrNull?['method'] == 'turn.failed');
   static const _taskSyncInterval = Duration(seconds: 5);
   final RemoteAgentEndpoint endpoint;
   final String? workspaceId;
@@ -170,6 +186,7 @@ final class RemoteAgentController extends ChangeNotifier {
     if (_pastDraftScopes.length > 32)
       _pastDraftScopes.remove(_pastDraftScopes.keys.first);
     _viewGeneration++;
+    _local = null;
     _clientRequests.clear();
     _pendingClientPrompt = null;
     _queuedViewDraft = null;
@@ -262,10 +279,27 @@ final class RemoteAgentController extends ChangeNotifier {
   }) async {
     if (!canCompose || _sending || _busy) return false;
     _approve = approve;
-    _input.text = text;
+    if (inlineReplies) {
+      if (text.trim().isEmpty) return false;
+      _local = _LocalTurn(text.trim());
+      _submissionRevision++;
+      _input.clear();
+    } else {
+      _input.text = text;
+    }
     final context = viewContext;
     try {
-      return await _send(clientRequestId: clientRequestId);
+      final accepted = await _send(
+        clientRequestId: clientRequestId,
+        promptText: inlineReplies ? text : null,
+      );
+      if (mounted &&
+          viewContext == context &&
+          _local != null &&
+          !hasInlineFailure) {
+        setState(() => _local = null);
+      }
+      return accepted;
     } finally {
       final queued = _queuedViewDraft;
       _queuedViewDraft = null;
@@ -336,6 +370,9 @@ final class RemoteAgentController extends ChangeNotifier {
           ..clear()
           ..addAll(events);
         _cursor = cursor;
+        if (_local case final turn?) {
+          if (events.any(turn.matches)) _local = null;
+        }
         _lease = active;
         _status = null;
         _closed = active == null;
@@ -459,7 +496,10 @@ final class RemoteAgentController extends ChangeNotifier {
         _busy)
       return false;
     if (utf8.encode(text).length > 60000) {
-      setState(() => _status = 413);
+      setState(() {
+        _status = 413;
+        _local?.failure = 413;
+      });
       return false;
     }
     setState(() {
@@ -467,6 +507,7 @@ final class RemoteAgentController extends ChangeNotifier {
       _status = null;
     });
     final approvalEpoch = _approvalEpoch;
+    final presentation = _local;
     String? attemptedLease;
     var retry = false, accepted = false;
     try {
@@ -547,6 +588,7 @@ final class RemoteAgentController extends ChangeNotifier {
       final newSubscription = _eventsClient == null;
       setState(() => _busy = true);
       final promptCursor = _cursor;
+      _local?.afterSeq = promptCursor;
       if (clientRequestId != null) {
         _pendingClientPrompt = (
           id: clientRequestId,
@@ -561,6 +603,7 @@ final class RemoteAgentController extends ChangeNotifier {
         'text': text,
       });
       accepted = true;
+      _local = null;
       if (!mounted) return true;
       if (_lease != active) {
         _input.clear();
@@ -589,9 +632,13 @@ final class RemoteAgentController extends ChangeNotifier {
       _jumpToLatest();
     } on Object catch (error) {
       if (!mounted) return false;
+      // A matching stream echo is authoritative even if the POST timed out.
+      // Never release the composer or replay a journalled prompt on error.
+      if (presentation?.confirmed == true) return true;
       final status = error is _Failure ? error.status : 0;
       if (!accepted &&
           status == 409 &&
+          !(error is _Failure && error.code == 'ACCOUNT_LEASE_LIMIT') &&
           attemptedLease == null &&
           _managedQuote != null) {
         try {
@@ -619,10 +666,19 @@ final class RemoteAgentController extends ChangeNotifier {
         if (!mounted) return false;
         if (status == 404 || status == 410) _forgetLease();
         setState(() {
+          _local?.failure = status;
           _quotaError = error is _Failure ? error.code : null;
           _status = status;
           _busy = false;
         });
+        // The server can have journalled a turn even when the POST response
+        // was lost. Observe the existing lease without posting a second time.
+        if (inlineReplies &&
+            attemptedLease != null &&
+            _lease == attemptedLease &&
+            _eventsClient == null) {
+          unawaited(_watch(attemptedLease, ++_epoch));
+        }
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -732,6 +788,10 @@ final class RemoteAgentController extends ChangeNotifier {
         _status = null;
       }
       if (frame['method'] == 'user.text') {
+        if (_local?.matches(frame) == true) {
+          _local!.confirmed = true;
+          _local = null;
+        }
         final pending = _pendingClientPrompt;
         final seq = frame['seq'] as int;
         if (pending != null &&
@@ -941,7 +1001,16 @@ final class RemoteAgentController extends ChangeNotifier {
   void _projectTranscript() {
     final events = <DshWireEvent>[];
     var turn = 0;
-    for (final record in _records) {
+    final local = _local;
+    final visible = local == null
+        ? _records
+        : _records.followedBy([
+            {
+              'method': 'user.text',
+              'params': {'text': local.text},
+            },
+          ]);
+    for (final record in visible) {
       final seq = record['seq'] as int? ?? (_cursor + 1);
       final p =
           (record['params'] as Map?)?.cast<String, Object?>() ??
@@ -1008,10 +1077,15 @@ final class RemoteAgentController extends ChangeNotifier {
           type = 'turn/end';
           data = {
             'turn': turn,
-            'reason': {
-              'kind': 'error',
-              'error': {'code': 'TURN_FAILED'},
-            },
+            'reason':
+                inlineReplies &&
+                    identical(record, _records.last) &&
+                    local == null
+                ? {'kind': 'completed'}
+                : {
+                    'kind': 'error',
+                    'error': {'code': 'TURN_FAILED'},
+                  },
           };
       }
       if (type != null)
@@ -1145,9 +1219,13 @@ final class RemoteAgentConversation extends StatefulWidget {
     super.key,
     required this.controller,
     this.showComposer = false,
+    this.onEdit,
+    this.onRetry,
   });
   final RemoteAgentController controller;
   final bool showComposer;
+  final ValueChanged<String>? onEdit;
+  final ValueChanged<String>? onRetry;
 
   @override
   State<RemoteAgentConversation> createState() =>
@@ -1203,26 +1281,37 @@ final class _RemoteAgentConversationState
     builder: (context, _) => Column(
       children: [
         if (controller.loading) const LinearProgressIndicator(),
-        if (controller.availabilityMessage(stringsOf(context))
-            case final message?)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(child: Text(message)),
-                TextButton(
-                  onPressed: controller.loading ? null : controller.load,
-                  child: Text(stringsOf(context).commonRemoteAgentRetry()),
-                ),
-              ],
+        if (!controller.hasInlineFailure)
+          if (controller.availabilityMessage(stringsOf(context))
+              case final message?)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(child: Text(message)),
+                  TextButton(
+                    onPressed: controller.loading ? null : controller.load,
+                    child: Text(stringsOf(context).commonRemoteAgentRetry()),
+                  ),
+                ],
+              ),
             ),
-          ),
         if (controller.selectedWorkspace == null)
           const Spacer()
         else
           Expanded(
             child: DshConversationSurface(
               store: controller.store,
+              compactMessages: controller.inlineReplies,
+              submissionRevision: controller.inlineReplies
+                  ? controller._submissionRevision
+                  : null,
+              activeProcessLabel: _phase(controller) == _Phase.working
+                  ? const _ProgressLabel(_Phase.working)
+                  : null,
+              replyFooter: controller.inlineReplies
+                  ? _replyFooter(controller, widget.onEdit, widget.onRetry)
+                  : null,
               showHeader: false,
               showComposer: widget.showComposer,
               composer: controller.draft,

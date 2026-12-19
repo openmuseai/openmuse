@@ -121,6 +121,17 @@
     "common.cloudNoDesktop": "No desktops online.",
     "common.cloudLoadingDesktop": "Looking for desktops…",
     "common.cloudDesktopError": "Couldn’t load devices. Reopen to try again.",
-    "common.managed.session.reserve": "This cloud session reserves up to {points} points. You pay for actual usage."
+    "common.managed.session.reserve": "This cloud session reserves up to {points} points. You pay for actual usage.",
+    "common.cloudWaiting": "Waiting",
+    "common.cloudThinking": "Thinking",
+    "common.cloudWorking": "Working",
+    "common.cloudLowCredits": "Not enough credits. Message not sent.",
+    "common.cloudViewCredits": "View credits",
+    "common.cloudUsage": "Credits & usage",
+    "common.cloudEditMessage": "Edit message",
+    "common.cloudNotSent": "Message not sent. No credits used.",
+    "common.cloudReplyInterrupted": "No reply right now. Check the conversation before sending again.",
+    "common.cloudTooLong": "Message too long. Shorten it and try again.",
+    "common.cloudPreviousActive": "The previous task is still using Cloud PC. Try again shortly."
   }
 }

@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 
-RemoteAgentController controller() => RemoteAgentController(
-  endpoint: RemoteAgentEndpoint(
-    Uri.parse('https://agent.example.test'),
-    ({bool forceRefresh = false}) async => 'qa-token',
-  ),
-);
+RemoteAgentController controller({bool inline = false}) =>
+    RemoteAgentController(
+      inlineReplies: inline,
+      endpoint: RemoteAgentEndpoint(
+        Uri.parse('https://agent.example.test'),
+        ({bool forceRefresh = false}) async => 'qa-token',
+      ),
+    );
 Future<void> settle() async {
   for (var i = 0; i < 12; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -18,6 +20,189 @@ Future<void> settle() async {
 }
 
 void main() {
+  testWidgets('an occupied account explains why a new task must wait', (
+    tester,
+  ) async {
+    final server = _Server()
+      ..retired = true
+      ..rejectLease = 409;
+    await http.runWithClient(() async {
+      final c = controller(inline: true);
+      await tester.runAsync(() async {
+        await c.load();
+        await settle();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: RemoteAgentConversation(controller: c)),
+        ),
+      );
+      final submitted = c.send('test', approve: (_) async => true);
+      await tester.pump();
+      expect(await submitted, false);
+      await tester.pump();
+      expect(find.textContaining('previous task'), findsOneWidget);
+      expect(server.delivered, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      c.dispose();
+      await tester.pump();
+    }, server.client);
+  });
+
+  testWidgets('inline activity follows the journal and yields to the answer', (
+    tester,
+  ) async {
+    final server = _Server()
+      ..retired = true
+      ..pauseEvents = true;
+    await http.runWithClient(() async {
+      final c = controller(inline: true);
+
+      await tester.runAsync(() async {
+        await c.load();
+        await settle();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: RemoteAgentConversation(controller: c)),
+        ),
+      );
+      final gate = Completer<bool>();
+      final submitted = c.send('test', approve: (_) => gate.future);
+      await tester.pump();
+      expect(find.text('Waiting'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RotationTransition && w.child is CustomPaint,
+        ),
+        findsOneWidget,
+      );
+      gate.complete(true);
+      await tester.pump();
+      expect(await submitted, true, reason: 'status=${c.status}');
+      await tester.pump();
+      expect(find.text('Thinking'), findsOneWidget);
+      void event(int seq, String method, Map<String, Object> params) {
+        final frame = {'seq': seq, 'method': method, 'params': params};
+        server.pausedStream!.add(utf8.encode('data: ${jsonEncode(frame)}\n\n'));
+      }
+
+      event(4, 'user.text', {'text': 'test'});
+      event(5, 'tool.call', {'callId': 'c1', 'name': 'read', 'text': '{}'});
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Working'), findsOneWidget);
+      await tester.tap(find.text('Working'));
+      event(6, 'tool.result', {'callId': 'c1', 'text': 'ok'});
+      event(7, 'assistant.text', {'text': 'Answer'});
+      event(8, 'session.idle', {});
+      await tester.pumpAndSettle();
+      expect(find.text('Working'), findsNothing);
+      expect(find.text('Thinking'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RotationTransition && w.child is CustomPaint,
+        ),
+        findsNothing,
+      );
+      expect(c.store.snapshot.rows.last.text, 'Answer');
+      await tester.pumpWidget(const SizedBox.shrink());
+      c.dispose();
+      await tester.pump();
+    }, server.client);
+  });
+
+  test(
+    'local echo precedes consent, cancellation and duplicate taps do not send',
+    () async {
+      final server = _Server()..retired = true;
+      await http.runWithClient(() async {
+        final c = controller(inline: true);
+        addTearDown(c.dispose);
+        await c.load();
+        final gate = Completer<bool>();
+        final send = c.send('你好', approve: (_) => gate.future);
+        expect(c.store.snapshot.rows.last.text, '你好');
+        expect(c.transcriptEvents.last['method'], 'lease.closed');
+        expect(c.draft.text, isEmpty);
+        expect(await c.send('again', approve: (_) async => true), false);
+        gate.complete(false);
+        expect(await send, false);
+        expect(c.store.snapshot.rows.map((r) => r.text), isNot(contains('你好')));
+        expect(server.delivered, isEmpty);
+        expect(c.hasInlineFailure, false);
+      }, server.client);
+    },
+  );
+  test(
+    'insufficient credits preserve one local question without changing history',
+    () async {
+      final server = _Server()
+        ..retired = true
+        ..rejectLease = 402;
+      await http.runWithClient(() async {
+        final c = controller(inline: true);
+        addTearDown(c.dispose);
+        await c.load();
+        expect(await c.send('test', approve: (_) async => true), false);
+        expect(c.hasInlineFailure, true);
+        expect(c.status, 402);
+        expect(c.store.snapshot.rows.last.text, 'test');
+        expect(server.delivered, isEmpty);
+        await c.selectTask(null);
+        expect(c.hasInlineFailure, false);
+        expect(c.store.snapshot.rows, isEmpty);
+      }, server.client);
+    },
+  );
+  test(
+    'SSE replaces the echo exactly once and never clears a subsequent draft',
+    () async {
+      final server = _Server()
+        ..retired = true
+        ..pauseEvents = true;
+      await http.runWithClient(() async {
+        final c = controller(inline: true);
+        addTearDown(c.dispose);
+        await c.load();
+        expect(await c.send('test', approve: (_) async => true), true);
+        await settle();
+        c.draft.text = 'next';
+        for (final frame in [
+          {
+            'seq': 4,
+            'method': 'user.text',
+            'params': {'text': 'test'},
+          },
+          {
+            'seq': 4,
+            'method': 'user.text',
+            'params': {'text': 'test'},
+          },
+          {
+            'seq': 5,
+            'method': 'assistant.text',
+            'params': {'text': 'OK'},
+          },
+          {'seq': 6, 'method': 'session.idle', 'params': {}},
+        ]) {
+          server.pausedStream!.add(
+            utf8.encode('data: ${jsonEncode(frame)}\n\n'),
+          );
+        }
+        await settle();
+        expect(c.running, false);
+        expect(c.draft.text, 'next');
+        expect(
+          c.store.snapshot.rows.where((r) => r.text == 'test'),
+          hasLength(1),
+        );
+        expect(c.store.snapshot.rows.last.text, 'OK');
+        expect(server.delivered, ['test']);
+      }, server.client);
+    },
+  );
+
   test(
     'an accepted prompt does not wait for or inherit sidebar failure',
     () async {
@@ -475,6 +660,7 @@ class _Server {
   final Completer<void>? workspaceGate;
   Completer<void>? taskGate, sidebarGate;
   Map<String, dynamic>? quote, approval;
+  int? rejectLease;
   bool revoke = false;
   bool pauseEvents = false;
   String? detailLease;
@@ -527,7 +713,7 @@ class _Server {
     http.BaseRequest request,
     List<StreamController<List<int>>> streams,
   ) async {
-    expect(request.headers['Authorization'], 'Bearer qa-token');
+    expectSync(request.headers['Authorization'], 'Bearer qa-token');
     final path = request.url.path.replaceFirst(
       '/api/openmuse/remote-agent/v1',
       '',
@@ -584,13 +770,20 @@ class _Server {
       return json(task);
     }
     if (path == '/leases' && request.method == 'POST') {
-      expect(jsonDecode((request as http.Request).body)['taskId'], 'task-1');
+      expectSync(
+        jsonDecode((request as http.Request).body)['taskId'],
+        'task-1',
+      );
       approval =
           jsonDecode(request.body)['managedQuote'] as Map<String, dynamic>?;
       if (revoke) {
         quote = {'accepted': false, 'consentScope': 'new'};
         return json({}, 409);
       }
+      if (rejectLease case final code?)
+        return json({
+          'error': code == 409 ? 'ACCOUNT_LEASE_LIMIT' : 'INSUFFICIENT_POINTS',
+        }, code);
       createdLeases++;
       return json({'leaseRef': 'lease-2'});
     }
