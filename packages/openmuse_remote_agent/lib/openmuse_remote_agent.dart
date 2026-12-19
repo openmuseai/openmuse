@@ -9,6 +9,8 @@ import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.da
 import 'package:muse_dsh_conversation_flutter/muse_dsh_conversation_flutter.dart';
 
 part 'src/reply_feedback.dart';
+part 'src/cloud_wallet.dart';
+part 'src/cloud_credit_row.dart';
 
 const remoteAgentEnabled = bool.fromEnvironment('OPENMUSE_REMOTE_AGENT');
 const _api = '/api/openmuse/remote-agent/v1';
@@ -36,6 +38,14 @@ final class RemoteAgentEndpoint {
     String path, {
     Map<String, Object?>? data,
     Map<String, String>? query,
+  }) => _request(client, method, '$_api$path', data: data, query: query);
+
+  Future<http.StreamedResponse> _request(
+    http.Client client,
+    String method,
+    String path, {
+    Map<String, Object?>? data,
+    Map<String, String>? query,
   }) async {
     for (final refresh in [false, true]) {
       networkGuard?.call();
@@ -45,7 +55,7 @@ final class RemoteAgentEndpoint {
       final request =
           http.Request(
               method,
-              origin.replace(path: '$_api$path', queryParameters: query),
+              origin.replace(path: path, queryParameters: query),
             )
             ..followRedirects = false
             ..headers['Authorization'] = 'Bearer $token';
@@ -56,7 +66,9 @@ final class RemoteAgentEndpoint {
       final response = await client
           .send(request)
           .timeout(
-            Duration(seconds: method == 'POST' && path == '/leases' ? 90 : 40),
+            Duration(
+              seconds: method == 'POST' && path == '$_api/leases' ? 90 : 40,
+            ),
           );
       if (response.statusCode == 401 && !refresh) {
         await response.stream.drain<void>();
@@ -1169,10 +1181,9 @@ Future<bool> approveRemoteAgentSend(
       daily: (daily ~/ 1000000).toString(),
     );
   }
-  final digits = budgetMicropoints?.padLeft(7, '0');
-  final points = digits == null
+  final points = budgetMicropoints == null
       ? null
-      : '${digits.substring(0, digits.length - 6)}.${digits.substring(digits.length - 6)}';
+      : _points(budgetMicropoints, roundUp: true);
   return await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(

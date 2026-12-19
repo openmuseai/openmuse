@@ -2417,6 +2417,23 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                 unawaited(_openMobileMarket(initialMine: true)),
                           ),
                     minePage: MobileMyPage(
+                      creditRow: widget.remoteAgentEndpoint == null
+                          ? null
+                          : ListenableBuilder(
+                              listenable: controller,
+                              builder: (context, _) => CloudCreditRow(
+                                key: ValueKey((
+                                  widget.remoteAgentEndpoint!.origin,
+                                  widget
+                                      .authentication
+                                      ?.snapshot
+                                      .identity
+                                      ?.subject,
+                                )),
+                                endpoint: widget.remoteAgentEndpoint!,
+                                active: controller.tab == WbTab.mine,
+                              ),
+                            ),
                       onNotifications: _notifications == null
                           ? null
                           : () => Navigator.of(context).push<void>(
