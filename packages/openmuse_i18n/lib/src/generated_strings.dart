@@ -665,6 +665,22 @@ final class OpenMuseStrings {
   String commonServiceRegion() => format("common.serviceRegion");
   String commonSettings() => format("common.settings");
   String commonTaskRunSettings() => format("common.taskRunSettings");
+  String commonWalletAvailable() => format("common.walletAvailable");
+  String commonWalletBalance() => format("common.walletBalance");
+  String commonWalletEmpty() => format("common.walletEmpty");
+  String commonWalletExpiry({required Object? value, required Object? date}) =>
+      format("common.walletExpiry", {"value": value, "date": date});
+  String commonWalletHeld({required Object? value}) =>
+      format("common.walletHeld", {"value": value});
+  String commonWalletHistory() => format("common.walletHistory");
+  String commonWalletMore() => format("common.walletMore");
+  String commonWalletOnePoint() => format("common.walletOnePoint");
+  String commonWalletPoints({required Object? value}) =>
+      format("common.walletPoints", {"value": value});
+  String commonWalletPricing() => format("common.walletPricing");
+  String commonWalletRefresh() => format("common.walletRefresh");
+  String commonWalletRegion() => format("common.walletRegion");
+  String commonWalletTitle() => format("common.walletTitle");
   String dshActiveCount({required Object? count}) =>
       format("dsh.activeCount", {"count": count});
   String dshAddContent() => format("dsh.addContent");

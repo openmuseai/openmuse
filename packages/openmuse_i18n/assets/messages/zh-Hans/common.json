@@ -132,6 +132,19 @@
     "common.cloudNotSent": "暂时无法回复，本次未扣费。",
     "common.cloudReplyInterrupted": "暂时无法回复，请先查看对话，避免重复发送。",
     "common.cloudTooLong": "消息过长，请精简后再发送。",
-    "common.cloudPreviousActive": "上一个任务仍在使用云电脑，请稍后重试。"
+    "common.cloudPreviousActive": "上一个任务仍在使用云电脑，请稍后重试。",
+    "common.walletBalance": "剩余积分",
+    "common.walletTitle": "我的积分",
+    "common.walletAvailable": "可用积分",
+    "common.walletPoints": "{value} 点",
+    "common.walletHistory": "每日消耗（UTC）",
+    "common.walletEmpty": "暂无消耗记录",
+    "common.walletMore": "查看更多",
+    "common.walletHeld": "另有 {value} 点已预占，结算后释放未使用部分。",
+    "common.walletExpiry": "其中 {value} 点将于 {date} 到期。",
+    "common.walletRegion": "仅显示当前账号在本地区的积分。",
+    "common.walletPricing": "每日消耗汇总后向上取整显示，实际按 Token 用量扣费。",
+    "common.walletRefresh": "刷新",
+    "common.walletOnePoint": "1 点"
   }
 }

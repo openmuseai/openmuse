@@ -16704,6 +16704,143 @@
         "zh-Hans": "上一个任务仍在使用云电脑，请稍后重试。"
       },
       "sources": []
+    },
+    "common.walletBalance": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Balance",
+        "zh-Hans": "剩余积分"
+      },
+      "sources": []
+    },
+    "common.walletTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "My credits",
+        "zh-Hans": "我的积分"
+      },
+      "sources": []
+    },
+    "common.walletAvailable": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Available",
+        "zh-Hans": "可用积分"
+      },
+      "sources": []
+    },
+    "common.walletPoints": {
+      "namespace": "common",
+      "parameters": [
+        "value"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "{value} credits",
+        "zh-Hans": "{value} 点"
+      },
+      "sources": []
+    },
+    "common.walletHistory": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Daily usage (UTC)",
+        "zh-Hans": "每日消耗（UTC）"
+      },
+      "sources": []
+    },
+    "common.walletEmpty": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No usage yet",
+        "zh-Hans": "暂无消耗记录"
+      },
+      "sources": []
+    },
+    "common.walletMore": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Show more",
+        "zh-Hans": "查看更多"
+      },
+      "sources": []
+    },
+    "common.walletHeld": {
+      "namespace": "common",
+      "parameters": [
+        "value"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "{value} credits on hold. Unused credits return after settlement.",
+        "zh-Hans": "另有 {value} 点已预占，结算后释放未使用部分。"
+      },
+      "sources": []
+    },
+    "common.walletExpiry": {
+      "namespace": "common",
+      "parameters": [
+        "value",
+        "date"
+      ],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "{value} credits expire on {date}.",
+        "zh-Hans": "其中 {value} 点将于 {date} 到期。"
+      },
+      "sources": []
+    },
+    "common.walletRegion": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Credits are specific to this account and region.",
+        "zh-Hans": "仅显示当前账号在本地区的积分。"
+      },
+      "sources": []
+    },
+    "common.walletPricing": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Daily totals round up for display only. Billing uses actual token usage.",
+        "zh-Hans": "每日消耗汇总后向上取整显示，实际按 Token 用量扣费。"
+      },
+      "sources": []
+    },
+    "common.walletRefresh": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Refresh",
+        "zh-Hans": "刷新"
+      },
+      "sources": []
+    },
+    "common.walletOnePoint": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "1 credit",
+        "zh-Hans": "1 点"
+      },
+      "sources": []
     }
   }
 }

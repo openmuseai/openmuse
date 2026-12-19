@@ -39,6 +39,7 @@ final class MobileMyPage extends StatefulWidget {
     this.registryProviders,
     this.speechModels,
     this.onNotifications,
+    this.creditRow,
   });
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeMode;
@@ -53,6 +54,7 @@ final class MobileMyPage extends StatefulWidget {
   final McpRegistryProviders? registryProviders;
   final SpeechModelManager? speechModels;
   final VoidCallback? onNotifications;
+  final Widget? creditRow;
   @override
   State<MobileMyPage> createState() => _MobileMyPageState();
 }
@@ -108,6 +110,8 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                         ),
                       ),
               ),
+              if (identity != null && widget.creditRow != null)
+                widget.creditRow!,
             ],
           ),
           _SectionCaption(s.mobileAppsServices()),

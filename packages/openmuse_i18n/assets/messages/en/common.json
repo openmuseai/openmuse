@@ -132,6 +132,19 @@
     "common.cloudNotSent": "Message not sent. No credits used.",
     "common.cloudReplyInterrupted": "No reply right now. Check the conversation before sending again.",
     "common.cloudTooLong": "Message too long. Shorten it and try again.",
-    "common.cloudPreviousActive": "The previous task is still using Cloud PC. Try again shortly."
+    "common.cloudPreviousActive": "The previous task is still using Cloud PC. Try again shortly.",
+    "common.walletBalance": "Balance",
+    "common.walletTitle": "My credits",
+    "common.walletAvailable": "Available",
+    "common.walletPoints": "{value} credits",
+    "common.walletHistory": "Daily usage (UTC)",
+    "common.walletEmpty": "No usage yet",
+    "common.walletMore": "Show more",
+    "common.walletHeld": "{value} credits on hold. Unused credits return after settlement.",
+    "common.walletExpiry": "{value} credits expire on {date}.",
+    "common.walletRegion": "Credits are specific to this account and region.",
+    "common.walletPricing": "Daily totals round up for display only. Billing uses actual token usage.",
+    "common.walletRefresh": "Refresh",
+    "common.walletOnePoint": "1 credit"
   }
 }
