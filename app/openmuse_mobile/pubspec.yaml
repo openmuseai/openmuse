@@ -137,6 +137,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/mobile_sign_in.json
     - assets/brand.png
     - assets/bundled/slides-0.9.7.mcpb
 

@@ -61,6 +61,14 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const ValueKey('settings-back')));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(const ValueKey('my-settings')));
+        await tester.tap(find.byKey(const ValueKey('my-settings')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('settings-service-connections')),
+          findsOneWidget,
+        );
+
         await tester.ensureVisible(find.byKey(const ValueKey('my-language')));
         await tester.tap(find.byKey(const ValueKey('my-language')));
         await tester.pumpAndSettle();

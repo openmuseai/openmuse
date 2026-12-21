@@ -48,8 +48,8 @@ import 'office_viewer_screen.dart';
 import 'docx_editor_screen.dart';
 import 'mobile_plugins/scheduled_tasks_plugin.dart';
 import 'mobile_plugins/workspace_files_plugin.dart';
+import 'mobile_sign_in_policy.dart';
 import 'workbuddy/workbuddy_controller.dart';
-import 'workbuddy/workbuddy_models.dart';
 import 'workbuddy/workbuddy_shell.dart';
 import 'workbuddy/workbuddy_theme.dart';
 
@@ -71,6 +71,7 @@ Future<void> main() async {
         );
       },
       boot: bootOpenMuseMobile,
+      allowCountryChange: true,
     ),
   );
 }
@@ -123,7 +124,7 @@ Future<Widget> bootOpenMuseMobile(
   const secureValues = FlutterSecureValueStore();
   final deviceId = await _persistentMobileDeviceId(secureValues);
   final authentication = GoTrueAuthenticationController(
-    signInPolicy: GoTrueSignInPolicy.fromConfig(runtimeConfig),
+    signInPolicy: await mobileSignInPolicy(runtimeConfig),
     oauthBrowser: NativeGoTrueOAuthBrowser(),
     douyinAuthorization: Platform.isAndroid || Platform.isIOS
         ? NativeDouyinAuthorization()
@@ -150,6 +151,7 @@ Future<Widget> bootOpenMuseMobile(
     ),
   );
   final authPlugin = OpenMuseGoTruePlugin(
+    mobileLayout: true,
     authentication: authentication,
     cloudLabel: endpoints.cloudOrigin.toString(),
     termsUri: runtimeConfig.linkUri(LinkId.terms, locale: localeController.tag),
@@ -1023,57 +1025,103 @@ final class OpenMuseMobileApplicationState
         home: OpenMuseStartupUpdatePrompt(
           controller: widget.updates,
           onUpdate: _getUpdate,
-          child: _WorkBuddyHost(
-            welcomeRegion:
-                (widget.runtime?.client.current.json['scope']
-                        as Map?)?['dataRegion']
-                    as String? ??
-                'us',
-            plugins: _plugins,
-            canOpenResource: (record) async {
-              final market = await _localMcpMarket();
-              for (final entry in await market.installedEntries()) {
-                if ((market.hasOfflineUi(entry) ||
-                        market.nativeMediaTypes.containsKey(entry.name)) &&
-                    (await market.resourceMediaTypes(
-                      entry,
-                    )).contains(record.mediaType)) {
-                  return true;
+          child: _MobileEntry(
+            plugin: widget.authenticationPlugin,
+            child: _WorkBuddyHost(
+              welcomeRegion:
+                  (widget.runtime?.client.current.json['scope']
+                          as Map?)?['dataRegion']
+                      as String? ??
+                  'us',
+              plugins: _plugins,
+              canOpenResource: (record) async {
+                final market = await _localMcpMarket();
+                for (final entry in await market.installedEntries()) {
+                  if ((market.hasOfflineUi(entry) ||
+                          market.nativeMediaTypes.containsKey(entry.name)) &&
+                      (await market.resourceMediaTypes(
+                        entry,
+                      )).contains(record.mediaType)) {
+                    return true;
+                  }
                 }
-              }
-              return false;
-            },
-            openResource: (record, bytes, save) => _openWorkspaceResource(
-              OpenMuseResource(
-                uri: Uri(scheme: 'resource', path: '/${record.name}'),
-                displayName: record.name,
-                mediaType: record.mediaType,
-                reference: record.reference(),
-              ),
-              () async => {
-                'bytes': Uint8List.fromList(bytes),
-                'mediaType': record.mediaType,
+                return false;
               },
-              (_) {},
-              onSave: save,
+              openResource: (record, bytes, save) => _openWorkspaceResource(
+                OpenMuseResource(
+                  uri: Uri(scheme: 'resource', path: '/${record.name}'),
+                  displayName: record.name,
+                  mediaType: record.mediaType,
+                  reference: record.reference(),
+                ),
+                () async => {
+                  'bytes': Uint8List.fromList(bytes),
+                  'mediaType': record.mediaType,
+                },
+                (_) {},
+                onSave: save,
+              ),
+              themeMode: _themeMode,
+              onThemeMode: _setThemeMode,
+              authentication: widget.authenticationPlugin.authentication,
+              cloudLabel: widget.authenticationPlugin.cloudLabel,
+              cloudService: widget.cloudWorkspacePlugin.service,
+              networkGuard: widget.runtime?.checkNetwork,
+              smartDocuments: widget.smartDocuments,
+              pairedDesktop: widget.pairedDesktopPlugin.controller,
+              speechRecognition: widget.speechInputPlugin,
+              officeEngine: widget.officeEngine,
+              debugSpeechSource: widget.debugSpeechSource,
+              mobileMarketPlugin: widget.mobileMarketPlugin,
             ),
-            themeMode: _themeMode,
-            onThemeMode: _setThemeMode,
-            authentication: widget.authenticationPlugin.authentication,
-            cloudLabel: widget.authenticationPlugin.cloudLabel,
-            cloudService: widget.cloudWorkspacePlugin.service,
-            networkGuard: widget.runtime?.checkNetwork,
-            smartDocuments: widget.smartDocuments,
-            pairedDesktop: widget.pairedDesktopPlugin.controller,
-            speechRecognition: widget.speechInputPlugin,
-            officeEngine: widget.officeEngine,
-            debugSpeechSource: widget.debugSpeechSource,
-            mobileMarketPlugin: widget.mobileMarketPlugin,
           ),
         ),
       ),
     ),
   );
+}
+
+/// Skipping the welcome screen stays local. It must not manufacture a cloud
+/// identity or prevent a later login from the profile page.
+final class _MobileEntry extends StatefulWidget {
+  const _MobileEntry({required this.plugin, required this.child});
+  final OpenMuseGoTruePlugin plugin;
+  final Widget child;
+  @override
+  State<_MobileEntry> createState() => _MobileEntryState();
+}
+
+final class _MobileEntryState extends State<_MobileEntry> {
+  bool _skipped = false;
+  @override
+  Widget build(BuildContext context) {
+    final plugin = widget.plugin;
+    if (!plugin.mobileLayout || _skipped) return widget.child;
+    return ListenableBuilder(
+      listenable: plugin.authentication,
+      builder: (context, _) {
+        final snapshot = plugin.authentication.snapshot;
+        if (snapshot.isAuthenticated) return widget.child;
+        if (snapshot.phase == OpenMuseAuthenticationPhase.restoring) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final config = RuntimeConfigScope.maybeOf(context);
+        final locale = stringsOf(context).locale;
+        return OpenMuseLoginScreen(
+          mobileLayout: true,
+          authentication: plugin.authentication,
+          termsUri:
+              config?.linkUri(LinkId.terms, locale: locale) ?? plugin.termsUri,
+          privacyUri:
+              config?.linkUri(LinkId.privacy, locale: locale) ??
+              plugin.privacyUri,
+          onAnonymous: () => setState(() => _skipped = true),
+        );
+      },
+    );
+  }
 }
 
 final class _WorkBuddyHost extends StatefulWidget {
@@ -1124,7 +1172,7 @@ final class _WorkBuddyHost extends StatefulWidget {
 
 final class _WorkBuddyHostState extends State<_WorkBuddyHost>
     with WidgetsBindingObserver {
-  WorkBuddyController _buddy = WorkBuddyController()..selectTab(WbTab.home);
+  WorkBuddyController _buddy = WorkBuddyController();
   String? _accountSubject;
   final AcceptanceDesktop? _acceptance = debugAcceptanceDesktop();
   late OpenMuseHostComposition _composition;
@@ -1290,8 +1338,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
     final subject = widget.authentication.snapshot.identity?.subject;
     if (subject != _accountSubject) {
       final previous = _buddy;
-      _buddy = WorkBuddyController(strings: stringsOf(context))
-        ..selectTab(WbTab.home);
+      _buddy = WorkBuddyController(strings: stringsOf(context));
       _accountSubject = subject;
       unawaited(_openResources());
       widget.pairedDesktop.disconnect();

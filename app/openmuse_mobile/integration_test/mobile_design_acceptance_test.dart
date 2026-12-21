@@ -81,9 +81,19 @@ void main() {
       expect(find.byKey(const ValueKey('my-delete-account')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('settings-back')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('my-settings')));
+      await tester.tap(find.byKey(const ValueKey('my-settings')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-service-connections')),
+        findsOneWidget,
+      );
+
       await tester.tap(find.byKey(const ValueKey('my-language')));
       await shot('language-${brightness.name}');
       await tester.tap(find.text('中文'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings-back')));
       await tester.pumpAndSettle();
       await shot('account-${brightness.name}-zh');
       locale.selectTag('en');

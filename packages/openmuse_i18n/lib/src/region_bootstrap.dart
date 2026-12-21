@@ -13,6 +13,7 @@ final class OpenMuseRegionBootstrap extends StatefulWidget {
     required this.boot,
     this.loadRelease = loadInstalledRelease,
     this.requiresLegalConsent = false,
+    this.allowCountryChange = false,
   });
   final Future<ConfigStore> Function(InstalledRelease) store;
   final Future<Widget> Function(DeploymentBundle, String? initialLanguage) boot;
@@ -20,6 +21,7 @@ final class OpenMuseRegionBootstrap extends StatefulWidget {
 
   /// Retained for source compatibility; launch never records legal acceptance.
   final bool requiresLegalConsent;
+  final bool allowCountryChange;
   @override
   State<OpenMuseRegionBootstrap> createState() => _RegionBootstrapState();
 }
@@ -74,6 +76,48 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
     }
   }
 
+  bool _switching = false;
+  Future<void> _select(String id) async {
+    final selection = _selection!;
+    if (!widget.allowCountryChange ||
+        _switching ||
+        id == _activeRegion?.id ||
+        selection.release.fixedRegion != null) {
+      return;
+    }
+    _switching = true;
+    try {
+      final region = await selection.choose(id);
+      if (!mounted) return;
+      // Tear down the old navigator, credentials and runtime before starting
+      // adapters in the new service boundary. Never carry a login form over.
+      setState(() {
+        _app = null;
+        _failed = false;
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      final app = await widget.boot(
+        region.bundle!,
+        _locale.followsSystem ? null : _locale.tag,
+      );
+      if (mounted) {
+        setState(() {
+          _activeRegion = region;
+          _app = app;
+        });
+      }
+    } catch (_) {
+      if (mounted && _app == null) {
+        setState(() => _failed = true);
+      } else {
+        rethrow;
+      }
+    } finally {
+      _switching = false;
+    }
+  }
+
   @override
   void dispose() {
     _locale.dispose();
@@ -86,8 +130,11 @@ final class _RegionBootstrapState extends State<OpenMuseRegionBootstrap> {
       return OpenMuseServiceCountryScope(
         region: _activeRegion!,
         regions: _selection!.release.regions,
-        canChange: false,
-        onSelect: (_) async {},
+        canChange:
+            widget.allowCountryChange &&
+            _selection!.release.fixedRegion == null &&
+            _selection!.release.regions.where((r) => r.available).length > 1,
+        onSelect: _select,
         child: app,
       );
     }

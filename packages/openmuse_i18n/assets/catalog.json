@@ -16841,6 +16841,771 @@
         "zh-Hans": "1 点"
       },
       "sources": []
+    },
+    "auth.mobilePhone": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Phone",
+        "zh-Hans": "手机号"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.mobileEmail": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Email",
+        "zh-Hans": "邮箱"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.mobileMore": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "More",
+        "zh-Hans": "更多"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.otherMethods": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Other ways to sign in",
+        "zh-Hans": "其他登录方式"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.mobileTerms": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Terms",
+        "zh-Hans": "用户协议"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.mobileAgree": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "I have read and agree to ",
+        "zh-Hans": "我已阅读并同意"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.mobilePhoneTitle": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in with phone",
+        "zh-Hans": "手机号登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.mobileEmailTitle": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in with email",
+        "zh-Hans": "邮箱登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/mobile_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.taskHeadline": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "What shall we\nwork on today?",
+        "zh-Hans": "OpenMuse，\n帮你一起完成。"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.moreIdeas": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "More ideas",
+        "zh-Hans": "换一换"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.ideaSummary": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Find the key points",
+        "zh-Hans": "整理文档重点"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.promptSummary": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Help me find the key points in this document",
+        "zh-Hans": "帮我整理这份文档的重点"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.ideaSheet": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Make sense of a spreadsheet",
+        "zh-Hans": "分析一份表格"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.promptSheet": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Help me analyze a spreadsheet",
+        "zh-Hans": "帮我分析一份表格"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.ideaReport": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Draft a weekly update",
+        "zh-Hans": "写一份项目周报"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.promptReport": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Help me draft a weekly project update",
+        "zh-Hans": "帮我写一份项目周报"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.ideaTasks": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "List action items",
+        "zh-Hans": "提取待办事项"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.promptTasks": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Turn my notes into action items",
+        "zh-Hans": "请把笔记整理为待办事项"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.ideaCompare": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Compare documents",
+        "zh-Hans": "比较两份文档"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.promptCompare": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Compare the differences between these documents",
+        "zh-Hans": "帮我比较两份文档的差异"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.ideaTranslate": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Translate a paragraph",
+        "zh-Hans": "翻译一段文字"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.promptTranslate": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Help me translate this paragraph",
+        "zh-Hans": "帮我翻译这段文字"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.legalTitle": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Terms & privacy",
+        "zh-Hans": "条款与隐私"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.connectionSupport": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Connection & support",
+        "zh-Hans": "连接与支持"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.connectionSummary": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Connection status and configuration updates",
+        "zh-Hans": "查看连接状态，检查配置更新"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.configMaintenance": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Configuration is maintained automatically, without interrupting your work.",
+        "zh-Hans": "配置通常自动维护，不影响你正在编辑的内容。"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.keepConnected": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Keep things connected",
+        "zh-Hans": "让连接保持顺畅"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.connectionInfo": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Keeps sign-in, cloud and remote connection information up to date. Usually, there’s nothing you need to do.",
+        "zh-Hans": "用于维护登录、云端与远程连接信息。通常自动更新，无需手动操作。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.lastCheck": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Last checked",
+        "zh-Hans": "上次检查"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.connectionNext": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Connection changes apply next time you open the app. You won’t be signed out or restarted automatically.",
+        "zh-Hans": "连接变更会在下次打开应用时生效，不会自动退出登录或重启。"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_i18n/lib/src/service_connections_page.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.chooseWorkspaceShort": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Choose",
+        "zh-Hans": "请选择"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "_openRunSettings"
+        }
+      ]
+    },
+    "mobile.permissionDefaultShort": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Default",
+        "zh-Hans": "默认权限"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "_openRunSettings"
+        }
+      ]
+    },
+    "mobile.desktopEmpty": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "No other computers found",
+        "zh-Hans": "暂未检测到其他电脑设备"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopRescan": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Check again",
+        "zh-Hans": "重新检测"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopMissing": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "No computer connected",
+        "zh-Hans": "未连接电脑"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopSteps": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Check these steps to pair your computer",
+        "zh-Hans": "确认以下几步完成配对"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopInstall": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Install the latest OpenMuse desktop app",
+        "zh-Hans": "安装最新版本桌面端应用 OpenMuse"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopSame": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in with the same account on your computer",
+        "zh-Hans": "确认电脑端登录同一账号"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopShare": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Enable mobile connections on your computer",
+        "zh-Hans": "确认桌面端已开启连接移动端开关"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopRead": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Read the",
+        "zh-Hans": "点击"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopHelp": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "setup guide",
+        "zh-Hans": "帮助文档"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopHow": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "for instructions",
+        "zh-Hans": "查看具体操作"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopAccount": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Account",
+        "zh-Hans": "当前账号"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopAccountLink": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "View account",
+        "zh-Hans": "查看账号"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopLogin": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in",
+        "zh-Hans": "登录"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopGuest": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Not signed in",
+        "zh-Hans": "尚未登录"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopCopy": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Copy download link",
+        "zh-Hans": "复制下载地址"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopCopied": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Link copied",
+        "zh-Hans": "下载地址已复制"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopTimeout": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Could not load devices. Try again later.",
+        "zh-Hans": "无法获取设备，请稍后重试"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopChecking": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Checking…",
+        "zh-Hans": "正在检测…"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
+    },
+    "mobile.desktopLoginFirst": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Sign in to find your computers",
+        "zh-Hans": "请先登录以检测电脑设备"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/desktop_discovery_sheet.dart",
+          "member": "DesktopDiscoverySheet"
+        }
+      ]
     }
   }
 }

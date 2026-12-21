@@ -129,7 +129,7 @@ void main() {
       await locale.saved;
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('wb-tab-Account')));
-      await _wait(tester, find.byKey(const ValueKey('my-language')));
+      await _wait(tester, find.byKey(const ValueKey('my-settings')));
       expect(find.byKey(const ValueKey('my-app-filing-number')), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('my-about')));
       await tester.pumpAndSettle();
@@ -258,7 +258,7 @@ Future<void> _liveAccount(
     final accountTab = find.byKey(const ValueKey('wb-tab-Account'));
     await tester.tap(accountTab);
     await tester.pumpAndSettle();
-    await _wait(tester, find.byKey(const ValueKey('my-language')));
+    await _wait(tester, find.byKey(const ValueKey('my-settings')));
     await tester.tap(find.byKey(const ValueKey('my-account')));
     await tester.pumpAndSettle();
     final deletion = find.byKey(const ValueKey('my-delete-account'));

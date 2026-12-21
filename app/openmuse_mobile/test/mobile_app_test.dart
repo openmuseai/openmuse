@@ -76,7 +76,7 @@ void main() {
     expect(find.byKey(const ValueKey('wb-tab-首页')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('wb-tab-任务')));
     await tester.pumpAndSettle();
-    expect(find.text('OpenMuse，与你一起创造'), findsOneWidget);
+    expect(find.text('OpenMuse，\n帮你一起完成。'), findsOneWidget);
   });
 
   testWidgets('mobile distribution loads the GoTrue login plugin by default', (
@@ -117,7 +117,7 @@ void main() {
     expect(find.byKey(const ValueKey('wb-tab-首页')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('wb-tab-任务')));
     await tester.pumpAndSettle();
-    expect(find.text('OpenMuse，与你一起创造'), findsOneWidget);
+    expect(find.text('OpenMuse，\n帮你一起完成。'), findsOneWidget);
     expect(find.text('发消息'), findsOneWidget);
     expect(find.text('Welcome to OpenMuse'), findsNothing);
     expect(find.text('请登录以访问 Cloud Workspace'), findsNothing);

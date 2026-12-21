@@ -12,6 +12,44 @@ InstalledRelease release(String market) => InstalledRelease.parse(
   ).readAsStringSync(),
 );
 void main() {
+  testWidgets(
+    'opt-in mobile selection tears down private form state and persists the service',
+    (tester) async {
+      final installed = release('ios-app-store'), store = MemoryConfigStore();
+      final boots = <String>[];
+      Widget root() => OpenMuseRegionBootstrap(
+        allowCountryChange: true,
+        loadRelease: () async => installed,
+        store: (_) async => store,
+        boot: (bundle, _) async {
+          boots.add(
+            (bundle.snapshot.json['scope'] as Map)['dataRegion'] as String,
+          );
+          return const MaterialApp(home: Scaffold(body: TextField()));
+        },
+      );
+      await tester.pumpWidget(root());
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'private draft');
+      final scope = OpenMuseServiceCountryScope.maybeOf(
+        tester.element(find.byType(TextField)),
+      )!;
+      expect(scope.canChange, isTrue);
+      expect(scope.region.id, 'us');
+      await expectLater(scope.onSelect('unlisted'), throwsA(anything));
+      expect(find.text('private draft'), findsOneWidget);
+      final switching = scope.onSelect('cn');
+      await tester.pumpAndSettle();
+      await switching;
+      expect(find.text('private draft'), findsNothing);
+      expect(boots, ['us', 'cn']);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(root());
+      await tester.pumpAndSettle();
+      expect(boots, ['us', 'cn', 'cn']);
+    },
+  );
+
   for (final scenario in [
     ('china', 'cn'),
     ('overseas', 'us'),

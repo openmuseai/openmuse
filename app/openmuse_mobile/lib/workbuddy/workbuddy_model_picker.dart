@@ -38,12 +38,12 @@ final class _WorkBuddyModelPickerState extends State<WorkBuddyModelPicker> {
     }
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
         child: Align(
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: 480,
+              maxWidth: 410,
               maxHeight: MediaQuery.sizeOf(context).height * .68,
             ),
             child: Material(

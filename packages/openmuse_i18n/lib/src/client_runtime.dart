@@ -63,6 +63,8 @@ final class OpenMuseClientRuntime extends ChangeNotifier {
       _pollOverride ??
       Duration(seconds: _presentation.settings.refreshIntervalSeconds);
   int _catalogRevision = 0;
+  DateTime? _lastChecked;
+  DateTime? get lastChecked => _lastChecked;
   Object? lastError;
   RuntimeConfig? pendingRestart;
   RuntimeConfig get presentation => _presentation;
@@ -211,6 +213,7 @@ final class OpenMuseClientRuntime extends ChangeNotifier {
     try {
       await client.refresh();
       if (_disposed) return;
+      _lastChecked = DateTime.now();
       lastError = null;
       final next = client.current;
       final sameEndpoints =
@@ -228,6 +231,7 @@ final class OpenMuseClientRuntime extends ChangeNotifier {
       _apply();
     } catch (error) {
       if (_disposed) return;
+      _lastChecked = DateTime.now();
       lastError = error;
       notifyListeners();
     }
