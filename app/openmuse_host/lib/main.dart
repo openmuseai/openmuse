@@ -730,13 +730,25 @@ Future<Widget> bootOpenMuseHost({
       allowInsecureLoopback: endpoints.allowInsecureLoopback,
     ),
   );
+  final signInPolicy = GoTrueSignInPolicy.forWebsite(runtimeConfig);
+  final websiteOrigin = signInPolicy.websiteOrigin(endpoints.gotrueOrigin);
   final authenticationController = GoTrueAuthenticationController(
-    signInPolicy: GoTrueSignInPolicy.fromConfig(runtimeConfig),
+    signInPolicy: signInPolicy,
+    websiteProvider: websiteOrigin == null
+        ? null
+        : GoTrueHttpClient(
+            networkGuard: runtime.checkNetwork,
+            config: GoTrueClientConfig(
+              origin: websiteOrigin,
+              allowInsecureLoopback: endpoints.allowInsecureLoopback,
+            ),
+          ),
     oauthBrowser: NativeGoTrueOAuthBrowser(),
     networkGuard: runtime.checkNetwork,
     provider: goTrueClient,
     store: authSessionStore,
     bootstrapper: AppFlowyAccountBootstrapper(
+      websiteSignIn: websiteOrigin != null,
       networkGuard: runtime.checkNetwork,
       cloudOrigin: endpoints.cloudOrigin,
       allowInsecureLoopback: endpoints.allowInsecureLoopback,

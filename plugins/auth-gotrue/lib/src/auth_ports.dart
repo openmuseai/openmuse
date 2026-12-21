@@ -59,6 +59,13 @@ abstract interface class GoTrueAlternativeProvider {
   Future<GoTrueSession> verifyPhoneCode(String phone, String code);
 }
 
+/// Browser authorization and code exchange can run on a separate broker
+/// while password login, refresh and logout stay on the primary service.
+abstract interface class GoTrueWebsiteProvider
+    implements GoTrueAlternativeProvider {
+  Future<GoTrueSettings> settings();
+}
+
 abstract interface class GoTrueOAuthBrowser {
   Uri get callbackUri;
   Future<Uri> authenticate(Uri authorizationUri);

@@ -7,9 +7,134 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue_web.dart';
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
+import 'package:openmuse_web/auth/browser_account_bootstrap.dart';
 import 'package:openmuse_web/auth/browser_auth.dart';
 
 void main() {
+  for (final method in [
+    OpenMuseSignInMethod.wechat,
+    OpenMuseSignInMethod.douyin,
+  ]) {
+    test(
+      'CN ${method.name} popup, workspace, tab restore and local logout',
+      () async {
+        final channel = '${method.name}_web';
+        final calls = <String>[];
+        final storage = BrowserAuthSessionStore(key: 'openmuse.test.$channel');
+        await storage.delete();
+        addTearDown(storage.delete);
+        final httpClient = MockClient((req) async {
+          calls.add('${req.method} ${req.url.path}');
+          switch (req.url.path) {
+            case '/auth/social/settings':
+              return http.Response(
+                jsonEncode({
+                  'external': {channel: true},
+                }),
+                200,
+              );
+            case '/auth/social/token':
+              expect(req.url.query, 'grant_type=pkce');
+              final body = jsonDecode(req.body);
+              expect(body['auth_code'], 'fixture-code');
+              expect(body['code_verifier'], hasLength(43));
+              return http.Response(
+                jsonEncode({
+                  'access_token': 'fixture-access',
+                  'refresh_token': 'fixture-refresh',
+                  'expires_in': 3600,
+                  'user': {
+                    'id': 'test-account',
+                    'app_metadata': {'provider': channel},
+                    'user_metadata': {'nickname': 'QA account'},
+                  },
+                }),
+                200,
+              );
+            case '/auth/social/bootstrap':
+            case '/gotrue/logout':
+              expect(req.headers['Authorization'], 'Bearer fixture-access');
+              return http.Response('{"code":0}', 200);
+            default:
+              throw StateError('unexpected request');
+          }
+        });
+        addTearDown(httpClient.close);
+        final primary = BrowserGoTrueProvider(
+          origin: Uri.parse('https://app.test/gotrue'),
+          client: httpClient,
+        );
+        final broker = BrowserGoTrueProvider(
+          origin: Uri.parse('https://app.test/auth/social'),
+          client: httpClient,
+        );
+        final bootstrap = BrowserCloudAccountBootstrapper(
+          cloudOrigin: Uri.parse('https://app.test'),
+          client: httpClient,
+        );
+        final browser = BrowserGoTrueOAuthBrowser(
+          openWindow: (uri) {
+            expect(uri.path, '/auth/social/authorize');
+            expect(uri.queryParameters['provider'], channel);
+            final redirect = Uri.parse(uri.queryParameters['redirect_to']!);
+            final callback = redirect.replace(
+              queryParameters: {
+                ...redirect.queryParameters,
+                'code': 'fixture-code',
+              },
+            );
+            final popup = web.window.open('about:blank', '_blank')!;
+            Future.microtask(
+              () => web.window.dispatchEvent(
+                web.MessageEvent(
+                  'message',
+                  web.MessageEventInit(
+                    origin: callback.origin,
+                    source: popup,
+                    data: 'openmuse.oauth:$callback'.toJS,
+                  ),
+                ),
+              ),
+            );
+            return popup;
+          },
+        );
+        GoTrueAuthenticationController createController() =>
+            GoTrueAuthenticationController(
+              provider: primary,
+              websiteProvider: broker,
+              store: storage,
+              bootstrapper: bootstrap,
+              oauthBrowser: browser,
+              signInPolicy: GoTrueSignInPolicy(
+                methods: {method},
+                websiteMethods: {method},
+              ),
+            );
+        final auth = createController();
+        addTearDown(auth.dispose);
+        await auth.prepareSignInMethods();
+        expect(auth.configuredSignInMethods, {method});
+        await auth.signInWithProvider(method);
+        expect(auth.snapshot.identity?.subject, 'test-account');
+        final restored = createController();
+        addTearDown(restored.dispose);
+        await restored.restore();
+        expect(restored.snapshot.identity?.provider, method.name);
+        expect(restored.snapshot.identity?.displayName, 'QA account');
+        await restored.signOut();
+        expect(await storage.read(), isNull);
+        expect(calls, [
+          'GET /auth/social/settings',
+          'POST /auth/social/token',
+          'GET /auth/social/bootstrap',
+          'GET /auth/social/bootstrap',
+          'POST /gotrue/logout',
+        ]);
+      },
+    );
+  }
   test('browser PKCE/SMS adapter preserves exact GoTrue contracts', () async {
     final bodies = <Map<String, dynamic>>[];
     final provider = BrowserGoTrueProvider(

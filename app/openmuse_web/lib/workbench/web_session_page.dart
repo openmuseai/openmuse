@@ -290,14 +290,18 @@ final class _WebSessionPageState extends State<WebSessionPage> {
     super.dispose();
   }
 
+  String _accountLabel(BuildContext context) {
+    final identity = widget.authentication.snapshot.identity;
+    return identity == null
+        ? stringsOf(context).format('auth.accountSectionTitle')
+        : authIdentityDisplayLabel(context, identity);
+  }
+
   void _account() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('OpenMuse 账号'),
-      content: Text(
-        widget.authentication.snapshot.identity?.contactLabel ??
-            stringsOf(context).format('auth.accountSectionTitle'),
-      ),
+      content: Text(_accountLabel(context)),
       actions: [
         TextButton(
           onPressed: () {
@@ -667,8 +671,7 @@ final class _WebSessionPageState extends State<WebSessionPage> {
       ),
       const SizedBox(height: 8),
       Text(
-        widget.authentication.snapshot.identity?.contactLabel ??
-            stringsOf(context).format('auth.accountSectionTitle'),
+        _accountLabel(context),
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall,
       ),

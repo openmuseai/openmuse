@@ -21,7 +21,7 @@ const methods = {
   OpenMuseSignInMethod.phone,
 };
 
-final class Provider implements GoTrueAuthProvider, GoTrueAlternativeProvider {
+final class Provider implements GoTrueAuthProvider, GoTrueWebsiteProvider {
   int settingsCalls = 0, exchanges = 0, sends = 0, verifies = 0;
   String? phone, code, verifier;
   Future<GoTrueSettings>? metadata;
@@ -164,6 +164,122 @@ GoTrueAuthenticationController controller(
 );
 Future<void> turn() => Future<void>.delayed(Duration.zero);
 void main() {
+  for (final method in [
+    OpenMuseSignInMethod.wechat,
+    OpenMuseSignInMethod.douyin,
+  ]) {
+    test('${method.name} website uses PKCE without a native SDK', () async {
+      final providerName = '${method.name}_web';
+      final p = Provider()
+        ..metadata = Future.value(
+          GoTrueSettings(emailEnabled: true, providers: {providerName}),
+        )
+        ..exchange = Future.value(
+          GoTrueSession.fromJson({
+            'access_token': 'fake-website-access',
+            'refresh_token': 'fake-website-refresh',
+            'expires_in': 3600,
+            'user': {
+              'id': 'website-user',
+              'email': '',
+              'app_metadata': {'provider': providerName},
+            },
+          }, clock: () => at),
+        );
+      final browser = Browser();
+      final store = MemoryAuthSessionStore();
+      final bootstrap = Bootstrap();
+      final primary = Provider();
+      final auth = GoTrueAuthenticationController(
+        provider: primary,
+        websiteProvider: p,
+        clock: () => at,
+        oauthBrowser: browser,
+        store: store,
+        bootstrapper: bootstrap,
+        signInPolicy: GoTrueSignInPolicy(
+          methods: {method},
+          websiteMethods: {method},
+        ),
+      );
+      addTearDown(auth.dispose);
+      await auth.prepareSignInMethods();
+      expect(auth.signInMethods, {method});
+      await auth.signInWithProvider(method);
+      expect(browser.authorization!.queryParameters['provider'], providerName);
+      expect(
+        browser.authorization!.queryParameters['code_challenge'],
+        isNotEmpty,
+      );
+      expect(p.verifier, hasLength(43));
+      expect(p.exchanges, 1);
+      expect(primary.exchanges, 0);
+      expect(primary.settingsCalls, 0);
+      expect(bootstrap.calls, 1);
+      expect((await store.read())!.user.oauthProvider, method.name);
+      expect((await store.read())!.user.email, isEmpty);
+      final restored = controller(primary, store: store, bootstrap: bootstrap);
+      addTearDown(restored.dispose);
+      await restored.restore();
+      expect(restored.snapshot.identity?.subject, 'website-user');
+      expect(restored.snapshot.identity?.provider, method.name);
+      expect(p.exchanges, 1);
+      expect(bootstrap.calls, 2);
+    });
+  }
+  test(
+    'CN website methods require server approval and stay out of native and overseas policy',
+    () async {
+      final data = jsonDecode(
+        File(
+          '../../packages/openmuse_runtime_config/assets/deployments/china.json',
+        ).readAsStringSync(),
+      )['snapshot'];
+      final config = RuntimeConfig.fromJson(data);
+      expect(GoTrueSignInPolicy.fromConfig(config).methods, isEmpty);
+      final policy = GoTrueSignInPolicy.forWebsite(config);
+      expect(
+        policy.websiteOrigin(Uri.parse('https://app.test/gotrue')).toString(),
+        'https://app.test/auth/social',
+      );
+      final website = Provider()
+        ..metadata = Future.value(
+          const GoTrueSettings(
+            emailEnabled: true,
+            providers: {'douyin_web', 'wechat'},
+          ),
+        );
+      final browser = Browser();
+      final auth = GoTrueAuthenticationController(
+        provider: Provider(),
+        store: MemoryAuthSessionStore(),
+        websiteProvider: website,
+        oauthBrowser: browser,
+        signInPolicy: policy,
+      );
+      addTearDown(auth.dispose);
+      expect(auth.configuredSignInMethods, isEmpty);
+      await auth.prepareSignInMethods();
+      expect(auth.configuredSignInMethods, {OpenMuseSignInMethod.douyin});
+      await auth.signInWithProvider(OpenMuseSignInMethod.wechat);
+      expect(browser.authorization, isNull);
+      expect(website.exchanges, 0);
+      data['settings']['features'] = {'auth.website.douyin.enabled': false};
+      expect(
+        GoTrueSignInPolicy.forWebsite(
+          RuntimeConfig.fromJson(data),
+        ).websiteMethods,
+        {OpenMuseSignInMethod.wechat},
+      );
+      data['scope']['dataRegion'] = 'us';
+      expect(
+        GoTrueSignInPolicy.forWebsite(
+          RuntimeConfig.fromJson(data),
+        ).websiteMethods,
+        isEmpty,
+      );
+    },
+  );
   test('signed feature policy defaults off and restricts phone/WeChat to CN', () {
     final original = jsonDecode(
       File(

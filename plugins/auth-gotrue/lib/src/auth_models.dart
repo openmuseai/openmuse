@@ -26,9 +26,13 @@ final class GoTrueUser {
       ]) {
         if (candidate is String &&
             RegExp(
-              r'^(google|apple|wechat|douyin|custom:[a-zA-Z0-9_-]{1,80})$',
+              r'^(google|apple|wechat|douyin|wechat_web|douyin_web|custom:[a-zA-Z0-9_-]{1,80})$',
             ).hasMatch(candidate)) {
-          oauthProvider = candidate;
+          oauthProvider = switch (candidate) {
+            'douyin_web' => 'douyin',
+            'wechat_web' => 'wechat',
+            _ => candidate,
+          };
           break;
         }
       }
