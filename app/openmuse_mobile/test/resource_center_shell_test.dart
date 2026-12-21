@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -22,7 +23,9 @@ void main() {
   late NativeResourceCenter center;
   late OpenMusePluginRegistry registry;
   late ResourceRecord record;
+  Completer<ResourceRecord>? preview;
   setUp(() async {
+    preview = null;
     PackageInfo.setMockInitialValues(
       appName: 'OpenMuse',
       packageName: 'com.openmuseai.mobile',
@@ -42,6 +45,12 @@ void main() {
       deviceLabel: 'This phone',
       registry: registry,
       storageRoot: root,
+      canOpenLegacy: (item) async =>
+          preview != null && item.name == 'Lake.pptx',
+      openLegacy: (item, content) async {
+        preview!.complete(item);
+        return true;
+      },
       historyStore: MemoryResourceStateStore(),
     );
     record = await center.documents.create(
@@ -180,18 +189,18 @@ void main() {
       );
       expect(card, findsOneWidget);
       final snapshot = await tester.runAsync(() async {
+        // Listing can see the file while the progress dialog is still waiting
+        // for real disk I/O. Wait for the reader to receive the pinned file.
+        final opened = preview = Completer<ResourceRecord>();
         await tester.tap(card);
-        for (var i = 0; i < 100; i++) {
-          final page = await center.snapshots.list(
-            'root',
-            center.hub.access('test'),
-          );
-          if (page.entries.length == 2) return page;
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-        }
-        throw StateError('Missing renamed snapshot');
+        final item = await opened.future.timeout(const Duration(seconds: 5));
+        expect(item.readOnly, isTrue);
+        expect(item.version.digest, digest);
+        expect(item.provenance?.identity.resource, ref);
+        return center.snapshots.list('root', center.hub.access('test'));
       });
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('resource-open-cancel')), findsNothing);
       expect(downloads, 1);
       expect(
         snapshot!.entries.map((e) => e.name),
