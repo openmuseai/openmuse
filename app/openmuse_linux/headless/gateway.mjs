@@ -19,6 +19,51 @@ const writeRoles = new Set(['Owner', 'Member', 1, 2]);
 const bearer = /^Bearer ([\w.-]{16,4096})$/;
 const jsonHeaders = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 
+// This selector accepts only the authenticated subject and deployment config.
+// Neither a client payload nor a model response can select a sandbox image.
+export function artifactSessionFor(config, subject, workspaceId) {
+  const pilot = config.artifactPilot;
+  if (!pilot || !uuid.test(subject) || !uuid.test(workspaceId) || pilot.subject !== subject ||
+      !/^sha256:[a-f0-9]{64}$/.test(pilot.image)) return undefined;
+  return { image: pilot.image, workspaceId };
+}
+
+const artifactGuide = [
+  'Workspace capability for presentations: run the shell command openmuse slides Deck.pptx followed by a single quoted JSON array of objects with string title and body fields.',
+  'This creates and delivers the PPTX automatically. For an existing workspace file use openmuse present Deck.pptx.',
+  'Only on success link the returned file name with a relative Markdown link. Never print credentials, internal references or the receipt.',
+].join(' ');
+
+export function verifiedArtifact(resource, resourceRef, lease, text) {
+  if (resource?.workspaceId !== lease.workspaceId || resource?.resourceRef !== resourceRef ||
+      !ref.test(resource.revision) || resource.tenantId !== createHash('sha256').update('openmuse-agent:' + lease.subject).digest('hex')) return;
+  return withReceiptName({ resourceRef, mediaType: resource.mediaType, revision: resource.revision }, text);
+}
+
+// The Bash tool appends its own status line. Accept a single JSON receipt
+// with an optional successful footer, never a path from assistant prose.
+function withReceiptName(params, text) {
+  if (typeof text !== 'string' || !ref.test(params.revision) || !ref.test(params.resourceRef)) return params;
+  try {
+    const receipt = JSON.parse(text.trim().replace(/\r?\n\[Command finished with exit code 0\]$/, ''));
+    if (receipt.resourceRef === params.resourceRef && receipt.revision === params.revision &&
+        typeof receipt.name === 'string' && receipt.name.length <= 128 && !receipt.name.startsWith('.') &&
+        !/[\\/:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(receipt.name)) return { ...params, name: receipt.name };
+  } catch { /* Earlier tools returned unstructured text. */ }
+  return params;
+}
+
+// Recover display metadata for already published pilot files without
+// changing journal history or granting access to an additional resource.
+export function taskArtifactNames(events) {
+  return events.map((event, index) => {
+    const prior = events[index - 1];
+    if (event.method !== 'artifact.ready' || event.params?.name ||
+        prior?.method !== 'tool.result' || prior.params?.failed) return event;
+    return { ...event, params: withReceiptName(event.params, prior.params?.text) };
+  });
+}
+
 class HttpError extends Error {
   constructor(status, code) { super(code); this.status = status; }
 }
@@ -330,7 +375,9 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
           leaseId: delegated.leaseRef,
         } });
       const authorized = performance.now();
+      const artifactSession = artifactSessionFor(config, identity.subject, workspaceId);
       allocation = await provider.create({
+        artifactSession,
         leaseRef: delegated.leaseRef, capability: delegated.capability,
         sharedEndpoint: config.agentSharedOrigin ?? sharedOrigin,
         brokerEndpoint: brokerOrigin, brokerToken: modelToken,
@@ -351,7 +398,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
       if (!ready) throw new HttpError(503, 'AGENT_START_TIMEOUT');
       const readyAt = performance.now();
       console.info(`cloud_start_ms authorize=${Math.round(authorized - started)} allocate=${Math.round(allocated - authorized)} initialize=${Math.round(readyAt - allocated)} total=${Math.round(readyAt - started)}`);
-      const lease = { ref: delegated.leaseRef, workspaceId, quote, expiresAtMs: delegated.expiresAtMs,
+      const lease = { ref: delegated.leaseRef, artifactSession, workspaceId, quote, expiresAtMs: delegated.expiresAtMs,
         subject: identity.subject, modelToken, allocation, streams: lifetime, runId: opened.run.id,
         capability: delegated.capability, taskId: input.taskId, collectorCursor: 0 };
       leases.set(lease.ref, lease);
@@ -414,7 +461,12 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
               });
               if (verified.ok) {
                 const { resource } = await verified.json();
-                if (resource?.workspaceId === lease.workspaceId) tasks.append(lease.taskId, { method: 'artifact.ready', params: { resourceRef, mediaType: resource.mediaType } });
+                if (lease.artifactSession) {
+                  const params = verifiedArtifact(resource, resourceRef, lease, event.params.text);
+                  if (params) tasks.append(lease.taskId, { method: 'artifact.ready', params });
+                } else if (resource?.workspaceId === lease.workspaceId) {
+                  tasks.append(lease.taskId, { method: 'artifact.ready', params: { resourceRef, mediaType: resource.mediaType } });
+                }
               } else await verified.body?.cancel();
             }
           }
@@ -440,7 +492,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
       !lease.closed && lease.expiresAtMs > Date.now());
   }
 
-  async function downloadArtifact(identity, task, resourceRef, res) {
+  async function downloadArtifact(identity, task, resourceRef, receipt, res) {
     // Bound the extra base64/decoded buffers independently of resident agents.
     if (artifactDownloads >= 2) throw new HttpError(429, 'ARTIFACT_DOWNLOAD_LIMIT');
     artifactDownloads++;
@@ -465,6 +517,12 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
           !ref.test(resource.revision ?? '') || !Number.isSafeInteger(resource.size) || resource.size < 0 || resource.size > 8 * 1024 * 1024 ||
           typeof contentBase64 !== 'string' || contentBase64.length !== 4 * Math.ceil(resource.size / 3)) {
         throw new HttpError(502, 'ARTIFACT_INVALID');
+      }
+      // Legacy events without revisions provide a live view. New receipts
+      // identify one exact delivery and may never return a later revision.
+      if (receipt.revision != null &&
+          (resource.revision !== receipt.revision || resource.mediaType !== receipt.mediaType)) {
+        throw new HttpError(409, 'ARTIFACT_CHANGED');
       }
       const bytes = Buffer.from(contentBase64, 'base64');
       if (bytes.length !== resource.size || bytes.toString('base64') !== contentBase64 ||
@@ -533,9 +591,15 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
     if (taskMatch && req.method === 'GET') {
       const task = requireTask(taskMatch[1], identity);
       const events = tasks.events(task.id);
-      if (!taskMatch[2]) return send(res, 200, { ...task, events, activeLeaseRef: activeTaskLease(task.id, identity.subject)?.ref });
-      if (!events.some(event => event.method === 'artifact.ready' && event.params.resourceRef === taskMatch[2])) throw new HttpError(404, 'RESOURCE_NOT_FOUND');
-      if (taskMatch[3] === 'download') return downloadArtifact(identity, task, taskMatch[2], res);
+      if (!taskMatch[2]) {
+        const pilot = artifactSessionFor(config, identity.subject, task.workspaceId);
+        return send(res, 200, { ...task, events: pilot ? taskArtifactNames(events) : events,
+          activeLeaseRef: activeTaskLease(task.id, identity.subject)?.ref });
+      }
+      const receipt = events.findLast(event => event.method === 'artifact.ready' &&
+        event.params.resourceRef === taskMatch[2])?.params;
+      if (!receipt) throw new HttpError(404, 'RESOURCE_NOT_FOUND');
+      if (taskMatch[3] === 'download') return downloadArtifact(identity, task, taskMatch[2], receipt, res);
       const tenantId = createHash('sha256').update('openmuse-agent:' + identity.subject).digest('hex');
       const capability = await shared('/internal/v1/leases', { tenantId, workspaceId: task.workspaceId, ttlMs: 30000 });
       try {
@@ -579,6 +643,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
         lease.prompted = true;
         lease.promptStarted = started;
       }
+      if (lease.artifactSession) prompt = artifactGuide + '\n\n' + prompt;
       const response = await forward(agentUrl(lease.allocation.endpoint, '/v1/prompt'), { method: 'POST', headers: { ...headers, ...jsonHeaders }, body: JSON.stringify({ text: prompt }) }, 17000);
       if (lease.taskId) {
         console.info('cloud_prompt_ms acknowledged=' + Math.round(performance.now() - started));

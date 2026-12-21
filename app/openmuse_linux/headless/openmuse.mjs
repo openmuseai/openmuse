@@ -2,7 +2,15 @@
 // Thin Bash/MCP adapter: all authorization and domain work stays in the service.
 import { randomUUID } from 'node:crypto';
 const [operation, resourceRef, expectedRevision, rawArguments = '{}'] = process.argv.slice(2);
-try {
+if (operation === 'slides' || operation === 'present') {
+  try {
+    const { publish } = await import('./tools/office/publish.mjs');
+    console.log(JSON.stringify(await publish(operation, resourceRef, expectedRevision)));
+  } catch {
+    console.error(JSON.stringify({ error: 'ARTIFACT_PUBLISH_FAILED' }));
+    process.exitCode = 1;
+  }
+} else try {
   const methods = { inspect: ['com.openmuse.office-docx', 'inspect'], replace: ['com.openmuse.office-docx', 'replace-paragraphs'], digest: ['com.openmuse.file-digest', 'sha256'] };
   if (!methods[operation] || !resourceRef || !expectedRevision) throw Error('USAGE: openmuse <inspect|replace|digest> <resourceRef> <revision> [arguments-json]');
   const endpoint = new URL(process.env.OPENMUSE_ENDPOINT);

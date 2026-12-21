@@ -1,4 +1,4 @@
-import { resolveSessionFiles, readSessionFile } from './resource_files.js';
+import { journalEvents, resolveSessionFiles, readSessionFile } from './resource_files.js';
 import { codeNavigation, manageNavigationPlugins } from './code_navigation.js';
 /** OpenMuse-owned, token-gated bridge for Host-granted local workspaces. */
 import { realpath, stat, readFile } from 'node:fs/promises';
@@ -725,7 +725,7 @@ async function handleNative(ctx, interactions, req, res, url) {
       maxMessages: 80,
       turnWindow: { minMessages: 1, minTurns: 1 },
     }, abort.signal);
-    const record = (page?.records ?? []).find((item) => item?.seq === payload.seq && item?.type === 'deliverables/presented');
+    const record = journalEvents(page).find((item) => item?.seq === payload.seq && item?.type === 'deliverables/presented');
     const declared = record?.data?.files?.[payload.index];
     if (typeof declared?.path !== 'string' || declared.path.trim().length === 0) {
       return reply(res, 404, { error: 'presented file unavailable', code: 'PRESENTED_FILE_UNAVAILABLE' });

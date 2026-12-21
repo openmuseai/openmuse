@@ -21,6 +21,10 @@ test('artifact download preserves bytes, confines ownership, validates content a
   const path = join(home, 'tasks.sqlite'), store = new TaskStore(path);
   const task = store.create(subject, workspace);
   store.append(task.id, { method: 'artifact.ready', params: { resourceRef, mediaType: resource.mediaType } });
+  const stale = store.create(subject, workspace);
+  store.append(stale.id, { method: 'artifact.ready', params: {
+    resourceRef, mediaType: resource.mediaType, revision: 'f'.repeat(64),
+  } });
   store.close();
   let member = true, mode = 'good', minted = 0, revoked = 0;
   const held = [];
@@ -69,6 +73,10 @@ test('artifact download preserves bytes, confines ownership, validates content a
     assert.match(response.headers.get('content-disposition'), /^attachment; filename="OpenMuse-[a-f0-9]+\.docx"$/);
     assert.equal(response.headers.get('etag'), '"' + resource.revision + '"');
     assert.equal(response.headers.get('cache-control'), 'no-store'); assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    await waitRevoked();
+    const conflict = await request('a', download.replace(task.id, stale.id));
+    assert.equal(conflict.status, 409);
+    assert.equal((await conflict.json()).error, 'ARTIFACT_CHANGED');
     await waitRevoked(); const before = minted;
     assert.equal((await request(null)).status, 401); assert.equal((await request('b')).status, 404);
     assert.equal((await request('a', download.replace(resourceRef, 'd'.repeat(64)))).status, 404);

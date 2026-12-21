@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
+import 'package:openmuse_mobile/workbuddy/task_file_preview.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -54,6 +58,200 @@ void main() {
     registry.dispose();
     await root.delete(recursive: true);
   });
+  testWidgets(
+    'cloud task card creates an immutable snapshot with pinned provenance',
+    (tester) async {
+      final task = 'a' * 64, ref = 'b' * 64;
+      const type =
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      final bytes = utf8.encode('synthetic snapshot');
+      final digest = resourceDigest(bytes);
+      // Reproduce a cached pre-upgrade card before the gateway recovered
+      // the original name from a Bash receipt. Its version must stay intact.
+      final prior = ResourceReference(
+        identity: ResourceIdentity(
+          scope: center.hub.scope,
+          source: 'cloud-agent',
+          workspace: 'work',
+          mount: task,
+          resource: ref,
+        ),
+        version: ResourceVersion(revision: digest, digest: digest),
+      );
+      final oldName = 'OpenMuse-${ref.substring(0, 12)}.pptx';
+      await tester.runAsync(
+        () => center.snapshots.create(
+          parentRef: 'root',
+          name: oldName,
+          mediaType: type,
+          bytes: bytes,
+          provenance: prior,
+          idempotencyKey:
+              'task-${resourceDigest(prior.toUri().toString().codeUnits)}',
+          access: center.hub.access('task-preview'),
+        ),
+      );
+      var downloads = 0;
+      final agent = http.runWithClient(
+        () => RemoteAgentController(
+          endpoint: RemoteAgentEndpoint(
+            Uri.parse('https://example.test'),
+            ({bool forceRefresh = false}) async => 'test',
+          ),
+        ),
+        () => MockClient((req) async {
+          if (req.url.path.endsWith('/workspaces')) {
+            return http.Response(
+              jsonEncode({
+                'workspaces': [
+                  {'id': 'work', 'title': 'Office'},
+                ],
+                'tasks': [
+                  {'id': task, 'workspaceId': 'work', 'title': 'Slides'},
+                ],
+              }),
+              200,
+            );
+          }
+          if (req.url.path.endsWith('/tasks/$task')) {
+            return http.Response(
+              jsonEncode({
+                'events': [
+                  {
+                    'seq': 1,
+                    'method': 'user.text',
+                    'params': {'text': 'Slides'},
+                  },
+                  {
+                    'seq': 2,
+                    'method': 'artifact.ready',
+                    'params': {
+                      'name': 'Lake.pptx',
+                      'revision': digest,
+                      'mediaType': type,
+                      'resourceRef': ref,
+                    },
+                  },
+                  {
+                    'seq': 3,
+                    'method': 'assistant.text',
+                    'params': {'text': '[Lake.pptx](Lake.pptx)'},
+                  },
+                  {'seq': 4, 'method': 'session.idle', 'params': {}},
+                ],
+              }),
+              200,
+            );
+          }
+          expect(
+            req.url.path,
+            endsWith('/tasks/$task/resources/$ref/download'),
+          );
+          downloads++;
+          return http.Response.bytes(
+            bytes,
+            200,
+            headers: {
+              'etag': '"$digest"',
+              'content-type': 'application/octet-stream',
+            },
+          );
+        }),
+      );
+      addTearDown(agent.dispose);
+      await agent.load();
+      await tester.pumpWidget(
+        DesignHost(
+          locale: OpenMuseLocaleController(initialTag: 'en'),
+          brightness: Brightness.light,
+          home: Scaffold(
+            body: TaskFilePreview(
+              agent: agent,
+              resources: center,
+              onEdit: (_) {},
+              onRetry: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final card = find.byKey(
+        const ValueKey('dsh-native.presented.open:Lake.pptx'),
+      );
+      expect(card, findsOneWidget);
+      final snapshot = await tester.runAsync(() async {
+        await tester.tap(card);
+        for (var i = 0; i < 100; i++) {
+          final page = await center.snapshots.list(
+            'root',
+            center.hub.access('test'),
+          );
+          if (page.entries.length == 2) return page;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        throw StateError('Missing renamed snapshot');
+      });
+      await tester.pumpAndSettle();
+      expect(downloads, 1);
+      expect(
+        snapshot!.entries.map((e) => e.name),
+        unorderedEquals([oldName, 'Lake.pptx']),
+      );
+      for (final entry in snapshot.entries) {
+        final file = entry.resource!;
+        expect(file.readOnly, isTrue);
+        expect(file.version.digest, digest);
+        expect(file.provenance?.identity.resource, ref);
+        expect(file.provenance?.version?.digest, digest);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('read-only preview also constrains the legacy fallback', (
+    tester,
+  ) async {
+    final empty = OpenMusePluginRegistry(
+      context: OpenMusePluginContext(executeHostCommand: (a, b) async => null),
+    );
+    addTearDown(empty.dispose);
+    ResourceRecord? presented;
+    final controller = ResourceCenterController(
+      hub: center.hub,
+      registry: empty,
+      canOpenLegacy: (_) async => true,
+      openLegacy: (item, bytes) async {
+        presented = item;
+        return true;
+      },
+    );
+    addTearDown(controller.dispose);
+    final locale = OpenMuseLocaleController(initialTag: 'en');
+    const anchor = ValueKey('open-preview');
+    await tester.pumpWidget(
+      DesignHost(
+        locale: locale,
+        brightness: Brightness.light,
+        home: const Scaffold(body: SizedBox(key: anchor)),
+      ),
+    );
+    final context = tester.element(find.byKey(anchor));
+    expect(record.readOnly, isFalse);
+    final result = await tester.runAsync(
+      () => openResourcePage(
+        context,
+        controller,
+        record.reference(pin: true),
+        readOnly: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+    expect(presented?.readOnly, isTrue);
+    expect(presented?.version, record.version);
+    expect(record.readOnly, isFalse);
+  });
+
   testWidgets(
     'resource paste appears only in the requested text-selection menu',
     (tester) async {

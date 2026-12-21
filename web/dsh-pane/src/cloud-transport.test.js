@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {installCloudFileActions,projectResource,resolveCloudFile} from './cloud-carrier.js'
 import {createCloudTransport,projectCloudSession} from './cloud-transport.js'
 
 function fixture(records=[]) {
@@ -110,3 +111,59 @@ test('artifact actions are bound to a resource from the addressed journal entry'
  assert.equal((await rpc.call('/api','session/cancel',{args:{request:{sessionId:'view-1'}}})).ok,true);
  assert.deepEqual(calls,[{method:'cancel',input:{context:'workspace/1'}}]);
  });
+
+
+test('delivered filenames resolve only within the current journal and revision',()=>{
+  const row={method:'artifact.ready',fileName:'演示 1.pptx',params:{resourceRef:'ref-1',revision:'r1'}}
+  const {bridge}=fixture([row])
+  const state=bridge.current
+  const card=projectCloudSession(state).records.find(r=>r.event.type==='deliverables/presented')
+  assert.equal(card.event.data.files[0].path,row.fileName)
+  assert.equal(projectResource(state,row.fileName),'ref-1')
+  for(const path of ['Document.docx','../演示 1.pptx','other.pptx'])
+    assert.equal(projectResource(state,path),undefined)
+  state.records.push({...row})
+  assert.equal(projectResource(state,row.fileName),'ref-1')
+  for(const change of [{revision:'r2'},{resourceRef:'ref-2'}]){
+    state.records[1]={...row,params:{...row.params,...change}}
+    assert.equal(projectResource(state,row.fileName),undefined)
+  }
+  assert.equal(projectResource({records:[]},row.fileName),undefined)
+})
+
+test('DSH download buttons and links request save, ordinary cards keep preview',t=>{
+  const {bridge,calls}=fixture([{method:'artifact.ready',fileName:'Demo.pptx',params:{resourceRef:'ref'}}])
+  const original=globalThis.fetch
+  let click
+  globalThis.document={addEventListener:(kind,fn)=>{if(kind==='click')click=fn}}
+  t.after(()=>{delete globalThis.document;globalThis.fetch=original})
+  installCloudFileActions(bridge,projectCloudSession)
+  const fire=(textContent,title='Demo.pptx',tagName='BUTTON',isTrusted=true)=>{
+    const link={tagName,textContent,title,hasAttribute:()=>false,getAttribute:()=>tagName==='A'?title:null}
+    let handled=false
+    click({button:0,isTrusted,target:{closest:selector=>selector.includes(tagName.toLowerCase()+'[')?link:null},
+      preventDefault(){handled=true},stopImmediatePropagation(){}})
+    return handled
+  }
+  assert.equal(fire('下载 Demo.pptx'),false)
+  bridge.current.canDownload=true
+  assert.equal(fire('下载 Demo.pptx'),true)
+  assert.equal(fire('Download Demo.pptx','./Demo.pptx','A'),true)
+  assert.equal(fire('Demo.pptx'),false)
+  assert.equal(fire('Download','https://other.invalid/Demo.pptx','A'),false)
+  assert.equal(fire('Download','%2E%2E%2FDemo.pptx'),false)
+  assert.equal(fire('Download','Demo.pptx','BUTTON',false),false)
+  assert.equal(fire('Demo.pptx','Demo.pptx','A'),true)
+  assert.deepEqual(calls.map(c=>c.method),['downloadResource','downloadResource','openResource'])
+  assert.ok(calls.every(c=>c.input.context===bridge.current.context&&c.input.resource==='ref'))
+})
+
+test('sidebar title follows the delivered file and cannot reveal a stale path',()=>{
+  const name='博物馆 104.pptx'
+  const {bridge}=fixture([{method:'artifact.ready',fileName:name,params:{resourceRef:'ref'}}])
+  const url='dsh-resource://file/session/view-1/'+encodeURIComponent(name)
+  assert.deepEqual(resolveCloudFile(bridge.current,url),{name,resource:'ref'})
+  assert.equal(resolveCloudFile(bridge.current,url.replace('view-1','view-2')),undefined)
+  assert.equal(resolveCloudFile(bridge.current,url.replace('.pptx','.docx')),undefined)
+  assert.equal(resolveCloudFile(bridge.current,'not a URL'),undefined)
+})

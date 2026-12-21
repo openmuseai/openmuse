@@ -18,6 +18,8 @@ if [ ! -x "$node_bin" ]; then
 fi
 
 if [ ! -f "$cli" ] || [ ! -f "$closure/node_modules/.bin/pnpm" ] ||
+   ! cmp -s "$repo_root/third_party/dsh/plugins/openmuse-dsh-bridge/lib/index.js" "$closure/node_modules/openmuse-dsh-bridge/lib/index.js" ||
+   ! cmp -s "$repo_root/third_party/dsh/plugins/openmuse-dsh-bridge/lib/resource_files.js" "$closure/node_modules/openmuse-dsh-bridge/lib/resource_files.js" ||
    ! cmp -s "$repo_root/third_party/dsh/package.json" "$closure/package.json" ||
    ! cmp -s "$repo_root/third_party/dsh/package-lock.json" "$closure/package-lock.json"; then
   stale_closure="$closure.stale.$$"

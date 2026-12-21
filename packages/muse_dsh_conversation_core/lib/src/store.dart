@@ -566,9 +566,16 @@ final class DshConversationStore {
           seq: event.seq,
         );
       case 'deliverables/presented':
-        // File cards belong on the closing assistant, matching the official
-        // turn tail. The event itself is not a separate transcript row.
-        return null;
+        // A file-only turn has no closing assistant to carry the cards.
+        if (presented.isEmpty) return null;
+        return DshConversationRow(
+          key: 'event:${event.seq}',
+          kind: DshConversationRowKind.assistant,
+          text: '',
+          time: event.time,
+          seq: event.seq,
+          nativeContext: {'presented': presented},
+        );
       case 'todo/write':
         final todos = _todoItems(event.data['todos']);
         if (todos.isEmpty) return null;
@@ -693,18 +700,27 @@ final class DshConversationStore {
     return completed ? '已$action' : '正在$action';
   }
 
-  /// Official turn tail: the latest declaration of each path presented before
-  /// the closing assistant of that turn.
+  /// Keep files with their turn even when publication finishes after the
+  /// closing message. Recompute on replay so file-only rows never duplicate.
   Map<int, List<JsonMap>> _presentedByClosingAssistant(
     List<DshWireEvent> events,
   ) {
     final filesByTurn = <int, List<_PresentedFile>>{};
     final closingSeq = <int, int>{};
-    int? turn;
+    var turn = 0;
     for (final event in events) {
       final eventTurn = event.data['turn'];
-      if (eventTurn is int && eventTurn >= 1) turn = eventTurn;
-      final bucket = turn ?? 0;
+      final explicit = eventTurn is int && eventTurn >= 1;
+      // A late delivery can refer to an older turn. It must not move the
+      // current conversation backwards for subsequent unnumbered replies.
+      if (explicit) {
+        if (event.type != 'deliverables/presented' || turn == 0) {
+          turn = eventTurn;
+        }
+      } else if (event.type == 'user/message') {
+        turn = -event.seq;
+      }
+      final bucket = explicit ? eventTurn : turn;
       if (event.type == 'deliverables/presented') {
         filesByTurn
             .putIfAbsent(bucket, () => [])
@@ -715,12 +731,10 @@ final class DshConversationStore {
       }
     }
     final attached = <int, List<JsonMap>>{};
-    for (final entry in closingSeq.entries) {
-      final files = _dedupePresented(
-        filesByTurn[entry.key] ?? const [],
-        beforeSeq: entry.value,
-      );
-      if (files.isNotEmpty) attached[entry.value] = files;
+    for (final entry in filesByTurn.entries) {
+      if (entry.value.isEmpty) continue;
+      final seq = closingSeq[entry.key] ?? entry.value.last.seq;
+      attached[seq] = _dedupePresented(entry.value);
     }
     return attached;
   }
@@ -752,14 +766,10 @@ final class DshConversationStore {
     return files;
   }
 
-  List<JsonMap> _dedupePresented(
-    List<_PresentedFile> files, {
-    required int beforeSeq,
-  }) {
+  List<JsonMap> _dedupePresented(List<_PresentedFile> files) {
     final order = <String>[];
     final latest = <String, _PresentedFile>{};
     for (final file in files) {
-      if (file.seq >= beforeSeq) continue;
       if (!latest.containsKey(file.path)) order.add(file.path);
       latest[file.path] = file;
     }

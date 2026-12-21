@@ -5,6 +5,8 @@ publish_to: none
 environment:
   sdk: ^3.12.2
 dependencies:
+  genoffice_pptx_flutter:
+    path: ../../../Muse-Plugin-Ecosystem/plugins/genoffice-pptx/flutter_renderer
   openmuse_pdf_component:
     path: ../../plugins/pdf-component
   file_picker: ^10.3.10
@@ -76,5 +78,7 @@ flutter:
         - asset: assets/fonts/NotoSansSymbols.woff2
 
 dependency_overrides:
+  # The shared document renderer already uses XML 7. Keep one parser on Web.
+  xml: ^7.0.1
   pdfium_dart:
     path: ../../../pdf-product/sdk/third_party/pdfium_dart

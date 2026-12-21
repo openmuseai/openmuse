@@ -1215,8 +1215,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
                       provider.available &&
                       provider.source.canEdit &&
                       !record.readOnly;
+                  if (!editable) {
+                    return widget.openResource!(record, bytes, null);
+                  }
                   return widget.openResource!(record, bytes, (content) async {
-                    if (!editable) throw const ResourceFailure('READ_ONLY');
                     final updated = await provider.commit(
                       current.identity.resource,
                       current.version,
@@ -1422,11 +1424,13 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
 
   @override
   Widget build(BuildContext context) => ResourceLinkRouting(
-    locate: (locator) async {
+    tryLocate: (locator) async {
       final center = _resources;
-      if (center != null) {
-        await openResourceLocator(context, center.controller, locator);
+      if (center == null) {
+        showResourceError(context, const ResourceFailure('SOURCE_UNAVAILABLE'));
+        return false;
       }
+      return openResourceLocator(context, center.controller, locator);
     },
     open: (uri) async {
       final center = _resources;

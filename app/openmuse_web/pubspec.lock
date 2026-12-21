@@ -427,6 +427,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  genoffice_pptx_flutter:
+    dependency: "direct main"
+    description:
+      path: "../../../Muse-Plugin-Ecosystem/plugins/genoffice-pptx/flutter_renderer"
+      relative: true
+    source: path
+    version: "0.3.1"
   glob:
     dependency: transitive
     description:
@@ -1477,7 +1484,7 @@ packages:
     source: hosted
     version: "1.1.0"
   xml:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
       name: xml
       sha256: "67f0aff7be013d107995e9b75bf4e7f2c3ef2dfdb2c8e68024bba0a7fd5756a4"

@@ -307,6 +307,67 @@ void main() {
     },
   );
 
+  test('late files retain their own coordinates across turns and replay', () {
+    final store = DshConversationStore();
+    void add(String type, int seq, Map<String, Object?> data) =>
+        store.apply(DshEventFrame(_event(type, seq, data)));
+    const path = 'exports/Spring Plan.pptx';
+    final reply = {
+      'message': {
+        'content': [_text('ready')],
+      },
+    };
+    add('assistant/message', 1, {'turn': 1, ...reply});
+    add('user/message', 2, {'turn': 2});
+    add('deliverables/presented', 3, {
+      'turn': 2,
+      'files': [
+        {'path': path},
+      ],
+    });
+    expect(store.snapshot.rows.last.seq, 3);
+    add('deliverables/presented', 4, {
+      'turn': 1,
+      'files': [
+        {'path': path},
+      ],
+    });
+    add('deliverables/presented', 5, {
+      'turn': 1,
+      'files': [
+        {},
+        {'path': path},
+      ],
+    });
+    add('assistant/message', 6, reply);
+    add('assistant/message', 6, reply);
+    final rows = store.snapshot.rows;
+    expect(rows.map((r) => r.seq), [1, 2, 6]);
+    final first = (rows.first.nativeContext['presented'] as List).single;
+    expect(first['seq'], 5);
+    expect(first['index'], 1);
+    expect((rows.last.nativeContext['presented'] as List).single['seq'], 3);
+  });
+
+  test('a file-only reply stays with its unnumbered user turn', () {
+    final store = DshConversationStore();
+    store.apply(DshEventFrame(_event('user/message', 1, {})));
+    store.apply(
+      DshEventFrame(
+        _event('deliverables/presented', 2, {
+          'files': [
+            {'path': 'slides.pptx'},
+          ],
+        }),
+      ),
+    );
+    store.apply(DshEventFrame(_event('user/message', 3, {})));
+    store.apply(DshEventFrame(_event('assistant/message', 4, {})));
+    final rows = store.snapshot.rows;
+    expect((rows[1].nativeContext['presented'] as List).single['seq'], 2);
+    expect(rows.last.nativeContext, isNot(contains('presented')));
+  });
+
   test('todo and goal events use their official cards', () {
     final store = DshConversationStore();
     store.apply(

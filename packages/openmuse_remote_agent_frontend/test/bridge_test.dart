@@ -105,7 +105,13 @@ void main() {
         expect(controller.draft.text, isEmpty);
         await controller.selectTask(controller.tasks.first);
         expect(controller.draft.text, 'Late original draft');
-        for (final method in ['send', 'cancel', 'openResource', 'newTask']) {
+        for (final method in [
+          'send',
+          'cancel',
+          'openResource',
+          'downloadResource',
+          'newTask',
+        ]) {
           await expectLater(
             bridge.request(method, {
               'context': before,

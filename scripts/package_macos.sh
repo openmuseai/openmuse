@@ -189,6 +189,8 @@ cd "$app_root"
 "$repo_root/scripts/stage_node_macos.sh"
 if [[ ! -f "$dsh_closure/node_modules/@deepseek-ai/dsh/lib/bin.js" ]] ||
    [[ ! -f "$dsh_closure/node_modules/.bin/pnpm" ]] ||
+   ! cmp -s "$repo_root/third_party/dsh/plugins/openmuse-dsh-bridge/lib/index.js" "$dsh_closure/node_modules/openmuse-dsh-bridge/lib/index.js" ||
+   ! cmp -s "$repo_root/third_party/dsh/plugins/openmuse-dsh-bridge/lib/resource_files.js" "$dsh_closure/node_modules/openmuse-dsh-bridge/lib/resource_files.js" ||
    ! cmp -s "$repo_root/third_party/dsh/package.json" "$dsh_closure/package.json" ||
    ! cmp -s "$repo_root/third_party/dsh/package-lock.json" "$dsh_closure/package-lock.json"; then
   stale_closure="$dsh_closure.stale.$$"

@@ -211,7 +211,7 @@ packages:
     source: path
     version: "0.1.0"
   muse_resource_center:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../muse_resource_center"
       relative: true
