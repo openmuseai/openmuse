@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 """Check iOS privacy declarations, asset binaries and Notes exports before upload."""
 
+import argparse
 import pathlib
 import plistlib
 import re
 import subprocess
-import sys
 
 
-def verify(app: pathlib.Path) -> None:
+def verify(app: pathlib.Path, version=None, build_number=None) -> None:
     info = plistlib.loads((app / 'Info.plist').read_bytes())
+    for key, pattern, expected in (
+        ('CFBundleShortVersionString', r'[0-9]+[.][0-9]+[.][0-9]+', version),
+        ('CFBundleVersion', r'[1-9][0-9]*', build_number),
+    ):
+        value = info.get(key)
+        if not isinstance(value, str) or not re.fullmatch(pattern, value):
+            raise SystemExit(f'Missing or invalid {key}')
+        if expected is not None and value != expected:
+            raise SystemExit(f'{key} differs from the requested release')
     # file_picker's bundled photo picker references protected Photos APIs even
     # when a user only opens documents. Apple checks these in the final binary.
     required_purposes = (
@@ -66,6 +75,9 @@ def verify(app: pathlib.Path) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: verify-ios-bundle.py /path/to/Runner.app")
-    verify(pathlib.Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('app', type=pathlib.Path)
+    parser.add_argument('--version')
+    parser.add_argument('--build-number')
+    args = parser.parse_args()
+    verify(args.app, args.version, args.build_number)
