@@ -76,6 +76,52 @@ class SmartDocumentBootstrapTest(unittest.TestCase):
         for package in bootstrap.PACKAGE_DIRS:
             self.assertEqual((self.client / package / 'pubspec.yaml').read_text(), 'name: fixture\n')
 
+    def test_extra_source_blocks_both_packages_without_overwriting_local_work(self):
+        package = self.client / bootstrap.PACKAGE_DIRS[1]
+        (package / 'lib').mkdir(parents=True)
+        (package / 'pubspec.yaml').write_text('name: fixture\n')
+        extra = package / 'lib' / 'stale.dart'
+        extra.write_text('class Stale {}\n')
+        with self.assertRaisesRegex(ValueError, 'differs from pin'):
+            bootstrap.stage(self.source)
+        self.assertFalse((self.client / bootstrap.PACKAGE_DIRS[0]).exists())
+        self.assertEqual(extra.read_text(), 'class Stale {}\n')
+
+    def test_generated_flutter_state_survives_repeated_staging(self):
+        bootstrap.stage(self.source)
+        package = self.client / bootstrap.PACKAGE_DIRS[0]
+        for name in ['.dart_tool', 'build']:
+            (package / name).mkdir()
+            (package / name / 'output').write_text('generated')
+        bootstrap.stage(self.source)
+        self.assertEqual((package / 'build' / 'output').read_text(), 'generated')
+
+    def test_link_to_identical_file_is_not_an_owned_source(self):
+        bootstrap.stage(self.source)
+        relative = bootstrap.PACKAGE_DIRS[0] / 'pubspec.yaml'
+        current = self.client / relative
+        current.unlink()
+        try:
+            current.symlink_to(self.source / relative)
+        except OSError as error:
+            self.skipTest(str(error))
+        with self.assertRaisesRegex(ValueError, 'differs from pin'):
+            bootstrap.stage(self.source)
+        self.assertTrue(current.is_symlink())
+
+    def test_linked_parent_is_rejected_before_any_write(self):
+        package = bootstrap.PACKAGE_DIRS[1]
+        outside = self.client.parent / 'unrelated'
+        outside.mkdir()
+        try:
+            (self.client / package.parent).symlink_to(outside, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(str(error))
+        with self.assertRaisesRegex(ValueError, 'linked'):
+            bootstrap.stage(self.source)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertFalse((self.client / bootstrap.PACKAGE_DIRS[0]).exists())
+
     def test_missing_explicit_source_is_not_created(self):
         missing = self.source.parent / 'missing'
         with self.assertRaisesRegex(ValueError, 'Clone the private'):
