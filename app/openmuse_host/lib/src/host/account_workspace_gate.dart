@@ -34,9 +34,24 @@ final class AccountWorkspaceGate extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(strings.shellWorkspacesFailed()),
+            Semantics(
+              liveRegion: true,
+              child: Text(strings.shellWorkspacesFailed()),
+            ),
             const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: Text(strings.commonRetry())),
+            TextButton(
+              key: ValueKey(current),
+              autofocus: true,
+              onPressed: () {
+                // A queued activation can arrive after retry or account switch.
+                if (subject() == current &&
+                    failed?.value == current &&
+                    ready.value != current) {
+                  onRetry!();
+                }
+              },
+              child: Text(strings.commonRetry()),
+            ),
           ],
         ),
       );
