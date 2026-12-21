@@ -115,7 +115,7 @@ source_ipa="$(find "$ipa_dir" -maxdepth 1 -name '*.ipa' -type f -print -quit)"
 unzip -q "$source_ipa" -d "$tmp/ipa"
 app="$tmp/ipa/Payload/Runner.app"
 [[ -d "$app" ]] || { echo 'IPA is missing Runner.app.' >&2; exit 1; }
-python3 "$repo_root/scripts/release/verify-ios-bundle.py" "$app"
+python3 "$repo_root/scripts/release/verify-ios-bundle.py" "$app" --version "$version" --build-number "$build_number"
 python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$app" "${closure_args[@]}"
 codesign --verify --deep --strict "$app"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == com.openmuseai.mobile ]] || {

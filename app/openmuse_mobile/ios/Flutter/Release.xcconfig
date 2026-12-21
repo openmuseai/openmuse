@@ -1,4 +1,5 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+MARKETING_VERSION = $(FLUTTER_BUILD_NAME)
 // Static Notes FFI entry points must remain visible to DynamicLibrary.process.
 STRIP_STYLE = non-global
