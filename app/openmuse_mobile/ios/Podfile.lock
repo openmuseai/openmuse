@@ -35,6 +35,7 @@ PODS:
   - DKPhotoGallery/Resource (0.0.19):
     - SDWebImage
     - SwiftyGif
+  - DouyinOpenSDK (4.2.6)
   - file_picker (0.0.1):
     - DKImagePickerController/PhotoGallery
     - Flutter
@@ -52,17 +53,24 @@ PODS:
     - Flutter
   - keyboard_height_plugin (0.0.1):
     - Flutter
+  - openmuse_auth_gotrue (0.1.0):
+    - DouyinOpenSDK (= 4.2.6)
+    - Flutter
   - openmuse_resource_clipboard (0.1.0):
     - Flutter
   - openmuse_task_notifications (0.1.0):
     - Flutter
   - package_info_plus (0.4.5):
     - Flutter
-  - record_ios (2.0.0):
+  - record_darwin (2.0.0):
     - Flutter
+    - FlutterMacOS
   - SDWebImage (5.21.7):
     - SDWebImage/Core (= 5.21.7)
   - SDWebImage/Core (5.21.7)
+  - shared_preferences_foundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
   - sherpa_onnx_ios (1.13.8):
     - Flutter
   - SwiftyGif (5.4.5)
@@ -86,10 +94,12 @@ DEPENDENCIES:
   - flutter_web_auth_2 (from `.symlinks/plugins/flutter_web_auth_2/ios`)
   - integration_test (from `.symlinks/plugins/integration_test/ios`)
   - keyboard_height_plugin (from `.symlinks/plugins/keyboard_height_plugin/ios`)
+  - openmuse_auth_gotrue (from `.symlinks/plugins/openmuse_auth_gotrue/ios`)
   - openmuse_resource_clipboard (from `.symlinks/plugins/openmuse_resource_clipboard/ios`)
   - openmuse_task_notifications (from `.symlinks/plugins/openmuse_task_notifications/ios`)
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
-  - record_ios (from `.symlinks/plugins/record_ios/ios`)
+  - record_darwin (from `.symlinks/plugins/record_darwin/darwin`)
+  - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sherpa_onnx_ios (from `.symlinks/plugins/sherpa_onnx_ios/ios`)
   - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
   - video_player_avfoundation (from `.symlinks/plugins/video_player_avfoundation/darwin`)
@@ -99,6 +109,7 @@ SPEC REPOS:
   trunk:
     - DKImagePickerController
     - DKPhotoGallery
+    - DouyinOpenSDK
     - SDWebImage
     - SwiftyGif
 
@@ -123,14 +134,18 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/integration_test/ios"
   keyboard_height_plugin:
     :path: ".symlinks/plugins/keyboard_height_plugin/ios"
+  openmuse_auth_gotrue:
+    :path: ".symlinks/plugins/openmuse_auth_gotrue/ios"
   openmuse_resource_clipboard:
     :path: ".symlinks/plugins/openmuse_resource_clipboard/ios"
   openmuse_task_notifications:
     :path: ".symlinks/plugins/openmuse_task_notifications/ios"
   package_info_plus:
     :path: ".symlinks/plugins/package_info_plus/ios"
-  record_ios:
-    :path: ".symlinks/plugins/record_ios/ios"
+  record_darwin:
+    :path: ".symlinks/plugins/record_darwin/darwin"
+  shared_preferences_foundation:
+    :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
   sherpa_onnx_ios:
     :path: ".symlinks/plugins/sherpa_onnx_ios/ios"
   url_launcher_ios:
@@ -145,6 +160,7 @@ SPEC CHECKSUMS:
   device_info_plus: 21fcca2080fbcd348be798aa36c3e5ed849eefbe
   DKImagePickerController: 946cec48c7873164274ecc4624d19e3da4c1ef3c
   DKPhotoGallery: b3834fecb755ee09a593d7c9e389d8b5d6deed60
+  DouyinOpenSDK: 1cb6513ce85efa1c3d3d7867dd6d3cd559720cb7
   file_picker: a0560bc09d61de87f12d246fc47d2119e6ef37be
   file_selector_ios: ec57ec07954363dd730b642e765e58f199bb621a
   fjs: 779e458e31512d064ddaa9772a0cd7cb3b16a7c7
@@ -153,11 +169,13 @@ SPEC CHECKSUMS:
   flutter_web_auth_2: 646fc9df97a01c59e5eea99b237da2c6360f8439
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
   keyboard_height_plugin: ef70a8181b29f27670e9e2450814ca6b6dc05b05
+  openmuse_auth_gotrue: 73c69fa5a4aaf6b9720d0b18e1fb7e65ec1c886b
   openmuse_resource_clipboard: e5febd7fa3d4d05687b3d5763b87bc1ca08ebc76
   openmuse_task_notifications: 9b467f4dd0cb30194fe57f4bbcbfdb7740e6e68b
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499
-  record_ios: 390a30c7caaf8b5d0fb1cb1d2fd5064b48b4520c
+  record_darwin: 4af4f79edec94b4b8356a7a43b0def39d807d3ea
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
+  shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   sherpa_onnx_ios: 11c4152cbeb113aebbfaa15f8c4720cc9618d281
   SwiftyGif: 706c60cf65fa2bc5ee0313beece843c8eb8194d4
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
