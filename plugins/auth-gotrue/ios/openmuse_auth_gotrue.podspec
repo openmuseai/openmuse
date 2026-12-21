@@ -4,7 +4,11 @@ Pod::Spec.new do |s|
   s.summary = 'OpenMuse native authorization adapter.'
   s.description = 'Consent-gated Douyin authorization for the GoTrue authentication plugin.'
   s.homepage = 'https://openmuseai.com'
-  s.license = { :type => 'AGPL-3.0', :file => '../../../LICENSE' }
+  # CocoaPods resolves relative license paths from Flutter's plugin symlink.
+  s.license = {
+    :type => 'AGPL-3.0',
+    :text => File.read(File.join(__dir__, '../../../LICENSE'), encoding: 'UTF-8')
+  }
   s.author = { 'OpenMuse' => 'https://openmuseai.com' }
   s.source = { :path => '.' }
   s.source_files = 'Classes/**/*'
