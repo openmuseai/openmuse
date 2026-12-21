@@ -7,6 +7,7 @@ import 'package:openmuse_host_shell/openmuse_host_shell.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'auth/browser_auth.dart';
+import 'auth/browser_account_bootstrap.dart';
 import 'auth/browser_oauth.dart';
 import 'auth/web_deployment.dart';
 import 'auth/browser_locale.dart';
@@ -122,6 +123,8 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
     with WidgetsBindingObserver {
   late final _locale = widget.localeController ?? OpenMuseUiLocale();
   BrowserGoTrueProvider? _provider;
+  BrowserGoTrueProvider? _websiteProvider;
+  BrowserCloudAccountBootstrapper? _accountBootstrap;
   late final GoTrueAuthenticationController _authentication;
 
   @override
@@ -134,12 +137,28 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
             networkGuard: widget.runtime?.checkNetwork,
           )
         : null;
+    final policy = widget.config == null
+        ? const GoTrueSignInPolicy()
+        : GoTrueSignInPolicy.forWebsite(widget.config!);
+    if (_provider != null && policy.websiteMethods.isNotEmpty) {
+      _websiteProvider = BrowserGoTrueProvider(
+        origin: policy.websiteOrigin(_provider!.origin),
+        networkGuard: widget.runtime?.checkNetwork,
+      );
+      final cloud = widget.config!.webServiceUri(ServiceId.cloud, Uri.base);
+      _accountBootstrap = BrowserCloudAccountBootstrapper(
+        cloudOrigin: cloud,
+        allowInsecureLoopback: cloud.scheme == 'http',
+        networkGuard: widget.runtime?.checkNetwork,
+      );
+    }
     _authentication =
         widget.authentication ??
         GoTrueAuthenticationController(
-          signInPolicy: widget.config == null
-              ? const GoTrueSignInPolicy()
-              : GoTrueSignInPolicy.fromConfig(widget.config!),
+          signInPolicy: policy,
+          websiteProvider: _websiteProvider,
+          bootstrapper:
+              _accountBootstrap ?? const NoopCloudAccountBootstrapper(),
           oauthBrowser: BrowserGoTrueOAuthBrowser(),
           networkGuard: widget.runtime?.checkNetwork,
           provider: _provider!,
@@ -160,6 +179,8 @@ final class _OpenMuseWebAppState extends State<OpenMuseWebApp>
     WidgetsBinding.instance.removeObserver(this);
     _locale.dispose();
     _provider?.close();
+    _websiteProvider?.close();
+    _accountBootstrap?.close();
     if (widget.authentication == null) _authentication.dispose();
     super.dispose();
   }

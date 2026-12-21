@@ -17636,6 +17636,38 @@
           "member": "DesktopDiscoverySheet"
         }
       ]
+    },
+    "auth.signedInAccount": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Signed in",
+        "zh-Hans": "已登录账号"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/auth_identity_label.dart",
+          "member": "authIdentityDisplayLabel"
+        }
+      ]
+    },
+    "auth.wechatUserFallback": {
+      "namespace": "auth",
+      "parameters": [
+        "id"
+      ],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "WeChat user-{id}",
+        "zh-Hans": "微信用户-{id}"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/auth_identity_label.dart",
+          "member": "authIdentityDisplayLabel"
+        }
+      ]
     }
   }
 }

@@ -5,6 +5,7 @@ import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 import 'auth_controller.dart';
+import 'auth_identity_label.dart';
 import 'auth_localizations.dart';
 import 'login_screen.dart';
 
@@ -177,7 +178,7 @@ final class OpenMuseGoTruePlugin
           Text(
             identity == null
                 ? l10n.notSignedIn
-                : identity.contactLabel ?? l10n.accountSectionTitle,
+                : authIdentityDisplayLabel(context, identity),
             key: const ValueKey('account-email'),
           ),
           if (identity != null) ...[

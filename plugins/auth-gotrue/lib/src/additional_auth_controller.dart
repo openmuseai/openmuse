@@ -33,20 +33,32 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
     work = Future<void>.microtask(() async {
       try {
         checkAuthNetwork(networkGuard);
-        final settings = await _provider.settings();
+        final websites = signInPolicy.websiteMethods;
+        final settings = signInPolicy.methods.any((m) => !websites.contains(m))
+            ? await _provider.settings()
+            : null;
+        if (!_currentAlternative(revision)) return;
+        final websiteSettings = websites.isEmpty
+            ? null
+            : await websiteProvider?.settings();
         if (!_currentAlternative(revision)) return;
         _methods = Set.unmodifiable(
-          signInPolicy.methods.where(
-            (method) => method == OpenMuseSignInMethod.phone
-                ? settings.phoneEnabled
-                : (method == OpenMuseSignInMethod.douyin
-                          ? douyinAuthorization != null &&
-                                _provider is GoTrueDouyinProvider
-                          : oauthBrowser != null) &&
-                      settings.providers.contains(
-                        signInPolicy.provider(method),
-                      ),
-          ),
+          signInPolicy.methods.where((method) {
+            if (method == OpenMuseSignInMethod.phone) {
+              return settings?.phoneEnabled == true;
+            }
+            final website = websites.contains(method);
+            final nativeDouyin =
+                method == OpenMuseSignInMethod.douyin && !website;
+            final supported = nativeDouyin
+                ? douyinAuthorization != null &&
+                      _provider is GoTrueDouyinProvider
+                : oauthBrowser != null;
+            final catalog = website ? websiteSettings : settings;
+            return supported &&
+                catalog?.providers.contains(signInPolicy.provider(method)) ==
+                    true;
+          }),
         );
       } on Object catch (error) {
         if (_currentAlternative(revision)) {
@@ -76,9 +88,12 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
 
   Future<void> _socialSignIn(OpenMuseSignInMethod method) async {
     if (_busy || _disposed) return;
+    final website = signInPolicy.websiteMethods.contains(method);
+    final nativeDouyin = method == OpenMuseSignInMethod.douyin && !website;
     if (method == OpenMuseSignInMethod.phone ||
-        !signInPolicy.methods.contains(method) ||
-        (method == OpenMuseSignInMethod.douyin
+        !configuredSignInMethods.contains(method) ||
+        (website && websiteProvider == null) ||
+        (nativeDouyin
             ? douyinAuthorization == null || _provider is! GoTrueDouyinProvider
             : oauthBrowser == null)) {
       _publishFailure(
@@ -90,8 +105,7 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
       return;
     }
     final revision = ++_alternativeRevision;
-    // Discovery is advisory. A configured choice can start immediately; the
-    // authorization service remains authoritative for provider availability.
+    // Keep the advertised website choices while a popup is open.
     _discovery = null;
     _discoveringMethods = false;
     _methodsFailed = false;
@@ -105,7 +119,7 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
     try {
       checkAuthNetwork(networkGuard);
       final GoTrueSession session;
-      if (method == OpenMuseSignInMethod.douyin) {
+      if (nativeDouyin) {
         final code = await douyinAuthorization!.authorize(
           joinPreviewWhitelist: douyinPreviewWhitelist,
         );
@@ -120,7 +134,8 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
           oauthBrowser!.callbackUri,
           now: _clock(),
         );
-        final uri = _alternativeProvider.authorizationUri(
+        final broker = website ? websiteProvider! : _alternativeProvider;
+        final uri = broker.authorizationUri(
           provider: signInPolicy.provider(method),
           redirectTo: transaction.redirectTo,
           challenge: transaction.challenge,
@@ -129,7 +144,7 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         if (!_currentAlternative(revision)) return;
         final code = transaction.consume(callback, now: _clock());
         checkAuthNetwork(networkGuard);
-        session = await _alternativeProvider.exchangeAuthorizationCode(
+        session = await broker.exchangeAuthorizationCode(
           code,
           transaction.verifier,
         );

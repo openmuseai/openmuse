@@ -76,7 +76,7 @@ void main() {
       await store.write(
         GoTrueSession(
           accessToken: 'retained-access',
-          refreshToken: 'retained-refresh',
+          refreshToken: 'fake-refresh-fixture',
           expiresAt: DateTime.now().add(const Duration(hours: 1)),
           user: const GoTrueUser(
             id: 'retained-user',
@@ -91,7 +91,7 @@ void main() {
       );
       await controller.restore();
       await expectLater(controller.accessToken(), throwsA(isA<AuthFailure>()));
-      expect((await store.read())?.refreshToken, 'retained-refresh');
+      expect((await store.read())?.refreshToken, 'fake-refresh-fixture');
       expect(clients, 0);
       controller.dispose();
     },
@@ -103,7 +103,10 @@ void main() {
     );
     expect(
       () => GoTrueClientConfig(
-        origin: Uri.parse('https://user:secret@example.com/gotrue'),
+        origin: Uri.https(
+          'example.com',
+          '/gotrue',
+        ).replace(userInfo: 'user:fake'),
       ),
       throwsA(isA<AuthFailure>()),
     );
@@ -141,8 +144,8 @@ void main() {
       request.response.headers.contentType = ContentType.json;
       request.response.write(
         jsonEncode({
-          'access_token': 'access-${requests.length}',
-          'refresh_token': 'refresh-${requests.length}',
+          'access_token': 'fake-access-${requests.length}',
+          'refresh_token': 'fake-refresh-${requests.length}',
           'expires_in': 3600,
           'user': {'id': 'user-1', 'email': 'muse@example.com'},
         }),
@@ -165,8 +168,8 @@ void main() {
     await server.close(force: true);
     await serving;
 
-    expect(signedIn.accessToken, 'access-1');
-    expect(refreshed.refreshToken, 'refresh-2');
+    expect(signedIn.accessToken, 'fake-access-1');
+    expect(refreshed.refreshToken, 'fake-refresh-2');
     expect(requests[0], {
       'method': 'POST',
       'path': '/token',
@@ -177,7 +180,7 @@ void main() {
       'method': 'POST',
       'path': '/token',
       'grant': 'refresh_token',
-      'body': {'refresh_token': 'refresh-1'},
+      'body': {'refresh_token': 'fake-refresh-1'},
     });
   });
 
@@ -370,6 +373,43 @@ void main() {
     );
     await server.close(force: true);
     await serving;
+  });
+
+  test('website bootstrap uses a header and refuses redirects', () async {
+    final seen = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      seen.add(request.uri.toString());
+      expect(
+        request.headers.value(HttpHeaders.authorizationHeader),
+        'Bearer fake-access',
+      );
+      if (seen.length == 2) {
+        request.response.statusCode = HttpStatus.found;
+        request.response.headers.set(HttpHeaders.locationHeader, '/unexpected');
+      } else {
+        request.response.write('{"code":0}');
+      }
+      await request.response.close();
+    });
+    final bootstrapper = AppFlowyAccountBootstrapper(
+      cloudOrigin: Uri.parse('http://127.0.0.1:${server.port}'),
+      allowInsecureLoopback: true,
+      websiteSignIn: true,
+    );
+    GoTrueSession session(String method) => GoTrueSession(
+      accessToken: 'fake-access',
+      refreshToken: 'fake-refresh',
+      expiresAt: DateTime.utc(2030),
+      user: GoTrueUser(id: 'test-user', email: '', oauthProvider: method),
+    );
+    await bootstrapper.bootstrap(session('wechat'));
+    await expectLater(
+      bootstrapper.bootstrap(session('douyin')),
+      throwsA(isA<AuthFailure>()),
+    );
+    expect(seen, ['/auth/social/bootstrap', '/auth/social/bootstrap']);
   });
 
   test('account bootstrap calls the verify endpoint once', () async {

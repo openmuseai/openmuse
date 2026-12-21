@@ -1,0 +1,731 @@
+diff --git a/internal/api/external.go b/internal/api/external.go
+index b4df15a..2b43d03 100644
+--- a/internal/api/external.go
++++ b/internal/api/external.go
+@@ -43,6 +43,9 @@ func (a *API) GetExternalProviderRedirectURL(w http.ResponseWriter, r *http.Requ
+ 	scopes := query.Get("scopes")
+ 	codeChallenge := query.Get("code_challenge")
+ 	codeChallengeMethod := query.Get("code_challenge_method")
++	if (providerType == "wechat_web" || providerType == "douyin_web") && (codeChallengeMethod != "s256" || codeChallenge == "") {
++		return "", apierrors.NewBadRequestError(apierrors.ErrorCodeValidationFailed, "Website sign-in requires PKCE S256")
++	}
+
+ 	p, pConfig, err := a.Provider(ctx, providerType, scopes)
+ 	if err != nil {
+@@ -61,6 +64,15 @@ func (a *API) GetExternalProviderRedirectURL(w http.ResponseWriter, r *http.Requ
+ 	}
+
+ 	redirectURL := utilities.GetReferrer(r, config)
++	if providerType == "wechat_web" || providerType == "douyin_web" {
++		allowed := config.External.DouyinWeb.ClientRedirects
++		if providerType == "wechat_web" {
++			allowed = config.External.WeChatWeb.ClientRedirects
++		}
++		if !websiteRedirectAllowed(redirectURL, allowed) {
++			return "", apierrors.NewBadRequestError(apierrors.ErrorCodeValidationFailed, "Website sign-in callback is not allowed")
++		}
++	}
+ 	log := observability.GetLogEntry(r).Entry
+ 	log.WithField("provider", providerType).Info("Redirecting to external provider")
+ 	if err := validatePKCEParams(codeChallengeMethod, codeChallenge); err != nil {
+@@ -539,7 +551,7 @@ func (a *API) loadExternalStateFromUUID(ctx context.Context, db *storage.Connect
+ 	}
+
+ 	// Check expiration
+-	if flowState.IsExpired(config.External.FlowStateExpiryDuration) {
++	if flowState.IsExpired(signInLifetime(flowState.ProviderType, config.External.FlowStateExpiryDuration)) {
+ 		return ctx, apierrors.NewBadRequestError(apierrors.ErrorCodeBadOAuthState, "OAuth state has expired")
+ 	}
+
+@@ -590,6 +602,10 @@ func (a *API) Provider(ctx context.Context, name string, scopes string) (provide
+ 	}
+
+ 	switch name {
++	case "wechat_web":
++		return websiteProvider(name, config.External.WeChatWeb)
++	case "douyin_web":
++		return websiteProvider(name, config.External.DouyinWeb)
+ 	case "apple":
+ 		pConfig = config.External.Apple
+ 		p, err = provider.NewAppleProvider(ctx, pConfig, a.oidcCache)
+diff --git a/internal/api/external_oauth.go b/internal/api/external_oauth.go
+index 7752acf..10106c6 100644
+--- a/internal/api/external_oauth.go
++++ b/internal/api/external_oauth.go
+@@ -8,7 +8,6 @@ import (
+
+ 	"github.com/gofrs/uuid"
+ 	"github.com/mrjones/oauth"
+-	"github.com/sirupsen/logrus"
+ 	"github.com/supabase/auth/internal/api/apierrors"
+ 	"github.com/supabase/auth/internal/api/provider"
+ 	"github.com/supabase/auth/internal/conf"
+@@ -107,10 +106,7 @@ func (a *API) oAuthCallback(ctx context.Context, r *http.Request, providerType s
+ 		return nil, apierrors.NewBadRequestError(apierrors.ErrorCodeOAuthInvalidState, "OAuth PKCE code verifier missing")
+ 	}
+
+-	log.WithFields(logrus.Fields{
+-		"provider": providerType,
+-		"code":     oauthCode,
+-	}).Debug("Exchanging OAuth code")
++	log.WithField("provider", providerType).Debug("Exchanging OAuth code")
+
+ 	var tokenOpts []oauth2.AuthCodeOption
+ 	if oauthClientState != nil {
+@@ -118,7 +114,7 @@ func (a *API) oAuthCallback(ctx context.Context, r *http.Request, providerType s
+ 	}
+ 	token, err := oauthProvider.GetOAuthToken(ctx, oauthCode, tokenOpts...)
+ 	if err != nil {
+-		return nil, apierrors.NewInternalServerError("Unable to exchange external code: %s", oauthCode[:min(4, len(oauthCode))]).WithInternalError(err)
++		return nil, apierrors.NewInternalServerError("Unable to exchange external authorization code").WithInternalError(err)
+ 	}
+
+ 	userData, err := oauthProvider.GetUserData(ctx, token)
+diff --git a/internal/api/provider/website_social.go b/internal/api/provider/website_social.go
+new file mode 100644
+index 0000000..d17c7b6
+--- /dev/null
++++ b/internal/api/provider/website_social.go
+@@ -0,0 +1,80 @@
++package provider
++
++import (
++	"context"
++	"errors"
++	"net/http"
++	"net/url"
++	"regexp"
++	"time"
++
++	"golang.org/x/oauth2"
++)
++
++// websiteSocialProvider adapts the official code exchange to GoTrue's existing
++// PKCE broker. Platform tokens never enter flow_state or client responses.
++type websiteSocialProvider struct {
++	kind, clientID, secret, callback string
++	preview                          bool
++	client                           *http.Client
++}
++
++var websiteStatePattern = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
++var websiteKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
++
++func NewWebsiteSocialProvider(kind, clientID, secret, callback string, preview bool) (OAuthProvider, error) {
++	u, err := url.Parse(callback)
++	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.ForceQuery || u.RawQuery != "" || u.Fragment != "" || u.Path == "" ||
++		(kind != "wechat_web" && kind != "douyin_web") || !websiteKeyPattern.MatchString(clientID) || secret == "" ||
++		(kind == "wechat_web" && (!wechatAppPattern.MatchString(clientID) || preview)) {
++		return nil, errors.New("website provider configuration is invalid")
++	}
++	return &websiteSocialProvider{kind: kind, clientID: clientID, secret: secret, callback: callback, preview: preview,
++		client: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return errors.New("redirect rejected") }}}, nil
++}
++
++func (p *websiteSocialProvider) RequiresPKCE() bool { return false }
++
++func (p *websiteSocialProvider) AuthCodeURL(state string, _ ...oauth2.AuthCodeOption) string {
++	// Never forward arbitrary incoming client/redirect/scope query overrides.
++	if !websiteStatePattern.MatchString(state) {
++		return ""
++	}
++	q := url.Values{"response_type": {"code"}, "redirect_uri": {p.callback}, "state": {state}}
++	if p.kind == "wechat_web" {
++		q.Set("appid", p.clientID)
++		q.Set("scope", "snsapi_login")
++		return "https://open.weixin.qq.com/connect/qrconnect?" + q.Encode() + "#wechat_redirect"
++	}
++	q.Set("client_key", p.clientID)
++	scope := "user_info"
++	if p.preview {
++		scope += ",trial.whitelist"
++	}
++	q.Set("scope", scope)
++	return "https://open.douyin.com/platform/oauth/connect?" + q.Encode()
++}
++
++func (p *websiteSocialProvider) GetOAuthToken(ctx context.Context, code string, _ ...oauth2.AuthCodeOption) (*oauth2.Token, error) {
++	var data *UserProvidedData
++	var err error
++	if p.kind == "wechat_web" {
++		data, err = exchangeWebsiteWeChatCode(ctx, p.client, p.clientID, p.secret, code)
++	} else {
++		data, err = exchangeDouyinCode(ctx, p.client, p.clientID, p.secret, code)
++	}
++	if err != nil {
++		return nil, errors.New("website authorization did not complete")
++	}
++	// This process-local carrier is neither a platform token nor a new ticket.
++	return (&oauth2.Token{}).WithExtra(map[string]interface{}{"openmuse_verified_user": data}), nil
++}
++
++func (p *websiteSocialProvider) GetUserData(_ context.Context, token *oauth2.Token) (*UserProvidedData, error) {
++	if token != nil {
++		if data, ok := token.Extra("openmuse_verified_user").(*UserProvidedData); ok && data != nil && data.Metadata != nil && data.Metadata.Subject != "" {
++			return data, nil
++		}
++	}
++	return nil, errors.New("website identity is unavailable")
++}
+diff --git a/internal/api/provider/website_social_test.go b/internal/api/provider/website_social_test.go
+new file mode 100644
+index 0000000..e831de5
+--- /dev/null
++++ b/internal/api/provider/website_social_test.go
+@@ -0,0 +1,109 @@
++package provider
++
++import (
++	"context"
++	"io"
++	"net/http"
++	"net/url"
++	"strings"
++	"testing"
++
++	"golang.org/x/oauth2"
++)
++
++func TestWebsiteAuthorizationURL(t *testing.T) {
++	const callback = "https://auth.example.test/auth/social/callback"
++	const state = "12345678-1234-1234-1234-123456789abc"
++	for _, kind := range []string{"wechat_web", "douyin_web"} {
++		key := "web-client-key"
++		if kind == "wechat_web" {
++			key = "wx0123456789abcdef"
++		}
++		p, err := NewWebsiteSocialProvider(kind, key, "private-fixture", callback, false)
++		if err != nil {
++			t.Fatal(err)
++		}
++		u, err := url.Parse(p.AuthCodeURL(state, oauth2.SetAuthURLParam("redirect_uri", "https://attacker.test/"), oauth2.SetAuthURLParam("scope", "dangerous")))
++		if err != nil || u.Query().Get("redirect_uri") != callback || u.Query().Get("state") != state {
++			t.Fatal("callback/state changed")
++		}
++		if kind == "wechat_web" && (u.Host != "open.weixin.qq.com" || u.Query().Get("appid") != key || u.Query().Get("scope") != "snsapi_login") {
++			t.Fatal("invalid WeChat website request")
++		}
++		if kind == "douyin_web" && (u.Host != "open.douyin.com" || u.Query().Get("client_key") != key || u.Query().Get("scope") != "user_info") {
++			t.Fatal("invalid Douyin website request")
++		}
++		if strings.Contains(u.String(), "private-fixture") || p.AuthCodeURL("untrusted-state") != "" {
++			t.Fatal("unsafe authorization URL")
++		}
++	}
++	for _, callback := range []string{"http://auth.example.test/callback", (&url.URL{Scheme: "https", User: url.UserPassword("example", "fake"), Host: "auth.example.test", Path: "/callback"}).String(), "https://auth.example.test/callback?next=evil", "https://auth.example.test/callback#fragment", "https://auth.example.test"} {
++		if _, err := NewWebsiteSocialProvider("douyin_web", "key", "secret", callback, false); err == nil {
++			t.Fatal("invalid callback accepted")
++		}
++	}
++}
++
++func TestWebsiteWeChatScopeAndTokenConfinement(t *testing.T) {
++	for _, scope := range []string{"snsapi_login", "snsapi_userinfo"} {
++		raw, err := NewWebsiteSocialProvider("wechat_web", "wx0123456789abcdef", "secret", "https://auth.example.test/callback", false)
++		if err != nil {
++			t.Fatal(err)
++		}
++		p := raw.(*websiteSocialProvider)
++		p.client = &http.Client{Transport: douyinTransport(func(r *http.Request) (*http.Response, error) {
++			body := `{"openid":"verified-user","nickname":"website-name"}`
++			if r.URL.Path == "/sns/oauth2/access_token" {
++				body = `{"access_token":"fake-provider-secret-token","openid":"verified-user","scope":"` + scope + `","expires_in":7200}`
++			}
++			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
++		})}
++		token, err := p.GetOAuthToken(context.Background(), "one-use-code")
++		if scope != "snsapi_login" {
++			if err == nil {
++				t.Fatal("mobile scope accepted as website scope")
++			}
++			continue
++		}
++		if err != nil {
++			t.Fatal(err)
++		}
++		if token.AccessToken != "" || token.RefreshToken != "" {
++			t.Fatal("platform token escaped provider")
++		}
++		data, err := p.GetUserData(context.Background(), token)
++		if err != nil || data.Metadata.Subject != "wx0123456789abcdef:verified-user" || data.Metadata.Name != "website-name" {
++			t.Fatal("invalid verified identity")
++		}
++		if _, err := p.GetUserData(context.Background(), &oauth2.Token{AccessToken: "forged"}); err == nil {
++			t.Fatal("unverified data accepted")
++		}
++	}
++}
++
++func TestWebsiteDouyinTokenConfinement(t *testing.T) {
++	raw, _ := NewWebsiteSocialProvider("douyin_web", "website-key", "secret", "https://auth.example.test/callback", true)
++	p := raw.(*websiteSocialProvider)
++	u, _ := url.Parse(p.AuthCodeURL("12345678-1234-1234-1234-123456789abc"))
++	if u.Query().Get("scope") != "user_info,trial.whitelist" {
++		t.Fatal("preview must be explicit")
++	}
++	p.client = &http.Client{Transport: douyinTransport(func(r *http.Request) (*http.Response, error) {
++		body := `{"err_no":0,"data":{"error_code":0,"open_id":"verified-user","nickname":"website-name"}}`
++		if r.URL.Path == "/oauth/access_token/" {
++			if err := r.ParseForm(); err != nil || r.PostForm.Get("client_key") != "website-key" {
++				t.Fatal("wrong application")
++			}
++			body = `{"data":{"error_code":0,"open_id":"verified-user","access_token":"fake-platform-secret","scope":"user_info"}}`
++		}
++		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
++	})}
++	token, err := p.GetOAuthToken(context.Background(), "one-use-code")
++	if err != nil || token.AccessToken != "" || token.RefreshToken != "" {
++		t.Fatal("platform token escaped")
++	}
++	data, err := p.GetUserData(context.Background(), token)
++	if err != nil || data.Metadata.Subject != "website-key:verified-user" {
++		t.Fatal("invalid website identity")
++	}
++}
+diff --git a/internal/api/provider/wechat_code.go b/internal/api/provider/wechat_code.go
+new file mode 100644
+index 0000000..65466e5
+--- /dev/null
++++ b/internal/api/provider/wechat_code.go
+@@ -0,0 +1,82 @@
++package provider
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"io"
++	"net/http"
++	"net/url"
++	"regexp"
++	"strings"
++	"unicode"
++	"unicode/utf8"
++)
++
++var wechatAppPattern = regexp.MustCompile(`^wx[0-9a-f]{16}$`)
++var wechatSubjectPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,256}$`)
++
++// Provider credentials and endpoints are exclusively server configuration.
++// Transport errors never escape this boundary: WeChat requires secrets in its
++// HTTPS query, which must not appear in HTTP tracing or application errors.
++func wechatGet(ctx context.Context, client *http.Client, path string, query url.Values, target interface{}) bool {
++	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.weixin.qq.com"+path+"?"+query.Encode(), nil)
++	if err != nil {
++		return false
++	}
++	req.Header.Set("Accept", "application/json")
++	res, err := client.Do(req)
++	if err != nil {
++		return false
++	}
++	defer res.Body.Close()
++	if res.StatusCode != http.StatusOK {
++		return false
++	}
++	payload, err := io.ReadAll(io.LimitReader(res.Body, 65537))
++	return err == nil && len(payload) <= 65536 && json.Unmarshal(payload, target) == nil
++}
++
++func exchangeWebsiteWeChatCode(ctx context.Context, client *http.Client, appID, secret, code string) (*UserProvidedData, error) {
++	invalid := errors.New("WeChat authorization failed")
++	if !wechatAppPattern.MatchString(appID) || secret == "" || len(code) > 2048 || !douyinCodePattern.MatchString(code) {
++		return nil, invalid
++	}
++	var token struct {
++		ErrCode     int    `json:"errcode"`
++		AccessToken string `json:"access_token"`
++		OpenID      string `json:"openid"`
++		Scope       string `json:"scope"`
++		ExpiresIn   int    `json:"expires_in"`
++	}
++	if !wechatGet(ctx, client, "/sns/oauth2/access_token", url.Values{
++		"appid": {appID}, "secret": {secret}, "code": {code}, "grant_type": {"authorization_code"}}, &token) ||
++		token.ErrCode != 0 || token.AccessToken == "" || token.ExpiresIn <= 0 || !wechatSubjectPattern.MatchString(token.OpenID) {
++		return nil, invalid
++	}
++	allowed := false
++	for _, scope := range strings.Split(token.Scope, ",") {
++		if scope == "snsapi_login" {
++			allowed = true
++		}
++	}
++	if !allowed {
++		return nil, invalid
++	}
++	var profile struct {
++		ErrCode  int    `json:"errcode"`
++		OpenID   string `json:"openid"`
++		Nickname string `json:"nickname"`
++	}
++	name := ""
++	if wechatGet(ctx, client, "/sns/userinfo", url.Values{"access_token": {token.AccessToken}, "openid": {token.OpenID}, "lang": {"zh_CN"}}, &profile) && profile.ErrCode == 0 {
++		if profile.OpenID != "" && profile.OpenID != token.OpenID {
++			return nil, invalid
++		}
++		if profile.OpenID == token.OpenID && utf8.RuneCountInString(profile.Nickname) <= 128 && !strings.ContainsFunc(profile.Nickname, unicode.IsControl) {
++			name = strings.TrimSpace(profile.Nickname)
++		}
++	}
++	// Nickname is display only. Do not link accounts by nickname or unverified contacts.
++	return &UserProvidedData{Metadata: &Claims{Subject: appID + ":" + token.OpenID, Name: name, FullName: name, NickName: name}}, nil
++}
+diff --git a/internal/api/provider/wechat_code_test.go b/internal/api/provider/wechat_code_test.go
+new file mode 100644
+index 0000000..77a2622
+--- /dev/null
++++ b/internal/api/provider/wechat_code_test.go
+@@ -0,0 +1,58 @@
++package provider
++
++import (
++	"context"
++	"io"
++	"net/http"
++	"strings"
++	"testing"
++)
++
++func TestWeChatCodeExchange(t *testing.T) {
++	good := `{"access_token":"fake-private-provider-token","openid":"verified-user","expires_in":7200,"scope":"snsapi_login"}`
++	for _, tc := range []struct {
++		name, token, profile string
++		ok                   bool
++		nameWant             string
++	}{
++		{"success", good, `{"openid":"verified-user","nickname":"微信昵称"}`, true, "微信昵称"},
++		{"invalidCode", `{"errcode":40029,"errmsg":"invalid code"}`, `{}`, false, ""},
++		{"businessError", `{"errcode":40163,"access_token":"x","openid":"spoof","expires_in":7200,"scope":"snsapi_login"}`, `{}`, false, ""},
++		{"wrongScope", `{"access_token":"x","openid":"id","expires_in":7200,"scope":"snsapi_userinfo"}`, `{}`, false, ""},
++		{"missingSubject", `{"access_token":"x","expires_in":7200,"scope":"snsapi_login"}`, `{}`, false, ""},
++		{"profileUnavailable", good, `{"errcode":40003}`, true, ""},
++		{"mismatchedProfile", good, `{"openid":"another-user","nickname":"wrong"}`, false, ""},
++		{"controlInName", good, `{"openid":"verified-user","nickname":"bad\nname"}`, true, ""},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			client := &http.Client{Transport: douyinTransport(func(r *http.Request) (*http.Response, error) {
++				if r.URL.Host != "api.weixin.qq.com" || r.Method != "GET" {
++					t.Fatal("unexpected endpoint")
++				}
++				body := tc.token
++				q := r.URL.Query()
++				switch r.URL.Path {
++				case "/sns/oauth2/access_token":
++					if q.Get("appid") != "wx0123456789abcdef" || q.Get("secret") != "test-secret" || q.Get("code") != "single-use-code" || q.Get("grant_type") != "authorization_code" {
++						t.Fatal("invalid code exchange")
++					}
++				case "/sns/userinfo":
++					if q.Get("access_token") != "fake-private-provider-token" || q.Get("openid") != "verified-user" {
++						t.Fatal("invalid profile request")
++					}
++					body = tc.profile
++				default:
++					t.Fatal("unexpected endpoint")
++				}
++				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
++			})}
++			data, err := exchangeWebsiteWeChatCode(context.Background(), client, "wx0123456789abcdef", "test-secret", "single-use-code")
++			if (err == nil) != tc.ok {
++				t.Fatal("unexpected trust decision")
++			}
++			if tc.ok && (data.Metadata.Subject != "wx0123456789abcdef:verified-user" || data.Metadata.FullName != tc.nameWant || len(data.Emails) != 0 || data.Metadata.Email != "") {
++				t.Fatal("invalid identity mapping")
++			}
++		})
++	}
++}
+diff --git a/internal/api/settings.go b/internal/api/settings.go
+index 6249716..3616d79 100644
+--- a/internal/api/settings.go
++++ b/internal/api/settings.go
+@@ -3,6 +3,8 @@ package api
+ import "net/http"
+
+ type ProviderSettings struct {
++	WeChatWeb      bool `json:"wechat_web"`
++	DouyinWeb      bool `json:"douyin_web"`
+ 	Douyin         bool `json:"douyin"`
+ 	AnonymousUsers bool `json:"anonymous_users"`
+ 	Apple          bool `json:"apple"`
+@@ -47,6 +49,8 @@ func (a *API) Settings(w http.ResponseWriter, r *http.Request) error {
+
+ 	return sendJSON(w, http.StatusOK, &Settings{
+ 		ExternalProviders: ProviderSettings{
++			WeChatWeb:      websiteProviderReady("wechat_web", config.External.WeChatWeb),
++			DouyinWeb:      websiteProviderReady("douyin_web", config.External.DouyinWeb),
+ 			Douyin:         douyinReady(config.External.Douyin),
+ 			AnonymousUsers: config.External.AnonymousUsers.Enabled,
+ 			Apple:          config.External.Apple.Enabled,
+diff --git a/internal/api/token.go b/internal/api/token.go
+index d6e16eb..f9f37e2 100644
+--- a/internal/api/token.go
++++ b/internal/api/token.go
+@@ -240,7 +240,7 @@ func (a *API) PKCE(ctx context.Context, w http.ResponseWriter, r *http.Request)
+ 	} else if err != nil {
+ 		return err
+ 	}
+-	if flowState.IsExpired(a.config.External.FlowStateExpiryDuration) {
++	if flowState.IsExpired(signInLifetime(flowState.ProviderType, a.config.External.FlowStateExpiryDuration)) {
+ 		return apierrors.NewUnprocessableEntityError(apierrors.ErrorCodeFlowStateExpired, "invalid flow state, flow state has expired")
+ 	}
+
+diff --git a/internal/api/token_douyin.go b/internal/api/token_douyin.go
+index 7967761..acd2d70 100644
+--- a/internal/api/token_douyin.go
++++ b/internal/api/token_douyin.go
+@@ -18,7 +18,11 @@ type DouyinCodeGrantParams struct {
+ }
+
+ func douyinSecret(c conf.DouyinNativeConfiguration) (string, error) {
+-	file, err := os.Open(c.ClientSecretFile)
++	return nativeSecretFile(c.ClientSecretFile)
++}
++
++func nativeSecretFile(path string) (string, error) {
++	file, err := os.Open(path)
+ 	if err != nil {
+ 		return "", err
+ 	}
+diff --git a/internal/api/website_social.go b/internal/api/website_social.go
+new file mode 100644
+index 0000000..83c182e
+--- /dev/null
++++ b/internal/api/website_social.go
+@@ -0,0 +1,64 @@
++package api
++
++import (
++	"errors"
++	"net/url"
++	"regexp"
++	"time"
++
++	"github.com/supabase/auth/internal/api/provider"
++	"github.com/supabase/auth/internal/conf"
++)
++
++var websiteNoncePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{32}$`)
++
++func websiteRedirectAllowed(raw string, allowed []string) bool {
++	u, err := url.Parse(raw)
++	if err != nil || !u.IsAbs() || u.Hostname() == "" || u.User != nil || u.Fragment != "" || u.Opaque != "" {
++		return false
++	}
++	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost" || u.Hostname() == "::1")) && u.Scheme != "openmuse-auth" {
++		return false
++	}
++	q, err := url.ParseQuery(u.RawQuery)
++	if err != nil || len(q) != 1 || len(q["openmuse_state"]) != 1 || !websiteNoncePattern.MatchString(q.Get("openmuse_state")) {
++		return false
++	}
++	u.RawQuery = ""
++	u.ForceQuery = false
++	for _, callback := range allowed {
++		if u.String() == callback {
++			return true
++		}
++	}
++	return false
++}
++
++func websiteProvider(kind string, c conf.WebsiteProviderConfiguration) (provider.Provider, conf.OAuthProviderConfiguration, error) {
++	configuration := conf.OAuthProviderConfiguration{Enabled: c.Enabled, EmailOptional: true, RedirectURI: c.RedirectURI}
++	if !c.Enabled {
++		return nil, configuration, configuration.ValidateOAuth()
++	}
++	if len(c.ClientRedirects) == 0 {
++		return nil, configuration, errors.New("missing website client callbacks")
++	}
++	secret, err := nativeSecretFile(c.ClientSecretFile)
++	if err != nil {
++		return nil, configuration, err
++	}
++	p, err := provider.NewWebsiteSocialProvider(kind, c.ClientID, secret, c.RedirectURI, c.PreviewWhitelist)
++	return p, configuration, err
++}
++
++func websiteProviderReady(kind string, c conf.WebsiteProviderConfiguration) bool {
++	_, _, err := websiteProvider(kind, c)
++	return err == nil
++}
++
++// The callback and the code exchange share the original five-minute window.
++func signInLifetime(providerType string, configured time.Duration) time.Duration {
++	if providerType == "wechat_web" || providerType == "douyin_web" {
++		return min(configured, 5*time.Minute)
++	}
++	return configured
++}
+diff --git a/internal/api/website_social_test.go b/internal/api/website_social_test.go
+new file mode 100644
+index 0000000..b2ea165
+--- /dev/null
++++ b/internal/api/website_social_test.go
+@@ -0,0 +1,136 @@
++package api
++
++import (
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/gobwas/glob"
++	"github.com/stretchr/testify/require"
++	"github.com/supabase/auth/internal/conf"
++	"github.com/supabase/auth/internal/models"
++	"github.com/supabase/auth/internal/storage"
++	"gopkg.in/h2non/gock.v1"
++)
++
++func TestWebsiteProviderConfiguration(t *testing.T) {
++	path := filepath.Join(t.TempDir(), "secret")
++	require.NoError(t, os.WriteFile(path, []byte("private-fixture-not-a-real-credential"), 0600))
++	cfg := conf.WebsiteProviderConfiguration{Enabled: true, ClientID: "website-key", ClientSecretFile: path, RedirectURI: "https://auth.example.test/auth/social/callback"}
++	require.False(t, websiteProviderReady("douyin_web", cfg))
++	cfg.ClientRedirects = []string{"https://web.example.test/callback"}
++	require.True(t, websiteProviderReady("douyin_web", cfg))
++	cfg.Enabled = false
++	require.False(t, websiteProviderReady("douyin_web", cfg))
++	cfg.Enabled = true
++	require.NoError(t, os.Chmod(path, 0644))
++	require.False(t, websiteProviderReady("douyin_web", cfg))
++}
++
++func TestWebsiteExactRedirectBoundary(t *testing.T) {
++	for _, bad := range []string{"http://app.example.test/callback", "/callback", "javascript://example.test/callback"} {
++		require.False(t, websiteRedirectAllowed(bad+"?openmuse_state="+strings.Repeat("a", 32), []string{bad}))
++	}
++	const base = "openmuse-auth://callback/complete"
++	good := base + "?openmuse_state=" + strings.Repeat("n", 32)
++	require.True(t, websiteRedirectAllowed(good, []string{base}))
++	for _, raw := range []string{base, good + "&openmuse_state=duplicate", good + "&next=evil", good + "#fragment", strings.Replace(good, "callback/", "attacker/", 1), "https://callback/complete?openmuse_state=" + strings.Repeat("n", 32)} {
++		require.False(t, websiteRedirectAllowed(raw, []string{base}), raw)
++	}
++}
++
++func TestWebsitePKCELifecycle(t *testing.T) {
++	databaseURL := os.Getenv("OPENMUSE_WEBSITE_TEST_DATABASE_URL")
++	if databaseURL == "" || os.Getenv("OPENMUSE_ALLOW_DISPOSABLE_DB") != "1" {
++		t.Skip("requires an explicitly disposable website auth database")
++	}
++	u, err := url.Parse(databaseURL)
++	require.True(t, err == nil, "test database URL must be valid")
++	require.True(t, u.Scheme == "postgres" || u.Scheme == "postgresql")
++	require.True(t, u.RawQuery == "" || u.RawQuery == "sslmode=disable")
++	require.Equal(t, "127.0.0.1", u.Hostname())
++	require.Equal(t, "/website_auth_test", u.Path)
++	a, config, err := setupAPIForTestWithCallback(func(c *conf.GlobalConfiguration, _ *storage.Connection) {
++		if c != nil {
++			c.DB.URL = databaseURL
++		}
++	})
++	require.True(t, err == nil, "could not connect to disposable database")
++	defer a.db.Close()
++	defer gock.Off()
++	models.TruncateAll(a.db)
++	path := filepath.Join(t.TempDir(), "secret")
++	require.NoError(t, os.WriteFile(path, []byte("private-fixture-not-a-real-credential"), 0600))
++	config.External.DouyinWeb = conf.WebsiteProviderConfiguration{Enabled: true, ClientID: "website-key", ClientSecretFile: path, RedirectURI: "https://auth.example.test/auth/social/callback"}
++	config.SiteURL = "https://web.example.test"
++	config.External.DouyinWeb.ClientRedirects = []string{"https://web.example.test/auth-callback.html", "openmuse-auth://callback/complete"}
++	config.URIAllowListMap = map[string]glob.Glob{}
++	for _, callback := range config.External.DouyinWeb.ClientRedirects {
++		config.URIAllowListMap[callback] = glob.MustCompile(callback+"?openmuse_state=*", '.', '/')
++	}
++	verifier := strings.Repeat("v", 43)
++	digest := sha256.Sum256([]byte(verifier))
++	challenge := base64.RawURLEncoding.EncodeToString(digest[:])
++	request := func(method, path, body string) *httptest.ResponseRecorder {
++		r := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(body))
++		r.Header.Set("Content-Type", "application/json")
++		w := httptest.NewRecorder()
++		a.handler.ServeHTTP(w, r)
++		return w
++	}
++	require.Equal(t, http.StatusBadRequest, request("GET", "/authorize?provider=douyin_web", "").Code)
++	var userID string
++	for _, callback := range []string{"https://web.example.test/auth-callback.html", "openmuse-auth://callback/complete"} {
++		q := url.Values{"provider": {"douyin_web"}, "redirect_to": {callback + "?openmuse_state=" + strings.Repeat("n", 32)}, "code_challenge": {challenge}, "code_challenge_method": {"s256"}}
++		authorized := request("GET", "/authorize?"+q.Encode(), "")
++		require.Equal(t, http.StatusFound, authorized.Code, authorized.Body.String())
++		location, err := url.Parse(authorized.Header().Get("Location"))
++		require.NoError(t, err)
++		require.Equal(t, "https://auth.example.test/auth/social/callback", location.Query().Get("redirect_uri"))
++		state := location.Query().Get("state")
++		require.NotEmpty(t, state)
++		gock.New("https://open.douyin.com").Post("/oauth/access_token/").Reply(200).JSON(`{"data":{"error_code":0,"open_id":"website-person","access_token":"fake-platform-token-must-not-escape","scope":"user_info"}}`)
++		gock.New("https://open.douyin.com").Post("/oauth/userinfo/").Reply(200).JSON(`{"err_no":0,"data":{"error_code":0,"open_id":"website-person","nickname":"Website nickname"}}`)
++		returned := request("GET", "/callback?"+url.Values{"state": {state}, "code": {"provider-one-use-code"}}.Encode(), "")
++		require.Equal(t, http.StatusFound, returned.Code, returned.Body.String())
++		location, err = url.Parse(returned.Header().Get("Location"))
++		require.NoError(t, err)
++		require.Equal(t, strings.Repeat("n", 32), location.Query().Get("openmuse_state"))
++		require.Empty(t, location.Fragment)
++		code := location.Query().Get("code")
++		require.NotEmpty(t, code)
++		require.NotContains(t, location.String(), "platform-token")
++		payload, _ := json.Marshal(map[string]string{"auth_code": code, "code_verifier": verifier})
++		exchanged := request("POST", "/token?grant_type=pkce", string(payload))
++		require.Equal(t, http.StatusOK, exchanged.Code, exchanged.Body.String())
++		require.NotContains(t, exchanged.Body.String(), "fake-platform-token-must-not-escape")
++		var token AccessTokenResponse
++		require.NoError(t, json.Unmarshal(exchanged.Body.Bytes(), &token))
++		require.Equal(t, "douyin_web", token.User.AppMetaData["provider"])
++		if userID == "" {
++			userID = token.User.ID.String()
++		} else {
++			require.Equal(t, userID, token.User.ID.String())
++		}
++		require.NotEqual(t, http.StatusOK, request("POST", "/token?grant_type=pkce", string(payload)).Code)
++	}
++	require.True(t, gock.IsDone())
++}
++
++func TestWebsiteSignInLifetime(t *testing.T) {
++	for _, kind := range []string{"wechat_web", "douyin_web"} {
++		require.Equal(t, 5*time.Minute, signInLifetime(kind, time.Hour))
++		require.Equal(t, time.Minute, signInLifetime(kind, time.Minute))
++		state := models.FlowState{ProviderType: kind, CreatedAt: time.Now().Add(-301 * time.Second)}
++		require.True(t, state.IsExpired(signInLifetime(state.ProviderType, time.Hour)))
++	}
++	require.Equal(t, time.Hour, signInLifetime("apple", time.Hour))
++}
+diff --git a/internal/conf/configuration.go b/internal/conf/configuration.go
+index 603c513..2158f1a 100644
+--- a/internal/conf/configuration.go
++++ b/internal/conf/configuration.go
+@@ -474,6 +474,9 @@ type DouyinNativeConfiguration struct {
+ }
+
+ type ProviderConfiguration struct {
++	WeChatWeb WebsiteProviderConfiguration `json:"wechat_web" envconfig:"WECHAT_WEB"`
++	DouyinWeb WebsiteProviderConfiguration `json:"douyin_web" envconfig:"DOUYIN_WEB"`
++
+ 	Douyin                  DouyinNativeConfiguration      `json:"douyin"`
+ 	AnonymousUsers          AnonymousProviderConfiguration `json:"anonymous_users" split_words:"true"`
+ 	Apple                   OAuthProviderConfiguration     `json:"apple"`
+diff --git a/internal/conf/website_provider.go b/internal/conf/website_provider.go
+new file mode 100644
+index 0000000..3d71626
+--- /dev/null
++++ b/internal/conf/website_provider.go
+@@ -0,0 +1,11 @@
++package conf
++
++// Website applications have credentials separate from the mobile SDK grants.
++type WebsiteProviderConfiguration struct {
++	Enabled          bool     `json:"enabled"`
++	ClientID         string   `json:"client_id" split_words:"true"`
++	ClientSecretFile string   `json:"client_secret_file" split_words:"true"`
++	RedirectURI      string   `json:"redirect_uri" split_words:"true"`
++	PreviewWhitelist bool     `json:"preview_whitelist" split_words:"true"`
++	ClientRedirects  []string `json:"client_redirects" split_words:"true"`
++}

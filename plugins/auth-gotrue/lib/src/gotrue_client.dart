@@ -54,10 +54,7 @@ final class GoTrueClientConfig {
 }
 
 final class GoTrueHttpClient
-    implements
-        GoTrueAuthProvider,
-        GoTrueAlternativeProvider,
-        GoTrueDouyinProvider {
+    implements GoTrueAuthProvider, GoTrueWebsiteProvider, GoTrueDouyinProvider {
   GoTrueHttpClient({
     required GoTrueClientConfig config,
     this.networkGuard,

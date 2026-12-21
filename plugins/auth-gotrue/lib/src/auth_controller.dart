@@ -43,6 +43,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     this.networkGuard,
     this.signInPolicy = const GoTrueSignInPolicy(),
     this.oauthBrowser,
+    this.websiteProvider,
     this.douyinAuthorization,
     this.douyinPreviewWhitelist = false,
   }) : _provider = provider,
@@ -60,6 +61,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
 
   final GoTrueSignInPolicy signInPolicy;
   final GoTrueOAuthBrowser? oauthBrowser;
+  final GoTrueWebsiteProvider? websiteProvider;
   final DouyinAuthorization? douyinAuthorization;
   final bool douyinPreviewWhitelist;
   int _alternativeRevision = 0;
@@ -78,8 +80,13 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   @override
   Set<OpenMuseSignInMethod> get signInMethods => _methods;
   @override
-  Set<OpenMuseSignInMethod> get configuredSignInMethods =>
-      Set.unmodifiable(signInPolicy.methods);
+  Set<OpenMuseSignInMethod> get configuredSignInMethods => Set.unmodifiable(
+    signInPolicy.methods.where(
+      (method) =>
+          !signInPolicy.websiteMethods.contains(method) ||
+          _methods.contains(method),
+    ),
+  );
   @override
   bool get discoveringSignInMethods => _discoveringMethods;
   @override

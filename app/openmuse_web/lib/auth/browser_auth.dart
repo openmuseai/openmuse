@@ -7,7 +7,7 @@ import 'package:web/web.dart' as web;
 
 /// GoTrue is shared with the native apps; only the HTTP and storage ports differ.
 final class BrowserGoTrueProvider
-    implements GoTrueAuthProvider, GoTrueAlternativeProvider {
+    implements GoTrueAuthProvider, GoTrueWebsiteProvider {
   BrowserGoTrueProvider({Uri? origin, http.Client? client, this.networkGuard})
     : origin = origin ?? Uri.base.resolve('/gotrue'),
       _client = client ?? BrowserClient();

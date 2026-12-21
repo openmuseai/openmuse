@@ -216,6 +216,7 @@ final class OpenMuseStrings {
   String authSignOut() => format("auth.signOut");
   String authSignUpCodeSent({required String email}) =>
       format("auth.signUpCodeSent", {"email": email});
+  String authSignedInAccount() => format("auth.signedInAccount");
   String authSigningIn() => format("auth.signingIn");
   String authSkip() => format("auth.skip");
   String authTermsOfService() => format("auth.termsOfService");
@@ -226,6 +227,8 @@ final class OpenMuseStrings {
   String authVerifyPhoneCode() => format("auth.verifyPhoneCode");
   String authVerifying() => format("auth.verifying");
   String authWechatSignIn() => format("auth.wechatSignIn");
+  String authWechatUserFallback({required Object? id}) =>
+      format("auth.wechatUserFallback", {"id": id});
   String authWelcomeTitle() => format("auth.welcomeTitle");
   String builtinAgent() => format("builtin.agent");
   String builtinAuth() => format("builtin.auth");

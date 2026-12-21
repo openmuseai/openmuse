@@ -9,6 +9,7 @@ final class GoTrueSignInPolicy {
   const GoTrueSignInPolicy({
     this.methods = const {},
     this.wechatProvider = 'wechat',
+    this.websiteMethods = const {},
   });
 
   /// A mobile installation supplies a local menu. Signed settings can disable
@@ -31,6 +32,35 @@ final class GoTrueSignInPolicy {
     }).toSet();
     return GoTrueSignInPolicy._validated(config, methods);
   }
+  /// Desktop and Web only. The server must also advertise each website
+  /// application before it can appear or start a browser transaction.
+  factory GoTrueSignInPolicy.forWebsite(RuntimeConfig config) {
+    final base = GoTrueSignInPolicy.fromConfig(config);
+    if ((config.json['scope'] as Map)['dataRegion'] != 'cn') return base;
+    const channels = {OpenMuseSignInMethod.wechat, OpenMuseSignInMethod.douyin};
+    final flags = config.settings.features;
+    final websites = channels
+        .where(
+          (m) =>
+              (flags['auth.website.${m.name}.enabled'] ??
+              flags['auth.${m.name}.enabled'] ??
+              true),
+        )
+        .toSet();
+    return GoTrueSignInPolicy(
+      methods: Set.unmodifiable({
+        ...base.methods.difference(channels),
+        ...websites,
+      }),
+      websiteMethods: Set.unmodifiable(websites),
+    );
+  }
+
+  final Set<OpenMuseSignInMethod> websiteMethods;
+
+  Uri? websiteOrigin(Uri auth) =>
+      websiteMethods.isEmpty ? null : auth.replace(path: '/auth/social');
+
   factory GoTrueSignInPolicy.fromConfig(RuntimeConfig config) {
     final country = (config.json['scope'] as Map)['dataRegion'];
     final flags = config.settings.features;
@@ -65,6 +95,10 @@ final class GoTrueSignInPolicy {
   final Set<OpenMuseSignInMethod> methods;
   final String wechatProvider;
   String provider(OpenMuseSignInMethod method) => switch (method) {
+    OpenMuseSignInMethod.wechat when websiteMethods.contains(method) =>
+      'wechat_web',
+    OpenMuseSignInMethod.douyin when websiteMethods.contains(method) =>
+      'douyin_web',
     OpenMuseSignInMethod.wechat => wechatProvider,
     OpenMuseSignInMethod.douyin => 'douyin',
     OpenMuseSignInMethod.google => 'google',

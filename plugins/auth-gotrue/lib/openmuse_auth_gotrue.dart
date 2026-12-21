@@ -1,6 +1,8 @@
 library openmuse_auth_gotrue;
 
 export 'src/account_bootstrap.dart';
+export 'src/account_bootstrap_protocol.dart';
+export 'src/auth_identity_label.dart';
 export 'src/auth_controller.dart';
 export 'src/auth_localizations.dart';
 export 'src/auth_models.dart';
