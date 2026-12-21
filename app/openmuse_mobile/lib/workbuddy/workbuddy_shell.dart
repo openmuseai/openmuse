@@ -1,4 +1,5 @@
 import 'desktop_discovery_sheet.dart';
+import 'task_file_preview.dart';
 import 'workbuddy_workspace_picker.dart';
 import 'workbuddy_composer.dart';
 import 'workbuddy_model_picker.dart';
@@ -2602,8 +2603,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   Widget? _nativeConversation() {
     if (controller.selectedDeviceId == kCloudDeviceId && _cloudAgent != null) {
-      return RemoteAgentConversation(
-        controller: _cloudAgent!,
+      return TaskFilePreview(
+        resources: widget.resources,
+        agent: _cloudAgent!,
         onEdit: _editCloudMessage,
         onRetry: (text) => _sendToCloud(_cloudAgent!, text),
       );

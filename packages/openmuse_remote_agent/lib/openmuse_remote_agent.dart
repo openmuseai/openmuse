@@ -1,5 +1,8 @@
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:async';
 import 'dart:convert';
+import 'package:muse_resource_center/muse_resource_center.dart'
+    show resourceDigest;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +13,7 @@ import 'package:muse_dsh_conversation_flutter/muse_dsh_conversation_flutter.dart
 
 part 'src/reply_feedback.dart';
 part 'src/cloud_wallet.dart';
+part 'src/task_artifact.dart';
 part 'src/cloud_credit_row.dart';
 
 const remoteAgentEnabled = bool.fromEnvironment('OPENMUSE_REMOTE_AGENT');
@@ -1072,11 +1076,13 @@ final class RemoteAgentController extends ChangeNotifier {
             },
           };
         case 'artifact.ready':
+          final file = TaskArtifact.parse(_task, _selected, p);
+          if (file == null) continue;
           type = 'deliverables/presented';
           data = {
             'turn': turn,
             'files': [
-              {'path': 'Document.docx', 'description': null},
+              {'path': file.name, 'description': null},
             ],
           };
         case 'session.idle':
@@ -1232,7 +1238,9 @@ final class RemoteAgentConversation extends StatefulWidget {
     this.showComposer = false,
     this.onEdit,
     this.onRetry,
+    this.onOpenArtifact,
   });
+  final Future<void> Function(TaskArtifact)? onOpenArtifact;
   final RemoteAgentController controller;
   final bool showComposer;
   final ValueChanged<String>? onEdit;
@@ -1344,6 +1352,13 @@ final class _RemoteAgentConversationState
               onCancel: controller.cancel,
               onFallbackRequested: () {},
               onOpenPresentedFile: (seq, index, action) async {
+                final artifact = controller.artifactAt(seq);
+                if (artifact == null || index != 0 || action != 'open')
+                  throw StateError('Unavailable task file');
+                final open = widget.onOpenArtifact;
+                if (open != null) return open(artifact);
+                if (_officeTypes[artifact.mediaType] != 'docx')
+                  throw StateError('No resource handler');
                 final resource = controller.resourceAt(seq);
                 if (resource == null) throw StateError('Missing task resource');
                 final task = controller.selectedTask;

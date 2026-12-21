@@ -1,4 +1,5 @@
-import {createElement, useEffect, useState} from 'react'
+import {cloudFileName} from './cloud-transport.js'
+import {createElement, useEffect, useState, useSyncExternalStore} from 'react'
 const channel = 'openmuse.dsh.frontend/v1'
 
 export function createCloudCarrierState() {
@@ -118,27 +119,39 @@ export function installCloudPresentation(ctx, bridge) {
 }
 
 // The backend exposes authorized resource references, not a Host filesystem.
-// Register the public sidebar resource port so native cards and chat links
-// retain their standard interaction and delegate preview to the owning Host.
+// Only expose a tab name when the active session owns the matching file.
+export function resolveCloudFile(state, address) {
+  try {
+    const url = new URL(address)
+    const parts = url.pathname.split('/').slice(1).map(decodeURIComponent)
+    if (url.protocol !== 'dsh-resource:' || url.hostname !== 'file' ||
+        parts.length !== 3 || parts[0] !== 'session' || parts[1] !== state.sessionId) return
+    const name = parts[2]
+    const resource = projectResource(state, name)
+    if (resource) return {resource, name}
+  } catch { return }
+}
+
 function installCloudResourcePreview(ctx, bridge) {
   const id = 'openmuse-cloud-resource'
-  const resolve = address => {
-    try {
-      const url = new URL(address), state = bridge.current
-      const parts = url.pathname.split('/').slice(1).map(decodeURIComponent)
-      if (url.protocol !== 'dsh-resource:' || url.hostname !== 'file' ||
-          parts.length !== 3 || parts[0] !== 'session' || parts[1] !== state.sessionId) return
-      return projectResource(state, parts[2])
-    } catch { return }
-  }
+  const resolve = address => resolveCloudFile(bridge.current, address)
+  const title = address => resolve(address)?.name ?? bridge.current.resourceLabel
   ctx.effect(() => ctx.sidebarRightTabs.register({id, kind:id,
     patterns:['dsh-resource://file/session/**'], priority:'extension',
-    canOpen:address => !!resolve(address), title:() => bridge.current.resourceLabel,
+    canOpen:address => !!resolve(address), title,
   }), 'cloud resource type')
+  // Persisted tabs retain the old display label. Resolve against the live
+  // journal even after a reload, without migrating private DSH storage.
+  function FileTitle({useTabInfo}) {
+    const {tab} = useTabInfo()
+    return useSyncExternalStore(bridge.subscribe, () => title(tab.contentId))
+  }
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () =>
+    ctx.slots.register({name:'sidebar.right.pane.tab.title', key:id}, FileTitle)), 'cloud resource title')
   function Preview({useTabInfo}) {
     const {tab} = useTabInfo(), [failed, setFailed] = useState(false)
     const open = async () => {
-      const state = bridge.current, resource = resolve(tab.contentId)
+      const state = bridge.current, resource = resolve(tab.contentId)?.resource
       if (!resource) { setFailed(true); return }
       setFailed(false)
       try { await bridge.request('openResource', {context:state.context, resource}) }
@@ -146,23 +159,46 @@ function installCloudResourcePreview(ctx, bridge) {
     }
     useEffect(() => { void open() }, [tab.contentId, tab.navigation.revision])
     return createElement('button', {type:'button', onClick:open},
-      failed ? bridge.current.retryLabel : bridge.current.resourceLabel)
+      failed ? bridge.current.retryLabel : title(tab.contentId))
   }
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () =>
     ctx.slots.register({name:'sidebar.right.pane.tab', key:id}, Preview)), 'cloud resource body')
 }
 
-function projectResource(state, path) {
-  // Filenames are presentation-owned and unique within this view. The actual
-  // resource must still be present in the controller's authoritative journal.
+export function projectResource(state, path) {
+  // Do not guess between same-name files. Card coordinates remain exact.
   let ordinal = 0
+  const matches = new Map()
   for (const row of state.records) if (row.method === 'artifact.ready') {
-    const name = ++ordinal === 1 ? 'Document.docx' : `Document ${ordinal}.docx`
-    if (path === name) return row.params?.resourceRef
+    if (path === cloudFileName(row, ++ordinal)) {
+      const {resourceRef, revision} = row.params
+      matches.set(JSON.stringify([resourceRef,revision]), resourceRef)
+    }
   }
+  if (matches.size === 1) return matches.values().next().value
 }
 
 export function installCloudFileActions(bridge, project) {
+  // A download-labelled link is a separate user action from preview.
+  // Accept only a relative name that this view has actually delivered.
+  document.addEventListener('click', event => {
+    // DSH renders Markdown file references as buttons with a path title.
+    // Keep ordinary cards and unrelated controls on their native handlers.
+    const link = event.target?.closest?.('a[href],button[title]')
+    if (!link || !event.isTrusted || event.button !== 0 || !bridge.current.canDownload) return
+    const download = link.hasAttribute('download') || /^(?:下载|download\b)/i.test(link.textContent.trim())
+    if (!download && link.tagName === 'BUTTON') return
+    const state = bridge.current
+    let path
+    try { path = decodeURIComponent(link.getAttribute('href') ?? link.title).replace(/^\.\//,'') } catch { return }
+    if (/[/\\:?#]/.test(path)) return
+    const resource = projectResource(state, path)
+    if (!resource) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    bridge.request(download ? 'downloadResource' : 'openResource', {context:state.context,resource})
+      .catch(() => console.error('Cloud file action failed'))
+  }, true)
   const nativeFetch = globalThis.fetch.bind(globalThis)
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location.href)

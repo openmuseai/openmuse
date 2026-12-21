@@ -32,7 +32,7 @@ export class OpenSandboxProvider {
     if (!response.ok) throw Error(`PROVIDER_HTTP_${response.status}`);
     return response.status === 204 ? undefined : response.json();
   }
-  async create({ leaseRef, capability, sharedEndpoint, brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit, ttlSeconds = 900, memoryMiB = 512, experimentalLowMemory = false }) {
+  async create({ leaseRef, capability, artifactSession, sharedEndpoint, brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit, ttlSeconds = 900, memoryMiB = 512, experimentalLowMemory = false }) {
     if (!/^[a-f0-9]{64}$/.test(leaseRef) || !capability || !Number.isInteger(ttlSeconds) || ttlSeconds < 60 || ttlSeconds > 900 || ![192,256,512,768,1024].includes(memoryMiB) || (memoryMiB < 512 && !experimentalLowMemory)) throw Error('LEASE_CONFIG_INVALID');
     const accessToken = randomBytes(32).toString('hex');
     // Docker direct ingress does not support Kubernetes secureAccess. The backend
@@ -42,7 +42,7 @@ export class OpenSandboxProvider {
     // it is never an automatic fallback when a sidecar request fails.
     // OpenSandbox metadata follows Kubernetes' 63-character label limit.
     // This diagnostic prefix is never used for authorization or lease lookup.
-    const sandbox = await this.request('POST', '/sandboxes', { image: { uri: this.image }, timeout: ttlSeconds, resourceLimits: { cpu: '1000m', memory: `${memoryMiB}Mi` }, entrypoint: ['node','/opt/openmuse/agent.mjs'], metadata: { 'openmuse.lease': leaseRef.slice(0, 63), 'openmuse.version': '1.0.4' }, env: { OPENMUSE_ENDPOINT: sharedEndpoint, OPENMUSE_CAPABILITY: capability, AGENT_ACCESS_TOKEN: accessToken, AGENT_TTL_MS: String(ttlSeconds * 1000), ...modelEnvironment({ brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit }) }, ...(this.networkPolicyMode === 'sidecar' ? {networkPolicy: { defaultAction: 'deny', egress: this.allowedEgress.map(target => ({ action: 'allow', target })) }} : {}) });
+    const sandbox = await this.request('POST', '/sandboxes', { image: { uri: artifactSession?.image ?? this.image }, timeout: ttlSeconds, resourceLimits: { cpu: '1000m', memory: `${memoryMiB}Mi` }, entrypoint: ['node','/opt/openmuse/agent.mjs'], metadata: { 'openmuse.lease': leaseRef.slice(0, 63), 'openmuse.version': '1.0.4' }, env: { ...(artifactSession ? { OPENMUSE_WORKSPACE_ID: artifactSession.workspaceId } : {}), OPENMUSE_ENDPOINT: sharedEndpoint, OPENMUSE_CAPABILITY: capability, AGENT_ACCESS_TOKEN: accessToken, AGENT_TTL_MS: String(ttlSeconds * 1000), ...modelEnvironment({ brokerEndpoint, brokerToken, modelId, contextWindow, outputLimit }) }, ...(this.networkPolicyMode === 'sidecar' ? {networkPolicy: { defaultAction: 'deny', egress: this.allowedEgress.map(target => ({ action: 'allow', target })) }} : {}) });
     if (!sandbox?.id || !/^[\w-]{1,128}$/.test(sandbox.id)) throw Error('PROVIDER_INVALID_ID');
     try {
       const signed = this.serverProxy ? '?use_server_proxy=true' : this.ingressOrigin ? '?expires=' + (Math.floor(Date.now() / 1000) + ttlSeconds) : '';

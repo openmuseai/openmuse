@@ -547,6 +547,7 @@ final class OpenMuseStrings {
   String commonAiSharingCancel() => format("common.aiSharingCancel");
   String commonAiSharingTitle() => format("common.aiSharingTitle");
   String commonAiSharingUnknown() => format("common.aiSharingUnknown");
+  String commonBrowserDownload() => format("common.browserDownload");
   String commonCancel() => format("common.cancel");
   String commonCheckConfig() => format("common.checkConfig");
   String commonCheckingConfig() => format("common.checkingConfig");
@@ -605,7 +606,9 @@ final class OpenMuseStrings {
   String commonConfigUnavailable() => format("common.configUnavailable");
   String commonDesktopSetupGuide() => format("common.desktopSetupGuide");
   String commonDesktopUpdateNeeded() => format("common.desktopUpdateNeeded");
+  String commonDownload() => format("common.download");
   String commonFeatureUnavailable() => format("common.featureUnavailable");
+  String commonFileDownloadFailed() => format("common.fileDownloadFailed");
   String commonFollowSystem() => format("common.followSystem");
   String commonLanguage() => format("common.language");
   String commonLanguageDownloadFailed() =>

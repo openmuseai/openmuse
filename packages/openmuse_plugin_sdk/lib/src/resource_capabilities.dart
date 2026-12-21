@@ -23,11 +23,19 @@ final class ResourceLinkRouting extends InheritedWidget {
   const ResourceLinkRouting({
     super.key,
     required this.open,
-    this.locate,
+    Future<void> Function(ResourceLocator)? locate,
+    this.tryLocate,
     required super.child,
-  });
+  }) : assert(locate == null || tryLocate == null),
+       _locate = locate;
   final Future<void> Function(String uri) open;
-  final Future<void> Function(ResourceLocator locator)? locate;
+  final Future<void> Function(ResourceLocator locator)? _locate;
+
+  /// Unlike the legacy callback this distinguishes a successful open from
+  /// cancellation, a missing source or a declined handler.
+  final Future<bool> Function(ResourceLocator locator)? tryLocate;
+  Future<void> Function(ResourceLocator locator)? get locate =>
+      _locate ?? tryLocate;
   static ResourceLinkRouting? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ResourceLinkRouting>();
 
@@ -39,14 +47,17 @@ final class ResourceLinkRouting extends InheritedWidget {
         ? child
         : ResourceLinkRouting(
             open: routing.open,
-            locate: routing.locate,
+            locate: routing._locate,
+            tryLocate: routing.tryLocate,
             child: child,
           );
   }
 
   @override
   bool updateShouldNotify(ResourceLinkRouting oldWidget) =>
-      open != oldWidget.open || locate != oldWidget.locate;
+      open != oldWidget.open ||
+      _locate != oldWidget._locate ||
+      tryLocate != oldWidget.tryLocate;
 }
 
 /// Resource source creation belongs to active plugins; Hosts supply only identity.

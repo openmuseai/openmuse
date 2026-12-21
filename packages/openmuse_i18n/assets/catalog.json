@@ -4336,6 +4336,36 @@
       },
       "sources": []
     },
+    "common.download": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Download",
+        "zh-Hans": "下载"
+      },
+      "sources": []
+    },
+    "common.browserDownload": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Your browser will choose the download location according to its settings.",
+        "zh-Hans": "当前浏览器将按下载设置保存文件。"
+      },
+      "sources": []
+    },
+    "common.fileDownloadFailed": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Could not save this file. Check the location and try again.",
+        "zh-Hans": "文件未保存，请检查保存位置后重试。"
+      },
+      "sources": []
+    },
     "common.cancel": {
       "namespace": "common",
       "parameters": [],

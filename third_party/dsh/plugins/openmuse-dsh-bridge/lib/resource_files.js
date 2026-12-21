@@ -63,6 +63,11 @@ function store(ctx) {
   for (const [key, value] of map) if (value.expires <= Date.now()) map.delete(key);
   return map;
 }
+// Session history wraps events in v4. Older controllers return flat records.
+export function journalEvents(page) {
+  return (page?.records ?? []).map(row => row?.type === 'event' ? row.event : row).filter(Boolean);
+}
+
 export async function resolveSessionFiles(ctx, input, signal) {
   const locator = input.locator;
   const sessionId = locator?.context?.sessionId;
@@ -73,12 +78,13 @@ export async function resolveSessionFiles(ctx, input, signal) {
   if (locator.kind === 'presented' || locator.kind === 'tool') {
     if (!Number.isSafeInteger(seq) || seq < 1) fail('INVALID_REFERENCE');
     const page = await ctx.get('sessionController').page({ address: { kind: 'session', sessionId }, throughSeq: seq, maxMessages: 80, turnWindow: { minMessages: 1, minTurns: 1 } }, signal);
-    const record = page?.records?.find(r => r.seq === seq);
+    const events = journalEvents(page);
+    const record = events.find(r => r.seq === seq);
     if (locator.kind === 'presented') {
       if (!Number.isSafeInteger(index) || index < 0 || record?.type !== 'deliverables/presented') fail('NOT_FOUND');
       raw = record.data?.files?.[index]?.path;
     } else {
-      const call = record?.type === 'tool/result' ? page.records.find(r => r.type === 'tool/call' && r.data?.callId === record.data?.callId) : record;
+      const call = record?.type === 'tool/result' && record.data?.callId ? events.find(r => r.type === 'tool/call' && r.data?.callId === record.data?.callId) : record;
       let args = call?.data?.arguments ?? call?.data?.tool?.arguments;
       if (typeof args === 'string') { try { args = JSON.parse(args); } catch { fail('NOT_FOUND'); } }
       raw = args?.path ?? args?.file_path ?? args?.filePath ?? args?.target_file;

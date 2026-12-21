@@ -93,3 +93,18 @@ test('tool results resolve original call arguments rather than caller-supplied p
   const result = await locate(ctx, '../untrusted', { kind: 'tool', context: { sessionId: 's-1', seq: 7 } });
   assert.deepEqual(result.matches.map(m => m.label), ['src/main.dart']);
 });
+
+test('v4 wrapped journal resolves card and tool coordinates without trusting the supplied target', async () => {
+  const ctx = await fixture();
+  ctx.get('sessionController').page = async () => ({ records: [
+    { type: 'event', event: { seq: 60, type: 'tool/call', data: { callId: 'a', arguments: { path: 'src/main.dart' } } } },
+    { type: 'event', event: { seq: 61, type: 'tool/result', data: { callId: 'a' } } },
+    { type: 'event', event: { seq: 66, type: 'deliverables/presented', data: { files: [{ path: 'src/main.dart' }] } } },
+  ] });
+  const request = (kind, seq, index = 0) => locate(ctx, 'other/main.dart', { kind, context: { sessionId: 's-1', seq, index } });
+  for (const [kind, seq] of [['presented', 66], ['tool', 61]]) {
+    assert.equal((await request(kind, seq)).matches[0].label, 'src/main.dart');
+  }
+  await assert.rejects(request('presented', 66, 1), /NOT_FOUND/);
+  await assert.rejects(request('presented', 61), /NOT_FOUND/);
+});

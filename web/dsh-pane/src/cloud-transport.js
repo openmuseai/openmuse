@@ -1,3 +1,7 @@
+export function cloudFileName(row, ordinal) {
+  return row.fileName ?? (ordinal === 1 ? 'Document.docx' : `Document ${ordinal}.docx`);
+}
+
 // Logical DSH carrier. The embedding application owns authentication, consent,
 // tasks and leases; neither credentials nor sandbox endpoints enter this page.
 export function projectCloudSession(state) {
@@ -39,7 +43,10 @@ export function projectCloudSession(state) {
       case 'artifact.ready':
         // Native deliverable cards resolve through the carrier's exact event
         // identity, never by trusting a model-supplied host filesystem path.
-        append('deliverables/presented',{turn,step,callId:`artifact-${index}`,files:[{path:++artifact===1?'Document.docx':`Document ${artifact}.docx`,resourceRef:p.resourceRef}]});
+        artifact++;
+        append('deliverables/presented',{turn,step,callId:`artifact-${index}`,files:[{
+          path:cloudFileName(row,artifact),resourceRef:p.resourceRef,
+        }]});
         break;
       case 'session.idle': case 'turn.failed':
         append('step/end',{turn,step});

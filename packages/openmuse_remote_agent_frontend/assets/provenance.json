@@ -606,18 +606,18 @@
     }
   ],
   "sourceInputs": {
-    "web/dsh-pane/build-remote.mjs": "bcc2d97091080dd4c9e2acb46deb76a6a812ce00df799ddb3e7dadb0a63131c2",
+    "web/dsh-pane/build-remote.mjs": "f36ba110e710673408b7ada6e23788f7e71e1d931a9d58bf21d8bccc5a383f5b",
     "web/dsh-pane/package-lock.json": "25df928cc7f2b22a2393681fbde7a7c98cfc07931a68506b87a22922f7bd0a2a",
     "web/dsh-pane/src/remote-entry.js": "8871a50e3b601de627224e5acc5b2c6f2ddda9bf87ae485becc7e3f19e9eee9b",
-    "web/dsh-pane/src/cloud-carrier.js": "dce9321e6b41aed8eec3b9ec7da654f6e4e54bdf6aeada115c9f9f85c4d15cff",
-    "web/dsh-pane/src/cloud-transport.js": "91b6ee1315f6361df254dce77b6e1525606eff569e07f1f60394fa5e49d9eea1",
+    "web/dsh-pane/src/cloud-carrier.js": "518ce76a5825c05129b7a12012c96eca3a9a1e09fc872163e0080545baa3225c",
+    "web/dsh-pane/src/cloud-transport.js": "8df03ef2dee17dc55ada2776ee7544f5c1ed7560cfb16d622fbdc1584ea1dca8",
     "web/dsh-pane/src/node-module-stub.js": "5f0752e98ada5c039b4f4966ef7c1c89c90d5244878c84cff430157d2d36fc81"
   },
   "artifacts": {
     "bootstrap.js": "4d137f14657e04eab8c61aa91a861ef5bfc1916834dcccbead651531ab6a34f0",
-    "entry.js": "b08ffcce6218ec4475f9f22e7841de1639c1a2337e77f87bc4e1e255273c8eeb",
+    "entry.js": "cd3a22bee252828e964228e3b816e4cb8861ef26f8e44387abd1f9a1817e7b5c",
     "entry.css": "45b2a21577f76fcd8f4223190189e2bf4e2b50df6689eabc9979ca7e307d1e11",
-    "index.html": "9e3c12f68a106415d3f3f9fb507cf4e0cde166605f9a6c5afd772a04341840fe",
+    "index.html": "544f550ca495bf1dc0841ef851ffd159acbb3aa93072a0db667c6c98434a09a7",
     "LICENSES.txt": "e3b55624c59e371e5d641e31ee491cf4601b7d650c6508effdc28198357d6b06"
   }
 }

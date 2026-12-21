@@ -48,6 +48,11 @@ window.__ModuleLoader__.load=registration=>{
 await mkdir(output,{recursive:true})
 await writeFile(join(output,'bootstrap.js'),queue+';\n'+connectionComposition+';\n'+rows.map(r=>r.js).join('\n')+'\nwindow.__DSH_BOOT__='+JSON.stringify(graph)+';\n')
 const bundle=await build({metafile:true,entryPoints:[join(repo,'web/dsh-pane/src/remote-entry.js')],outfile:join(output,'entry.js'),bundle:true,minify:true,format:'esm',target:'es2022',define:{'process.env.CORDIS_SHARED':'undefined','process.versions.node':'"0.0.0"','process.execArgv':'[]'},alias:{'node:module':join(repo,'web/dsh-pane/src/node-module-stub.js')},loader:{'.woff2':'dataurl','.woff':'dataurl','.ttf':'dataurl'},legalComments:'eof'})
+// esbuild may emit literal trailing tabs in multiline character tables.
+// Escape them in the generated source before computing the artifact hashes.
+const entryPath=join(output,'entry.js')
+const source=await readFile(entryPath,'utf8')
+await writeFile(entryPath,source.replace(/\t(?=\n)/g,'\\t'))
 const kernelPackages = new Map()
 for (const input of Object.keys(bundle.metafile.inputs)) {
   if (!input.includes('node_modules/')) continue

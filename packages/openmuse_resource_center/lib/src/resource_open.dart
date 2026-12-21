@@ -241,8 +241,14 @@ Future<bool> openResourcePage(
     if (choices.isEmpty) {
       if (await controller.canOpenLegacy?.call(record) == true &&
           context.mounted) {
+        final legacyRecord = readOnly && !record.readOnly
+            ? ResourceRecord.fromJson({...record.toJson(), 'readOnly': true})
+            : record;
         final success =
-            await controller.openLegacy?.call(record, opened.content.bytes) ??
+            await controller.openLegacy?.call(
+              legacyRecord,
+              opened.content.bytes,
+            ) ??
             false;
         if (success) await controller.opened(record, 'legacy');
         return success;

@@ -104,6 +104,21 @@ def scrub_build_paths(output: Path) -> int:
     return count
 
 
+def sync_host_bridge(output: Path, *, install: bool = False) -> None:
+    """Use the reviewed Host adapter source with the locked npm runtime."""
+    source = VENDORED / "plugins/openmuse-dsh-bridge"
+    target = output / "node_modules/openmuse-dsh-bridge"
+    if json.loads((source / "package.json").read_text()) != json.loads(
+        (target / "package.json").read_text()
+    ):
+        raise RuntimeError("Host bridge manifest differs from the locked package")
+    for name in ("lib/index.js", "lib/resource_files.js"):
+        if install:
+            shutil.copyfile(source / name, target / name)
+        if (source / name).read_bytes() != (target / name).read_bytes():
+            raise RuntimeError(f"Rebuild the stale Host bridge: {name}")
+
+
 def apply_openmuse_product_patches(output: Path) -> None:
     """Apply small, fail-closed UI policy overlays to the pinned DSH build.
 
@@ -175,6 +190,7 @@ def validate(output: Path) -> None:
     bridge = output / "node_modules/openmuse-dsh-bridge"
     if not (bridge / "lib/index.js").is_file() or not (bridge / "lib/client.js").is_file():
         raise RuntimeError("OpenMuse DSH Host bridge is missing")
+    sync_host_bridge(output)
     bridge_source = (bridge / "lib/index.js").read_text(encoding="utf-8")
     bridge_manifest = json.loads((bridge / "package.json").read_text(encoding="utf-8"))
     native_contract_markers = (
@@ -248,6 +264,7 @@ def main() -> None:
            json.loads((VENDORED / "package.json").read_text())["dependencies"].values()):
         shutil.copytree(VENDORED / "tarballs", output / "tarballs")
     run("npm", "ci", "--omit=dev", "--no-audit", "--no-fund", cwd=output)
+    sync_host_bridge(output, install=True)
     apply_openmuse_product_patches(output)
     print(f"sanitized {scrub_build_paths(output)} generated path comments")
     validate(output)

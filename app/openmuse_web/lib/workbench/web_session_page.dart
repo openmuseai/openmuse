@@ -10,6 +10,7 @@ import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue_web.dart';
 
 import 'browser_paired_client.dart';
+import 'cloud_task_files.dart';
 import 'dsh_pane.dart';
 import 'native_conversation.dart';
 import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.dart';
@@ -371,8 +372,10 @@ final class _WebSessionPageState extends State<WebSessionPage> {
             label: Text(_documentError != null ? '重试协作文档' : '协作文档'),
           ),
       ],
-      navigationBuilder: (context, tree) =>
-          _conversationNavigation(context, tree),
+      navigationBuilder: (context, tree) => Material(
+        type: MaterialType.transparency,
+        child: _conversationNavigation(context, tree),
+      ),
       desktopRef: _cloudSelected ? 'cloud' : connection?.desktopRef,
       workspaceRef: _cloudSelected
           ? _cloudAgent?.selectedWorkspace
@@ -389,6 +392,10 @@ final class _WebSessionPageState extends State<WebSessionPage> {
       dshPaneBuilder: (_) => _cloudSelected && _cloudAgent != null
           ? RemoteAgentDshConversation(
               controller: _cloudAgent!,
+              onOpenArtifact: (file) =>
+                  showTaskFile(context, _cloudAgent!, file),
+              onDownloadArtifact: (file) =>
+                  saveTaskFile(context, _cloudAgent!, file),
               showComposer: true,
             )
           : connection == null

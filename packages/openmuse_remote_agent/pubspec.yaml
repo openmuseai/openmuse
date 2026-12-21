@@ -7,6 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  muse_resource_center:
+    path: ../muse_resource_center
   muse_dsh_conversation_core:
     path: ../muse_dsh_conversation_core
   muse_dsh_conversation_protocol:

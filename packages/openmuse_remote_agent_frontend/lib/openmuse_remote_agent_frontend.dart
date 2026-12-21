@@ -23,9 +23,12 @@ final class RemoteAgentDshConversation extends StatefulWidget {
     required this.controller,
     this.showComposer = true,
     this.carrierBuilder,
+    this.onOpenArtifact,
+    this.onDownloadArtifact,
   });
   final RemoteAgentController controller;
   final bool showComposer;
+  final Future<void> Function(TaskArtifact)? onOpenArtifact, onDownloadArtifact;
   final DshFrontendCarrierBuilder? carrierBuilder;
   @override
   State<RemoteAgentDshConversation> createState() =>
@@ -38,6 +41,16 @@ final class _RemoteAgentDshConversationState
   late final AppLifecycleListener _lifecycle;
   bool _pageVisible = false;
   static bool _licensesRegistered = false;
+  TaskArtifact _artifact(String ref) {
+    final controller = widget.controller;
+    for (final row in controller.transcriptEvents) {
+      if (row['method'] != 'artifact.ready' || row['seq'] is! int) continue;
+      final file = controller.artifactAt(row['seq'] as int);
+      if (file != null && file.ref == ref) return file;
+    }
+    throw StateError('CLOUD_RESOURCE_NOT_FOUND');
+  }
+
   void _createBridge() {
     if (!_licensesRegistered) {
       _licensesRegistered = true;
@@ -55,7 +68,7 @@ final class _RemoteAgentDshConversationState
       appearance: () =>
           Theme.of(context).brightness == Brightness.dark ? 'dark' : 'light',
       unavailableLabel: () => stringsOf(context).commonRemoteAgentUnavailable(),
-      resourceLabel: () => stringsOf(context).commonCloudDocument(),
+      resourceLabel: () => stringsOf(context).commonCloudName(),
       retryLabel: () => stringsOf(context).commonRemoteAgentRetry(),
       approve: (recipient) => approveRemoteAgentSend(
         context,
@@ -64,7 +77,13 @@ final class _RemoteAgentDshConversationState
         tokenPricing: widget.controller.tokenPricing,
         noticeUrl: widget.controller.modelNotice,
       ),
+      downloadResource: widget.onDownloadArtifact == null
+          ? null
+          : (resource) => widget.onDownloadArtifact!(_artifact(resource)),
       openResource: (resource) async {
+        if (widget.onOpenArtifact case final open?) {
+          return open(_artifact(resource));
+        }
         final task = widget.controller.selectedTask;
         final data = await widget.controller.preview(resource);
         if (!mounted || widget.controller.selectedTask != task) return;

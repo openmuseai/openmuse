@@ -8,6 +8,7 @@ final class RemoteAgentFrontendBridge extends ChangeNotifier {
     required this.controller,
     required this.approve,
     required this.openResource,
+    this.downloadResource,
     bool canCompose = true,
     this.language,
     this.appearance,
@@ -22,6 +23,7 @@ final class RemoteAgentFrontendBridge extends ChangeNotifier {
   final RemoteAgentController controller;
   final Future<bool> Function(String recipient) approve;
   final Future<void> Function(String resource) openResource;
+  final Future<void> Function(String resource)? downloadResource;
   bool _canCompose;
   bool get canCompose => _canCompose;
   set canCompose(bool value) {
@@ -64,9 +66,23 @@ final class RemoteAgentFrontendBridge extends ChangeNotifier {
     'language': language?.call() ?? 'en',
     'appearance': appearance?.call() ?? 'light',
     'unavailableLabel': unavailableLabel?.call() ?? '',
+    'canDownload': downloadResource != null,
     'resourceLabel': resourceLabel?.call() ?? 'Cloud Computer',
     'retryLabel': retryLabel?.call() ?? '',
-    'records': controller.loading ? const [] : controller.transcriptEvents,
+    'records': controller.loading
+        ? const []
+        : controller.transcriptEvents
+              .map((row) {
+                if (row['method'] != 'artifact.ready' || row['params'] is! Map)
+                  return row;
+                final file = TaskArtifact.parse(
+                  controller.selectedTask,
+                  controller.selectedWorkspace,
+                  row['params'],
+                );
+                return {...row, 'fileName': file?.name};
+              })
+              .toList(growable: false),
   };
 
   void _changed() {
@@ -126,6 +142,7 @@ final class RemoteAgentFrontendBridge extends ChangeNotifier {
           workspace: controller.selectedWorkspace,
         );
         return null;
+      case 'downloadResource':
       case 'openResource':
         final resource = input['resource'];
         if (resource is! String ||
@@ -135,7 +152,13 @@ final class RemoteAgentFrontendBridge extends ChangeNotifier {
                   (e['params'] as Map?)?['resourceRef'] == resource,
             ))
           throw StateError('CLOUD_RESOURCE_NOT_FOUND');
-        await openResource(resource);
+        if (method == 'downloadResource') {
+          final save = downloadResource;
+          if (save == null) throw StateError('UNSUPPORTED_CLOUD_CAPABILITY');
+          await save(resource);
+        } else {
+          await openResource(resource);
+        }
         return null;
       default:
         throw StateError('UNSUPPORTED_CLOUD_CAPABILITY');

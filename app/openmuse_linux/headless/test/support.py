@@ -30,7 +30,7 @@ class Fixture:
         if not line: raise RuntimeError((self.directory/'stderr.log').read_text())
         self.endpoint = 'http://' + json.loads(line)['address']
     def stop(self):
-        self.process.terminate(); self.process.wait(timeout=8); self.log.close()
+        self.process.terminate(); self.process.wait(timeout=8); self.process.stdout.close(); self.log.close()
     def close(self):
         self.stop(); self.tmp.cleanup()
     def api(self, method, path, payload=None, principal='a', expected=200):
@@ -38,7 +38,8 @@ class Fixture:
         request = urllib.request.Request(self.endpoint+path, data=json.dumps(payload).encode() if payload is not None else None, method=method, headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
         try:
             with urllib.request.urlopen(request, timeout=20) as response: status=response.status; body=response.read()
-        except urllib.error.HTTPError as error: status=error.code; body=error.read()
+        except urllib.error.HTTPError as error:
+            with error: status=error.code; body=error.read()
         result=json.loads(body)
         assert (status in expected if isinstance(expected,tuple) else status==expected), (method,path,status,expected,result)
         return result

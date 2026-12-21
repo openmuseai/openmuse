@@ -9,7 +9,9 @@ verify:
 	cd $(REPO) && $(CARGO) clippy -p openmuse-shared-runtime --all-targets -- -D warnings
 	cd $(REPO) && $(CARGO) build --locked --release -p openmuse-shared-runtime
 	cd $(REPO) && $(CARGO) test -p openmuse-office-docx -p openmuse-plugin-protocol -p openmuse-shared-runtime
+	npm ci --prefix tools/office --ignore-scripts --no-audit --no-fund
 	node --test test/*.test.mjs
+	$(PYTHON) -m unittest test.test_presentation
 	$(PYTHON) -m test.test_shared
 	$(PYTHON) -m test.test_agent
 	$(PYTHON) -m test.test_dsh --rounds 30

@@ -595,10 +595,6 @@ final class _NativeDshPageState extends State<NativeDshPage> {
                   index: index,
                 ),
             onOpenPresentedFile: (seq, index, action) async {
-              final locate = ResourceLinkRouting.maybeOf(context)?.locate;
-              if (locate == null) {
-                throw const ResourceFailure('SOURCE_UNAVAILABLE');
-              }
               if (action == 'reveal') {
                 await conversation.client.openPresentedFile(
                   sessionId: conversation.store.snapshot.sessionId!,
@@ -607,16 +603,11 @@ final class _NativeDshPageState extends State<NativeDshPage> {
                   action: action,
                 );
               } else {
-                await locate(
-                  ResourceLocator(
-                    owner: 'dsh',
-                    kind: 'presented',
-                    context: {
-                      'sessionId': conversation.store.snapshot.sessionId!,
-                      'seq': seq,
-                      'index': index,
-                    },
-                  ),
+                await openPresentedResource(
+                  ResourceLinkRouting.maybeOf(context),
+                  conversation.store.snapshot.sessionId!,
+                  seq,
+                  index,
                 );
               }
             },
@@ -625,4 +616,25 @@ final class _NativeDshPageState extends State<NativeDshPage> {
           );
     return widget.embedded ? content : Scaffold(body: content);
   }
+}
+
+/// Keep the Desktop journal coordinates. Only its owner can resolve the path.
+Future<void> openPresentedResource(
+  ResourceLinkRouting? routing,
+  String sessionId,
+  int seq,
+  int index,
+) async {
+  final locator = ResourceLocator(
+    owner: 'dsh',
+    kind: 'presented',
+    context: {'sessionId': sessionId, 'seq': seq, 'index': index},
+  );
+  final attempt = routing?.tryLocate;
+  if (attempt != null) {
+    if (await attempt(locator)) return;
+  } else if (routing?.locate != null) {
+    return routing!.locate!(locator);
+  }
+  throw const ResourceFailure('SOURCE_UNAVAILABLE');
 }
