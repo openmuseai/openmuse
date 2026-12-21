@@ -42,6 +42,54 @@ def unpack_sources(archive, directory):
             target.chmod(0o755 if member.mode & 0o111 else 0o644)
 
 
+def is_link(path):
+    return path.is_symlink() or getattr(path, 'is_junction', lambda: False)()
+
+
+def verify_existing(package, incoming, pin):
+    """Preflight both packages before installing either one."""
+    target = ROOT
+    for part in package.parts:
+        target = target / part
+        if is_link(target):
+            raise ValueError(f'Refusing linked SmartDoc destination: {target}')
+    if not target.exists():
+        return
+
+    def mismatch():
+        raise ValueError(f'{target} differs from pin {pin}. Move it aside and retry.')
+
+    if not target.is_dir():
+        mismatch()
+    expected = {p.relative_to(incoming) for p in incoming.rglob('*') if p.is_file()}
+    pending = [target]
+    while pending:
+        directory = pending.pop()
+        for current in directory.iterdir():
+            relative = current.relative_to(target)
+            if is_link(current):
+                mismatch()
+            if current.is_dir():
+                # Flutter writes these at package level. Never skip nested
+                # source directories such as lib/build.
+                if directory != target or current.name not in {'.dart_tool', 'build'}:
+                    pending.append(current)
+                continue
+            if not current.is_file():
+                mismatch()
+            if relative not in expected:
+                if directory == target and current.name == '.flutter-plugins-dependencies':
+                    continue
+                mismatch()
+            source = incoming / relative
+            if (current.stat().st_size != source.stat().st_size or
+                    current.read_bytes() != source.read_bytes()):
+                mismatch()
+            expected.remove(relative)
+    if expected:
+        mismatch()
+
+
 def stage(source, fetch=False):
     identity = json.loads((ROOT / 'config/smart-document-source.json').read_text())
     if identity['repository'] != 'openmuseai/smartDocument':
@@ -83,15 +131,7 @@ def stage(source, fetch=False):
             unpack_sources(sources, directory)
 
         for package in PACKAGE_DIRS:
-            incoming = directory / package
-            target = ROOT / package
-            if not target.exists():
-                continue
-            for path in incoming.rglob('*'):
-                if path.is_file():
-                    current = target / path.relative_to(incoming)
-                    if not current.is_file() or current.read_bytes() != path.read_bytes():
-                        raise ValueError(f'{target} differs from pin {pin}. Move it aside and retry.')
+            verify_existing(package, directory / package, pin)
 
         for package in PACKAGE_DIRS:
             target = ROOT / package
