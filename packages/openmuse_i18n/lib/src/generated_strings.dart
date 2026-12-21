@@ -180,8 +180,16 @@ final class OpenMuseStrings {
   String authLoginAsLabel() => format("auth.loginAsLabel");
   String authMethodUnavailable() => format("auth.methodUnavailable");
   String authMethodsLoadFailed() => format("auth.methodsLoadFailed");
+  String authMobileAgree() => format("auth.mobileAgree");
+  String authMobileEmail() => format("auth.mobileEmail");
+  String authMobileEmailTitle() => format("auth.mobileEmailTitle");
+  String authMobileMore() => format("auth.mobileMore");
+  String authMobilePhone() => format("auth.mobilePhone");
+  String authMobilePhoneTitle() => format("auth.mobilePhoneTitle");
+  String authMobileTerms() => format("auth.mobileTerms");
   String authNewPassword() => format("auth.newPassword");
   String authNotSignedIn() => format("auth.notSignedIn");
+  String authOtherMethods() => format("auth.otherMethods");
   String authPasscodeHint() => format("auth.passcodeHint");
   String authPasswordHint() => format("auth.passwordHint");
   String authPasswordMismatch() => format("auth.passwordMismatch");
@@ -1040,6 +1048,7 @@ final class OpenMuseStrings {
   String mobileCancelDownload() => format("mobile.cancelDownload");
   String mobileCancelEditing3a1cf24b() =>
       format("mobile.cancel_editing.3a1cf24b");
+  String mobileChooseWorkspaceShort() => format("mobile.chooseWorkspaceShort");
   String mobileChooseAComputer7f4e6ff3() =>
       format("mobile.choose_a_computer.7f4e6ff3");
   String mobileChooseADesktopWorkspaceFirst11a8134f() =>
@@ -1076,6 +1085,7 @@ final class OpenMuseStrings {
   String mobileCompactHeight557e1f94() =>
       format("mobile.compact_height.557e1f94");
   String mobileCompleted267fbd00() => format("mobile.completed.267fbd00");
+  String mobileConfigMaintenance() => format("mobile.configMaintenance");
   String mobileConfirm7f18937e() => format("mobile.confirm.7f18937e");
   String mobileConnect99f44b5c() => format("mobile.connect.99f44b5c");
   String mobileConnectDesktopA9885c8c() =>
@@ -1112,6 +1122,10 @@ final class OpenMuseStrings {
       format("mobile.connecting_to_desktop_your_message_has_bee.706b5e0c");
   String mobileConnectingToTheDesktopSessionWaitBef8b792e99() =>
       format("mobile.connecting_to_the_desktop_session_wait_bef.8b792e99");
+  String mobileConnectionInfo() => format("mobile.connectionInfo");
+  String mobileConnectionNext() => format("mobile.connectionNext");
+  String mobileConnectionSummary() => format("mobile.connectionSummary");
+  String mobileConnectionSupport() => format("mobile.connectionSupport");
   String mobileContactSupportE159c0ac() =>
       format("mobile.contact_support.e159c0ac");
   String mobileContinueDcd5e1f3() => format("mobile.continue.dcd5e1f3");
@@ -1124,6 +1138,25 @@ final class OpenMuseStrings {
       format("mobile.delete_account.13c11365");
   String mobileDeletePermanently0cc7ee72() =>
       format("mobile.delete_permanently.0cc7ee72");
+  String mobileDesktopAccount() => format("mobile.desktopAccount");
+  String mobileDesktopAccountLink() => format("mobile.desktopAccountLink");
+  String mobileDesktopChecking() => format("mobile.desktopChecking");
+  String mobileDesktopCopied() => format("mobile.desktopCopied");
+  String mobileDesktopCopy() => format("mobile.desktopCopy");
+  String mobileDesktopEmpty() => format("mobile.desktopEmpty");
+  String mobileDesktopGuest() => format("mobile.desktopGuest");
+  String mobileDesktopHelp() => format("mobile.desktopHelp");
+  String mobileDesktopHow() => format("mobile.desktopHow");
+  String mobileDesktopInstall() => format("mobile.desktopInstall");
+  String mobileDesktopLogin() => format("mobile.desktopLogin");
+  String mobileDesktopLoginFirst() => format("mobile.desktopLoginFirst");
+  String mobileDesktopMissing() => format("mobile.desktopMissing");
+  String mobileDesktopRead() => format("mobile.desktopRead");
+  String mobileDesktopRescan() => format("mobile.desktopRescan");
+  String mobileDesktopSame() => format("mobile.desktopSame");
+  String mobileDesktopShare() => format("mobile.desktopShare");
+  String mobileDesktopSteps() => format("mobile.desktopSteps");
+  String mobileDesktopTimeout() => format("mobile.desktopTimeout");
   String mobileDesktopAuthorizationHasExpiredCff089e8() =>
       format("mobile.desktop_authorization_has_expired.cff089e8");
   String mobileDesktopAuthorizationHasExpiredReconnec2671ccbf() =>
@@ -1188,6 +1221,12 @@ final class OpenMuseStrings {
   String mobileFullAccess6d8c6618() => format("mobile.full_access.6d8c6618");
   String mobileHideApp() => format("mobile.hide_app");
   String mobileHoldToSpeakF4dcaf7f() => format("mobile.hold_to_speak.f4dcaf7f");
+  String mobileIdeaCompare() => format("mobile.ideaCompare");
+  String mobileIdeaReport() => format("mobile.ideaReport");
+  String mobileIdeaSheet() => format("mobile.ideaSheet");
+  String mobileIdeaSummary() => format("mobile.ideaSummary");
+  String mobileIdeaTasks() => format("mobile.ideaTasks");
+  String mobileIdeaTranslate() => format("mobile.ideaTranslate");
   String mobileInProgress9591c222() => format("mobile.in_progress.9591c222");
   String mobileInstallModel() => format("mobile.installModel");
   String mobileInstallASignedPdfPackage76ca0551() =>
@@ -1213,10 +1252,13 @@ final class OpenMuseStrings {
       format("mobile.invalid_search_query_length.9db7d4a7");
   String mobileInvalidTaskIdBee5d4a5() =>
       format("mobile.invalid_task_id.bee5d4a5");
+  String mobileKeepConnected() => format("mobile.keepConnected");
   String mobileKeepEditing() => format("mobile.keep_editing");
   String mobileLanguageA8ae4ccd() => format("mobile.language.a8ae4ccd");
   String mobileLanguageSelection() => format("mobile.languageSelection");
+  String mobileLastCheck() => format("mobile.lastCheck");
   String mobileLayoutSaveFailed() => format("mobile.layout_save_failed");
+  String mobileLegalTitle() => format("mobile.legalTitle");
   String mobileLight3f812d90() => format("mobile.light.3f812d90");
   String mobileListeningReleaseToFinishOrSlideUpTo8cca1710() =>
       format("mobile.listening_release_to_finish_or_slide_up_to.8cca1710");
@@ -1244,6 +1286,7 @@ final class OpenMuseStrings {
   String mobileModelUnavailable() => format("mobile.modelUnavailable");
   String mobileModelWorking() => format("mobile.modelWorking");
   String mobileModels() => format("mobile.models");
+  String mobileMoreIdeas() => format("mobile.moreIdeas");
   String mobileMoveDown() => format("mobile.move_down");
   String mobileMoveUp() => format("mobile.move_up");
   String mobileMyPlugins487f2acf() => format("mobile.my_plugins.487f2acf");
@@ -1308,6 +1351,8 @@ final class OpenMuseStrings {
   });
   String mobilePermanentlyDeleteYourAccount4524c47f() =>
       format("mobile.permanently_delete_your_account.4524c47f");
+  String mobilePermissionDefaultShort() =>
+      format("mobile.permissionDefaultShort");
   String mobilePinFc99471d() => format("mobile.pin.fc99471d");
   String mobilePluginsOnThisDevice() => format("mobile.plugins_on_this_device");
   String mobilePluginsSummary() => format("mobile.plugins_summary");
@@ -1320,6 +1365,12 @@ final class OpenMuseStrings {
       format("mobile.previous_conversation.196d79ba");
   String mobilePrivacyPolicy9233e2fb() =>
       format("mobile.privacy_policy.9233e2fb");
+  String mobilePromptCompare() => format("mobile.promptCompare");
+  String mobilePromptReport() => format("mobile.promptReport");
+  String mobilePromptSheet() => format("mobile.promptSheet");
+  String mobilePromptSummary() => format("mobile.promptSummary");
+  String mobilePromptTasks() => format("mobile.promptTasks");
+  String mobilePromptTranslate() => format("mobile.promptTranslate");
   String mobileReadOnlyCb269872() => format("mobile.read_only.cb269872");
   String mobileReasoningEffort73c10416() =>
       format("mobile.reasoning_effort.73c10416");
@@ -1395,6 +1446,7 @@ final class OpenMuseStrings {
   String mobileSystem9a0c51db() => format("mobile.system.9a0c51db");
   String mobileSystemDefault9ab83435() =>
       format("mobile.system_default.9ab83435");
+  String mobileTaskHeadline() => format("mobile.taskHeadline");
   String mobileTaskSettings2fc94999() =>
       format("mobile.task_settings.2fc94999");
   String mobileTasks49bc7474() => format("mobile.tasks.49bc7474");

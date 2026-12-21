@@ -70,7 +70,17 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('wb-tab-我的')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('my-settings')));
+    await tester.tap(find.byKey(const ValueKey('my-settings')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings-service-connections')),
+      findsOneWidget,
+    );
+
     expect(find.byKey(const ValueKey('my-theme-mode')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('my-theme-mode')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('深色'));
     await tester.pumpAndSettle();
     expect(mode, ThemeMode.dark);
@@ -81,6 +91,8 @@ void main() {
       Brightness.dark,
     );
 
+    await tester.tap(find.byKey(const ValueKey('settings-back')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('wb-tab-发现')));
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(search)).brightness, Brightness.dark);

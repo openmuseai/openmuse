@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'auth_localizations.dart';
 import 'login_theme.dart';
 part 'alternative_login.dart';
+part 'mobile_login.dart';
 
 enum OpenMuseLoginPage {
   welcome,
@@ -27,6 +28,7 @@ final class OpenMuseLoginScreen extends StatefulWidget {
   const OpenMuseLoginScreen({
     super.key,
     required this.authentication,
+    this.mobileLayout = false,
     this.cloudLabel,
     this.onSettings,
     this.onAnonymous,
@@ -36,6 +38,7 @@ final class OpenMuseLoginScreen extends StatefulWidget {
   });
 
   final OpenMuseAuthenticationController authentication;
+  final bool mobileLayout;
   final String? cloudLabel;
   final VoidCallback? onSettings;
   final VoidCallback? onAnonymous;
@@ -56,6 +59,8 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
   OpenMuseLoginPage _signUpEntry = OpenMuseLoginPage.email;
   bool _emailInvalid = false;
   bool _accepted = false;
+  bool _changingCountry = false;
+  void _updateMobile(VoidCallback change) => setState(change);
   bool _agreementError = false;
   String? _consentBinding;
   OpenMuseAuthenticationController? _discoveryOwner;
@@ -221,13 +226,19 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.authentication,
     builder: (context, _) => Theme(
-      data: OpenMuseLoginTheme.data(
-        brightness: Theme.of(context).brightness,
-        base: Theme.of(context),
-      ),
+      data: widget.mobileLayout
+          ? _mobileTheme(context)
+          : OpenMuseLoginTheme.data(
+              brightness: Theme.of(context).brightness,
+              base: Theme.of(context),
+            ),
       child: Builder(
         builder: (context) {
           final l10n = openMuseAuthLocalizations(context);
+          if (widget.mobileLayout) {
+            final page = _mobilePage(context);
+            if (page != null) return page;
+          }
           return switch (_page) {
             OpenMuseLoginPage.welcome => _WelcomePage(
               accepted: _accepted,
@@ -1296,8 +1307,10 @@ final class _Agreement extends StatelessWidget {
     this.termsUri,
     this.privacyUri,
     this.onOpen,
+    this.mobile = false,
   });
   final bool accepted;
+  final bool mobile;
   final ValueChanged<bool> onAccepted;
   final Uri? termsUri;
   final Uri? privacyUri;
@@ -1308,25 +1321,36 @@ final class _Agreement extends StatelessWidget {
     final l10n = openMuseAuthLocalizations(context);
     final style = Theme.of(context).textTheme.bodySmall;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: mobile
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
-        Checkbox(
-          key: const ValueKey('auth.agreement'),
-          value: accepted,
-          onChanged: (value) => onAccepted(value ?? false),
+        SizedBox(
+          width: mobile ? 26 : null,
+          child: Checkbox(
+            key: const ValueKey('auth.agreement'),
+            value: accepted,
+            onChanged: (value) => onAccepted(value ?? false),
+          ),
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: EdgeInsets.only(top: mobile ? 0 : 12),
             child: Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: l10n.agreementPrefix),
+                  TextSpan(
+                    text: mobile
+                        ? stringsOf(context).authMobileAgree()
+                        : l10n.agreementPrefix,
+                  ),
                   WidgetSpan(
                     alignment: PlaceholderAlignment.baseline,
                     baseline: TextBaseline.alphabetic,
                     child: _LegalLink(
-                      label: l10n.termsOfService,
+                      label: mobile
+                          ? stringsOf(context).authMobileTerms()
+                          : l10n.termsOfService,
                       uri: termsUri,
                       linkKey: const ValueKey('auth.terms'),
                       style: style,
@@ -1718,10 +1742,10 @@ final class _WelcomeMarkPainter extends CustomPainter {
       ..cubicTo(83, 25, 87, 21, 96, 19)
       ..cubicTo(87, 17, 83, 13, 81, 4)
       ..close();
-    canvas.drawPath(main, Paint()..color = const Color(0xff4264b5));
+    canvas.drawPath(main, Paint()..color = const Color(0xff4565b1));
     canvas.drawPath(
       small,
-      Paint()..color = const Color(0xff4264b5).withValues(alpha: .4),
+      Paint()..color = const Color(0xff4565b1).withValues(alpha: .4),
     );
   }
 

@@ -34,7 +34,7 @@ void main() {
     await tester.pumpWidget(
       _app(WorkBuddyShell(controller: controller), locale),
     );
-    expect(find.text('Create with OpenMuse'), findsOneWidget);
+    expect(find.text('What shall we\nwork on today?'), findsOneWidget);
     expect(find.text('Apps'), findsOneWidget);
     expect(find.text('Discover'), findsNothing);
     expect(find.text('Account'), findsOneWidget);
@@ -58,7 +58,11 @@ void main() {
       ),
     );
     expect(find.text('Not signed in'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('my-settings')));
+    await tester.pumpAndSettle();
     expect(find.text('English'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('settings-back')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('my-app-filing-number')), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('my-about')),

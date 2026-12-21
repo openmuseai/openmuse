@@ -60,7 +60,7 @@ Future<InstalledRelease> loadInstalledRelease({AssetBundle? assets}) async {
     'OPENMUSE_RELEASE_MARKET',
     defaultValue: 'overseas',
   );
-  if (!{'china', 'overseas'}.contains(market)) {
+  if (!{'china', 'overseas', 'ios-app-store'}.contains(market)) {
     throw const FormatException('Invalid release market');
   }
   return InstalledRelease.parse(

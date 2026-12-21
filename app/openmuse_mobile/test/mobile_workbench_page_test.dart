@@ -170,8 +170,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      for (final key in ['my-settings', 'my-theme-mode']) {
+        final row = find.byKey(ValueKey(key));
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('深色'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(selected, ThemeMode.dark);
       expect(tester.takeException(), isNull);
     },

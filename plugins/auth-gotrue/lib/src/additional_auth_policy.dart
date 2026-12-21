@@ -10,6 +10,27 @@ final class GoTrueSignInPolicy {
     this.methods = const {},
     this.wechatProvider = 'wechat',
   });
+
+  /// A mobile installation supplies a local menu. Signed settings can disable
+  /// entries, but cannot route a method across service boundaries.
+  factory GoTrueSignInPolicy.mobile(
+    RuntimeConfig config, {
+    required Set<OpenMuseSignInMethod> installed,
+  }) {
+    final country = (config.json['scope'] as Map)['dataRegion'];
+    final flags = config.settings.features;
+    final methods = installed.where((method) {
+      final domestic = switch (method) {
+        OpenMuseSignInMethod.phone ||
+        OpenMuseSignInMethod.wechat ||
+        OpenMuseSignInMethod.douyin => true,
+        OpenMuseSignInMethod.google || OpenMuseSignInMethod.apple => false,
+      };
+      return domestic == (country == 'cn') &&
+          flags['auth.${method.name}.enabled'] != false;
+    }).toSet();
+    return GoTrueSignInPolicy._validated(config, methods);
+  }
   factory GoTrueSignInPolicy.fromConfig(RuntimeConfig config) {
     final country = (config.json['scope'] as Map)['dataRegion'];
     final flags = config.settings.features;
@@ -23,6 +44,12 @@ final class GoTrueSignInPolicy {
         continue;
       methods.add(method);
     }
+    return GoTrueSignInPolicy._validated(config, methods);
+  }
+  factory GoTrueSignInPolicy._validated(
+    RuntimeConfig config,
+    Set<OpenMuseSignInMethod> methods,
+  ) {
     final wechat = config.settings.parameter<String>(
       'auth.wechat.provider',
       fallback: 'wechat',

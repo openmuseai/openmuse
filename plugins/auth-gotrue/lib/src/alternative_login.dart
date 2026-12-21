@@ -232,11 +232,14 @@ final class _PhoneLoginPage extends StatefulWidget {
     required this.alternative,
     required this.requireConsent,
     required this.onBack,
+    this.mobileConsent,
+    this.mobileNotice,
   });
   final OpenMuseAuthenticationController authentication;
   final OpenMuseAlternativeAuthenticationController alternative;
   final bool Function() requireConsent;
   final VoidCallback onBack;
+  final Widget? mobileConsent, mobileNotice;
   @override
   State<_PhoneLoginPage> createState() => _PhoneLoginPageState();
 }
@@ -313,6 +316,82 @@ final class _PhoneLoginPageState extends State<_PhoneLoginPage> {
             fallback: snapshot.failureMessage,
           )
         : null;
+    if (widget.mobileConsent != null) {
+      final valid = RegExp(r'^1[3-9][0-9]{9}$').hasMatch(_phone.text);
+      return _MobileForm(
+        title: s.authMobilePhoneTitle(),
+        back: widget.onBack,
+        children: [
+          TextField(
+            key: const ValueKey('auth.phone-number'),
+            controller: _phone,
+            enabled: !busy,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            keyboardType: TextInputType.phone,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
+            decoration: InputDecoration(
+              prefixIcon: const Padding(
+                padding: EdgeInsets.all(15),
+                child: Text('+86'),
+              ),
+              hintText: s.authPhoneNumber(),
+            ),
+            onChanged: (v) {
+              if (_sent && v != _sentTo)
+                _changeNumber();
+              else
+                setState(() {});
+            },
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('auth.phone-code'),
+            controller: _code,
+            enabled: !busy,
+            keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            onChanged: (_) => setState(() {}),
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            decoration: InputDecoration(
+              hintText: s.authPhoneCode(),
+              suffixIcon: TextButton(
+                key: const ValueKey('auth.send-phone-code'),
+                onPressed: valid && !busy && _seconds == 0 ? _send : null,
+                child: Text(
+                  _seconds > 0
+                      ? s.format('auth.phoneResend', {
+                          'seconds': _seconds.toString(),
+                        })
+                      : s.authSendPhoneCode(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (error != null)
+            Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            )
+          else
+            widget.mobileNotice!,
+          widget.mobileConsent!,
+          FilledButton(
+            key: const ValueKey('auth.verify-phone-code'),
+            onPressed: _sent && valid && _code.text.length == 6 && !busy
+                ? _verify
+                : null,
+            child: Text(s.authVerifyPhoneCode()),
+          ),
+        ],
+      );
+    }
     return _ResponsiveLoginScaffold(
       child: Column(
         mainAxisSize: MainAxisSize.min,

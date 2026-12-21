@@ -192,15 +192,25 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('OpenMuse，与你一起创造'), findsOneWidget);
+      expect(find.text('OpenMuse，\n帮你一起完成。'), findsOneWidget);
       expect(find.byKey(const ValueKey('wb-cloud-developing')), findsNothing);
       expect(find.text('OpenMuse'), findsOneWidget);
-      expect(find.text('选择 Desktop'), findsWidgets);
+      expect(find.text('云端'), findsWidgets);
       expect(find.text('任务'), findsWidgets);
       expect(find.byKey(const ValueKey('wb-tab-应用')), findsOneWidget);
       expect(find.byKey(const ValueKey('wb-tab-发现')), findsNothing);
       expect(find.text('我的'), findsOneWidget);
       expect(find.text('发消息'), findsOneWidget);
+      await tester.tap(find.text('整理文档重点'));
+      await tester.pumpAndSettle();
+      expect(find.text('帮我整理这份文档的重点'), findsOneWidget);
+      expect(controller.openTask, isNull);
+      await tester.tap(find.text('分析一份表格'));
+      await tester.pumpAndSettle();
+      expect(find.text('帮我整理这份文档的重点'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('wb-composer')), '');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('wb-device-workspace')));
       await tester.pumpAndSettle();
@@ -210,12 +220,9 @@ void main() {
       expect(find.byKey(const ValueKey('wb-pick-permission')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('wb-run-settings-close')));
       await tester.pumpAndSettle();
-      expect(find.text('OpenMuse，与你一起创造'), findsOneWidget);
+      expect(find.text('OpenMuse，\n帮你一起完成。'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('wb-menu')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('wb-open-history')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('wb-open-history')));
       await tester.pumpAndSettle();
       expect(find.text('新建任务'), findsOneWidget);
       expect(find.textContaining('任务 ('), findsNothing);
@@ -641,86 +648,94 @@ void main() {
     },
   );
 
-  testWidgets('device list uses a presence dot and bind state', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = WorkBuddyController();
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
-    });
-    controller.upsertDevice(
-      const WbDevice(
-        id: 'paired.current',
-        name: 'DESKTOP-FBRL8RL',
-        kind: WbDeviceKind.local,
-      ),
-    );
-    controller.upsertDevice(
-      const WbDevice(
-        id: 'paired.other',
-        name: 'Office-Desktop',
-        kind: WbDeviceKind.local,
-      ),
-    );
-    controller.upsertDevice(
-      const WbDevice(
-        id: 'paired.offline',
-        name: 'AlexixideMacBook-Pro.local',
-        kind: WbDeviceKind.local,
-        online: false,
-      ),
-    );
-    controller.selectDevice('paired.current');
+  testWidgets(
+    'task run settings group Desktop controls and show a single checked device',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = WorkBuddyController();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+      });
+      controller.upsertDevice(
+        const WbDevice(
+          id: 'paired.current',
+          name: 'DESKTOP-FBRL8RL',
+          kind: WbDeviceKind.local,
+        ),
+      );
+      controller.upsertDevice(
+        const WbDevice(
+          id: 'paired.other',
+          name: 'Office-Desktop',
+          kind: WbDeviceKind.local,
+        ),
+      );
+      controller.upsertDevice(
+        const WbDevice(
+          id: 'paired.offline',
+          name: 'AlexixideMacBook-Pro.local',
+          kind: WbDeviceKind.local,
+          online: false,
+        ),
+      );
+      controller.selectDevice('paired.current');
 
-    await tester.pumpWidget(
-      localizedTestApp(
-        theme: workBuddyTheme(),
-        home: WorkBuddyShell(controller: controller),
-      ),
-    );
-    await tester.tap(find.byKey(const ValueKey('wb-device-workspace')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('wb-pick-device')));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(controller: controller),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('wb-device-workspace')));
+      await tester.pumpAndSettle();
+      final deviceRow = find.byKey(const ValueKey('wb-pick-device'));
+      final workspaceRow = find.byKey(const ValueKey('wb-pick-workspace'));
+      final permissionRow = find.byKey(const ValueKey('wb-pick-permission'));
+      expect(tester.getSize(deviceRow), const Size(350, 60));
+      expect(
+        tester.getTopLeft(workspaceRow).dy - tester.getBottomLeft(deviceRow).dy,
+        24,
+      );
+      expect(
+        tester.getTopLeft(permissionRow).dy -
+            tester.getBottomLeft(workspaceRow).dy,
+        1,
+      );
+      expect(find.text('默认权限'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wb-pick-device')));
+      await tester.pumpAndSettle();
 
-    // An unconfigured Cloud service must not be offered as a device.
-    expect(find.byKey(const ValueKey('cloud-device-choice')), findsNothing);
-    expect(find.text('在线'), findsNothing);
-    expect(find.text('重新连接'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('wb-device-bind-paired.current')),
-      findsOneWidget,
-    );
-    expect(find.text('绑定'), findsOneWidget);
-    expect(find.text('离线'), findsOneWidget);
-    expect(
-      (tester
-                  .widget<Container>(
-                    find.byKey(const ValueKey('wb-device-dot-paired.current')),
-                  )
-                  .decoration!
-              as BoxDecoration)
-          .color,
-      const Color(0xFF34C759),
-    );
-    expect(
-      (tester
-                  .widget<Container>(
-                    find.byKey(const ValueKey('wb-device-dot-paired.offline')),
-                  )
-                  .decoration!
-              as BoxDecoration)
-          .color,
-      const Color(0xFF8E8E93),
-    );
-
-    await tester.tap(find.byKey(const ValueKey('wb-device-bind-paired.other')));
-    await tester.pumpAndSettle();
-    expect(controller.selectedDeviceId, 'paired.other');
-  });
+      // An unconfigured Cloud service must not be offered as a device.
+      expect(find.byKey(const ValueKey('cloud-device-choice')), findsNothing);
+      expect(find.text('在线'), findsNothing);
+      expect(find.text('Your computer'), findsNothing);
+      expect(find.text('本地电脑'), findsNothing);
+      expect(find.byKey(const ValueKey('wb-run-settings')), findsNothing);
+      expect(find.byKey(const ValueKey('wb-selected-device')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('wb-device-select-paired.current')),
+          matching: find.byKey(const ValueKey('wb-selected-device')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('离线'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('wb-device-select-paired.offline')),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.selectedDeviceId, 'paired.current');
+      await tester.tap(
+        find.byKey(const ValueKey('wb-device-select-paired.other')),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.selectedDeviceId, 'paired.other');
+    },
+  );
 
   testWidgets(
     'speech partials replace one draft segment and final stays editable',

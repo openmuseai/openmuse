@@ -1,3 +1,4 @@
+import 'desktop_discovery_sheet.dart';
 import 'workbuddy_workspace_picker.dart';
 import 'workbuddy_composer.dart';
 import 'workbuddy_model_picker.dart';
@@ -40,6 +41,7 @@ import '../mobile_plugins/mobile_my_page.dart';
 import '../mobile_plugins/paired_mobile_context.dart';
 import 'workbuddy_controller.dart';
 import 'workbuddy_icons.dart';
+import 'workbuddy_task_sheets.dart';
 import 'workbuddy_models.dart';
 import 'workbuddy_theme.dart';
 
@@ -741,7 +743,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         return;
       }
       _desktopBindOffered = true;
-      unawaited(_promptBindDesktop());
+      unawaited(_hasDesktop ? _promptBindDesktop() : _chooseDevice());
     });
   }
 
@@ -1151,86 +1153,106 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
   }
 
+  bool get _hasDesktop {
+    final paired = widget.pairedDesktop;
+    return paired != null
+        ? paired.devices.any((d) => d.kind == AccountDeviceKind.desktop) ||
+              paired.snapshot.connection != null
+        : controller.devices.any(
+            (d) => d.id.startsWith('paired.') && d.id != kPendingDeviceId,
+          );
+  }
+
+  Future<DiscoveryResult> _scanDesktop() async {
+    if (widget.authentication?.snapshot.isAuthenticated != true) {
+      return DiscoveryResult.signIn;
+    }
+    final directory = widget.pairedDesktop?.directory;
+    if (directory == null) return DiscoveryResult.unavailable;
+    if (!directory.snapshot.loading) await directory.refresh();
+    if (!mounted ||
+        directory != widget.pairedDesktop?.directory ||
+        directory.snapshot.failureMessage != null ||
+        directory.snapshot.loading) {
+      return DiscoveryResult.unavailable;
+    }
+    return _hasDesktop ? DiscoveryResult.found : DiscoveryResult.empty;
+  }
+
   Future<void> _chooseDevice() async {
     final localeStrings = stringsOf(context);
 
-    final selection = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (context) => _ChoiceSheet(
-        title: (localeStrings.mobileChooseADevice6d041181()),
-        children: [
-          ListTile(
-            key: const ValueKey('wb-open-history'),
-            leading: const Icon(Icons.history),
-            title: Text(localeStrings.mobileRecentTasksCdbbd048()),
-            onTap: () {
-              Navigator.pop(context);
-              controller.toggleDrawer();
-            },
-          ),
-          if (widget.remoteAgentEndpoint != null)
-            ListTile(
-              key: const ValueKey('cloud-device-choice'),
-              leading: const Icon(Icons.cloud_outlined),
-              title: Text(localeStrings.commonCloudName()),
-              trailing: controller.selectedDeviceId == kCloudDeviceId
-                  ? const Icon(Icons.check, color: Color(0xff147d67))
-                  : null,
-              onTap: () => Navigator.pop(context, kCloudDeviceId),
-            ),
-          for (final device
-              in widget.pairedDesktop?.devices ?? <AccountDevice>[])
-            if (device.kind == AccountDeviceKind.desktop)
-              _DeviceStatusRow(
-                id: 'paired.${device.deviceRef}',
-                name: device.displayName,
-                online: device.online,
-                current:
-                    controller.selectedDeviceId == 'paired.${device.deviceRef}',
-                connected:
-                    widget.pairedDesktop?.snapshot.connection?.deviceRef ==
-                    device.deviceRef,
-                onSelect: () =>
-                    Navigator.pop(context, 'paired.${device.deviceRef}'),
-                onBind: () => Navigator.pop(
-                  context,
-                  'reconnect:paired.${device.deviceRef}',
-                ),
+    final selection = await showTaskSheet<String>(
+      context,
+      (context) => ListenableBuilder(
+        listenable: Listenable.merge([
+          controller,
+          widget.pairedDesktop,
+          widget.pairedDesktop?.directory,
+        ]),
+        builder: (context, _) => !_hasDesktop
+            ? DesktopDiscoverySheet(
+                account: controller.signedIn
+                    ? controller.accountName ?? 'OpenMuse'
+                    : null,
+                onGuide: controller.closeDrawer,
+                onHelp: () => openDesktopSetupGuide(context),
+                onAccount: () => Navigator.pop(context, 'account'),
+                onCloud: () => Navigator.pop(context, kCloudDeviceId),
+                onRetry: _scanDesktop,
+              )
+            : TaskDevicesSheet(
+                selected: controller.selectedDeviceId,
+                choices: [
+                  if (widget.remoteAgentEndpoint != null)
+                    TaskDeviceChoice(
+                      id: kCloudDeviceId,
+                      name: localeStrings.commonCloudName(),
+                      cloud: true,
+                    ),
+                  if (widget.pairedDesktop != null)
+                    for (final device in widget.pairedDesktop!.devices)
+                      if (device.kind == AccountDeviceKind.desktop)
+                        TaskDeviceChoice(
+                          id: 'paired.${device.deviceRef}',
+                          name: device.displayName,
+                          online: device.online,
+                        ),
+                  if (widget.pairedDesktop == null)
+                    for (final device in controller.devices)
+                      if (device.id.startsWith('paired.') &&
+                          device.id != kPendingDeviceId)
+                        TaskDeviceChoice(
+                          id: device.id,
+                          name: device.name,
+                          online: device.online,
+                        ),
+                ],
+                onPick: (id) => Navigator.pop(context, id),
+                onConnect: () => Navigator.pop(context, 'connect'),
               ),
-          if (widget.pairedDesktop == null)
-            for (final device in controller.devices.where(
-              (d) => d.id.startsWith('paired.') && d.id != kPendingDeviceId,
-            ))
-              _DeviceStatusRow(
-                id: device.id,
-                name: device.name,
-                online: device.online,
-                current: controller.selectedDeviceId == device.id,
-                connected: false,
-                onSelect: () => Navigator.pop(context, device.id),
-                onBind: () => Navigator.pop(context, 'reconnect:${device.id}'),
-              ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'connect'),
-            child: Text(localeStrings.mobileConnectDesktopA9885c8c()),
-          ),
-        ],
       ),
     );
     if (selection == null || !mounted) return;
-    final forceReconnect = selection.startsWith('reconnect:');
-    final picked = forceReconnect
-        ? selection.substring('reconnect:'.length)
-        : selection;
+    final picked = selection;
+    final forceReconnect =
+        picked == controller.selectedDeviceId &&
+        widget.pairedDesktop?.snapshot.connection == null;
+    if (picked == 'account') {
+      controller.closeDrawer();
+      if (!controller.signedIn) {
+        await _openLogin();
+      } else {
+        await controller.selectTab(WbTab.mine);
+      }
+      return;
+    }
     if (picked == 'connect') {
       await _promptBindDesktop(reselect: true);
       return;
     }
     if (picked == kCloudDeviceId) {
+      controller.closeDrawer();
       if (widget.authentication?.snapshot.isAuthenticated != true) {
         await _openLogin();
         if (!mounted ||
@@ -1238,6 +1260,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           return;
         }
         await _loadCloud();
+      }
+      if (widget.remoteAgentEndpoint == null && _cloudAgent == null) {
+        _showCloudDeveloping();
+        return;
       }
       controller.selectDevice(picked);
       await controller.selectTab(WbTab.tasks);
@@ -1295,24 +1321,41 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     final client = transport.client;
     try {
       await client.initialize();
-      final values = await Future.wait<Object>([
-        client.listWorkspaces(),
-        client.listSessions(),
-      ]);
-      final workspaces = values[0] as List<DshNativeWorkspaceSummary>;
-      final sessions = values[1] as List<DshNativeSessionSummary>;
-      if (!mounted) return;
+      bool active() =>
+          mounted &&
+          identical(_dshConnection, transport) &&
+          widget.pairedDesktop?.snapshot.connection?.grantRef ==
+              connection.grantRef;
+      final workspaces = await client.listWorkspaces();
+      if (!active()) return;
+      final spaces = [
+        for (final workspace in workspaces)
+          WbWorkspace(
+            id: 'dsh.workspace.${workspace.workspaceId}',
+            name: workspace.title,
+            deviceId: deviceId,
+          ),
+      ];
+      // Session history can be much slower than the workspace directory.
+      controller.replacePairedCatalog(
+        deviceId: deviceId,
+        workspaces: spaces,
+        sessions: controller.tasks
+            .where(
+              (task) =>
+                  task.deviceId == deviceId &&
+                  task.id.startsWith('dsh.session.') &&
+                  spaces.any((space) => space.id == task.workspaceId),
+            )
+            .toList(),
+      );
+      _applySavedWorkspace();
+      final sessions = await client.listSessions();
+      if (!active()) return;
       final byId = {for (final session in sessions) session.sessionId: session};
       controller.replacePairedCatalog(
         deviceId: deviceId,
-        workspaces: [
-          for (final workspace in workspaces)
-            WbWorkspace(
-              id: 'dsh.workspace.${workspace.workspaceId}',
-              name: workspace.title,
-              deviceId: deviceId,
-            ),
-        ],
+        workspaces: spaces,
         sessions: [
           for (final workspace in workspaces)
             for (final sessionId in workspace.sessionIds)
@@ -1336,9 +1379,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                 ),
         ],
       );
-      _applySavedWorkspace();
     } catch (error) {
-      debugPrint('OpenMuse desktop catalog: $error');
+      debugPrint('OpenMuse desktop catalog: ${error.runtimeType}');
     }
   }
 
@@ -1353,7 +1395,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _chooseWorkspace() async {
-    final spaces = controller.workspacesFor(controller.selectedDeviceId);
+    final deviceId = controller.selectedDeviceId;
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -1361,50 +1403,66 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      builder: (context) => WorkBuddyWorkspacePicker(
-        workspaces: spaces,
-        selected: controller.selectedWorkspaceId,
+      builder: (context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => WorkBuddyWorkspacePicker(
+          workspaces: controller
+              .workspacesFor(deviceId)
+              .where((w) => w.id != 'ws.$deviceId.default')
+              .toList(),
+          selected: controller.selectedWorkspaceId,
+        ),
       ),
     );
+    if (!mounted || controller.selectedDeviceId != deviceId) return;
     if (picked != null && picked != controller.selectedWorkspaceId) {
       controller.selectWorkspace(picked);
     }
   }
 
-  Future<void> _openRunSettings() => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-    barrierColor: const Color(0x66000000),
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (context) => ListenableBuilder(
-      listenable: Listenable.merge([controller, _sessionHandle]),
-      builder: (context, _) => _RunSettingsSheet(
-        credits: controller.selectedDeviceId == kCloudDeviceId
-            ? _cloudAgent
-            : null,
-        deviceName: controller.selectedDevice.kind == WbDeviceKind.cloud
-            ? (stringsOf(context).mobileCloud118c7f15())
-            : controller.selectedDevice.name,
-        workspaceName: controller.selectedWorkspace.name,
-        showWorkspace:
-            widget.pairedDesktop?.snapshot.connection != null &&
-            controller.selectedDeviceId ==
-                'paired.${widget.pairedDesktop!.snapshot.connection!.deviceRef}',
-        permissionLabel: _permissionLabel(
-          context,
-          _sessionHandle.snapshot?.permissionPreset,
-        ),
-        onPermission: _choosePermission,
-        onDevice: () async {
-          await _chooseDevice();
+  Future<void> _openRunSettings() async {
+    final action = await showTaskSheet<VoidCallback>(
+      context,
+      (ctx) => ListenableBuilder(
+        listenable: Listenable.merge([
+          controller,
+          _sessionHandle,
+          widget.pairedDesktop,
+        ]),
+        builder: (ctx, _) {
+          final s = stringsOf(ctx);
+          final device = controller.selectedDevice;
+          final workspace = controller.selectedWorkspace;
+          final cloud =
+              device.kind == WbDeviceKind.cloud ||
+              (device.id == kPendingDeviceId && !_hasDesktop);
+          final preset = _sessionHandle.snapshot?.permissionPreset;
+          final agent = device.id == kCloudDeviceId ? _cloudAgent : null;
+          return TaskRunSettingsSheet(
+            onUsage: agent == null ? null : () => showCloudCredits(ctx, agent),
+            cloud: cloud,
+            deviceName: cloud ? s.commonCloudName() : device.name,
+            workspaceName:
+                workspace.deviceId != device.id ||
+                    workspace.id == 'ws.${device.id}.default'
+                ? s.mobileChooseWorkspaceShort()
+                : workspace.name,
+            showWorkspace: device.id != kPendingDeviceId && !cloud,
+            permissionLabel:
+                preset == null || preset.isEmpty || preset == 'default'
+                ? s.mobilePermissionDefaultShort()
+                : _permissionLabel(ctx, preset),
+            onPermission: () =>
+                Navigator.pop<VoidCallback>(ctx, _choosePermission),
+            onDevice: () => Navigator.pop<VoidCallback>(ctx, _chooseDevice),
+            onWorkspace: () =>
+                Navigator.pop<VoidCallback>(ctx, _chooseWorkspace),
+          );
         },
-        onWorkspace: _chooseWorkspace,
       ),
-    ),
-  );
+    );
+    if (mounted) action?.call();
+  }
 
   Future<void> _submit() async {
     if (_submitting) return;
@@ -2468,7 +2526,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                     holdingVoice: _holdingVoice,
                     voiceReleased: _voiceReleased,
                     cancellingVoice: _cancelVoiceOnRelease,
-                    onMenu: () => unawaited(_chooseDevice()),
+                    onMenu: controller.toggleDrawer,
                     onRunSettings: _openRunSettings,
                     onReconnect: () {
                       final selectedId = controller.selectedDeviceId;
@@ -2759,21 +2817,29 @@ final class _MainColumn extends StatelessWidget {
                     if (showComposer)
                       _HomeHeader(
                         title: cloudSelected ? selectedTask?.title : null,
-                        onNewTask: cloudSelected && !cloudAgent!.sending
-                            ? onNewTask
-                            : null,
+                        onNewTask: cloudSelected && cloudAgent!.sending
+                            ? null
+                            : onNewTask,
                         onMore: cloudSelected ? onRunSettings : null,
                         deviceName:
-                            controller.selectedDevice.kind == WbDeviceKind.cloud
+                            controller.selectedDeviceId == kPendingDeviceId ||
+                                controller.selectedDevice.kind ==
+                                    WbDeviceKind.cloud
                             ? (stringsOf(context).mobileCloud118c7f15())
                             : controller.selectedDevice.name,
-                        cloud: controller.selectedDeviceId == kCloudDeviceId,
-                        workspaceName: controller.selectedWorkspace.name,
+                        cloud:
+                            controller.selectedDeviceId == kCloudDeviceId ||
+                            controller.selectedDeviceId == kPendingDeviceId,
+                        workspaceName:
+                            controller.selectedDeviceId == kPendingDeviceId
+                            ? ''
+                            : controller.selectedWorkspace.name,
                         onMenu: onMenu,
                         onSubtitle: onRunSettings,
                       ),
                     if (showComposer &&
                         controller.selectedDeviceId.startsWith('paired.') &&
+                        controller.selectedDeviceId != kPendingDeviceId &&
                         pairedDesktop != null)
                       ListenableBuilder(
                         listenable: pairedDesktop!,
@@ -2859,6 +2925,17 @@ final class _MainColumn extends StatelessWidget {
                           children: [
                             Expanded(
                               child: _TabBody(
+                                onIdea: (value) {
+                                  if (composer.text.trim().isEmpty) {
+                                    composer.value = TextEditingValue(
+                                      text: value,
+                                      selection: TextSelection.collapsed(
+                                        offset: value.length,
+                                      ),
+                                    );
+                                  }
+                                  focus.requestFocus();
+                                },
                                 controller: controller,
                                 onNewTask: onNewTask,
                                 conversation: conversation,
@@ -3015,13 +3092,13 @@ final class _HomeHeader extends StatelessWidget {
   final VoidCallback? onNewTask, onMore;
   const _HomeHeader({
     this.title,
-    this.onNewTask,
     this.onMore,
     this.cloud = false,
     required this.deviceName,
     required this.workspaceName,
     required this.onMenu,
     required this.onSubtitle,
+    required this.onNewTask,
   });
 
   final bool cloud;
@@ -3080,16 +3157,18 @@ final class _HomeHeader extends StatelessWidget {
                         style: wbSub,
                       ),
                     ),
-                    Text(cloud ? ' · ' : '  |  ', style: wbSub),
-                    Flexible(
-                      child: Text(
-                        workspaceName,
-                        key: const ValueKey('wb-workspace-label'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: wbSub,
+                    if (workspaceName.isNotEmpty) ...[
+                      Text(cloud ? ' · ' : '  |  ', style: wbSub),
+                      Flexible(
+                        child: Text(
+                          workspaceName,
+                          key: const ValueKey('wb-workspace-label'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: wbSub,
+                        ),
                       ),
-                    ),
+                    ],
                     const SizedBox(width: 2),
                     WbIcon(
                       WbGlyph.chevron,
@@ -3123,6 +3202,13 @@ final class _HomeHeader extends StatelessWidget {
                 ),
               ],
             ),
+          )
+        else
+          IconButton(
+            key: const ValueKey('wb-header-new-task'),
+            tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
+            onPressed: onNewTask,
+            icon: const Icon(Icons.add),
           ),
       ],
     ),
@@ -3130,7 +3216,9 @@ final class _HomeHeader extends StatelessWidget {
 }
 
 final class _TabBody extends StatelessWidget {
+  final ValueChanged<String> onIdea;
   const _TabBody({
+    required this.onIdea,
     required this.controller,
     required this.onNewTask,
     required this.conversation,
@@ -3204,7 +3292,7 @@ final class _TabBody extends StatelessWidget {
       controller.openTask != null &&
               !controller.openTask!.id.startsWith('dsh.session.')
           ? _Conversation(task: controller.openTask!)
-          : const _HomeEmpty(),
+          : _HomeEmpty(onIdea: onIdea),
       MobileAppsPage(
         key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
         controller: controller,
@@ -3232,51 +3320,118 @@ final class _TabBody extends StatelessWidget {
   }
 }
 
-final class _HomeEmpty extends StatelessWidget {
-  const _HomeEmpty();
+final class _HomeEmpty extends StatefulWidget {
+  const _HomeEmpty({required this.onIdea});
+  final ValueChanged<String> onIdea;
+  @override
+  State<_HomeEmpty> createState() => _HomeEmptyState();
+}
+
+final class _HomeEmptyState extends State<_HomeEmpty> {
+  int _offset = 0;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final height = constraints.maxHeight;
-      final showSlogan = height >= 145;
-      final gap = height >= 300 ? 28.0 : 12.0;
-      final imageHeight = showSlogan
-          ? (height - gap - 64).clamp(0.0, 156.0)
-          : height.clamp(0.0, 120.0);
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/brand.png',
-              key: const ValueKey('wb-mascot'),
-              width: 176,
-              height: imageHeight,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => SizedBox(
-                width: 176,
-                height: imageHeight,
-                child: CustomPaint(painter: _MascotFallbackPainter()),
-              ),
-            ),
-            if (showSlogan) ...[
-              SizedBox(height: gap),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  (stringsOf(context).mobileCreateWithOpenmuseC794b360()),
-                  key: ValueKey('wb-slogan'),
-                  maxLines: 1,
-                  style: wbSlogan,
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    final theme = Theme.of(context);
+    final ideas = [
+      (
+        Icons.description_outlined,
+        s.mobileIdeaSummary(),
+        s.mobilePromptSummary(),
+      ),
+      (Icons.bar_chart_outlined, s.mobileIdeaSheet(), s.mobilePromptSheet()),
+      (Icons.chat_bubble_outline, s.mobileIdeaReport(), s.mobilePromptReport()),
+      (Icons.checklist, s.mobileIdeaTasks(), s.mobilePromptTasks()),
+      (Icons.compare_arrows, s.mobileIdeaCompare(), s.mobilePromptCompare()),
+      (Icons.translate, s.mobileIdeaTranslate(), s.mobilePromptTranslate()),
+    ];
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final small = bounds.maxHeight < 300;
+        final size = math.min(60.0, bounds.maxHeight);
+        return SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(28, small ? 0 : 77, 28, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox.square(
+                      key: const ValueKey('wb-mascot'),
+                      dimension: size,
+                      child: const CustomPaint(painter: _WelcomeMarkPainter()),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      s.mobileTaskHeadline(),
+                      key: const ValueKey('wb-slogan'),
+                      style: const TextStyle(
+                        fontSize: 27,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -.7,
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        direction: bounds.maxWidth >= 650
+                            ? Axis.horizontal
+                            : Axis.vertical,
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final idea in ideas.skip(_offset).take(3))
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: math.max(0, bounds.maxWidth - 56),
+                              ),
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.surface,
+                                  foregroundColor: theme.colorScheme.onSurface,
+                                  minimumSize: const Size(0, 43),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 15,
+                                    vertical: 10,
+                                  ),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  side: BorderSide(
+                                    color: theme.colorScheme.outlineVariant,
+                                  ),
+                                ),
+                                icon: Icon(idea.$1, size: 17),
+                                label: Text(
+                                  idea.$2,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                                onPressed: () => widget.onIdea(idea.$3),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(() {
+                        _offset = (_offset + 3) % ideas.length;
+                      }),
+                      icon: const Icon(Icons.refresh, size: 17),
+                      label: Text(s.mobileMoreIdeas()),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ],
-        ),
-      );
-    },
-  );
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 final class _Conversation extends StatefulWidget {
@@ -3760,7 +3915,7 @@ final class _DrawerPanel extends StatelessWidget {
     builder: (context, _) {
       final spaces = controller.workspacesFor(controller.selectedDeviceId);
       return Material(
-        color: Theme.of(context).colorScheme.surfaceContainer,
+        color: Theme.of(context).colorScheme.surface,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
@@ -3774,22 +3929,25 @@ final class _DrawerPanel extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [
-                        WbIcon(
-                          WbGlyph.desktop,
-                          size: 22,
-                          color: Color(0xFF7DDEA8),
-                        ),
+                        if (controller.selectedDeviceId == kPendingDeviceId ||
+                            controller.selectedDevice.kind ==
+                                WbDeviceKind.cloud)
+                          const Icon(Icons.cloud_outlined, size: 24)
+                        else
+                          const WbIcon(WbGlyph.desktop, size: 22),
                         const SizedBox(width: 8),
-                        Expanded(
+                        Flexible(
                           child: Text(
-                            controller.selectedDevice.kind == WbDeviceKind.cloud
+                            controller.selectedDeviceId == kPendingDeviceId ||
+                                    controller.selectedDevice.kind ==
+                                        WbDeviceKind.cloud
                                 ? (stringsOf(context).mobileCloud118c7f15())
                                 : controller.selectedDevice.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface,
-                              fontSize: 18,
+                              fontSize: 20,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -3812,7 +3970,7 @@ final class _DrawerPanel extends StatelessWidget {
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -4057,170 +4215,6 @@ final class _WorkspaceRow extends StatelessWidget {
   );
 }
 
-final class _RunSettingsSheet extends StatelessWidget {
-  final RemoteAgentController? credits;
-  const _RunSettingsSheet({
-    this.credits,
-    required this.deviceName,
-    required this.workspaceName,
-    required this.onDevice,
-    required this.onWorkspace,
-    required this.showWorkspace,
-    required this.permissionLabel,
-    required this.onPermission,
-  });
-
-  final String deviceName;
-  final String workspaceName;
-  final bool showWorkspace;
-  final String permissionLabel;
-  final VoidCallback onPermission;
-  final VoidCallback onDevice;
-  final VoidCallback onWorkspace;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  stringsOf(context).commonTaskRunSettings(),
-                  key: ValueKey('wb-run-settings'),
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('wb-run-settings-close'),
-                onPressed: () => Navigator.pop(context),
-                icon: WbIcon(
-                  WbGlyph.close,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _SettingCard(
-            key: const ValueKey('wb-pick-device'),
-            label: (stringsOf(context).mobileDevice37d06f01()),
-            value: deviceName,
-            showDesktop: true,
-            onTap: onDevice,
-          ),
-          if (credits case final agent?)
-            ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined),
-              title: Text(stringsOf(context).commonCloudUsage()),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showCloudCredits(context, agent),
-            ),
-          if (showWorkspace) ...[
-            const SizedBox(height: 10),
-            _SettingCard(
-              key: const ValueKey('wb-pick-workspace'),
-              label: (stringsOf(context).mobileWorkspaceCbc7c9de()),
-              value: workspaceName,
-              onTap: onWorkspace,
-            ),
-            const SizedBox(height: 1),
-            _SettingCard(
-              key: const ValueKey('wb-pick-permission'),
-              label: stringsOf(context).commonPermissionMode(),
-              value: permissionLabel,
-              onTap: onPermission,
-            ),
-          ],
-          const SizedBox(height: 8),
-        ],
-      ),
-    ),
-  );
-}
-
-final class _SettingCard extends StatelessWidget {
-  const _SettingCard({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.showDesktop = false,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  final bool showDesktop;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (showDesktop) ...[
-                    WbIcon(
-                      WbGlyph.desktop,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  WbIcon(
-                    WbGlyph.chevron,
-                    size: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 final class _ChoiceSheet extends StatelessWidget {
   const _ChoiceSheet({required this.title, required this.children});
 
@@ -4255,91 +4249,34 @@ final class _ChoiceSheet extends StatelessWidget {
   );
 }
 
-final class _MascotFallbackPainter extends CustomPainter {
-  const _MascotFallbackPainter();
-
+final class _WelcomeMarkPainter extends CustomPainter {
+  const _WelcomeMarkPainter();
   @override
   void paint(Canvas canvas, Size size) {
-    final metal = Paint()..color = const Color(0xFFE8E8EA);
-    final dark = Paint()..color = const Color(0xFF2A2C30);
-    final eye = Paint()..color = const Color(0xFF3DFFC2);
-    final line = Paint()
-      ..color = const Color(0xFF9AA0A6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final w = size.width;
-    final h = size.height;
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.3, h * 0.22),
-        width: w * 0.16,
-        height: h * 0.22,
-      ),
-      metal,
+    canvas.scale(size.width / 100, size.height / 100);
+    final main = Path()
+      ..moveTo(48, 7)
+      ..cubicTo(43, 31, 31, 43, 7, 49)
+      ..cubicTo(31, 55, 43, 67, 48, 93)
+      ..cubicTo(54, 67, 66, 55, 92, 49)
+      ..cubicTo(66, 43, 54, 31, 48, 7)
+      ..close();
+    final small = Path()
+      ..moveTo(81, 4)
+      ..cubicTo(79, 13, 75, 17, 66, 19)
+      ..cubicTo(75, 21, 79, 25, 81, 34)
+      ..cubicTo(83, 25, 87, 21, 96, 19)
+      ..cubicTo(87, 17, 83, 13, 81, 4)
+      ..close();
+    canvas.drawPath(main, Paint()..color = const Color(0xff4565b1));
+    canvas.drawPath(
+      small,
+      Paint()..color = const Color(0xff4565b1).withValues(alpha: .4),
     );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.66, h * 0.22),
-        width: w * 0.16,
-        height: h * 0.22,
-      ),
-      metal,
-    );
-    canvas.drawCircle(Offset(w * 0.48, h * 0.4), w * 0.24, metal);
-    canvas.drawCircle(Offset(w * 0.22, h * 0.42), w * 0.1, metal);
-    canvas.drawCircle(Offset(w * 0.74, h * 0.42), w * 0.1, metal);
-    canvas.drawCircle(Offset(w * 0.22, h * 0.42), w * 0.045, dark);
-    canvas.drawCircle(Offset(w * 0.74, h * 0.42), w * 0.045, dark);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.48, h * 0.42),
-        width: w * 0.3,
-        height: h * 0.22,
-      ),
-      dark,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(w * 0.41, h * 0.42),
-          width: 7,
-          height: 18,
-        ),
-        const Radius.circular(3),
-      ),
-      eye,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(w * 0.56, h * 0.42),
-          width: 7,
-          height: 18,
-        ),
-        const Radius.circular(3),
-      ),
-      eye,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.34, h * 0.58, w * 0.28, h * 0.22),
-        const Radius.circular(10),
-      ),
-      metal,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.3, h * 0.66, w * 0.5, h * 0.28),
-        const Radius.circular(4),
-      ),
-      metal,
-    );
-    canvas.drawCircle(Offset(w * 0.55, h * 0.78), 5, dark);
-    canvas.drawLine(Offset(w * 0.34, h * 0.9), Offset(w * 0.76, h * 0.9), line);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_WelcomeMarkPainter oldDelegate) => false;
 }
 
 final class _MobileLoginRoute extends StatefulWidget {
@@ -4378,6 +4315,14 @@ final class _MobileLoginRouteState extends State<_MobileLoginRoute> {
 
   @override
   Widget build(BuildContext context) => OpenMuseLoginScreen(
+    mobileLayout: true,
+    termsUri: RuntimeConfigScope.maybeOf(
+      context,
+    )?.linkUri(LinkId.terms, locale: stringsOf(context).locale),
+    privacyUri: RuntimeConfigScope.maybeOf(
+      context,
+    )?.linkUri(LinkId.privacy, locale: stringsOf(context).locale),
+    onAnonymous: () => Navigator.maybePop(context),
     authentication: widget.authentication,
     cloudLabel: widget.cloudLabel,
   );
@@ -4552,7 +4497,6 @@ final class _DeviceStatusRow extends StatelessWidget {
     required this.current,
     required this.connected,
     required this.onBind,
-    this.onSelect,
     this.connecting = false,
     this.refreshing = false,
   });
@@ -4565,7 +4509,6 @@ final class _DeviceStatusRow extends StatelessWidget {
   final bool connecting;
   final bool refreshing;
   final VoidCallback? onBind;
-  final VoidCallback? onSelect;
 
   static const onlineDot = Color(0xFF34C759);
   static const offlineDot = Color(0xFF8E8E93);
@@ -4621,7 +4564,7 @@ final class _DeviceStatusRow extends StatelessWidget {
           );
     return InkWell(
       key: ValueKey('wb-device-select-$id'),
-      onTap: online && !connecting && !refreshing ? (onSelect ?? onBind) : null,
+      onTap: online && !connecting && !refreshing ? onBind : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(

@@ -20,6 +20,7 @@ final class OpenMuseGoTruePlugin
     this.termsUri,
     this.privacyUri,
     this.allowAnonymous = false,
+    this.mobileLayout = false,
     this.onDeleteAccount,
   });
 
@@ -30,6 +31,7 @@ final class OpenMuseGoTruePlugin
   final Uri? termsUri;
   final Uri? privacyUri;
   final bool allowAnonymous;
+  final bool mobileLayout;
   final Future<void> Function()? onDeleteAccount;
 
   Future<void> _confirmDeletion(BuildContext context) async {
@@ -130,6 +132,7 @@ final class OpenMuseGoTruePlugin
       }
       final gotrue = authentication;
       return OpenMuseLoginScreen(
+        mobileLayout: mobileLayout,
         authentication: authentication,
         cloudLabel: cloudLabel,
         onSettings: onSettings,

@@ -68,7 +68,6 @@ final class _MobileMyPageState extends State<MobileMyPage> {
     final identity = widget.authentication?.snapshot.identity;
     final config = RuntimeConfigScope.maybeOf(context);
     final filing = config?.appFilingNumber;
-    final locale = OpenMuseLocaleScope.maybeOf(context);
     return Scaffold(
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -77,7 +76,7 @@ final class _MobileMyPageState extends State<MobileMyPage> {
             padding: const EdgeInsets.only(bottom: 24),
             child: Text(
               s.mobileAccountA10e8da3(),
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.start,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
@@ -112,6 +111,54 @@ final class _MobileMyPageState extends State<MobileMyPage> {
               ),
               if (identity != null && widget.creditRow != null)
                 widget.creditRow!,
+            ],
+          ),
+          const SizedBox(height: 20),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                key: const ValueKey('my-settings'),
+                icon: Icons.settings_outlined,
+                title: s.commonSettings(),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => _GeneralSettingsPage(
+                      themeMode: widget.themeMode,
+                      onThemeMode: widget.onThemeMode,
+                    ),
+                  ),
+                ),
+              ),
+              SettingsRow(
+                key: const ValueKey('my-legal'),
+                icon: Icons.shield_outlined,
+                title: s.mobileLegalTitle(),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (ctx) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final link in [LinkId.terms, LinkId.privacy])
+                          ListTile(
+                            title: Text(
+                              link == LinkId.terms
+                                  ? s.mobileTermsOfServiceEd11dce1()
+                                  : s.mobilePrivacyPolicy9233e2fb(),
+                            ),
+                            onTap: config == null
+                                ? null
+                                : () => _openExternal(
+                                    ctx,
+                                    config.linkUri(link, locale: s.locale),
+                                  ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           _SectionCaption(s.mobileAppsServices()),
@@ -149,21 +196,6 @@ final class _MobileMyPageState extends State<MobileMyPage> {
               ),
             ],
           ),
-          _SectionCaption(s.mobilePreferences()),
-          SettingsGroup(
-            children: [
-              SettingsRow(
-                key: const ValueKey('my-settings'),
-                icon: Icons.settings_outlined,
-                title: s.commonSettings(),
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const _GeneralSettingsPage(),
-                  ),
-                ),
-              ),
-            ],
-          ),
           if (widget.onNotifications != null)
             SettingsGroup(
               children: [
@@ -176,98 +208,6 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                 ),
               ],
             ),
-          SettingsGroup(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.brightness_6_outlined,
-                          size: 21,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            s.mobileAppearance76acb029(),
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<ThemeMode>(
-                        key: const ValueKey('my-theme-mode'),
-                        segments: [
-                          ButtonSegment(
-                            value: ThemeMode.system,
-                            label: _fit(s.mobileSystem9a0c51db()),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.light,
-                            label: _fit(s.mobileLight3f812d90()),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.dark,
-                            label: _fit(s.mobileDark30112ded()),
-                          ),
-                        ],
-                        selected: {widget.themeMode},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (value) =>
-                            widget.onThemeMode(value.single),
-                        style: ButtonStyle(
-                          side: WidgetStatePropertyAll(
-                            BorderSide(color: colors.outlineVariant),
-                          ),
-                          backgroundColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? colors.primary
-                                : colors.surfaceContainer,
-                          ),
-                          foregroundColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
-                                ? colors.onPrimary
-                                : colors.onSurfaceVariant,
-                          ),
-                          textStyle: const WidgetStatePropertyAll(
-                            TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SettingsRow(
-                key: const ValueKey('my-language'),
-                icon: Icons.language_outlined,
-                title: s.mobileLanguageA8ae4ccd(),
-                value: locale?.followsSystem == true
-                    ? s.commonFollowSystem()
-                    : OpenMuseCatalog.builtIn
-                          .option(locale?.tag ?? s.locale)
-                          .label,
-                onTap: locale == null
-                    ? null
-                    : () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => const _LanguagePage(),
-                        ),
-                      ),
-              ),
-            ],
-          ),
           const SizedBox(height: 20),
           SettingsGroup(
             children: [
@@ -308,17 +248,6 @@ final class _MobileMyPageState extends State<MobileMyPage> {
       ),
     );
   }
-
-  Widget _fit(String text) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Text(
-      text,
-      maxLines: 1,
-      style: TextStyle(
-        fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
-      ),
-    ),
-  );
 }
 
 String _version(PackageInfo? info) => info == null ? '—' : 'V${info.version}';
@@ -372,8 +301,9 @@ final class SettingsRow extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
         child: Row(
           children: [
             if (leading != null || icon != null) ...[
@@ -1036,21 +966,90 @@ final class _MobileAboutPage extends StatelessWidget {
   }
 }
 
-final class _GeneralSettingsPage extends StatelessWidget {
-  const _GeneralSettingsPage();
-
+final class _GeneralSettingsPage extends StatefulWidget {
+  const _GeneralSettingsPage({
+    required this.themeMode,
+    required this.onThemeMode,
+  });
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeMode;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(stringsOf(context).commonSettings())),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
+  State<_GeneralSettingsPage> createState() => _GeneralSettingsState();
+}
+
+final class _GeneralSettingsState extends State<_GeneralSettingsPage> {
+  late ThemeMode mode = widget.themeMode;
+  @override
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    final locale = OpenMuseLocaleScope.maybeOf(context);
+    final labels = {
+      ThemeMode.light: s.mobileLight3f812d90(),
+      ThemeMode.dark: s.mobileDark30112ded(),
+      ThemeMode.system: s.mobileSystem9a0c51db(),
+    };
+    return MobileSettingsPage(
+      title: s.commonSettings(),
       children: [
+        _SectionCaption(s.mobilePreferences()),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const ValueKey('my-language'),
+              icon: Icons.language_outlined,
+              title: s.mobileLanguageA8ae4ccd(),
+              value: locale?.followsSystem == true
+                  ? s.commonFollowSystem()
+                  : OpenMuseCatalog.builtIn
+                        .option(locale?.tag ?? s.locale)
+                        .label,
+              onTap: locale == null
+                  ? null
+                  : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(builder: (_) => const _LanguagePage()),
+                    ),
+            ),
+
+            SettingsRow(
+              key: const ValueKey('my-theme-mode'),
+              title: s.mobileAppearance76acb029(),
+              value: labels[mode],
+              icon: Icons.contrast,
+              onTap: () async {
+                final next = await showModalBottomSheet<ThemeMode>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (ctx) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final choice in ThemeMode.values)
+                          ListTile(
+                            title: Text(labels[choice]!),
+                            trailing: choice == mode
+                                ? const Icon(Icons.check)
+                                : null,
+                            onTap: () => Navigator.pop(ctx, choice),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+                if (next == null || !mounted) return;
+                setState(() => mode = next);
+                widget.onThemeMode(next);
+              },
+            ),
+          ],
+        ),
+        _SectionCaption(s.mobileConnectionSupport()),
         SettingsGroup(
           children: [
             SettingsRow(
               key: const ValueKey('settings-service-connections'),
               icon: Icons.cloud_outlined,
-              title: stringsOf(context).commonServiceConnections(),
+              title: s.commonServiceConnections(),
+              subtitle: s.mobileConnectionSummary(),
               onTap: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) => const OpenMuseServiceConnectionsPage(),
@@ -1059,7 +1058,12 @@ final class _GeneralSettingsPage extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 16),
+        Text(
+          s.mobileConfigMaintenance(),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
-    ),
-  );
+    );
+  }
 }

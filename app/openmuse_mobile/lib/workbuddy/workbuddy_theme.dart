@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 abstract final class WbColors {
-  static const canvas = Color(0xFF191C21);
+  static const canvas = Color(0xFF191B20);
   static const drawer = Color(0xFF1F1F1F);
   static const sheet = Color(0xFF242830);
   static const card = Color(0xFF2C2C2C);
@@ -13,7 +13,7 @@ abstract final class WbColors {
   static const borderSoft = Color(0xFF3A3A3A);
   static const text = Color(0xFFEDF0F5);
   static const textDim = Color(0xFF8E8E8E);
-  static const textMuted = Color(0xFFA3ADBB);
+  static const textMuted = Color(0xFFAEB5BF);
   static const avatar = Color(0xFF0FA780);
 }
 
@@ -22,27 +22,27 @@ ThemeData workBuddyTheme({Brightness brightness = Brightness.dark}) =>
     ? ThemeData(
         brightness: Brightness.light,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF6F7F9),
+        scaffoldBackgroundColor: const Color(0xFFF7F7F7),
         colorScheme: const ColorScheme.light(
-          primary: Color(0xFF3867C8),
+          primary: Color(0xFF4C63D9),
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFFEDF2FC),
-          onPrimaryContainer: Color(0xFF3867C8),
-          secondary: Color(0xFF3867C8),
+          primaryContainer: Color(0xFFEFF2FC),
+          onPrimaryContainer: Color(0xFF4C63D9),
+          secondary: Color(0xFF4C63D9),
           onSecondary: Colors.white,
-          secondaryContainer: Color(0xFFEDF2FC),
-          onSecondaryContainer: Color(0xFF3867C8),
+          secondaryContainer: Color(0xFFEFF2FC),
+          onSecondaryContainer: Color(0xFF4C63D9),
           surface: Colors.white,
-          onSurface: Color(0xFF20252D),
-          onSurfaceVariant: Color(0xFF737E8D),
-          surfaceContainer: Color(0xFFECEFF3),
+          onSurface: Color(0xFF202124),
+          onSurfaceVariant: Color(0xFF72777B),
+          surfaceContainer: Color(0xFFEEEEEE),
           surfaceContainerHigh: Color(0xFFE7E9ED),
           outline: Color(0xFF8D96A4),
-          outlineVariant: Color(0xFFE5E7EB),
+          outlineVariant: Color(0xFFE9E9E9),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF6F7F9),
-          foregroundColor: Color(0xFF20252D),
+          backgroundColor: Color(0xFFF7F7F7),
+          foregroundColor: Color(0xFF202124),
           elevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle.dark,
         ),
@@ -50,21 +50,21 @@ ThemeData workBuddyTheme({Brightness brightness = Brightness.dark}) =>
     : ThemeData(
         brightness: Brightness.dark,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFF191C21),
+        scaffoldBackgroundColor: const Color(0xFF191B20),
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
         colorScheme: const ColorScheme.dark(
           surface: Color(0xFF242830),
-          primary: Color(0xFF8FAFF5),
-          onPrimary: Color(0xFF101D35),
+          primary: Color(0xFFAABBFF),
+          onPrimary: Color(0xFF181C22),
           primaryContainer: Color(0xFF2B3A55),
           onPrimaryContainer: Color(0xFFB9CEFF),
-          secondary: Color(0xFF8FAFF5),
-          onSecondary: Color(0xFF101D35),
+          secondary: Color(0xFFAABBFF),
+          onSecondary: Color(0xFF181C22),
           secondaryContainer: Color(0xFF2B3A55),
           onSecondaryContainer: Color(0xFFB9CEFF),
           onSurface: Color(0xFFEDF0F5),
-          onSurfaceVariant: Color(0xFFA3ADBB),
+          onSurfaceVariant: Color(0xFFAEB5BF),
           surfaceContainer: Color(0xFF242830),
           surfaceContainerHigh: Color(0xFF2C2C2C),
           outline: Color(0xFF686868),
@@ -72,7 +72,7 @@ ThemeData workBuddyTheme({Brightness brightness = Brightness.dark}) =>
         ),
         dividerColor: WbColors.line,
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF191C21),
+          backgroundColor: Color(0xFF191B20),
           foregroundColor: Color(0xFFEDF0F5),
           elevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle.light,
