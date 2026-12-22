@@ -7,6 +7,19 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Protect binary-only release refs
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+        HEAD_REF: ${{ github.head_ref }}
+      run: |
+        for ref in "$GITHUB_REF_NAME" "$BASE_REF" "$HEAD_REF"; do
+          case "$ref" in
+            *release*1.0.4*|v1.0.4*|1.0.4*)
+              echo 'Use the offline binary handoff for this release. Private source checkout is disabled.' >&2
+              exit 1 ;;
+          esac
+        done
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'

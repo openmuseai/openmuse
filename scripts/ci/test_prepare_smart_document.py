@@ -176,5 +176,15 @@ class SmartDocumentBootstrapTest(unittest.TestCase):
             self.assertTrue((self.client / package / 'pubspec.yaml').is_file())
 
 
+class ReleaseBoundaryTests(unittest.TestCase):
+    def test_protect_release_refs(self):
+        with tempfile.TemporaryDirectory() as root:
+            for key in ('GITHUB_REF_NAME', 'GITHUB_HEAD_REF', 'GITHUB_BASE_REF'):
+                for ref in ('codex/release/mobile-1.0.4', 'release/1.0.4-rc1', 'v1.0.4'):
+                    with self.assertRaisesRegex(ValueError, 'Binary-only'):
+                        bootstrap.protect_release_checkout(Path(root), {key: ref})
+            bootstrap.protect_release_checkout(Path(root), {'GITHUB_REF_NAME': 'release/1.0.3'})
+
+
 if __name__ == '__main__':
     unittest.main()

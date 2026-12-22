@@ -29,10 +29,25 @@ if [[ -z "$market" ]]; then
   if [[ "$version" == 1.0.3 || "$version" == 1.0.4 ]]; then market=appstore; fi
 fi
 [[ "$market" == us || "$market" == cn || "$market" == appstore ]] || { echo 'Use --market us, cn or appstore (CN and US).' >&2; exit 2; }
+# Only the private compiler has the local document checkout. Ordinary
+# distribution jobs have no source fallback, Flutter SDK or signing secrets.
+if [[ "$version" == 1.0.4 && -z "${OPENMUSE_PRIVATE_DOCUMENT_SOURCE:-}" ]]; then
+  target=ipa
+  channel="ios-$market"
+  exec python3 "$repo_root/scripts/release/client_binary.py" \
+    "${OPENMUSE_BINARY_INPUT:?Missing private build export}" \
+    "$repo_root/dist/mobile/$version-$build_number/$channel/OpenMuse-$channel-$version-$build_number.$target" \
+    --pin "${OPENMUSE_BINARY_RECEIPT_SHA256:?Missing independent receipt pin}" \
+    --target "$target" --version "$version" --build "$build_number" --channel "$channel" --purpose distribution
+fi
 deployment_profile=global-us
 if [[ "$market" == cn ]]; then deployment_profile=china; fi
 cd "$repo_root"
-python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
+if [[ "$version" == 1.0.4 ]]; then
+  python3 "$repo_root/scripts/ci/prepare-smart-document.py" --source "$OPENMUSE_PRIVATE_DOCUMENT_SOURCE"
+else
+  python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
+fi
 closure_args=()
 if [[ "$version" == 1.0.3 ]]; then closure_args+=(--profile mobile-1.0.3); fi
 if [[ "$version" == 1.0.4 ]]; then closure_args+=(--mobile-104 ios); fi

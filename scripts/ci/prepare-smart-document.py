@@ -2,6 +2,7 @@
 """Materialize the pinned private SmartDoc packages in the Flutter workspace."""
 import argparse
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -90,6 +91,15 @@ def verify_existing(package, incoming, pin):
         mismatch()
 
 
+def protect_release_checkout(root, env):
+    refs = [env.get(name, '') for name in ('GITHUB_REF_NAME', 'GITHUB_BASE_REF', 'GITHUB_HEAD_REF')]
+    if (root / '.git').exists():
+        refs.append(subprocess.check_output(['git', '-C', str(root), 'branch', '--show-current'],
+                                            text=True).strip())
+    if any(re.search(r'(?:release.*|^v?)1[.]0[.]4(?:$|[^0-9])', ref, re.I) for ref in refs):
+        raise ValueError('Binary-only release checkout. Use a separate private compiler at the pinned commit.')
+
+
 def stage(source, fetch=False):
     identity = json.loads((ROOT / 'config/smart-document-source.json').read_text())
     if identity['repository'] != 'openmuseai/smartDocument':
@@ -149,6 +159,7 @@ if __name__ == '__main__':
                         help='Fetch the immutable private source into the local cache using Git authentication.')
     try:
         args = parser.parse_args()
+        protect_release_checkout(ROOT, os.environ)
         stage(args.source, fetch=args.fetch)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'{error}\n')
