@@ -291,6 +291,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _draftScope = _currentDraftScope;
       return;
     }
+    if (!changedCloudScope && _draftScope == _currentDraftScope) return;
     _locationChanged();
     if (controller.selectedDeviceId == kCloudDeviceId && changedCloudScope) {
       _composer.text = _locationDrafts[_currentDraftScope] ?? cloud.draft.text;
@@ -443,7 +444,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (oldWidget.pluginRegistry != widget.pluginRegistry) {
       _syncPluginContexts();
     }
-    if (oldWidget.catalog != widget.catalog) unawaited(_loadCloud());
+    if (oldWidget.catalog != widget.catalog && _cloudAgent == null) {
+      unawaited(_loadCloud());
+    }
   }
 
   @override
@@ -519,7 +522,15 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _desktopBindAttempts = 0;
       return;
     }
-    unawaited(_loadCloud());
+    // Token renewal is not navigation. Reloading the current task disables
+    // its editor and discards the active IME composition and selection.
+    if (becameSignedIn ||
+        accountChanged ||
+        firstResolvedState ||
+        _cloudAgent == null ||
+        _cloudAgent!.status == 401) {
+      unawaited(_loadCloud());
+    }
     if (becameSignedIn || accountChanged) {
       unawaited(_restoreSavedDesktop(identity.subject, !firstResolvedState));
     }
