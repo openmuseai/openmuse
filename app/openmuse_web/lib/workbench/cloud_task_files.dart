@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:genoffice_pptx_flutter/genoffice_pptx_flutter.dart';
 import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'task_save_stub.dart' if (dart.library.js_interop) 'task_save_web.dart';
+
+// The startup font only covers UI translations. Share one same-origin load
+// across slide previews, but allow retry after a transient network failure.
+const _documentFamily = 'OpenMuse Document Han';
+Future<void>? _documentFont;
+
+Future<void> _loadDocumentFont() async {
+  try {
+    final loader = FontLoader(_documentFamily)
+      ..addFont(rootBundle.load('assets/fonts/NotoSansCJKsc-Regular.otf'));
+    await loader.load();
+  } catch (_) {
+    _documentFont = null;
+    rethrow;
+  }
+}
 
 Future<void> saveTaskFile(
   BuildContext context,
@@ -52,12 +69,18 @@ Future<void> showTaskFile(
   final document = file.name.toLowerCase().endsWith('.docx');
   if (!slides && !document) return saveTaskFile(context, agent, file);
   final Future<Widget> preview = slides
-      ? agent
-            .downloadArtifact(file)
-            .then(
-              (data) =>
-                  GenOfficePptxViewer(bytes: data.bytes, title: file.name),
-            )
+      ? (
+          agent.downloadArtifact(file),
+          _documentFont ??= _loadDocumentFont(),
+        ).wait.then(
+          (result) => DefaultTextStyle.merge(
+            style: const TextStyle(fontFamilyFallback: [_documentFamily]),
+            child: GenOfficePptxViewer(
+              bytes: result.$1.bytes,
+              title: file.name,
+            ),
+          ),
+        )
       : agent
             .preview(file.ref)
             .then(
