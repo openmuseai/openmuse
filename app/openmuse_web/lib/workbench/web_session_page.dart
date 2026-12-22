@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart'
+    show CloudTaskRouting;
 import 'package:flutter/material.dart';
 import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
@@ -360,21 +362,7 @@ final class _WebSessionPageState extends State<WebSessionPage> {
             icon: const Icon(Icons.auto_awesome_outlined),
             label: Text(stringsOf(context).commonCloudChooseDevice()),
           ),
-        if (_documents case final documents?) ...[
-          TextButton.icon(
-            key: const ValueKey('web-open-local-pdf'),
-            onPressed: () => _openLocalPdf(documents),
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: const Text('PDF'),
-          ),
-          ...documents.cloud.buildWorkspaceActions(context),
-        ] else
-          TextButton.icon(
-            key: const ValueKey('web-cloud-documents-load'),
-            onPressed: _openingDocuments ? null : _openDocuments,
-            icon: const Icon(Icons.description_outlined),
-            label: Text(_documentError != null ? '重试协作文档' : '协作文档'),
-          ),
+        ..._documentActions(context),
       ],
       navigationBuilder: (context, tree) => Material(
         type: MaterialType.transparency,
@@ -437,6 +425,71 @@ final class _WebSessionPageState extends State<WebSessionPage> {
     );
   }
 
+  List<Widget> _documentActions(BuildContext context) => [
+    if (_documents case final documents?) ...[
+      TextButton.icon(
+        key: const ValueKey('web-open-local-pdf'),
+        onPressed: () => _openLocalPdf(documents),
+        icon: const Icon(Icons.picture_as_pdf_outlined),
+        label: const Text('PDF'),
+      ),
+      if (remoteAgentEnabled)
+        _workspaceActions(documents)
+      else
+        ...documents.cloud.buildWorkspaceActions(context),
+    ] else
+      TextButton.icon(
+        key: const ValueKey('web-cloud-documents-load'),
+        onPressed: _openingDocuments ? null : _openDocuments,
+        icon: const Icon(Icons.description_outlined),
+        label: Text(_documentError != null ? '重试协作文档' : '协作文档'),
+      ),
+  ];
+
+  Widget _workspaceActions(BrowserCloudDocuments documents) => CloudTaskRouting(
+    connect: _openCloudWorkspace,
+    child: Builder(
+      builder: (context) =>
+          Wrap(children: documents.cloud.buildWorkspaceActions(context)),
+    ),
+  );
+
+  void _selectCloud() {
+    _rememberDesktop();
+    _desktopAgent?.activate(false);
+    _selectionDevice = 'cloud';
+    _connectEpoch++;
+    setState(() => _cloudSelected = true);
+  }
+
+  void _openCloudWorkspace(String workspace) {
+    final cloud = _cloudAgent;
+    if (!mounted ||
+        cloud == null ||
+        !widget.authentication.snapshot.isAuthenticated) {
+      return;
+    }
+    // The shared document catalog can include read-only workspaces.
+    final busy = cloud.loading || cloud.sending;
+    if (busy || !cloud.workspaces.any((item) => item.id == workspace)) {
+      final strings = stringsOf(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            busy
+                ? strings.commonCloudBusy()
+                : strings.cloudSharedWorkspacesUnavailable(),
+          ),
+        ),
+      );
+      return;
+    }
+    _selectCloud();
+    if (cloud.selectedWorkspace != workspace) {
+      unawaited(cloud.selectTask(null, workspace: workspace));
+    }
+  }
+
   void _openRemoteAgent() => unawaited(_chooseDevice());
 
   Future<void> _chooseDevice() async {
@@ -474,11 +527,7 @@ final class _WebSessionPageState extends State<WebSessionPage> {
     );
     if (choice == null || !mounted) return;
     if (choice == 'cloud') {
-      _rememberDesktop();
-      _desktopAgent?.activate(false);
-      _selectionDevice = 'cloud';
-      _connectEpoch++;
-      setState(() => _cloudSelected = true);
+      _selectCloud();
       return;
     }
     final device = _desktops!.firstWhere((device) => device.ref == choice);
@@ -614,6 +663,7 @@ final class _WebSessionPageState extends State<WebSessionPage> {
             ],
           ),
         ),
+        if (_cloudSelected) Wrap(children: _documentActions(context)),
         if (!_cloudSelected) ...[
           const Divider(height: 1),
           Expanded(child: tree),
