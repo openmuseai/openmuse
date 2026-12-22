@@ -1113,7 +1113,9 @@ Future<Widget> bootOpenMuseHost({
       ? null
       : DesktopOutboundRelay(
           attachUri: relayOrigin.replace(scheme: 'wss', path: '/attach'),
-          accessToken: () => authenticationController.accessToken(),
+          accessToken: () async => readyAccount.value == null
+              ? null
+              : authenticationController.accessToken(),
           deviceId: desktopDeviceId,
           localGateway: () => pairedGateway.origin,
           publicOrigin: relayOrigin,
@@ -1239,6 +1241,7 @@ Future<Widget> bootOpenMuseHost({
   }
   readyAccount.addListener(() {
     pairedGateway.revokeGrants();
+    relay?.accountChanged();
     for (final app in remoteApps) {
       unawaited(app.closeSession());
     }
