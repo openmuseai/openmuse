@@ -1238,6 +1238,7 @@ Future<Widget> bootOpenMuseHost({
     };
   }
   readyAccount.addListener(() {
+    pairedGateway.revokeGrants();
     for (final app in remoteApps) {
       unawaited(app.closeSession());
     }

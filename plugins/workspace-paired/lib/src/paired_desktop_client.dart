@@ -33,6 +33,7 @@ final class PairedDesktopClient {
   final Duration requestTimeout;
   final Duration connectionBudget;
   final HttpClient _client;
+  bool _closed = false;
 
   Future<PairedDesktopConnection> pair({
     required String pairingCode,
@@ -88,6 +89,7 @@ final class PairedDesktopClient {
           rethrow;
         }
       }
+      if (_closed) throw const PairedDesktopFailure('DISCONNECTED', '');
       await trace.measure(
         'pair.retry_wait',
         (_) => Future<void>.delayed(Duration(seconds: delaySeconds)),
@@ -111,6 +113,7 @@ final class PairedDesktopClient {
     required String workspaceRef,
   }) async {
     return trace.measure('pair.${ConnectionTrace.route(path)}', (span) async {
+      if (_closed) throw const PairedDesktopFailure('DISCONNECTED', '');
       _validateOrigin();
       final token = await span.child.measure(
         'mobile.access_token',
@@ -168,7 +171,11 @@ final class PairedDesktopClient {
     });
   }
 
-  void close() => _client.close(force: true);
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _client.close(force: true);
+  }
 
   Never _pairTimeout() => throw const PairedDesktopFailure(
     'PAIR_TIMEOUT',

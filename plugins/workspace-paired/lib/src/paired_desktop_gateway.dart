@@ -293,6 +293,8 @@ final class PairedDesktopGateway {
   final PairedResourceDispatcher? resources;
   final String? _fixedPairingCode;
   final Random _random = Random.secure();
+  int _generation = 0;
+  final Set<void Function()> _closeTransports = {};
   final Map<String, _DesktopGrant> _grants = {};
   final Map<String, PairedPluginInteraction> _interactions = {};
   String? _activeMobileGrantRef;
@@ -399,16 +401,42 @@ final class PairedDesktopGateway {
     _changed();
   }
 
-  Future<void> stop() async {
-    final server = _server;
-    _server = null;
+  /// Invalidate capabilities even when the same account signs back in.
+  void revokeGrants() {
+    _generation++;
     _grants.clear();
+    _activeMobilePromptAt = null;
     _interactions.clear();
     _activeMobileGrantRef = null;
     _pairingCode = null;
     _pairingExpiresAtMs = null;
-    await server?.close(force: true);
+    for (final close in _closeTransports.toList()) {
+      close();
+    }
+    _closeTransports.clear();
     _changed();
+  }
+
+  bool _isActive(_DesktopGrant grant) =>
+      identical(_grants[grant.grantRef], grant) &&
+      currentAccountRef() == grant.accountRef &&
+      grant.expiresAtMs > DateTime.now().millisecondsSinceEpoch;
+
+  void _checkGrant(_DesktopGrant grant) {
+    if (!_isActive(grant)) {
+      throw const _GatewayFailure(
+        HttpStatus.unauthorized,
+        'GRANT_REQUIRED',
+        'Desktop 登录或授权已变化。',
+      );
+    }
+  }
+
+  Future<void> stop() async {
+    final server = _server;
+    _server = null;
+    revokeGrants();
+    await server?.close(force: true);
   }
 
   Future<void> _serve(HttpServer server) async {
@@ -519,6 +547,7 @@ final class PairedDesktopGateway {
     HttpRequest request, {
     required bool requirePairingCode,
   }) async {
+    final generation = _generation;
     final authorization = request.headers.value(
       HttpHeaders.authorizationHeader,
     );
@@ -591,17 +620,34 @@ final class PairedDesktopGateway {
       'desktop.auth_validate',
       (_) => validateToken(authorization.substring(7)),
     );
-    if (mobileAccountRef != desktopAccountRef) {
-      throw const _GatewayFailure(
-        HttpStatus.forbidden,
-        'ACCOUNT_MISMATCH',
-        'Mobile 与 Desktop 必须登录同一个账号。',
-      );
+    void checkAccount() {
+      if (generation != _generation ||
+          currentAccountRef() != desktopAccountRef ||
+          mobileAccountRef != desktopAccountRef) {
+        throw const _GatewayFailure(
+          HttpStatus.forbidden,
+          'ACCOUNT_MISMATCH',
+          'Mobile 与 Desktop 必须登录同一个账号。',
+        );
+      }
     }
+
+    checkAccount();
     final upstream = await trace.measure(
       'desktop.dsh_ready',
       (_) => dshEndpoint(),
     );
+    checkAccount();
+    if (requirePairingCode &&
+        (code != _pairingCode ||
+            DateTime.now().millisecondsSinceEpoch >=
+                (_pairingExpiresAtMs ?? 0))) {
+      throw const _GatewayFailure(
+        HttpStatus.forbidden,
+        'PAIRING_CODE_DENIED',
+        '配对码无效或已过期。',
+      );
+    }
     if (!_isLoopbackHttp(upstream)) {
       throw const _GatewayFailure(
         HttpStatus.badGateway,
@@ -690,6 +736,7 @@ final class PairedDesktopGateway {
       });
       return;
     }
+    _checkGrant(grant);
     final result = await dispatcher(
       PairedResourceRequest(
         body: body,
@@ -699,6 +746,7 @@ final class PairedDesktopGateway {
         expiresAtMs: grant.expiresAtMs,
       ),
     );
+    _checkGrant(grant);
     _json(request.response, HttpStatus.ok, result);
   }
 
@@ -751,6 +799,7 @@ final class PairedDesktopGateway {
         '远程工作台请求无效。',
       );
     }
+    _checkGrant(grant);
     final result = await dispatcher(
       RemoteSurfaceDispatch(
         operation: decoded['operation'] as String,
@@ -760,6 +809,7 @@ final class PairedDesktopGateway {
         workspaceRef: grant.workspaceRef,
       ),
     );
+    _checkGrant(grant);
     _json(request.response, HttpStatus.ok, result);
   }
 
@@ -826,6 +876,7 @@ final class PairedDesktopGateway {
         'Invalid App identity',
       );
     }
+    _checkGrant(grant);
     final result = await dispatcher(
       PairedResourceRequest(
         body: Map<String, Object?>.from(body),
@@ -835,20 +886,13 @@ final class PairedDesktopGateway {
         expiresAtMs: grant.expiresAtMs,
       ),
     );
-    if (_grantFromCookie(request.cookies) != grant ||
-        currentAccountRef() != grant.accountRef ||
-        grant.expiresAtMs <= DateTime.now().millisecondsSinceEpoch)
-      throw const _GatewayFailure(
-        HttpStatus.unauthorized,
-        'GRANT_REQUIRED',
-        'Paired Desktop grant expired',
-      );
     if (utf8.encode(jsonEncode(result)).length > 12 * 1024 * 1024)
       throw const _GatewayFailure(
         HttpStatus.requestEntityTooLarge,
         'APP_RESULT_TOO_LARGE',
         'App result too large',
       );
+    _checkGrant(grant);
     _json(request.response, HttpStatus.ok, result);
   }
 
@@ -921,19 +965,7 @@ final class PairedDesktopGateway {
         '插件市场请求无效。',
       );
     }
-    void checkGrant() {
-      if (_grantFromCookie(request.cookies) != grant ||
-          grant.expiresAtMs <= DateTime.now().millisecondsSinceEpoch ||
-          currentAccountRef() != grant.accountRef) {
-        throw const _GatewayFailure(
-          HttpStatus.unauthorized,
-          'GRANT_REQUIRED',
-          'Desktop 登录或授权已变化。',
-        );
-      }
-    }
-
-    checkGrant();
+    _checkGrant(grant);
     final Map<String, Object?> result;
     try {
       result = await dispatcher(
@@ -947,12 +979,12 @@ final class PairedDesktopGateway {
         ),
       );
     } catch (error) {
-      checkGrant();
+      _checkGrant(grant);
       if (error is! PairedPluginMarketFailure) rethrow;
       final code = error.toString();
       throw _GatewayFailure(HttpStatus.conflict, code, code);
     }
-    checkGrant();
+    _checkGrant(grant);
     _json(request.response, HttpStatus.ok, result);
   }
 
@@ -1024,6 +1056,7 @@ final class PairedDesktopGateway {
       );
     }
     try {
+      _checkGrant(grant);
       final result = await dispatcher(
         PairedScheduledTaskRequest(
           operation: operation,
@@ -1034,6 +1067,7 @@ final class PairedDesktopGateway {
           dueAt: dueAt,
         ),
       );
+      _checkGrant(grant);
       _json(request.response, HttpStatus.ok, result);
     } on FormatException {
       throw const _GatewayFailure(
@@ -1090,6 +1124,7 @@ final class PairedDesktopGateway {
                   (body['name'] as String).length > 4096)) ||
           (body['nodeRef'] != null && body['nodeRef'] is! String))
         throw const FormatException();
+      _checkGrant(grant);
       final result = await writer(
         WorkspaceMirrorAction(
           operation: body['operation'] as String,
@@ -1099,6 +1134,7 @@ final class PairedDesktopGateway {
           name: body['name'] as String?,
         ),
       );
+      _checkGrant(grant);
       _json(request.response, 200, result);
     } on FormatException {
       throw const _GatewayFailure(
@@ -1157,6 +1193,7 @@ final class PairedDesktopGateway {
       );
     }
     try {
+      _checkGrant(grant);
       final result = await reader(
         WorkspaceMirrorQuery(
           operation: operation!,
@@ -1170,6 +1207,7 @@ final class PairedDesktopGateway {
           limit: limit,
         ),
       );
+      _checkGrant(grant);
       _json(request.response, HttpStatus.ok, result);
     } on FormatException {
       throw const _GatewayFailure(
@@ -1210,6 +1248,7 @@ final class PairedDesktopGateway {
       );
     }
     try {
+      _checkGrant(grant);
       final resource = await reader(
         WorkspaceMirrorResourceQuery(
           accountRef: grant.accountRef,
@@ -1218,6 +1257,7 @@ final class PairedDesktopGateway {
           resourceRef: resourceRef!,
         ),
       );
+      _checkGrant(grant);
       request.response
         ..statusCode = HttpStatus.ok
         ..headers.contentType = ContentType.parse(resource.mediaType)
@@ -1256,6 +1296,7 @@ final class PairedDesktopGateway {
       return;
     }
     final status = await interaction.readStatus();
+    _checkGrant(grant);
     final state = status['state'];
     final safeState =
         state is String &&
@@ -1353,6 +1394,7 @@ final class PairedDesktopGateway {
         '远程媒体范围无效。',
       );
     }
+    _checkGrant(grant);
     final slice = await reader(
       RemoteMediaQuery(
         handle: handle,
@@ -1364,6 +1406,7 @@ final class PairedDesktopGateway {
         endInclusive: range.endInclusive,
       ),
     );
+    _checkGrant(grant);
     if (slice is RemoteMediaSliceDenied) {
       throw const _GatewayFailure(
         HttpStatus.notFound,
@@ -1445,8 +1488,11 @@ final class PairedDesktopGateway {
     var complete = false;
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
+    void cancel() => client.close(force: true);
+    _closeTransports.add(cancel);
     try {
       final outbound = await client.openUrl(request.method, upstreamUri);
+      _checkGrant(grant);
       span.mark('connected');
       // DSH's bootstrap URL answers with a one-time 303 + auth cookie. The
       // browser, not this stateless proxy client, must follow that redirect so
@@ -1469,14 +1515,22 @@ final class PairedDesktopGateway {
           }
           return bytes..addAll(chunk);
         });
+        _checkGrant(grant);
         outbound.add(body);
         _activeMobileGrantRef = grant.grantRef;
         _activeMobilePromptAt = DateTime.now();
         _interactions.remove(grant.grantRef);
       } else if (request.method != 'GET' && request.method != 'HEAD') {
-        await outbound.addStream(request);
+        await outbound.addStream(
+          request.map((chunk) {
+            _checkGrant(grant);
+            return chunk;
+          }),
+        );
       }
+      _checkGrant(grant);
       final upstreamResponse = await outbound.close();
+      _checkGrant(grant);
       span.mark('headers', status: upstreamResponse.statusCode);
       request.response.statusCode = upstreamResponse.statusCode;
       // Dart otherwise holds the first 8KB until the upstream ends or the
@@ -1519,6 +1573,7 @@ final class PairedDesktopGateway {
         eventStream: eventStream,
         source: upstreamResponse,
       )) {
+        if (!_isActive(grant)) break;
         if (bytes == 0) span.mark('first_chunk', bytes: chunk.length);
         bytes += chunk.length;
         request.response.add(chunk);
@@ -1528,6 +1583,7 @@ final class PairedDesktopGateway {
       span.mark('body', bytes: bytes);
       complete = true;
     } finally {
+      _closeTransports.remove(cancel);
       span.end(ok: complete);
       client.close(force: true);
     }
@@ -1539,28 +1595,49 @@ final class PairedDesktopGateway {
     Uri upstreamUri,
   ) async {
     final incoming = await WebSocketTransformer.upgrade(request);
-    final outgoing = await WebSocket.connect(
-      upstreamUri.replace(scheme: 'ws').toString(),
-      headers: {
-        'origin': grant.upstream.origin,
-        if (_upstreamCookie(request.cookies).isNotEmpty)
-          HttpHeaders.cookieHeader: _upstreamCookie(request.cookies),
-      },
-    );
+    if (!_isActive(grant)) {
+      await incoming.close();
+      return;
+    }
+    final WebSocket outgoing;
+    try {
+      outgoing = await WebSocket.connect(
+        upstreamUri.replace(scheme: 'ws').toString(),
+        headers: {
+          'origin': grant.upstream.origin,
+          if (_upstreamCookie(request.cookies).isNotEmpty)
+            HttpHeaders.cookieHeader: _upstreamCookie(request.cookies),
+        },
+      );
+    } catch (_) {
+      await incoming.close();
+      return;
+    }
     var closed = false;
     Future<void> closeBoth() async {
       if (closed) return;
       closed = true;
+      _closeTransports.remove(closeBoth);
       await Future.wait([incoming.close(), outgoing.close()]);
     }
 
+    if (!_isActive(grant)) return closeBoth();
+    _closeTransports.add(closeBoth);
+    void forward(WebSocket peer, dynamic message) {
+      if (closed || !_isActive(grant)) {
+        unawaited(closeBoth());
+        return;
+      }
+      peer.add(message);
+    }
+
     incoming.listen(
-      outgoing.add,
+      (message) => forward(outgoing, message),
       onDone: closeBoth,
       onError: (_) => closeBoth(),
     );
     outgoing.listen(
-      incoming.add,
+      (message) => forward(incoming, message),
       onDone: closeBoth,
       onError: (_) => closeBoth(),
     );
