@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:openmuse_speech_input/openmuse_speech_input.dart';
 
+import 'src/speech_model_download.dart';
+
 /// One reviewed model, pinned to its upstream revision and file digests.
 /// Downloads are staged and verified before replacing known model files.
 final class SpeechModelManager extends ChangeNotifier {
@@ -72,22 +74,15 @@ final class SpeechModelManager extends ChangeNotifier {
               'huggingface.co',
               '/csukuangfj/${model.modelId}/resolve/$revision/${entry.key}',
             );
-        final request = await http
-            .getUrl(uri)
-            .timeout(const Duration(seconds: 25));
-        final response = await request.close().timeout(
-          const Duration(seconds: 30),
-        );
-        if (response.statusCode != 200) {
-          throw HttpException('HTTP ${response.statusCode}');
-        }
+        final chunks = SpeechModelDownload(
+          http,
+          () => _cancelled,
+        ).read(uri, entry.value.$1, ranges: downloadOrigin != null);
         final output = File('${staging.path}/${entry.key}');
         final sink = output.openWrite();
         var size = 0;
         try {
-          await for (final chunk in response.timeout(
-            const Duration(seconds: 30),
-          )) {
+          await for (final chunk in chunks) {
             if (_cancelled) throw const _DownloadCancelled();
             size += chunk.length;
             if (size > entry.value.$1) {
