@@ -4,6 +4,8 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_resource_center/openmuse_resource_center.dart';
 import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart';
 import 'package:openmuse_smart_document_plugins/browser.dart';
+import 'package:openmuse_remote_agent/openmuse_remote_agent.dart'
+    show remoteAgentEnabled;
 
 typedef BrowserCloudDocumentsOpener =
     Future<BrowserCloudDocuments> Function({
@@ -39,6 +41,7 @@ final class BrowserCloudDocuments {
     }
     late final AppFlowyDocumentWorkspace documents;
     final cloud = OpenMuseCloudWorkspacePlugin(
+      loadSessionPresence: !remoteAgentEnabled,
       authentication: authentication,
       cloudOrigin: origin,
       deviceId: 'web-smart-document-$subject',
