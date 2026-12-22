@@ -2,17 +2,25 @@ import 'package:flutter/services.dart';
 import 'package:openmuse_mobile_plugin_market/openmuse_mobile_plugin_market.dart';
 
 /// Installed application composition, independent of any remote catalog.
-const bundledMcpPackagePins = {
-  'io.openmuse/genoffice-pptx@0.9.7':
-      '6ad77f3f678adc30782f58b4001ee277a79cd111d3b56d420a31459850ea75da',
-};
-const bundledSlidesAsset = 'assets/bundled/slides-0.9.7.mcpb';
+const _updatedSlides = bool.fromEnvironment('OPENMUSE_SLIDES_098');
+const bundledMcpPackagePins = _updatedSlides
+    ? {
+        'io.openmuse/genoffice-pptx@0.9.8':
+            '659506c88748c81acde16e0752c390402460dd444546fe9b095e327d8ba59373',
+      }
+    : {
+        'io.openmuse/genoffice-pptx@0.9.7':
+            '6ad77f3f678adc30782f58b4001ee277a79cd111d3b56d420a31459850ea75da',
+      };
+const bundledSlidesAsset = !_updatedSlides
+    ? 'assets/bundled/slides-0.9.7.mcpb'
+    : 'assets/bundled/slides-0.9.8.mcpb';
 final bundledSlidesEntry = RemoteMcpEntry.fromRecord({
   'server': {
     'name': 'io.openmuse/genoffice-pptx',
     'title': 'Slides',
     'description': 'Presentations',
-    'version': '0.9.7',
+    'version': _updatedSlides ? '0.9.8' : '0.9.7',
     'packages': [
       {
         'registryType': 'mcpb',

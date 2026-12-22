@@ -39,18 +39,25 @@ final class OpenMusePdfComponent extends ChangeNotifier
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {
+      const fontRoot = 'packages/pdf_rebuild_flutter/assets/fonts/';
+      final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final hasTrueType = assets.listAssets().contains(
+        '${fontRoot}NotoSansSC.ttf',
+      );
       if (!_fontLicenseRegistered) {
         LicenseRegistry.addLicense(() async* {
           const fonts = 'packages/pdf_rebuild_flutter/assets/fonts/';
           yield LicenseEntryWithLineBreaks(
-            ['Noto Sans CJK SC'],
+            [hasTrueType ? 'Noto Sans SC' : 'Noto Sans CJK SC'],
             '${await rootBundle.loadString('${fonts}NOTICE.txt')}\n${await rootBundle.loadString('${fonts}OFL.txt')}',
           );
         });
         _fontLicenseRegistered = true;
       }
       final font = await rootBundle.load(
-        'packages/pdf_rebuild_flutter/assets/fonts/NotoSansCJKsc-Regular.otf',
+        hasTrueType
+            ? '${fontRoot}NotoSansSC.ttf'
+            : '${fontRoot}NotoSansCJKsc-Regular.otf',
       );
       if (!registerPdfFallbackFont(Uint8List.sublistView(font))) {
         throw StateError(

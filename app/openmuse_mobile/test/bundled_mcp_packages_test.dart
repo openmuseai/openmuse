@@ -53,6 +53,61 @@ void main() {
   });
   tearDown(() => support.delete(recursive: true));
 
+  if (const bool.fromEnvironment('OPENMUSE_SLIDES_098')) {
+    test(
+      'upgrading the existing offline Slides installation selects only the shipped editor',
+      () async {
+        final network = _NoNetwork();
+        await HttpOverrides.runWithHttpOverrides(() async {
+          const version = '0.9.7';
+          const digest =
+              '6ad77f3f678adc30782f58b4001ee277a79cd111d3b56d420a31459850ea75da';
+          const asset = 'assets/bundled/slides-$version.mcpb';
+          final previous = RemoteMcpEntry.fromRecord({
+            'server': {
+              'name': bundledSlidesEntry.name,
+              'version': version,
+              'packages': [
+                {
+                  'registryType': 'mcpb',
+                  'identifier': 'asset:/$asset',
+                  'fileSha256': digest,
+                },
+              ],
+            },
+          });
+          final legacy = RemoteMcpMarket(
+            market.origin,
+            market.receiptFile,
+            allowedPackages: {'${previous.name}@$version': digest},
+          );
+          await legacy.install(
+            previous,
+            bundledArtifact: await File(asset).readAsBytes(),
+          );
+          expect(legacy.hasOfflineUi(previous), isTrue);
+          expect(await market.installedEntries(), isEmpty);
+          for (var i = 0; i < 2; i++) {
+            final current = RemoteMcpMarket(
+              market.origin,
+              market.receiptFile,
+              allowedPackages: bundledMcpPackagePins,
+            );
+            await installBundledMcpPackages(current, assets: assets);
+            final active = (await current.installedEntries()).single;
+            expect(active.version, bundledSlidesEntry.version);
+            expect(active.packageSha256, bundledSlidesEntry.packageSha256);
+            expect(
+              await current.mcpAppDocument(active),
+              contains('Content-Security-Policy'),
+            );
+          }
+          expect(assets.loads, 1);
+          expect(network.requests, 0);
+        }, network);
+      },
+    );
+  }
   test(
     'exact bundled presentation installs, survives restart and repairs offline with zero network',
     () async {

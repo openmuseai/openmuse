@@ -26,7 +26,7 @@ done
 }
 if [[ -z "$market" ]]; then
   market=us
-  if [[ "$version" == 1.0.3 ]]; then market=appstore; fi
+  if [[ "$version" == 1.0.3 || "$version" == 1.0.4 ]]; then market=appstore; fi
 fi
 [[ "$market" == us || "$market" == cn || "$market" == appstore ]] || { echo 'Use --market us, cn or appstore (CN and US).' >&2; exit 2; }
 deployment_profile=global-us
@@ -35,8 +35,9 @@ cd "$repo_root"
 python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 closure_args=()
 if [[ "$version" == 1.0.3 ]]; then closure_args+=(--profile mobile-1.0.3); fi
+if [[ "$version" == 1.0.4 ]]; then closure_args+=(--mobile-104 ios); fi
 guide_args=()
-if [[ "$version" == 1.0.3 ]]; then guide_args+=(--profile smart-document); fi
+if [[ "$version" == 1.0.3 || "$version" == 1.0.4 ]]; then guide_args+=(--profile smart-document); fi
 python3 "$repo_root/scripts/release/verify-welcome-guide.py" "${guide_args[@]}"
 dirty=false
 if [[ -n "$(git status --porcelain)" ]]; then dirty=true; fi
@@ -68,6 +69,9 @@ python3 "$repo_root/scripts/release/verify-runtime-input.py" "${runtime_validati
 # A formal 1.0.3 candidate must not inherit cached files from a previous package.
 if [[ "$version" == 1.0.3 ]]; then
   (cd app/openmuse_mobile && flutter clean && flutter pub get)
+elif [[ "$version" == 1.0.4 ]]; then
+  python3 "$repo_root/scripts/ci/stage_mobile_plugins.py" "${OPENMUSE_SLIDES_BUNDLE:?Missing reviewed Slides package}"
+  (cd app/openmuse_mobile && flutter clean && flutter pub get --enforce-lockfile)
 fi
 python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$repo_root/app/openmuse_mobile/.dart_tool/package_config.json" "${closure_args[@]}"
 security cms -D -i "$profile" >"$tmp/profile.plist"
@@ -81,6 +85,7 @@ assert profile['Entitlements']['application-identifier'] == f'{sys.argv[3]}.com.
 assert 'ProvisionedDevices' not in profile, 'Development or ad hoc profile is not an App Store profile'
 PY
 
+export RUSTC_WRAPPER="$repo_root/scripts/release/rustc-portable.sh"
 OPENMUSE_PAIRED_PLATFORMS=ios "$repo_root/scripts/build_paired_relay_mobile_artifacts.sh"
 (cd app/openmuse_mobile && flutter analyze)
 if [[ "$skip_tests" != true ]]; then
@@ -102,7 +107,7 @@ cat >"$tmp/export-options.plist" <<PLIST
 </dict></plist>
 PLIST
 
-(cd app/openmuse_mobile && flutter build ipa --release --target lib/main.dart \
+(cd app/openmuse_mobile && python3 "$repo_root/scripts/release/flutter_release.py" ipa --release --target lib/main.dart \
   --build-name "$version" --build-number "$build_number" \
   "--dart-define=OPENMUSE_DISTRIBUTION_CHANNEL=ios-store" \
   "--dart-define-from-file=$tmp/runtime-defines.json" \

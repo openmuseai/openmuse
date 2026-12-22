@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify the sibling PDF SDK and stage only the platform runtime files."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -14,8 +15,11 @@ def require(condition, reason):
         raise SystemExit('Invalid PDF product: ' + reason)
 
 
-def verify():
-    pin = json.loads((ROOT / 'config/pdf-product.json').read_bytes())
+def verify(mobile104=False):
+    if mobile104:
+        pin = json.loads((ROOT / 'config/release/mobile-1.0.4-plugins.json').read_bytes())['pdf']
+    else:
+        pin = json.loads((ROOT / 'config/pdf-product.json').read_bytes())
     commit = subprocess.check_output(['git', '-C', str(SDK), 'rev-parse', 'HEAD'], text=True).strip()
     require(commit == pin['commit'], 'unexpected revision')
     manifest = SDK / 'manifest.json'
@@ -40,7 +44,9 @@ def verify():
 
 
 def main():
-    files = verify()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mobile-104', action='store_true')
+    files = verify(parser.parse_args().mobile_104)
     for name, digest in files.items():
         if not name.startswith('platform/'):
             continue

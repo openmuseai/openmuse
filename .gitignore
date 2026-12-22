@@ -195,3 +195,6 @@ id_rsa.pub
 /app/openmuse_web/web/ksp_product.mjs
 /app/openmuse_web/web/ksp_product.wasm
 /app/openmuse_web/web/ksp_product_bridge.mjs
+
+# Locally staged Slides package, verified before use
+/app/openmuse_mobile/assets/bundled/slides-0.9.8.mcpb

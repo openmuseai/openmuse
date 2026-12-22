@@ -7,13 +7,17 @@ import argparse
 import hashlib
 import json
 import io
+import os
 import zlib
 from pathlib import Path
 import re
 import runpy
 import subprocess
 import struct
+import tempfile
+import plistlib
 import zipfile
+from urllib.parse import unquote, urljoin, urlparse
 
 FORBIDDEN = re.compile(r'word_core|openmuse_office_(?:docx|viewers)|pdfium|pdfrx|gridcraft|spreadsheet_engine|pdf_rebuild|word_render|word_editor|siyuan|genoffice|ioffice|kspfreetext|cn[/._]wps', re.I)
 FORBIDDEN_PACKAGES = {'openmuse_office_docx', 'openmuse_office_viewers', 'word_editor', 'word_render', 'pdf_rebuild_flutter', 'pdfium_dart', 'pdfium_flutter', 'pdfrx', 'spreadsheet_editor', 'openmuse_siyuan_client', 'openmuse_siyuan_plugin'}
@@ -36,6 +40,9 @@ FORBIDDEN_PERMISSIONS = {
 # Scan payloads as well as names: Flutter notices, DEX, AOT strings and nested
 # offline bundles can retain an excluded implementation under a neutral name.
 CONTENT = re.compile(FORBIDDEN.pattern.encode('ascii'), re.I)
+BUILD_PATH = re.compile(
+    rb'(?:/(?:Users)/[^/\0]+/|/private/var/folders/|/home/[^/\0]+/(?:\.cargo|\.pub-cache|work|build)/'
+    rb'|[a-z]:[\\/]Users[\\/][^\\/\0]+[\\/])', re.I)
 MAX_EXPANDED = 512 * 1024 * 1024
 
 
@@ -57,10 +64,9 @@ def load_profile(name):
     return value
 
 
-def pdf_profile(platform):
-    # Only the Android alpha and unsigned iOS beta use this SDK composition.
+def pdf_profile(platform, mobile104=False):
     prepare = Path(__file__).resolve().parents[1] / 'ci/prepare-pdf-product.py'
-    files = runpy.run_path(str(prepare))['verify']()
+    files = runpy.run_path(str(prepare))['verify'](mobile104)
     android = platform == 'android'
     assets = 'assets/' if android else 'Frameworks/App.framework/'
     prefix = assets + 'flutter_assets/packages/pdf_rebuild_flutter/'
@@ -77,6 +83,93 @@ def pdf_profile(platform):
                               'NOTICES.Z!/expanded', 'FontManifest.json']} |
                             ({'lib/arm64-v8a/libapp.so'} if android else
                              {'Frameworks/App.framework/App'}))
+
+
+def mobile104_profile(platform, path):
+    root = Path(__file__).resolve().parents[2]
+    info = json.loads((root / 'config/release/mobile-1.0.4-plugins.json').read_text())['pptx']
+    if info['version'] != '0.9.8' or not re.fullmatch('[a-f0-9]{64}', info['sha256']):
+        raise ValueError('Invalid Slides pin')
+    profile = pdf_profile(platform, mobile104=True)
+    prefix = {'ios': {'.ipa': 'Payload/Runner.app/'}, 'android': {'.aab': 'base/'}}[platform].get(path.suffix, '')
+    assets = 'assets/' if platform == 'android' else 'Frameworks/App.framework/'
+    slides = prefix + assets + 'flutter_assets/assets/bundled/slides-0.9.8.mcpb'
+    profile.update(pdfFiles={prefix + k: v for k, v in profile['pdfFiles'].items()},
+                   pdfMetadata={prefix + k for k in profile['pdfMetadata']},
+                   sdkRoot=(root.parent / 'pdf-product/sdk').resolve(),
+                   allowedHostIdentifiers=['io.openmuse/genoffice-pptx'],
+                   allowedLiteralsInPinnedArtifacts=['aiOfficeTabs'],
+                   bundledArtifacts={slides: info['sha256']}, exactPaths=True)
+    if platform == 'ios':
+        profile['signedPdf'] = {
+            prefix + 'Frameworks/' + lib: profile['sdkRoot'] / 'platform/ios-device' / lib
+            for lib in ('libpdfium.dylib', 'libksp_product.dylib')}
+        profile['resources'] = {
+            prefix + '_CodeSignature/CodeResources': prefix,
+            prefix + assets + '_CodeSignature/CodeResources': prefix + assets}
+    return profile
+
+
+def matches_signed_sdk(data, source, digest):
+    # Compare only scratch copies. The store job independently verifies the
+    # original app signature, distribution identity and provisioning profile.
+    original = source.read_bytes()
+    if hashlib.sha256(original).hexdigest() != digest:
+        return False
+    with tempfile.TemporaryDirectory() as directory:
+        copies = [Path(directory) / name for name in ('signed', 'input')]
+        for file, payload in zip(copies, (data, original)):
+            file.write_bytes(payload)
+        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', copies[0]], check=True)
+        for file in copies:
+            subprocess.run(['/usr/bin/codesign', '--remove-signature', file], check=True)
+            subprocess.run(['/usr/bin/codesign', '-s', '-', '--identifier',
+                            'mobile-sdk.' + source.name, file], check=True)
+        return copies[0].read_bytes() == copies[1].read_bytes()
+
+
+def resource_identifiers(data, profile, prefix):
+    # Ignore only known resource keys in Apple's signed resource index.
+    resources = plistlib.loads(data)
+    for group in ('files', 'files2'):
+        files = resources.get(group, {})
+        for key in list(files):
+            if prefix + key in profile['pdfFiles']:
+                # Keep the value in scope for content inspection.
+                files['pinned-' + hashlib.sha256(key.encode()).hexdigest()] = files.pop(key)
+    return forbidden_matches(plistlib.dumps(resources), profile)
+
+
+def artifact_match(name, suffix, profile):
+    return name == suffix or (not profile.get('exactPaths') and name.endswith('/' + suffix))
+
+
+def check_packages(path, profile):
+    packages = json.loads(path.read_text())['packages']
+    if profile and 'sdkRoot' in profile:
+        root = profile['sdkRoot']
+        # The two path dependencies are covered by the SDK manifest. The
+        # hosted engine is resolved by pub with the enforced mobile lock.
+        cache = Path(os.environ.get('PUB_CACHE', Path.home() / '.pub-cache'))
+        engine = 'pdfrx_engine-0.4.7'
+        checksum = cache / 'hosted-hashes/pub.dev' / (engine + '.sha256')
+        if checksum.read_text().strip() != '4399846809a75aed03881d8b8a19e5e70addd4b46b22fd94a0effd8859258f07':
+            raise ValueError('Unverified PDF engine pin')
+        roots = {'pdf_rebuild_flutter': root,
+                 'pdfium_dart': root / 'third_party/pdfium_dart',
+                 'pdfrx': root / 'third_party/pdfrx',
+                 'pdfrx_engine': cache.resolve() / 'hosted/pub.dev' / engine}
+        for name, expected in roots.items():
+            sdk = [p for p in packages if p['name'] == name]
+            if len(sdk) != 1:
+                raise ValueError('Missing or duplicate PDF SDK package: ' + name)
+            uri = urlparse(urljoin(path.resolve().as_uri(), sdk[0]['rootUri']))
+            if (uri.scheme != 'file' or uri.netloc or uri.query or uri.fragment or
+                    Path(unquote(uri.path)).resolve() != expected or not expected.is_dir() or
+                    sdk[0].get('packageUri', 'lib/') != 'lib/'):
+                raise ValueError('Unverified PDF package root: ' + name)
+            packages.remove(sdk[0])
+    return sorted(p['name'] for p in packages if p['name'] in FORBIDDEN_PACKAGES or FORBIDDEN.search(p['name']))
 
 
 def invalid_name(name, profile):
@@ -106,9 +199,11 @@ def inspect_payload(name, data, depth=0, budget=None, profile=None, approved_bun
     if budget[0] < 0 or depth > 5:
         raise ValueError('Payload inspection budget exceeded: ' + name)
     bad = []
+    if BUILD_PATH.search(data) or (b'\0' in data and BUILD_PATH.search(data.replace(b'\0', b''))):
+        bad.append(name + ': local build path')
     if profile:
         for suffix, digest in profile['bundledArtifacts'].items():
-            if name == suffix or name.endswith('/' + suffix):
+            if artifact_match(name, suffix, profile):
                 if hashlib.sha256(data).hexdigest() != digest:
                     return [name + ': reviewed bundled artifact SHA-256 mismatch']
                 approved_bundle = True
@@ -117,11 +212,15 @@ def inspect_payload(name, data, depth=0, budget=None, profile=None, approved_bun
         digest = profile['pdfFiles'].get(name)
         if digest:
             if hashlib.sha256(data).hexdigest() != digest:
-                return [name + ': PDF product SHA-256 mismatch']
-            return []
+                source = profile.get('signedPdf', {}).get(name)
+                if source is None or not matches_signed_sdk(data, source, digest):
+                    return [name + ': PDF product SHA-256 mismatch']
+            return bad
         if invalid_name(name, profile):
             bad.append(name)
     matches = forbidden_matches(data, profile, approved_bundle)
+    if profile and name in profile.get('resources', {}):
+        matches = resource_identifiers(data, profile, profile['resources'][name])
     if profile and name in profile.get('pdfMetadata', ()):
         # Flutter includes package identifiers in AOT, manifests and notices.
         matches = [m for m in matches if m not in {'pdf_rebuild', 'pdfrx', 'pdfium', 'kspfreetext'}]
@@ -153,8 +252,7 @@ def inspect_payload(name, data, depth=0, budget=None, profile=None, approved_bun
 def verify(path, profile=None):
     artifact_names = None
     if path.name == 'package_config.json':
-        names = {p['name'] for p in json.loads(path.read_text())['packages']}
-        bad = sorted(name for name in names if name in FORBIDDEN_PACKAGES or FORBIDDEN.search(name))
+        bad = check_packages(path, profile)
     elif path.is_dir():
         artifact_names = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file()]
         bad = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file() and invalid_name(str(p.relative_to(path)), profile)]
@@ -209,7 +307,7 @@ def verify(path, profile=None):
             if artifact_names.count(name) != 1:
                 bad.append('Missing or duplicate PDF product file: ' + name)
         for suffix in profile['bundledArtifacts']:
-            if sum(name == suffix or name.endswith('/' + suffix) for name in artifact_names) != 1:
+            if sum(artifact_match(name, suffix, profile) for name in artifact_names) != 1:
                 bad.append('Missing or duplicate reviewed bundled artifact: ' + suffix)
     if bad:
         raise SystemExit('Excluded implementations or identifiers in mobile release:\n' + '\n'.join(bad))
@@ -222,5 +320,10 @@ if __name__ == '__main__':
     composition = parser.add_mutually_exclusive_group()
     composition.add_argument('--pdf-product', choices=['android', 'ios'])
     composition.add_argument('--profile', choices=['mobile-1.0.3'])
+    composition.add_argument('--mobile-104', choices=['android', 'ios'])
     args = parser.parse_args()
-    verify(args.artifact, pdf_profile(args.pdf_product) if args.pdf_product else load_profile(args.profile))
+    if args.mobile_104:
+        profile = mobile104_profile(args.mobile_104, args.artifact)
+    else:
+        profile = pdf_profile(args.pdf_product) if args.pdf_product else load_profile(args.profile)
+    verify(args.artifact, profile)

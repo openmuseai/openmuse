@@ -63,8 +63,9 @@ cd "$repo_root"
 python3 "$repo_root/scripts/ci/prepare-smart-document.py" --fetch
 closure_args=()
 if [[ "$version" == 1.0.3 ]]; then closure_args+=(--profile mobile-1.0.3); fi
+if [[ "$version" == 1.0.4 ]]; then closure_args+=(--mobile-104 android); fi
 guide_args=()
-if [[ "$version" == 1.0.3 ]]; then guide_args+=(--profile smart-document); fi
+if [[ "$version" == 1.0.3 || "$version" == 1.0.4 ]]; then guide_args+=(--profile smart-document); fi
 python3 "$repo_root/scripts/release/verify-welcome-guide.py" "${guide_args[@]}"
 dirty=false
 if [[ -n "$(git status --porcelain)" ]]; then dirty=true; fi
@@ -77,7 +78,11 @@ fi
 # A formal 1.0.3 candidate must not inherit cached files from a previous package.
 if [[ "$version" == 1.0.3 ]]; then
   (cd app/openmuse_mobile && flutter clean && flutter pub get)
+elif [[ "$version" == 1.0.4 ]]; then
+  python3 "$repo_root/scripts/ci/stage_mobile_plugins.py" "${OPENMUSE_SLIDES_BUNDLE:?Missing reviewed Slides package}"
+  (cd app/openmuse_mobile && flutter clean && flutter pub get --enforce-lockfile)
 fi
+export RUSTC_WRAPPER="$repo_root/scripts/release/rustc-portable.sh"
 OPENMUSE_PAIRED_PLATFORMS=android "$repo_root/scripts/build_paired_relay_mobile_artifacts.sh"
 
 (cd app/openmuse_mobile && flutter analyze)
@@ -106,7 +111,7 @@ python3 "$repo_root/scripts/release/verify-runtime-input.py" "${runtime_validati
 python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$repo_root/app/openmuse_mobile/.dart_tool/package_config.json" "${closure_args[@]}"
 
 (cd app/openmuse_mobile && "$repo_root/scripts/filing/with-android-release-signing.sh" \
-  flutter build "$kind" --release --target lib/main.dart --target-platform android-arm64 \
+  python3 "$repo_root/scripts/release/flutter_release.py" "$kind" --release --target lib/main.dart --target-platform android-arm64 \
   --build-name "$version" --build-number "$build_number" \
   "--dart-define=OPENMUSE_DISTRIBUTION_CHANNEL=android-$lane" \
   "--dart-define-from-file=$runtime_tmp/runtime-defines.json")
