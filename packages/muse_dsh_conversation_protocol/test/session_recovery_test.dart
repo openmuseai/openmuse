@@ -5,6 +5,54 @@ import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.da
 import 'package:test/test.dart';
 
 void main() {
+  test('a late 401 cannot clear a renewed session cookie', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final client = DshNativeGatewayClient(
+      origin: Uri.parse('http://127.0.0.1:${server.port}'),
+      bootstrapPath: '/bootstrap',
+      allowInsecureLoopback: true,
+    );
+    addTearDown(() => server.close(force: true));
+    addTearDown(client.close);
+    final pending = Completer<HttpRequest>();
+    var bootstraps = 0;
+    var reads = 0;
+    var preservedOtherCookie = false;
+    server.listen((request) async {
+      final response = request.response;
+      if (request.uri.path == '/bootstrap') {
+        bootstraps++;
+        response.cookies.add(Cookie('session', 'renewed'));
+      } else if (++reads == 1) {
+        pending.complete(request);
+        return;
+      } else if (request.cookies.any(
+        (c) => c.name == 'session' && c.value == 'renewed',
+      )) {
+        preservedOtherCookie = request.cookies.any(
+          (c) => c.name == 'locale' && c.value == 'en',
+        );
+        response.write('{"items":[]}');
+      } else {
+        response.statusCode = HttpStatus.unauthorized;
+      }
+      await response.close();
+    });
+
+    final delayed = client.listWorkspaces();
+    final stale = (await pending.future).response;
+    expect(await client.listSessions(), isEmpty);
+    stale.statusCode = HttpStatus.unauthorized;
+    stale.cookies.add(Cookie('session', '')..maxAge = 0);
+    stale.cookies.add(Cookie('locale', 'en'));
+    await stale.close();
+    expect(await delayed, isEmpty);
+    expect(await client.listSessions(), isEmpty);
+    expect(bootstraps, 1);
+    expect(reads, 5);
+    expect(preservedOtherCookie, isTrue);
+  });
+
   test('a restarted host renews cookies once for concurrent reads', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var generation = 1, bootstraps = 0;

@@ -8,7 +8,9 @@ final class DshNativeHttp {
     _client.idleTimeout = const Duration(minutes: 2);
   }
   final HttpClient _client;
-  final Map<String, Cookie> _cookies = {};
+  final _cookies = <String, ({int requestId, Cookie cookie})>{};
+  int _nextRequestId = 0;
+
   Future<DshHttpResponse> send(
     String method,
     Uri url, {
@@ -20,11 +22,16 @@ final class DshNativeHttp {
     final request = await _client.openUrl(method, url).timeout(timeout);
     request.followRedirects = false;
     headers.forEach(request.headers.set);
-    request.cookies.addAll(_cookies.values);
+    final requestId = _nextRequestId++;
+    request.cookies.addAll(_cookies.values.map((entry) => entry.cookie));
     if (body != null) request.add(body);
     final response = await request.close().timeout(timeout);
     for (final cookie in response.cookies) {
-      _cookies[cookie.name] = cookie;
+      // A delayed response (including a 401 that clears a cookie) must not
+      // overwrite a newer bootstrap. Other cookie names remain independent.
+      final current = _cookies[cookie.name];
+      if (current != null && current.requestId > requestId) continue;
+      _cookies[cookie.name] = (requestId: requestId, cookie: cookie);
     }
     final values = <String, String>{};
     response.headers.forEach((k, v) => values[k] = v.join(','));
