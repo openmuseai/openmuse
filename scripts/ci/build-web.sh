@@ -128,6 +128,8 @@ step 'Flutter web host'
 )
 
 out='app/openmuse_web/build/web'
+step 'package document font'
+python3 scripts/ci/package-web-document-font.py
 step 'verify'
 for required in index.html dsh-pane.js dsh-pane.css dsh-pane-loader.js; do
   [[ -f "$out/$required" ]] || { echo "missing $required under $out" >&2; exit 1; }
