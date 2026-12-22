@@ -129,6 +129,60 @@ void main() {
       await domain(plugin.deactivate);
     },
   );
+  test(
+    'revocation during store open prevents row and realtime access',
+    () async {
+      final lifetime = ResourceSessionLifetime();
+      final opening = Completer<void>();
+      final resume = Completer<void>();
+      var callbacks = 0;
+      final plugin = OpenMuseDatasetPlugin(
+        core: NativeDatasetCore(),
+        storeFactory: (_) async {
+          opening.complete();
+          await resume.future;
+          return fixture.Memory();
+        },
+        rowCreationFor: (_) {
+          callbacks++;
+          return null;
+        },
+        realtimeFactory: (_, _) async {
+          callbacks++;
+          return null;
+        },
+      );
+      final seed = await plugin.createResource('dataset.database', {});
+      final base = fixture.session(seed.bytes);
+      final session = ResourceEditorSession(
+        opened: base.opened,
+        lifetime: lifetime,
+        allowEditing: true,
+        commitContent: base.commitContent,
+        onOpened: (_) {},
+        onChanged: (_) {},
+      );
+      base.dispose();
+      addTearDown(session.dispose);
+      addTearDown(plugin.deactivate);
+      final pending = plugin.acquireResourceSession(session);
+      await opening.future;
+      lifetime.invalidate();
+      resume.complete();
+      await expectLater(
+        pending,
+        throwsA(
+          isA<ResourceFailure>().having(
+            (error) => error.code,
+            'code',
+            'RESOURCE_SESSION_CLOSED',
+          ),
+        ),
+      );
+      expect(callbacks, 0);
+    },
+  );
+
   testWidgets(
     'ended account keeps the same database surface without invoking expired metadata or action ports',
     (t) async {
@@ -199,6 +253,7 @@ void main() {
       expect(t.state(find.byType(DatasetSurface)), same(initial));
       final surface = t.widget<DatasetSurface>(find.byType(DatasetSurface));
       expect(surface.viewId, expectedView);
+      expect(surface.allowRecordNavigation, isFalse);
       expect(surface.allowEditing, isFalse);
       expect(surface.allowRowCreation, isFalse);
       expect(surface.controller.canRead, isFalse);

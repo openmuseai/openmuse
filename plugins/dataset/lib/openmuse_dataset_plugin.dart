@@ -190,6 +190,13 @@ final class OpenMuseDatasetPlugin
   Future<DatasetController> openController(
     ResourceEditorSession session,
   ) async {
+    void checkAuthority() {
+      if (!session.isActive) {
+        throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
+      }
+    }
+
+    checkAuthority();
     final key = session.ownershipScope;
     if (_controllers.containsKey(key) || !_opening.add(key))
       throw const ResourceFailure('RESOURCE_ALREADY_OPEN');
@@ -199,20 +206,26 @@ final class OpenMuseDatasetPlugin
       final factory = historical
           ? null
           : collaborationFactory?.call(session.record);
+      final store = historical
+          ? _SnapshotMemory()
+          : await storeFactory(session);
+      checkAuthority();
       final c = await DatasetController.open(
         core: core,
         objectId: bundle['objectId'] as String,
         initialBundle: bundle,
-        store: historical ? _SnapshotMemory() : await storeFactory(session),
+        store: store,
         providerFactory: factory,
         editable: session.allowEditing && !historical,
         createRemote: factory != null && session.allowEditing && !historical,
         rowCreation: historical ? null : rowCreationFor?.call(session.record),
       );
       try {
+        checkAuthority();
         if (!historical && ownerAssetFactory != null) {
           final source = await ownerAssetFactory!(session, c);
           if (source != null) _assets[key] = source;
+          checkAuthority();
         }
         if (!historical && realtimeFactory != null) {
           final realtime = await realtimeFactory!(session, c);
@@ -222,7 +235,9 @@ final class OpenMuseDatasetPlugin
               throw const ResourceFailure('REALTIME_CONTROLLER_MISMATCH');
             }
             _realtime[key] = realtime;
+            checkAuthority();
             await realtime.start();
+            checkAuthority();
           }
         }
       } on Object {
@@ -421,12 +436,12 @@ final class _SnapshotMemory implements SnapshotStore {
 }
 
 class _DatasetResourceView extends StatefulWidget {
-  const _DatasetResourceView({
+  _DatasetResourceView({
     required this.plugin,
     required this.session,
     this.target,
     this.policy,
-  });
+  }) : super(key: ObjectKey(session));
   final OpenMuseDatasetPlugin plugin;
   final ResourceEditorSession session;
   final ResourceEmbedTarget? target;
@@ -447,6 +462,8 @@ class _DatasetResourceViewState extends State<_DatasetResourceView> {
   @override
   void initState() {
     super.initState();
+    // Authority can end without a checkpoint or a change of editor session.
+    widget.session.lifetime?.addListener(_changed);
     unawaited(_start());
   }
 
@@ -473,13 +490,6 @@ class _DatasetResourceViewState extends State<_DatasetResourceView> {
       final acquired = await widget.plugin.acquireResourceSession(
         widget.session,
       );
-      if (!widget.session.opened.fromSnapshot &&
-          (widget.policy?.allowLive ?? true)) {
-        recordDocuments = widget.plugin.recordDocumentFactory?.call(
-          widget.session,
-          acquired.controller,
-        );
-      }
       if (target != null &&
           (target.surface != 'dataset.grid' ||
               target.selector.length != 2 ||
@@ -496,6 +506,18 @@ class _DatasetResourceViewState extends State<_DatasetResourceView> {
         await acquired.close();
         if (mounted) throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
         return;
+      }
+      try {
+        if (!widget.session.opened.fromSnapshot &&
+            (widget.policy?.allowLive ?? true)) {
+          recordDocuments = widget.plugin.recordDocumentFactory?.call(
+            widget.session,
+            acquired.controller,
+          );
+        }
+      } catch (_) {
+        await acquired.close();
+        rethrow;
       }
       lease = acquired;
       c = acquired.controller;
@@ -525,6 +547,7 @@ class _DatasetResourceViewState extends State<_DatasetResourceView> {
 
   @override
   void dispose() {
+    widget.session.lifetime?.removeListener(_changed);
     final adapter = checkpoint, acquired = lease;
     adapter?.removeListener(_changed);
     if (acquired != null)
@@ -570,17 +593,22 @@ class _DatasetResourceViewState extends State<_DatasetResourceView> {
               ),
             Expanded(
               child: DatasetRecordDocumentScope(
-                port: recordDocuments,
+                port: _canUseResourcePorts ? recordDocuments : null,
                 child: DatasetAssetScope(
-                  source: widget.plugin._assets[widget.session.ownershipScope],
+                  source: _canUseResourcePorts
+                      ? widget.plugin._assets[widget.session.ownershipScope]
+                      : null,
                   child: DatasetSurface(
-                    allowRecordNavigation: !widget.session.opened.fromSnapshot,
+                    allowRecordNavigation:
+                        _canUseResourcePorts &&
+                        !widget.session.opened.fromSnapshot,
                     controller: c!,
                     title: widget.session.record.name,
                     linkCapabilities: DatasetLinkCapabilities(
                       open: _openLink,
                       isActive: () => mounted && _canUseResourcePorts,
                       isEditable: () =>
+                          _canUseResourcePorts &&
                           widget.session.allowEditing &&
                           !widget.session.opened.fromSnapshot &&
                           (widget.policy?.allowEditing ?? true),
@@ -607,7 +635,7 @@ class _DatasetResourceViewState extends State<_DatasetResourceView> {
                     embedded: widget.target != null,
                     viewId: resourceViewId,
                     allowEditing:
-                        widget.session.isPresentationActive &&
+                        _canUseResourcePorts &&
                         widget.session.allowEditing &&
                         !widget.session.opened.fromSnapshot &&
                         (widget.policy?.allowEditing ?? true),
