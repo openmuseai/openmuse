@@ -1,0 +1,66 @@
+"""Remove build-only iOS metadata from a staged Runner before final signing."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+
+def symbols(image):
+    return sorted(subprocess.check_output(['xcrun', 'nm', '-gUj', image]).splitlines())
+
+
+def remove_debug_records(image):
+    # Preserve native FFI exports, including symbols looked up by name at runtime.
+    if not image.is_file() or image.is_symlink():
+        raise ValueError('Expected a regular embedded executable')
+    records = subprocess.check_output(['xcrun', 'nm', '-ap', image])
+    if b' OSO ' not in records:
+        return False
+    before = symbols(image)
+    subprocess.run(['xcrun', 'strip', '-S', image], check=True)
+    if symbols(image) != before:
+        raise ValueError('Native exports changed during symbol stripping')
+    return True
+
+
+def prepare(env):
+    if (env.get('CONFIGURATION') != 'Release' or env.get('PLATFORM_NAME') != 'iphoneos'
+            or env.get('FLUTTER_BUILD_NAME') != '1.0.4'):
+        return
+    root = Path(env['TARGET_BUILD_DIR']).resolve()
+    app = root / env['WRAPPER_NAME']
+    libs = app / 'Frameworks'
+    if (app.parent != root or app.suffix != '.app' or libs.resolve() != libs
+            or not (libs / 'Flutter.framework').is_dir()):
+        raise ValueError('Expected an embedded Flutter device application')
+    signer = env.get('EXPANDED_CODE_SIGN_IDENTITY')
+    sign = env.get('CODE_SIGNING_ALLOWED') != 'NO'
+    if sign and not signer:
+        raise ValueError('Missing framework signing identity')
+    frameworks = sorted(libs.glob('*.framework'))
+    if any(f.is_symlink() or not f.is_dir() for f in frameworks):
+        raise ValueError('Unexpected linked framework')
+    runner = app / env['EXECUTABLE_NAME']
+    if runner.parent != app:
+        raise ValueError('Invalid application executable')
+    for framework in frameworks:
+        changed = False
+        if framework.name == 'Flutter.framework':
+            for name in ('Headers', 'Modules'):
+                folder = framework / name
+                if folder.is_symlink():
+                    raise ValueError('Unexpected linked SDK metadata')
+                if folder.is_dir():
+                    shutil.rmtree(folder)
+                    changed = True
+        changed |= remove_debug_records(framework / framework.stem)
+        if sign and changed:
+            subprocess.run(['codesign', '--force', '--sign', signer,
+                            '--timestamp=none', framework], check=True)
+            subprocess.run(['codesign', '--verify', '--strict', framework], check=True)
+    # Xcode signs the enclosing application after this final embed phase.
+    remove_debug_records(runner)
+
+
+if __name__ == '__main__':
+    prepare(os.environ)
