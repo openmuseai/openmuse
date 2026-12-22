@@ -71,7 +71,11 @@ final class RemoteAgentEndpoint {
           .send(request)
           .timeout(
             Duration(
-              seconds: method == 'POST' && path == '$_api/leases' ? 90 : 40,
+              seconds: switch ((method, path)) {
+                ('POST', '$_api/leases') => 90,
+                ('POST', final path) when path.endsWith('/prompt') => 8,
+                _ => 40,
+              },
             ),
           );
       if (response.statusCode == 401 && !refresh) {
@@ -497,6 +501,106 @@ final class RemoteAgentController extends ChangeNotifier {
     }
   }
 
+  // Do not reuse a half-open catalog connection for a billable upload.
+  // A response timeout is ambiguous, even if the proxy returns 408.
+  Future<void> _postPrompt(String lease, String text) async {
+    final upload = http.Client();
+    try {
+      await _api.json(upload, 'POST', '/leases/$lease/prompt', {'text': text});
+    } finally {
+      upload.close();
+    }
+  }
+
+  // Reconcile with the authenticated journal. Never post a second prompt.
+  Future<void> _reconcilePrompt(String lease, int epoch) async {
+    final task = _task;
+    if (task == null) return;
+    try {
+      final data = await _api
+          .json(_client, 'GET', '/tasks/$task')
+          .timeout(const Duration(seconds: 3));
+      if (!mounted ||
+          epoch != _epoch ||
+          _task != task ||
+          _lease != lease ||
+          data['id'] != task ||
+          data['workspaceId'] != _selected ||
+          data['activeLeaseRef'] != lease)
+        return;
+      for (final event
+          in (data['events'] as List).cast<Map<String, dynamic>>()) {
+        if (_epoch != epoch || _lease != lease) break;
+        final seq = event['seq'] as int;
+        if (seq <= _cursor) continue;
+        _cursor = seq;
+        _event(event);
+      }
+    } on Object {
+      // The existing lease stream can still confirm a late delivery.
+    }
+  }
+
+  // Only retry allocation, and only after observing the previous task retire.
+  // Never DELETE a lease on navigation: another client may be using it.
+  Future<Map<String, dynamic>> _allocate(
+    Map<String, Object?> body,
+    int approval,
+  ) async {
+    try {
+      return await _api.json(_client, 'POST', '/leases', body);
+    } on _Failure catch (conflict) {
+      final old = _detached;
+      if (conflict.status != 409 ||
+          conflict.code != 'ACCOUNT_LEASE_LIMIT' ||
+          old == null ||
+          old.workspace != _selected ||
+          old.task == _task)
+        rethrow;
+      bool current() =>
+          mounted &&
+          approval == _approvalEpoch &&
+          _task == body['taskId'] &&
+          _selected == old.workspace &&
+          _detached == old;
+      for (final delay in [0, 300, 700, 1500, 2500, 3000]) {
+        if (delay != 0)
+          await Future<void>.delayed(Duration(milliseconds: delay));
+        if (!current()) throw conflict;
+        Map<String, dynamic> previous;
+        try {
+          previous = await _api
+              .json(_client, 'GET', '/tasks/${old.task}')
+              .timeout(const Duration(seconds: 2));
+        } on Object {
+          throw conflict;
+        }
+        if (!current() ||
+            previous['id'] != old.task ||
+            previous['workspaceId'] != old.workspace ||
+            previous['events'] is! List)
+          throw conflict;
+        final active = previous['activeLeaseRef'];
+        final events = (previous['events'] as List)
+            .cast<Map<String, dynamic>>();
+        if (_turnInProgress(events)) throw conflict;
+        if (active == null) {
+          // JSON omits undefined activeLeaseRef on the gateway. Wait for the
+          // journal to record retirement before treating that as a free slot.
+          if (previous['active'] == true) throw conflict;
+          if (events.isEmpty || events.last['method'] != 'lease.closed')
+            continue;
+          _detached = null;
+          return _api.json(_client, 'POST', '/leases', body);
+        }
+        if (active != old.lease) throw conflict;
+      }
+      throw conflict;
+    }
+  }
+
+  ({String task, String workspace, String lease})? _detached;
+
   Future<bool> _send({
     bool retryExpiredLease = true,
     String? clientRequestId,
@@ -565,7 +669,7 @@ final class RemoteAgentController extends ChangeNotifier {
         if (approvalEpoch != _approvalEpoch ||
             !identical(approvedQuote, _managedQuote))
           return false;
-        final value = await _api.json(_client, 'POST', '/leases', {
+        final value = await _allocate({
           'workspaceId': workspace,
           'recipient': recipient,
           'taskId': _task,
@@ -582,7 +686,8 @@ final class RemoteAgentController extends ChangeNotifier {
               ])
                 if (quote.containsKey(field)) field: quote[field],
             },
-        });
+        }, approvalEpoch);
+        _detached = null;
         lease = value['leaseRef'] as String;
         if (!mounted) {
           unawaited(_release(lease));
@@ -615,9 +720,7 @@ final class RemoteAgentController extends ChangeNotifier {
         );
       }
       attemptedLease = active;
-      await _api.json(_client, 'POST', '/leases/$active/prompt', {
-        'text': text,
-      });
+      await _postPrompt(active, text);
       accepted = true;
       _local = null;
       if (!mounted) return true;
@@ -650,8 +753,23 @@ final class RemoteAgentController extends ChangeNotifier {
       if (!mounted) return false;
       // A matching stream echo is authoritative even if the POST timed out.
       // Never release the composer or replay a journalled prompt on error.
-      if (presentation?.confirmed == true) return true;
       final status = error is _Failure ? error.status : 0;
+      if (inlineReplies &&
+          attemptedLease != null &&
+          attemptedLease == _lease &&
+          (status == 408 || status == 0 || status >= 500) &&
+          presentation?.confirmed != true) {
+        await _reconcilePrompt(attemptedLease, _epoch);
+        if (!mounted) return false;
+      }
+      if (presentation?.confirmed == true) {
+        if (_lease == attemptedLease &&
+            attemptedLease != null &&
+            _eventsClient == null) {
+          unawaited(_watch(attemptedLease, ++_epoch));
+        }
+        return true;
+      }
       if (!accepted &&
           status == 409 &&
           !(error is _Failure && error.code == 'ACCOUNT_LEASE_LIMIT') &&
@@ -907,6 +1025,9 @@ final class RemoteAgentController extends ChangeNotifier {
     final scope = _task ?? 'draft.${_selected ?? ''}';
     _drafts[scope] = _input.text;
     try {
+      if (_lease != null && _task != null && _selected != null) {
+        _detached = (task: _task!, workspace: _selected!, lease: _lease!);
+      }
       // Navigation only detaches the observer; it never cancels accepted work.
       _epoch++;
       _eventsClient?.close();

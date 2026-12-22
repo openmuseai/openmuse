@@ -108,10 +108,25 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Earlier cloud reply'), findsOneWidget);
-      await tester.enterText(
-        find.byKey(const ValueKey('wb-composer')),
-        'Keep my mobile draft',
+      final composer = find.byKey(const ValueKey('wb-composer'));
+      await tester.showKeyboard(composer);
+      final editing = TextEditingValue(
+        text: '${'a' * 4100}ni',
+        selection: const TextSelection.collapsed(offset: 4102),
+        composing: const TextRange(start: 4100, end: 4102),
       );
+      tester.testTextInput.updateEditingValue(editing);
+      await tester.pump();
+      final beforeRefresh = taskReads;
+      auth.refreshSession();
+      await tester.pumpAndSettle();
+      final field = tester.widget<EditableText>(
+        find.descendant(of: composer, matching: find.byType(EditableText)),
+      );
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(field.controller.value, editing);
+      expect(taskReads, beforeRefresh);
+      await tester.enterText(composer, 'Keep my mobile draft');
       await tester.tap(find.byKey(const ValueKey('wb-tab-我的')));
       await tester.pumpAndSettle();
       final hiddenReads = taskReads;
@@ -1032,6 +1047,8 @@ final class _MemoryValues implements SecureValueStore {
 
 final class _SignedInAuth extends ChangeNotifier
     implements OpenMuseAuthenticationController {
+  void refreshSession() => notifyListeners();
+
   @override
   OpenMuseAuthenticationSnapshot get snapshot =>
       const OpenMuseAuthenticationSnapshot(

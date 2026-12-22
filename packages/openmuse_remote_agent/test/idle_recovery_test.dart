@@ -20,6 +20,81 @@ Future<void> settle() async {
 }
 
 void main() {
+  for (final committed in [true, false]) {
+    test(
+      '408 checks matching journal, never repeats POST (committed=$committed)',
+      () async {
+        final server = _Server(expireOnWatch: false)
+          ..retired = true
+          ..pauseEvents = true
+          ..lostAck = true
+          ..committed = committed;
+        await http.runWithClient(() async {
+          final c = controller(inline: true);
+          await c.load();
+          final before = server.taskReads;
+          expect(await c.send('test', approve: (_) async => true), committed);
+          expect(server.promptCount, 1);
+          expect(server.taskReads, greaterThanOrEqualTo(before + 2));
+          expect(server.delivered, committed ? ['test'] : isEmpty);
+          expect(c.hasInlineFailure, !committed);
+          c.dispose();
+        }, server.client);
+      },
+    );
+  }
+  for (final state in ['retired', 'replaced', 'running']) {
+    test(
+      '409 waits for journalled closure before allocating (old task $state)',
+      () async {
+        final server = _Server(expireOnWatch: false)..handoff = state;
+        await http.runWithClient(() async {
+          final c = controller(inline: true);
+          await c.load();
+          await c.selectTask(null);
+          final canAllocate = state == 'retired';
+          expect(await c.send('new', approve: (_) async => true), canAllocate);
+          expect(server.attempts, canAllocate ? 2 : 1);
+          expect(server.delivered, canAllocate ? ['new'] : isEmpty);
+          expect(server.handoffReads, canAllocate ? 3 : 1);
+          expect(server.deletedLeases, 0);
+          c.dispose();
+        }, server.client);
+      },
+    );
+  }
+
+  test(
+    'idle retirement keeps the view, selection and composing range',
+    () async {
+      final server = _Server(expireOnWatch: false)
+        ..pauseEvents = true
+        ..externalLease = true;
+      await http.runWithClient(() async {
+        final c = controller(inline: true);
+        await c.load();
+        await server.replacementSubscribed.future;
+        final view = c.viewContext;
+        final draft = TextEditingValue(
+          text: 'x' * 6500,
+          selection: const TextSelection.collapsed(offset: 4100),
+          composing: const TextRange(start: 4099, end: 4101),
+        );
+        c.draft.value = draft;
+        server.pausedStream!.add(
+          utf8.encode(
+            'data: {"seq":5,"method":"lease.closed","params":{}}\n\n',
+          ),
+        );
+        await settle();
+        expect(c.runtimeRetired, true);
+        expect(c.viewContext, view);
+        expect(c.draft.value, draft);
+        c.dispose();
+      }, server.client);
+    },
+  );
+
   testWidgets('an occupied account explains why a new task must wait', (
     tester,
   ) async {
@@ -670,6 +745,10 @@ class _Server {
   bool externalLease = false, externalCompleted = false;
   final replacementSubscribed = Completer<void>();
   String? replacementWatchCursor;
+  String? handoff;
+  int handoffReads = 0;
+  bool lostAck = false, committed = false;
+  int promptCount = 0, attempts = 0;
   int taskReads = 0;
   int createdLeases = 0,
       createdTasks = 0,
@@ -740,9 +819,41 @@ class _Server {
     }
     if (path == '/tasks' && request.method == 'POST') {
       createdTasks++;
+      if (handoff != null) return json({'id': 'task-2'});
       throw StateError('Renewal must retain the existing task');
     }
+    if (path == '/tasks/task-2')
+      return json({
+        ...task,
+        'id': 'task-2',
+        'activeLeaseRef': null,
+        'events': [],
+      });
     if (path == '/tasks/task-1') {
+      if (handoff != null && attempts > 0) {
+        handoffReads++;
+        if (handoff == 'replaced')
+          return json({...task, 'activeLeaseRef': 'other'});
+        if (handoff == 'running') {
+          return json({
+            ...task,
+            'events': [
+              {
+                'seq': 3,
+                'method': 'user.text',
+                'params': {'text': 'working'},
+              },
+            ],
+          });
+        }
+        if (handoffReads == 1) return json(task);
+        retired = handoffReads >= 3;
+        return json(
+          {...task}
+            ..remove('activeLeaseRef')
+            ..remove('active'),
+        );
+      }
       taskReads++;
       await taskGate?.future;
       if (retired && denyTaskAfterExpiry)
@@ -770,6 +881,11 @@ class _Server {
       return json(task);
     }
     if (path == '/leases' && request.method == 'POST') {
+      attempts++;
+      if (handoff != null) {
+        if (attempts == 1) return json({'error': 'ACCOUNT_LEASE_LIMIT'}, 409);
+        return json({'leaseRef': 'next'});
+      }
       expectSync(
         jsonDecode((request as http.Request).body)['taskId'],
         'task-1',
@@ -792,6 +908,11 @@ class _Server {
       return json({'released': true});
     }
     if (path.endsWith('/prompt')) {
+      promptCount++;
+      if (lostAck) {
+        if (committed) delivered.add('test');
+        return json({}, 408);
+      }
       if (path.contains('lease-1') || rejectReplacement) {
         retired = true;
         rejectedPrompts++;
