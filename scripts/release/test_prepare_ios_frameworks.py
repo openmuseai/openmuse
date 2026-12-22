@@ -1,0 +1,56 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import prepare_ios_frameworks as ios
+
+
+class StagingTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.app = self.root / 'Runner.app'
+        self.flutter = self.app / 'Frameworks/Flutter.framework'
+        self.headers = self.flutter / 'Headers'
+        self.headers.mkdir(parents=True)
+        (self.flutter / 'Modules').mkdir()
+        (self.flutter / 'PrivacyInfo.xcprivacy').touch()
+        (self.flutter / 'Flutter').touch()
+        (self.app / 'Runner').touch()
+        self.env = dict(PLATFORM_NAME='iphoneos', CONFIGURATION='Release',
+                        FLUTTER_BUILD_NAME='1.0.4', TARGET_BUILD_DIR=str(self.root),
+                        EXECUTABLE_NAME='Runner', WRAPPER_NAME='Runner.app',
+                        EXPANDED_CODE_SIGN_IDENTITY='test')
+
+    def test_release_framework_metadata_only(self):
+        with patch.object(ios, 'remove_debug_records', return_value=False), \
+                patch.object(ios.subprocess, 'run') as sign:
+            ios.prepare(self.env)
+            self.assertEqual(sign.call_count, 2)
+            self.assertEqual(sign.call_args_list[0].args[0][-1], self.flutter)
+        self.assertFalse(self.headers.exists())
+        self.assertFalse((self.flutter / 'Modules').exists())
+        self.assertTrue((self.flutter / 'PrivacyInfo.xcprivacy').exists())
+
+    def test_not_a_release_device(self):
+        for overrides in [dict(PLATFORM_NAME='iphonesimulator'), dict(CONFIGURATION='Debug'),
+                          dict(FLUTTER_BUILD_NAME='1.0.3')]:
+            ios.prepare({**self.env, **overrides})
+        self.assertTrue(self.headers.exists())
+
+    def test_symlink_and_absent_signer(self):
+        with self.assertRaises(ValueError):
+            ios.prepare({**self.env, 'EXPANDED_CODE_SIGN_IDENTITY': ''})
+        self.headers.rmdir()
+        self.headers.symlink_to(self.root)
+        with self.assertRaises(ValueError):
+            ios.prepare(self.env)
+        self.assertTrue((self.app / 'Runner').exists())
+
+    def test_ffi_exports_must_match(self):
+        with patch.object(ios.subprocess, 'check_output', return_value=b' OSO '), \
+                patch.object(ios, 'symbols', side_effect=[[b'one'], []]), \
+                patch.object(ios.subprocess, 'run'), self.assertRaises(ValueError):
+            ios.remove_debug_records(self.app / 'Runner')

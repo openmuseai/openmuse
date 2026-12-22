@@ -218,6 +218,7 @@
 				73CFB9BDC480665CBC640995 /* Embed PDF Product */,
 				84D2674F80587E0CB749C387 /* [CP] Embed Pods Frameworks */,
 				8CD6DC0A8D4E681F2C013802 /* [CP] Copy Pods Resources */,
+				9D25492664CA394BA1CC229A /* Prepare release frameworks */,
 			);
 			buildRules = (
 			);
@@ -427,6 +428,18 @@
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
 			showEnvVarsInLog = 0;
+		};
+		9D25492664CA394BA1CC229A /* Prepare release frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Prepare release frameworks";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"$SRCROOT/../../../scripts/release/prepare_ios_frameworks.py\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
