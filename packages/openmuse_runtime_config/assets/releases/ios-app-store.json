@@ -137,7 +137,8 @@
           },
           "resources": [],
           "authentication": {
-            "sessionStorageKey": "openmuse.auth.gotrue.session.cn.v1"
+            "sessionStorageKey": "openmuse.auth.gotrue.session.cn.v1",
+            "websiteBootstrapOrigin": "https://app.openmuseai.com"
           },
           "web": {
             "servicePaths": {

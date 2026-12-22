@@ -333,7 +333,19 @@ final class RuntimeConfig {
       }
     }
     final auth = configObject(data['authentication'], 'authentication');
-    configKeys(auth, {'sessionStorageKey'}, 'authentication');
+    configKeys(auth, {
+      'sessionStorageKey',
+      'websiteBootstrapOrigin',
+    }, 'authentication');
+    if (auth.containsKey('websiteBootstrapOrigin')) {
+      final origin = configHttpsUri(
+        auth['websiteBootstrapOrigin'],
+        'websiteBootstrapOrigin',
+      );
+      if (origin.path.isNotEmpty && origin.path != '/') {
+        throw const FormatException('Expected a website bootstrap origin');
+      }
+    }
     final storageKey = configText(
       auth['sessionStorageKey'],
       'sessionStorageKey',
@@ -492,6 +504,11 @@ final class RuntimeConfig {
   final int minBuild;
   final DateTime? issuedAt;
   final DateTime? expiresAt;
+
+  Uri? get websiteBootstrapOrigin {
+    final origin = (json['authentication'] as Map)['websiteBootstrapOrigin'];
+    return origin == null ? null : Uri.parse(origin as String);
+  }
 
   String get authSessionStorageKey =>
       (json['authentication'] as Map)['sessionStorageKey'] as String;

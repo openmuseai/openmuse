@@ -14,15 +14,21 @@ final class AppFlowyAccountBootstrapper implements CloudAccountBootstrapper {
     required Uri cloudOrigin,
     this.networkGuard,
     this.websiteSignIn = false,
+    Uri? websiteBootstrapOrigin,
     bool allowInsecureLoopback = false,
     AuthHttpClientFactory? clientFactory,
   }) : _protocol = CloudAccountBootstrapProtocol(
          cloudOrigin,
          allowInsecureLoopback: allowInsecureLoopback,
        ),
+       _websiteProtocol = CloudAccountBootstrapProtocol(
+         websiteBootstrapOrigin ?? cloudOrigin,
+         allowInsecureLoopback: allowInsecureLoopback,
+       ),
        _clientFactory = clientFactory ?? HttpClient.new;
 
   final CloudAccountBootstrapProtocol _protocol;
+  final CloudAccountBootstrapProtocol _websiteProtocol;
   final bool websiteSignIn;
   final void Function()? networkGuard;
   final AuthHttpClientFactory _clientFactory;
@@ -37,7 +43,7 @@ final class AppFlowyAccountBootstrapper implements CloudAccountBootstrapper {
           websiteSignIn &&
           CloudAccountBootstrapProtocol.isWebsiteAccount(session);
       final uri = website
-          ? _protocol.websiteUri
+          ? _websiteProtocol.websiteUri
           : _protocol.requestUri(session.accessToken);
       final request = await client.getUrl(uri);
       request.followRedirects = false;

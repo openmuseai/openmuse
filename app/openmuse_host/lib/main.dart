@@ -749,6 +749,15 @@ Future<Widget> bootOpenMuseHost({
     store: authSessionStore,
     bootstrapper: AppFlowyAccountBootstrapper(
       websiteSignIn: websiteOrigin != null,
+      // Only trust the installed deployment for this bearer-token destination.
+      websiteBootstrapOrigin:
+          websiteOrigin != null &&
+              deploymentBundle.snapshot.serviceUri(ServiceId.auth).origin ==
+                  endpoints.gotrueOrigin.origin &&
+              deploymentBundle.snapshot.serviceUri(ServiceId.cloud).origin ==
+                  endpoints.cloudOrigin.origin
+          ? deploymentBundle.snapshot.websiteBootstrapOrigin
+          : null,
       networkGuard: runtime.checkNetwork,
       cloudOrigin: endpoints.cloudOrigin,
       allowInsecureLoopback: endpoints.allowInsecureLoopback,
