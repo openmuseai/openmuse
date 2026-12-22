@@ -49,7 +49,7 @@ if [[ "$provider" == "aws_s3" ]]; then
   exit 0
 fi
 
-for command in docker curl openssl shasum; do
+for command in docker curl openssl shasum rg; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "$command is required for local provider qualification" >&2
     exit 2
@@ -76,13 +76,26 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# Use an isolated local CA. Only mount the server key and certificate.
+certs="$temp_dir/server"
+mkdir -m 755 "$certs"
 openssl req -x509 -newkey rsa:2048 -sha256 -days 2 -nodes \
-  -subj '/CN=localhost' \
-  -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
-  -keyout "$temp_dir/private.key" \
-  -out "$temp_dir/public.crt" >/dev/null 2>&1
-chmod 755 "$temp_dir"
-chmod 644 "$temp_dir/private.key" "$temp_dir/public.crt"
+  -subj '/CN=OpenMuse local storage test CA' \
+  -addext 'basicConstraints=critical,CA:TRUE' \
+  -addext 'keyUsage=critical,keyCertSign' \
+  -keyout "$temp_dir/ca.key" -out "$temp_dir/ca.crt" >/dev/null 2>&1
+openssl req -new -newkey rsa:2048 -nodes -subj '/CN=localhost' \
+  -keyout "$certs/private.key" -out "$temp_dir/server.csr" >/dev/null 2>&1
+cat >"$temp_dir/server.ext" <<'EOF'
+basicConstraints=critical,CA:FALSE
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:localhost,IP:127.0.0.1
+EOF
+openssl x509 -req -in "$temp_dir/server.csr" -days 1 -sha256 \
+  -CA "$temp_dir/ca.crt" -CAkey "$temp_dir/ca.key" -CAcreateserial \
+  -extfile "$temp_dir/server.ext" -out "$certs/public.crt" >/dev/null
+# The parent stays 0700 on the host. Non-root providers read the bind mount.
+chmod 644 "$certs/private.key" "$certs/public.crt"
 
 access_key="OPENMUSETCK"
 secret_key="$(openssl rand -hex 24)"
@@ -90,24 +103,23 @@ if [[ "$provider" == "minio" ]]; then
   docker run -d --rm --name "$container_name" -p 127.0.0.1::9000 \
     -e MINIO_ROOT_USER="$access_key" \
     -e MINIO_ROOT_PASSWORD="$secret_key" \
-    -v "$temp_dir:/certs:ro" \
+    -v "$certs:/certs:ro" \
     "$image" server --certs-dir /certs /data >/dev/null
 else
-  cp "$temp_dir/public.crt" "$temp_dir/rustfs_cert.pem"
-  cp "$temp_dir/private.key" "$temp_dir/rustfs_key.pem"
-  chmod 644 "$temp_dir/rustfs_cert.pem" "$temp_dir/rustfs_key.pem"
+  mv "$certs/public.crt" "$certs/rustfs_cert.pem"
+  mv "$certs/private.key" "$certs/rustfs_key.pem"
   docker run -d --rm --name "$container_name" -p 127.0.0.1::9000 \
     -e RUSTFS_ACCESS_KEY="$access_key" \
     -e RUSTFS_SECRET_KEY="$secret_key" \
     -e RUSTFS_TLS_PATH=/certs \
-    -v "$temp_dir:/certs:ro" \
+    -v "$certs:/certs:ro" \
     "$image" >/dev/null
 fi
 
 port=""
 for _ in {1..30}; do
   port="$(docker port "$container_name" 9000/tcp 2>/dev/null | sed -n 's/.*://p' | head -1)"
-  if [[ -n "$port" ]] && curl -kfsS "https://127.0.0.1:$port$health_path" >/dev/null 2>&1; then
+  if [[ -n "$port" ]] && curl --cacert "$temp_dir/ca.crt" -fsS "https://127.0.0.1:$port$health_path" >/dev/null 2>&1; then
     break
   fi
   if ! docker ps --format '{{.Names}}' | rg -qx "$container_name"; then
@@ -116,7 +128,7 @@ for _ in {1..30}; do
   fi
   sleep 2
 done
-if [[ -z "$port" ]] || ! curl -kfsS "https://127.0.0.1:$port$health_path" >/dev/null; then
+if [[ -z "$port" ]] || ! curl --cacert "$temp_dir/ca.crt" -fsS "https://127.0.0.1:$port$health_path" >/dev/null; then
   docker logs "$container_name" --tail 150 >&2
   exit 1
 fi
@@ -135,7 +147,7 @@ OPENMUSE_TCK_S3_BUCKET="openmuse-tck-${provider//_/-}-$$" \
 OPENMUSE_TCK_S3_PREFIX="qualification-$provider-$(date +%s)-$$" \
 OPENMUSE_TCK_S3_ACCESS_KEY_ID="$access_key" \
 OPENMUSE_TCK_S3_SECRET_ACCESS_KEY="$secret_key" \
-OPENMUSE_TCK_S3_CA_BUNDLE="$temp_dir/public.crt" \
+OPENMUSE_TCK_S3_CA_BUNDLE="$temp_dir/ca.crt" \
 OPENMUSE_TCK_S3_CREATE_BUCKET=1 \
 OPENMUSE_TCK_PROVIDER_VERSION="$provider_version" \
 run_tck
