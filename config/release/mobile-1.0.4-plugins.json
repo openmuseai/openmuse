@@ -1,0 +1,15 @@
+{
+  "pptx": {
+    "version": "0.9.8",
+    "commit": "a043a3e1ebcfab687c1104bfc575799d504356e3",
+    "tree": "668548b0f03b844ea338c8ad4d7a4d1e95ce48d0",
+    "upstream": "1e643ac74416dbff8a3e75e283bd88b0c1cba5f9",
+    "exporter": "ca85c36feb6319fab9a59e527a55970383f14650",
+    "sha256": "659506c88748c81acde16e0752c390402460dd444546fe9b095e327d8ba59373"
+  },
+  "pdf": {
+    "version": "0.1.33",
+    "commit": "04e80f2d5e54a8eeb1a516da6bcbe44ea45005ad",
+    "manifestSha256": "0feb8664624645519d5e3dd48aaba13962881068bf82f6110b5c11d5b3d3ade3"
+  }
+}

@@ -1,0 +1,35 @@
+import 'dart:io';
+
+import 'package:code_assets/code_assets.dart';
+import 'package:crypto/crypto.dart';
+import 'package:hooks/hooks.dart';
+
+Future<void> main(List<String> args) async {
+  await build(args, (input, output) async {
+    if (!input.config.buildCodeAssets) return;
+    final target = input.config.code;
+    if (target.targetOS != OS.TARGET_OS ||
+        target.targetArchitecture != Architecture.arm64 ||
+        (target.targetOS == OS.iOS &&
+            target.iOS.targetSdk == IOSSdk.iPhoneSimulator)) {
+      throw StateError('Unexpected DocumentCore target');
+    }
+    const name = 'LIBRARY_NAME';
+    final source = input.packageRoot.resolve(name);
+    final bytes = await File.fromUri(source).readAsBytes();
+    if (sha256.convert(bytes).toString() != 'EXPECTED_SHA256') {
+      throw StateError('Invalid DocumentCore binary');
+    }
+    final file = input.outputDirectory.resolve(name);
+    await File.fromUri(file).writeAsBytes(bytes);
+    output.dependencies.add(source);
+    output.assets.code.add(
+      CodeAsset(
+        package: input.packageName,
+        name: 'src/native_core_io.dart',
+        file: file,
+        linkMode: DynamicLoadingBundled(),
+      ),
+    );
+  });
+}

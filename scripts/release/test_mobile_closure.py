@@ -4,7 +4,9 @@ import gzip
 import hashlib
 import importlib.util
 import io
-from pathlib import Path
+import json
+from unittest.mock import patch
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import tempfile
 import unittest
 import zipfile
@@ -15,6 +17,15 @@ spec.loader.exec_module(closure)
 
 
 class MobileClosureTests(unittest.TestCase):
+    def test_build_paths_are_blocked_even_inside_a_pinned_library(self):
+        home = ('Users', 'builder', 'src', 'a.dart')
+        for value in (str(PurePosixPath('/', *home)).encode(),
+                      str(PureWindowsPath('C:/', *home)).encode('utf-16le')):
+            name = 'lib/example.so'
+            profile = dict(pdfFiles={name: hashlib.sha256(value).hexdigest()}, bundledArtifacts={})
+            self.assertIn(name + ': local build path', closure.inspect_payload(name, value, profile=profile))
+        self.assertEqual(closure.inspect_payload('App', b'package:openmuse_generated/foo.dart'), [])
+
     def test_pdf_sdk_allows_only_pinned_files_and_never_flutter_sources(self):
         name = 'Frameworks/libpdfium.dylib'
         data = b'pdfium'
@@ -128,6 +139,62 @@ class Mobile103ClosureTests(unittest.TestCase):
         profile = closure.load_profile('mobile-1.0.3')
         self.assertFalse(closure.inspect_payload('classes.dex', 'io.openmuse/genoffice-pptx'.encode('utf-16le'), profile=profile))
         self.assertTrue(closure.inspect_payload('classes.dex', 'SiYuan'.encode('utf-16le'), profile=profile))
+
+
+class CompositionTests(unittest.TestCase):
+    def test_combined_profile_is_exact(self):
+        for platform, file, prefix in [('android', 'app.aab', 'base/assets/'),
+                                       ('ios', 'app.ipa', 'Payload/Runner.app/Frameworks/App.framework/')]:
+            with patch.object(closure, 'pdf_profile', return_value=dict(pdfFiles={'lib': 'test'}, pdfMetadata=set())):
+                profile = closure.mobile104_profile(platform, Path(file))
+            name, = profile['bundledArtifacts']
+            self.assertEqual(name, prefix + 'flutter_assets/assets/bundled/slides-0.9.8.mcpb')
+            self.assertFalse(closure.artifact_match('nested/' + name, name, profile))
+            self.assertTrue(closure.inspect_payload(name, b'changed', profile=profile))
+            self.assertTrue(closure.inspect_payload('elsewhere', b'pdfium', profile=profile))
+
+    def test_pdf_packages_must_be_resolved_from_pinned_locations(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', {'PUB_CACHE': tmp}):
+            root = Path(tmp).resolve()
+            config = root / 'package_config.json'
+            digest = root / 'hosted-hashes/pub.dev/pdfrx_engine-0.4.7.sha256'
+            digest.parent.mkdir(parents=True)
+            digest.write_text('4399846809a75aed03881d8b8a19e5e70addd4b46b22fd94a0effd8859258f07')
+            packages = []
+            for name, rel in [('pdf_rebuild_flutter', 'sdk'), ('pdfrx', 'sdk/third_party/pdfrx'),
+                              ('pdfium_dart', 'sdk/third_party/pdfium_dart'),
+                              ('pdfrx_engine', 'hosted/pub.dev/pdfrx_engine-0.4.7')]:
+                (root / rel).mkdir(parents=True)
+                packages.append(dict(name=name, rootUri=rel))
+            profile = dict(sdkRoot=root / 'sdk')
+            packages.append(dict(name='pdfium_flutter', rootUri='sdk'))
+            config.write_text(json.dumps(dict(packages=packages)))
+            self.assertEqual(closure.check_packages(config, profile), ['pdfium_flutter'])
+            packages[1]['rootUri'] = 'other'
+            config.write_text(json.dumps(dict(packages=packages)))
+            with self.assertRaisesRegex(ValueError, 'Unverified PDF package'):
+                closure.check_packages(config, profile)
+
+
+    def test_code_resources_only_allows_verified_file_names(self):
+        profile = {'pdfFiles': {'Frameworks/libpdfium.dylib': 'pin'}, 'allowedHostIdentifiers': []}
+        files = {'Frameworks/libpdfium.dylib': b'hash'}
+        def check():
+            data = closure.plistlib.dumps(dict(files2=files))
+            return closure.resource_identifiers(data, profile, '')
+        self.assertFalse(check())
+        files['Frameworks/libpdfium.dylib'] = 'word_editor'
+        self.assertIn('word_editor', check())
+        files['other/pdfium'] = b'hash'
+        self.assertIn('pdfium', check())
+
+    def test_wrong_sdk_digest_stops_before_signature_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'libpdfium.dylib'
+            source.write_bytes(b'changed')
+            with patch.object(closure.subprocess, 'run') as command:
+                self.assertFalse(closure.matches_signed_sdk(b'payload', source, 'wrong'))
+                command.assert_not_called()
 
 
 if __name__ == '__main__':
