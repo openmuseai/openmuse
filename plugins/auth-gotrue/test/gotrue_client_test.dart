@@ -394,7 +394,8 @@ void main() {
       await request.response.close();
     });
     final bootstrapper = AppFlowyAccountBootstrapper(
-      cloudOrigin: Uri.parse('http://127.0.0.1:${server.port}'),
+      cloudOrigin: Uri.parse('http://127.0.0.1:1'),
+      websiteBootstrapOrigin: Uri.parse('http://127.0.0.1:${server.port}'),
       allowInsecureLoopback: true,
       websiteSignIn: true,
     );
