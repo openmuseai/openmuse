@@ -113,6 +113,8 @@ cat >"$tmp/export-options.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>method</key><string>app-store-connect</string>
+<!-- Retain dSYMs in the local archive without exporting build paths. -->
+<key>uploadSymbols</key><false/>
 <key>teamID</key><string>$team</string>
 <key>signingStyle</key><string>manual</string>
 <key>signingCertificate</key><string>Apple Distribution</string>
