@@ -16,6 +16,7 @@ import subprocess
 import struct
 import tempfile
 import plistlib
+import stat
 import zipfile
 from urllib.parse import unquote, urljoin, urlparse
 
@@ -266,8 +267,17 @@ def verify(path, profile=None):
     else:
         with zipfile.ZipFile(path) as archive:
             artifact_names = archive.namelist()
-            bad = [name for name in archive.namelist() if invalid_name(name, profile)]
+            bad = []
             for item in archive.infolist():
+                # Xcode emits explicit directories in an IPA. Only empty, real
+                # parent entries of digest-pinned files are part of that pin.
+                pinned_parent = (
+                    path.suffix == '.ipa' and item.is_dir() and item.file_size == 0
+                    and stat.S_ISDIR(item.external_attr >> 16)
+                    and any(name.startswith(item.filename)
+                            for name in (profile or {}).get('pdfFiles', {})))
+                if not pinned_parent and invalid_name(item.filename, profile):
+                    bad.append(item.filename)
                 if not item.is_dir():
                     bad.extend(inspect_payload(item.filename, archive.read(item), profile=profile))
             manifests = [name for name in archive.namelist()
