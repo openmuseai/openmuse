@@ -273,8 +273,8 @@ final class NativeResourceCenter {
       ? 'OpenMuse 智能文档使用指南.musedoc'
       : 'OpenMuse Smart Document Guide.musedoc';
   static String _guideAsset(bool china) => china
-      ? 'OpenMuse-User-Guide.v1.0.3.zh-CN.musedoc'
-      : 'OpenMuse-User-Guide.v1.0.3.en.musedoc';
+      ? 'OpenMuse-User-Guide.v1.0.4.zh-CN.musedoc'
+      : 'OpenMuse-User-Guide.v1.0.4.en.musedoc';
 
   Future<List<ResourceRecord>> _rootResources() async {
     final result = <ResourceRecord>[];
@@ -296,12 +296,38 @@ final class NativeResourceCenter {
 
   Future<void> _upgradeWelcomeGuide({required bool china}) async {
     final edition = china
-        ? '1.0.3-cn-smart-document'
-        : '1.0.3-en-smart-document';
+        ? '1.0.4-cn-smart-document'
+        : '1.0.4-en-smart-document';
     final marker = File('${root.path}/welcome-guide-$edition.json');
     if (await marker.exists()) return;
     final resources = await _rootResources();
     final name = _guideName(china);
+    // Only upgrade the exact starter bytes. Never replace a user's edits,
+    // including edits committed between listing and the versioned write.
+    final current = resources.where((r) => r.name == name).firstOrNull;
+    const previous = {
+      'en': '449147e25ebfe65ec9b685b4b920b6d1f127fc79b5c92918e71da8bcfdfa0931',
+      'cn': '3cd640daeb070b495619371cab060c3d1df03e05d61271fa587bcb6399e9f32d',
+    };
+    if (current != null &&
+        current.version.digest == previous[china ? 'cn' : 'en']) {
+      final data = await rootBundle.load(
+        'packages/openmuse_resource_center_host/assets/welcome/${_guideAsset(china)}',
+      );
+      final access = hub.access('welcome-seed');
+      try {
+        final updated = await documents.commit(
+          current.identity.resource,
+          current.version,
+          Uint8List.sublistView(data),
+          'welcome-upgrade-$edition',
+          access,
+        );
+        await hub.recordOpened(updated, 'welcome');
+      } on ResourceFailure catch (failure) {
+        if (failure.code != 'REVISION_CONFLICT') rethrow;
+      }
+    }
     final hasPreviousGuide = resources.any(
       (r) => const {
         'OpenMuse User Guide.sydoc',
@@ -312,7 +338,7 @@ final class NativeResourceCenter {
       }.contains(r.name),
     );
     // A missing or renamed guide expresses user intent. Never resurrect it.
-    if (!resources.any((r) => r.name == name) && hasPreviousGuide) {
+    if (current == null && hasPreviousGuide) {
       final data = await rootBundle.load(
         'packages/openmuse_resource_center_host/assets/welcome/${_guideAsset(china)}',
       );

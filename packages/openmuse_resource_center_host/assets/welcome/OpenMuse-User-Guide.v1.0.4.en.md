@@ -1,12 +1,12 @@
-# OpenMuse / Office Harness 1.0.3 Guide
+# OpenMuse 1.0.4 Guide
 
-Smart Documents, presentations and connected tasks. Office Harness is the iOS App Store name; OpenMuse is used on Android. Keep your own documents separate from these practice files.
+Edit Smart Documents, presentations and PDFs on your phone, or connect a computer to work on tasks. Keep originals separate when practicing.
 
-Edition: 25 November 2026 · United States service · English
+Edition: 23 December 2026 · United States service · English
 
 ## 1. Start with the right version
 
-1.0.3 includes native Smart Documents, the bundled presentation editor and optional local task-result reminders. Use the [official download page](https://openmuseai.com/en). Capabilities depend on your device and the active connection.
+In 1.0.4 you can run cloud tasks, check your credit balance and dictate on your device. Use the [official download page](https://openmuseai.com/en). Availability depends on your region and account.
 
 ## 2. Find your way around
 
@@ -79,3 +79,17 @@ Offline content can be readable while edits or uploads are pending. Reconnect an
 ## 16. Reports and support
 
 Include the app version, device model, visible error and minimal reproduction steps. Do not send passwords, private document text or one-time codes. Use [support](https://us.openmuseai.com/en/support/) and consult the [terms](https://us.openmuseai.com/en/terms/) and [privacy policy](https://us.openmuseai.com/en/privacy/).
+
+## 17. Read a PDF
+
+From Home, tap + and import a PDF. Swipe vertically to change pages. The bottom bar shows the current page and total. Save a copy before editing to keep the original. Encrypted files may be read-only.
+
+## 18. Cloud tasks and credits
+
+In Tasks, tap the device under the title. Choose Cloud or an online Desktop and check the workspace. After sending, follow progress in the conversation. If credits run out, tap Edit message to recover unsent text. Check the conversation before sending again.
+
+Open Account and tap Balance to see whole credits and daily totals in UTC. Usage is charged by actual tokens. If the balance shows --, try refreshing later.
+
+## 19. Voice input
+
+In Account, open Local speech model. After the download finishes, tap the microphone in Tasks. Review the transcript before you send it.

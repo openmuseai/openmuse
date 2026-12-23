@@ -5,21 +5,95 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 
-RemoteAgentController controller({bool inline = false}) =>
-    RemoteAgentController(
-      inlineReplies: inline,
-      endpoint: RemoteAgentEndpoint(
-        Uri.parse('https://agent.example.test'),
-        ({bool forceRefresh = false}) async => 'qa-token',
-      ),
-    );
+RemoteAgentController controller({
+  bool inline = false,
+  RejectedPromptStore? storage,
+}) => RemoteAgentController(
+  inlineReplies: inline,
+  rejectedPrompts: storage,
+  endpoint: RemoteAgentEndpoint(
+    Uri.parse('https://agent.example.test'),
+    ({bool forceRefresh = false}) async => 'qa-token',
+  ),
+);
 Future<void> settle() async {
   for (var i = 0; i < 12; i++) {
     await Future<void>.delayed(Duration.zero);
   }
 }
 
+class _Rejected implements RejectedPromptStore {
+  final data = <(String, String), RejectedPrompt>{};
+  @override
+  Future<RejectedPrompt?> read(String workspace, String task) async =>
+      data[(workspace, task)];
+  @override
+  Future<void> write(
+    String workspace,
+    String task,
+    RejectedPrompt? value,
+  ) async {
+    if (value == null) {
+      data.remove((workspace, task));
+    } else {
+      data[(workspace, task)] = value;
+    }
+  }
+}
+
 void main() {
+  test(
+    'reopen a rejected turn for manual editing without allocating or sending',
+    () async {
+      final server = _Server()
+        ..retired = true
+        ..rejectLease = 402;
+      final storage = _Rejected();
+      await http.runWithClient(() async {
+        final a = controller(inline: true, storage: storage);
+        await a.load();
+        expect(await a.send('draft', approve: (_) async => true), false);
+        a.dispose();
+        final attempts = server.createdLeases;
+        final b = controller(inline: true, storage: storage);
+        addTearDown(b.dispose);
+        await b.load();
+        expect(b.status, 402);
+        expect(b.store.snapshot.rows.last.text, 'draft');
+        expect(b.draft.text, isEmpty);
+        expect(server.createdLeases, attempts);
+        expect(server.promptCount, 0);
+        await b.selectTask(null);
+        expect(b.hasInlineFailure, false);
+        await b.selectTask(b.tasks.first);
+        expect(b.status, 402);
+        server.rejectLease = null;
+        expect(await b.send('edited', approve: (_) async => true), true);
+        expect(storage.data, isEmpty);
+        expect(server.delivered, ['edited']);
+      }, server.client);
+    },
+  );
+
+  test('journal confirmation supersedes a stale rejection', () async {
+    final server = _Server()
+      ..retired = true
+      ..externalCompleted = true;
+    final storage = _Rejected();
+    await storage.write('workspace-1', 'task-1', (
+      cursor: 3,
+      text: 'A prompt from another device',
+    ));
+    await http.runWithClient(() async {
+      final c = controller(inline: true, storage: storage);
+      addTearDown(c.dispose);
+      await c.load();
+      expect(c.hasInlineFailure, false);
+      expect(storage.data, isEmpty);
+      expect(server.promptCount, 0);
+    }, server.client);
+  });
+
   for (final committed in [true, false]) {
     test(
       '408 checks matching journal, never repeats POST (committed=$committed)',

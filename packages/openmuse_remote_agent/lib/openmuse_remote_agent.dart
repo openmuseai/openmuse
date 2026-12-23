@@ -127,14 +127,67 @@ final class _Failure implements Exception {
   final int status;
 }
 
+/// An explicitly rejected prompt. Never enqueue this as a transport event.
+typedef RejectedPrompt = ({String text, int cursor});
+
+abstract interface class RejectedPromptStore {
+  Future<RejectedPrompt?> read(String workspace, String task);
+  Future<void> write(String workspace, String task, RejectedPrompt? prompt);
+}
+
 /// Cloud transport and state; the Host owns navigation, header and composer.
 final class RemoteAgentController extends ChangeNotifier {
   RemoteAgentController({
     required this.endpoint,
     this.workspaceId,
     this.inlineReplies = false,
+    this.rejectedPrompts,
   });
   final bool inlineReplies;
+  final RejectedPromptStore? rejectedPrompts;
+
+  Future<void> _saveRejection(
+    String workspace,
+    String task,
+    RejectedPrompt? prompt,
+  ) async {
+    try {
+      await rejectedPrompts?.write(workspace, task, prompt);
+    } on Exception {
+      // A locked keychain must not change the outcome of a model request.
+    }
+  }
+
+  Future<_LocalTurn?> _restoreRejection(
+    String? workspace,
+    String? task,
+    List<Map<String, dynamic>> events,
+  ) async {
+    if (!inlineReplies ||
+        workspace == null ||
+        task == null ||
+        rejectedPrompts == null)
+      return null;
+    try {
+      final prompt = await rejectedPrompts!.read(workspace, task);
+      if (prompt == null || !mounted) return null;
+      // A successful manual resend may have reached the server just before
+      // termination. Its journal takes precedence over the local copy.
+      if (events.any(
+        (e) =>
+            e['method'] == 'user.text' &&
+            (e['seq'] as int? ?? 0) > prompt.cursor &&
+            e['params']?['text'] == prompt.text,
+      )) {
+        await _saveRejection(workspace, task, null);
+        return null;
+      }
+      return _LocalTurn(prompt.text)..failure = 402;
+    } on Exception {
+      return null;
+    }
+  }
+
   // View-local presentation only. It never advances the server cursor or
   // becomes part of the conversation sent to the model.
   _LocalTurn? _local;
@@ -313,6 +366,14 @@ final class RemoteAgentController extends ChangeNotifier {
         clientRequestId: clientRequestId,
         promptText: inlineReplies ? text : null,
       );
+      if (accepted &&
+          inlineReplies &&
+          viewContext == context &&
+          _task != null &&
+          _selected != null &&
+          rejectedPrompts != null) {
+        await _saveRejection(_selected!, _task!, null);
+      }
       if (mounted &&
           viewContext == context &&
           _local != null &&
@@ -799,6 +860,18 @@ final class RemoteAgentController extends ChangeNotifier {
       } else {
         if (!mounted) return false;
         if (status == 404 || status == 410) _forgetLease();
+        if (status == 402 &&
+            !accepted &&
+            presentation != null &&
+            identical(_local, presentation) &&
+            _task != null &&
+            rejectedPrompts != null) {
+          await _saveRejection(workspace, _task!, (
+            text: presentation.text,
+            cursor: _cursor,
+          ));
+          if (!mounted || !identical(_local, presentation)) return false;
+        }
         setState(() {
           _local?.failure = status;
           _quotaError = error is _Failure ? error.code : null;
@@ -1037,6 +1110,14 @@ final class RemoteAgentController extends ChangeNotifier {
           ? null
           : await _api.json(_client, 'GET', '/tasks/${task['id']}');
       if (!mounted) return;
+      final events =
+          (record?['events'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      final rejection = await _restoreRejection(
+        task?['workspaceId'] as String?,
+        task?['id'] as String?,
+        events,
+      );
+      if (!mounted) return;
       setState(() {
         final previousStore = _store;
         _store = DshConversationStore();
@@ -1047,9 +1128,8 @@ final class RemoteAgentController extends ChangeNotifier {
         _cursor = 0;
         _closed = false;
         _busy = false;
-        _status = null;
-        final events =
-            (record?['events'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        _local = rejection;
+        _status = rejection?.failure;
         _records.addAll(events);
         _cursor = _lastSequence(events);
         _input.text = _drafts[_task ?? 'draft.${_selected ?? ''}'] ?? '';

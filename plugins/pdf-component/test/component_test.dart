@@ -89,6 +89,43 @@ void main() {
   Future<Uint8List> read(String name) async => Uint8List.sublistView(
     await rootBundle.load('packages/pdf_rebuild_flutter/assets/product/$name'),
   );
+  test(
+    'localizes signed labels without changing the commands or document',
+    () async {
+      final product = await VerifiedPdfProduct.loadSurface(read);
+      final english = product.forLocale('en-US');
+      final chinese = product.forLocale('zh-Hans');
+      expect(
+        english.chrome.statusBar['pageLabel'],
+        'Page {current} of {total}',
+      );
+      expect(english.chrome.tabs.first['label'], 'Home');
+      expect(chinese.chrome.tabs.first['label'], '开始');
+      expect(
+        chinese.chrome.statusBar['pageLabel'],
+        '第 {current} 页，共 {total} 页',
+      );
+      expect(english.commands.keys, orderedEquals(chinese.commands.keys));
+      expect(english.enabledFeatures, chinese.enabledFeatures);
+      expect(
+        english.chrome.tabs.map((e) => e['id']),
+        orderedEquals(chinese.chrome.tabs.map((e) => e['id'])),
+      );
+      expect(
+        jsonEncode([
+          english.chrome.tabs,
+          english.commands,
+          english.chrome.dialogs,
+          english.chrome.statusBar,
+          english.chrome.menus,
+          english.chrome.quickAccess,
+          english.chrome.searchBar,
+        ]),
+        isNot(matches(RegExp('[一-龥]'))),
+      );
+    },
+  );
+
   test('loads only signed product data and rejects altered inputs', () async {
     final product = await VerifiedPdfProduct.loadSurface(read);
     expect(

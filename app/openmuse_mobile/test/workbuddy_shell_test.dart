@@ -1,3 +1,4 @@
+import 'package:openmuse_mobile/workbuddy/rejected_prompt_store.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_workspace_picker.dart';
 import 'support/localized_test_app.dart';
 import 'dart:async';
@@ -22,6 +23,24 @@ import 'package:openmuse_mobile_plugin_runtime/openmuse_mobile_plugin_runtime.da
 import 'package:openmuse_workspace_paired/openmuse_workspace_paired.dart';
 
 void main() {
+  test(
+    'rejected text stays in the same account, service, workspace and task',
+    () async {
+      final storage = _MemoryValues();
+      SecureRejectedPromptStore scoped(String subject, String domain) =>
+          SecureRejectedPromptStore(storage, Uri.https(domain), subject);
+      final a = scoped('one', 'agent.example.test');
+      await a.write('w', 't', (text: 'recover me', cursor: 5));
+      expect((await a.read('w', 't'))?.text, 'recover me');
+      expect(await a.read('w', 'other'), isNull);
+      expect(await a.read('other', 't'), isNull);
+      expect(await scoped('two', 'agent.example.test').read('w', 't'), isNull);
+      expect(await scoped('one', 'other.example.test').read('w', 't'), isNull);
+      await a.write('w', 't', null);
+      expect(storage.values, isEmpty);
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('cloud polling pauses on other tabs and catches up on return', (

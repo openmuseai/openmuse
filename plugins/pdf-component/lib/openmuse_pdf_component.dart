@@ -29,7 +29,7 @@ final class OpenMusePdfComponent extends ChangeNotifier
             );
           if (!value.hasData)
             return const Center(child: CircularProgressIndicator());
-          return build(value.requireData);
+          return build(value.requireData.forLocale(stringsOf(context).locale));
         },
       );
   bool _active = false;
