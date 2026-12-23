@@ -186,6 +186,9 @@ final class PairedDesktopMobileController extends ChangeNotifier {
   final bool allowInsecureLoopback;
   final bool allowInsecurePrivateNetworkForTesting;
   PairedDesktopMobileSnapshot _snapshot = const PairedDesktopMobileSnapshot();
+  int _generation = 0;
+  bool _disposed = false;
+  PairedDesktopClient? _pendingClient;
   Future<bool>? _pendingConnection;
   String? _pendingDeviceRef;
   PairedDesktopMobileSnapshot get snapshot => _snapshot;
@@ -195,6 +198,7 @@ final class PairedDesktopMobileController extends ChangeNotifier {
   void _directoryChanged() => notifyListeners();
 
   Future<bool> pair(String code) async {
+    if (_disposed) return false;
     final client = _directClient;
     if (client == null) {
       _publish(
@@ -206,6 +210,7 @@ final class PairedDesktopMobileController extends ChangeNotifier {
   }
 
   Future<bool> connectDevice(AccountDevice device, {bool force = false}) async {
+    if (_disposed) return false;
     final pending = _pendingConnection;
     if (pending != null) {
       return _pendingDeviceRef == device.deviceRef ? pending : false;
@@ -244,13 +249,18 @@ final class PairedDesktopMobileController extends ChangeNotifier {
       allowInsecurePrivateNetworkForTesting:
           allowInsecurePrivateNetworkForTesting,
     );
+    final generation = _generation;
+    _pendingClient = client;
     final operation = _connectWithClient(client, device.deviceRef);
+    // A listener can disconnect synchronously on the connecting notification.
+    if (_generation != generation) return false;
     _pendingDeviceRef = device.deviceRef;
     _pendingConnection = operation;
     try {
       return await operation;
     } finally {
       if (identical(_pendingConnection, operation)) {
+        _pendingClient = null;
         _pendingConnection = null;
         _pendingDeviceRef = null;
       }
@@ -263,6 +273,7 @@ final class PairedDesktopMobileController extends ChangeNotifier {
     String targetDeviceRef,
   ) async {
     if (_snapshot.connecting) return false;
+    final generation = _generation;
     final previousConnection = _snapshot.connection;
     _publish(
       PairedDesktopMobileSnapshot(
@@ -271,20 +282,32 @@ final class PairedDesktopMobileController extends ChangeNotifier {
       ),
     );
     try {
+      if (_generation != generation) return false;
       final connection = await client.connectSameAccount(
         targetDeviceRef: targetDeviceRef,
       );
+      if (_generation != generation) return false;
       _publish(PairedDesktopMobileSnapshot(connection: connection));
-      return true;
+      return _generation == generation;
     } on PairedDesktopFailure catch (error) {
+      if (_generation != generation) return false;
       _publish(
         PairedDesktopMobileSnapshot(
-          connection: previousConnection,
+          connection: switch (error.code) {
+            'SIGNED_OUT' ||
+            'UNAUTHENTICATED' ||
+            'ACCOUNT_MISMATCH' ||
+            'WORKSPACE_GRANT_DENIED' ||
+            'DESKTOP_SIGNED_OUT' ||
+            'GRANT_REQUIRED' => null,
+            _ => previousConnection,
+          },
           failureMessage: error.safeMessage,
         ),
       );
       return false;
     } catch (_) {
+      if (_generation != generation) return false;
       _publish(
         PairedDesktopMobileSnapshot(
           connection: previousConnection,
@@ -301,6 +324,7 @@ final class PairedDesktopMobileController extends ChangeNotifier {
     String? targetDeviceRef,
   }) async {
     if (_snapshot.connecting) return false;
+    final generation = _generation;
     _publish(
       PairedDesktopMobileSnapshot(
         connecting: true,
@@ -308,16 +332,20 @@ final class PairedDesktopMobileController extends ChangeNotifier {
       ),
     );
     try {
+      if (_generation != generation) return false;
       final connection = await client.pair(
         pairingCode: code,
         targetDeviceRef: targetDeviceRef,
       );
+      if (_generation != generation) return false;
       _publish(PairedDesktopMobileSnapshot(connection: connection));
-      return true;
+      return _generation == generation;
     } on PairedDesktopFailure catch (error) {
+      if (_generation != generation) return false;
       _publish(PairedDesktopMobileSnapshot(failureMessage: error.safeMessage));
       return false;
     } catch (_) {
+      if (_generation != generation) return false;
       _publish(
         const PairedDesktopMobileSnapshot(
           failureMessage: '无法连接 Desktop，请确认 Desktop 在线且已授权。',
@@ -327,7 +355,20 @@ final class PairedDesktopMobileController extends ChangeNotifier {
     }
   }
 
-  void disconnect() => _publish(const PairedDesktopMobileSnapshot());
+  void _invalidate() {
+    _generation++;
+    _pendingConnection = null;
+    _pendingDeviceRef = null;
+    _pendingClient?.close();
+    _pendingClient = null;
+    _snapshot = const PairedDesktopMobileSnapshot();
+  }
+
+  void disconnect() {
+    if (_disposed) return;
+    _invalidate();
+    notifyListeners();
+  }
 
   void _publish(PairedDesktopMobileSnapshot value) {
     _snapshot = value;
@@ -336,6 +377,8 @@ final class PairedDesktopMobileController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _invalidate();
     directory?.removeListener(_directoryChanged);
     _directClient?.close();
     super.dispose();

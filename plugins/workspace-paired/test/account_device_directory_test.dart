@@ -335,6 +335,81 @@ void main() {
     await server.close(force: true);
   });
 
+  test(
+    'disconnect permits immediate reconnect and rejected renewal drops the grant',
+    () async {
+      final pending = Completer<void>();
+      final resume = Completer<void>();
+      var subject = 'account.1';
+      var requests = 0;
+      final gateway = PairedDesktopGateway(
+        currentAccountRef: () => subject,
+        validateToken: (token) async => token,
+        dshEndpoint: () async {
+          if (++requests == 1) {
+            pending.complete();
+            await resume.future;
+          }
+          return Uri.parse('http://127.0.0.1:9000/');
+        },
+        deviceRef: 'desktop.1',
+        workspaceRef: 'openmuse.local.default',
+        workspaceTitle: 'Workspace',
+        port: 0,
+      );
+      await gateway.start();
+      addTearDown(gateway.stop);
+      final auth = _Authentication(authenticated: true);
+      final directory = AccountDeviceDirectoryController(
+        authentication: auth,
+        client: AccountDeviceDirectoryClient(
+          cloudOrigin: Uri.parse('http://127.0.0.1:${gateway.origin!.port}'),
+          accessToken: () async => auth.subject,
+          allowInsecureLoopback: true,
+        ),
+        registration: () => const AccountDeviceRegistration(
+          deviceRef: 'mobile.1',
+          displayName: 'Phone',
+          platform: 'android',
+          kind: AccountDeviceKind.mobile,
+        ),
+      );
+      final controller = PairedDesktopMobileController.discovered(
+        directory: directory,
+        accessToken: () async => auth.subject,
+        requesterDeviceRef: 'mobile.1',
+        allowInsecureLoopback: true,
+        allowInsecurePrivateNetworkForTesting: false,
+      );
+      final device = AccountDevice.fromJson({
+        ..._deviceJson(online: true),
+        'transportOrigin': 'http://127.0.0.1:${gateway.origin!.port}',
+      });
+
+      addTearDown(directory.dispose);
+      addTearDown(controller.dispose);
+      addTearDown(() {
+        if (!resume.isCompleted) resume.complete();
+      });
+      final first = controller.connectDevice(device);
+      await pending.future;
+      controller.disconnect();
+      subject = 'account.2';
+      auth.switchSubject(subject);
+      gateway.revokeGrants();
+      expect(await controller.connectDevice(device), isTrue);
+      final current = controller.snapshot.connection;
+      expect(current?.accountRef, subject);
+      resume.complete();
+      expect(await first, isFalse);
+      expect(controller.snapshot.connection, same(current));
+      subject = 'account.3';
+      expect(await controller.connectDevice(device, force: true), isFalse);
+      expect(controller.snapshot.connection, isNull);
+      expect(requests, 2);
+    },
+  );
+
   test('concurrent opens for one Desktop share the same connection', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final requested = Completer<void>();

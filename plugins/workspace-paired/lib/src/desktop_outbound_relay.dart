@@ -32,7 +32,7 @@ final class DesktopOutboundRelay {
   DesktopRelayPhase _phase = DesktopRelayPhase.idle;
   void Function()? onChanged;
   bool _started = false;
-  bool _stopped = false;
+  int _generation = 0;
   WebSocket? _socket;
   final Map<int, HttpClient> _httpClients = {};
 
@@ -41,40 +41,59 @@ final class DesktopOutboundRelay {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    _stopped = false;
-    unawaited(_loop());
+    unawaited(_loop(++_generation));
   }
 
-  Future<void> stop() async {
-    _stopped = true;
+  /// End the previous account's attachment before acquiring fresh credentials.
+  void accountChanged() {
+    if (!_started) return;
+    unawaited(_detach());
+    unawaited(_loop(_generation));
+  }
+
+  Future<void> stop() {
     _started = false;
+    return _detach();
+  }
+
+  Future<void> _detach() async {
+    ++_generation;
     final socket = _socket;
     _socket = null;
-    await socket?.close();
+    _abortRequests();
     _setPhase(DesktopRelayPhase.idle);
+    await socket?.close();
   }
 
-  Future<void> _loop() async {
+  void _abortRequests() {
+    for (final client in _httpClients.values) {
+      client.close(force: true);
+    }
+    _httpClients.clear();
+  }
+
+  Future<void> _loop(int generation) async {
     var failures = 0;
-    while (!_stopped) {
+    while (generation == _generation) {
       String? token;
       try {
         token = await _connectionTrace.measure(
           'desktop.relay_token',
           (_) => accessToken().timeout(requestTimeout),
         );
-      } catch (error, stack) {
+      } catch (error) {
         // A refresh failure must not terminate this unawaited loop. The user
         // may sign in again without restarting the desktop application.
-        if (_stopped) return;
-        stderr.writeln('OpenMuse desktop relay authentication: $error');
-        stderr.writeln(stack);
+        if (generation != _generation) return;
+        stderr.writeln(
+          'OpenMuse desktop relay authentication: ${error.runtimeType}',
+        );
         failures = min(failures + 1, 6);
         _setPhase(DesktopRelayPhase.reconnecting);
         await Future<void>.delayed(_delay(failures - 1));
         continue;
       }
-      if (_stopped) return;
+      if (generation != _generation) return;
       if (token == null || token.isEmpty) {
         _setPhase(DesktopRelayPhase.idle);
         await Future<void>.delayed(const Duration(seconds: 2));
@@ -88,15 +107,14 @@ final class DesktopOutboundRelay {
       final startedAt = DateTime.now();
       var attached = false;
       try {
-        await _session(token, () {
+        await _session(generation, token, () {
           attached = true;
           _setPhase(DesktopRelayPhase.attached);
         });
-      } catch (error, stack) {
-        stderr.writeln('OpenMuse desktop relay: $error');
-        stderr.writeln(stack);
+      } catch (error) {
+        stderr.writeln('OpenMuse desktop relay: ${error.runtimeType}');
       }
-      if (_stopped) return;
+      if (generation != _generation) return;
       final stable =
           attached &&
           DateTime.now().difference(startedAt) > const Duration(seconds: 30);
@@ -112,7 +130,11 @@ final class DesktopOutboundRelay {
     return Duration(milliseconds: baseMs + jitter);
   }
 
-  Future<void> _session(String token, void Function() onReady) async {
+  Future<void> _session(
+    int generation,
+    String token,
+    void Function() onReady,
+  ) async {
     final handshake = _connectionTrace.start('desktop.relay_attach');
     final pending = WebSocket.connect(
       attachUri.toString(),
@@ -136,7 +158,7 @@ final class DesktopOutboundRelay {
           throw error;
         });
     handshake.mark('connected');
-    if (_stopped) {
+    if (generation != _generation) {
       handshake.end(ok: false);
       await socket.close();
       return;
@@ -153,7 +175,7 @@ final class DesktopOutboundRelay {
         jsonEncode({'type': 'hello', 'protocol': 1, 'deviceId': deviceId}),
       );
       await for (final message in socket) {
-        if (_stopped) return;
+        if (generation != _generation) return;
         if (message is! String) continue;
         final decoded = jsonDecode(message);
         if (decoded is! Map) continue;
@@ -189,7 +211,10 @@ final class DesktopOutboundRelay {
       for (final upstream in upstreams.values) {
         unawaited(upstream.close());
       }
-      if (identical(_socket, socket)) _socket = null;
+      if (identical(_socket, socket)) {
+        _socket = null;
+        _abortRequests();
+      }
       await socket.close();
     }
   }
@@ -268,15 +293,6 @@ final class DesktopOutboundRelay {
           headers.add([name, value]);
         }
       });
-      final eventStream = headers.any(
-        (header) =>
-            header[0].toLowerCase() == 'content-type' &&
-            header[1].toLowerCase().contains('text/event-stream'),
-      );
-      stderr.writeln(
-        'OpenMuse relay: ${frame['method'] ?? 'GET'} $rawPath '
-        'status=${response.statusCode} stream=$eventStream',
-      );
       _send(socket, {
         'type': 'http.response.start',
         'id': id,
@@ -289,11 +305,6 @@ final class DesktopOutboundRelay {
         bytes += chunk.length;
         chunks += 1;
         if (chunks == 1) span.mark('first_chunk', bytes: chunk.length);
-        if (eventStream || chunks == 1 || chunks % 20 == 0) {
-          stderr.writeln(
-            'OpenMuse relay: $rawPath chunk#$chunks bytes=${chunk.length} total=$bytes',
-          );
-        }
         var offset = 0;
         while (offset < chunk.length) {
           final end = min(offset + 32768, chunk.length);
@@ -305,18 +316,15 @@ final class DesktopOutboundRelay {
           offset = end;
         }
       }
-      stderr.writeln(
-        'OpenMuse relay: $rawPath end chunks=$chunks bytes=$bytes',
-      );
       span.mark('body', bytes: bytes);
       complete = true;
       _send(socket, {'type': 'http.response.end', 'id': id});
     } catch (error) {
-      stderr.writeln('OpenMuse desktop relay http: $error');
+      stderr.writeln('OpenMuse desktop relay http: ${error.runtimeType}');
       _send(socket, {'type': 'error', 'id': id, 'code': 'UPSTREAM_FAILED'});
     } finally {
       span.end(ok: complete);
-      _httpClients.remove(id);
+      if (identical(_httpClients[id], client)) _httpClients.remove(id);
       client.close(force: true);
     }
   }
@@ -359,6 +367,10 @@ final class DesktopOutboundRelay {
         target.toString(),
         headers: headers,
       );
+      if (!identical(socket, _socket)) {
+        await upstream.close();
+        return;
+      }
       upstreams[id] = upstream;
       _send(socket, {'type': 'ws.ready', 'id': id});
       upstream.listen(
@@ -389,7 +401,7 @@ final class DesktopOutboundRelay {
         },
       );
     } catch (error) {
-      stderr.writeln('OpenMuse desktop relay websocket: $error');
+      stderr.writeln('OpenMuse desktop relay websocket: ${error.runtimeType}');
       _send(socket, {'type': 'error', 'id': id, 'code': 'UPSTREAM_FAILED'});
     }
   }
@@ -409,7 +421,8 @@ final class DesktopOutboundRelay {
   }
 
   void _send(WebSocket socket, Map<String, Object?> frame) {
-    if (socket.readyState != WebSocket.open) return;
+    if (!identical(socket, _socket) || socket.readyState != WebSocket.open)
+      return;
     socket.add(jsonEncode(frame));
   }
 
