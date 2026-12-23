@@ -1,20 +1,20 @@
 {
-  "source": "OpenMuse-User-Guide.v1.0.3.en.md",
-  "sourceSha256": "c080205a461615678c1fb43a267c279608055ba7c6f46d2c26f1b829661ced69",
-  "sha256": "449147e25ebfe65ec9b685b4b920b6d1f127fc79b5c92918e71da8bcfdfa0931",
+  "source": "OpenMuse-User-Guide.v1.0.4.zh-CN.md",
+  "sourceSha256": "8b77a586793c72d70412cfab58ec4faec65c9222f3871b39267eeb164bd46e15",
+  "sha256": "d0da7a1834dfaca482b445bafd4a9323a3d10152465b9e5c405e363f753f87fa",
   "generator": "smart_document/rust/examples/portable_document.rs",
   "generatorSha256": "5e8e04bf48bab338ee49429e7f64a74ddcd14127a0544b27ac895590add852e1",
   "collabRevision": "e59260e524f33104b0ddcd6bb8f6218cad0f7e18",
   "nativeVerification": {
     "blockKinds": {
       "code": 3,
-      "heading": 17,
+      "heading": 20,
       "page": 1,
-      "paragraph": 18
+      "paragraph": 22
     },
-    "objectId": "3c366ce3-5a0a-4f8e-9b61-09a22c38ea01",
+    "objectId": "a49aeb55-574f-4b2f-b109-3263a220c24f",
     "originalCoreReopen": true,
     "profile": "muse.smart-document/phase1",
-    "sourceLinks": 19
+    "sourceLinks": 20
   }
 }

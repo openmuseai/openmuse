@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:pdf_rebuild_flutter/pdf_product_chrome.dart';
 
+import 'l10n/pdf_labels.dart';
+
 /// A verified, immutable product snapshot. It contains no document state or
 /// executable editor code and can be loaded from an installed directory or an
 /// app-bundled bootstrap resource using the same signature policy.
@@ -15,7 +17,15 @@ final class VerifiedPdfProduct {
     required this.chrome,
     required this.commands,
     required this.enabledFeatures,
-  });
+    VerifiedPdfProduct? english,
+  }) : _english = english;
+
+  final VerifiedPdfProduct? _english;
+
+  VerifiedPdfProduct forLocale(String tag) =>
+      tag.toLowerCase().split(RegExp('[-_]')).first == 'zh'
+      ? this
+      : _english ?? this;
 
   final Map<String, dynamic> product;
   final PdfChromeDefinition chrome;
@@ -210,7 +220,12 @@ final class VerifiedPdfProduct {
         featureData['profile'] != 'openmuse-pdf-features/1') {
       throw const FormatException('Pdf product resource profile incompatible');
     }
-    return VerifiedPdfProduct(
+    VerifiedPdfProduct surface(
+      Map<String, dynamic> chrome,
+      Map<String, dynamic> commandData, {
+      VerifiedPdfProduct? english,
+    }) => VerifiedPdfProduct(
+      english: english,
       product: product,
       chrome: PdfChromeDefinition.fromJson(chrome, iconData: iconData),
       commands: {
@@ -222,6 +237,11 @@ final class VerifiedPdfProduct {
           if (_object(raw)['defaultEnabled'] == true)
             _object(raw)['id'] as String,
       },
+    );
+    return surface(
+      chrome,
+      commandData,
+      english: surface(englishPdfLabels(chrome), englishPdfLabels(commandData)),
     );
   }
 }

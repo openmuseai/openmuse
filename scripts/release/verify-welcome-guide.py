@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify the shipped illustrated guide is a portable rich native document."""
+import os
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -63,16 +64,17 @@ def verify(china=False):
 
 
 def verify_smart_document():
-    plugin = ROOT.parent / 'Muse-Plugin-Ecosystem/plugins/markdown'
+    plugin = Path(os.environ.get('OPENMUSE_GUIDE_PLUGIN', ROOT.parent / 'Muse-Plugin-Ecosystem/plugins/markdown'))
     generator = plugin / 'smart_document/rust/examples/portable_document.rs'
     host = subprocess.check_output(['rustc', '-vV'], text=True)
     host = re.search(r'^host: ([a-zA-Z0-9_-]+)$', host, re.M).group(1)
     for locale in ['en', 'zh-CN']:
-        stem = 'OpenMuse-User-Guide.v1.0.3.' + locale
+        stem = 'OpenMuse-User-Guide.v1.0.4.' + locale
         source = BASE / (stem + '.md')
         document = BASE / (stem + '.musedoc')
         provenance = json.loads((BASE / (stem + '.provenance.json')).read_text())
         markdown = source.read_text()
+        assert provenance['source'] == source.name and markdown.startswith('# OpenMuse 1.0.4 ')
         assert hashlib.sha256(source.read_bytes()).hexdigest() == provenance['sourceSha256']
         assert hashlib.sha256(document.read_bytes()).hexdigest() == provenance['sha256']
         assert hashlib.sha256(generator.read_bytes()).hexdigest() == provenance['generatorSha256']

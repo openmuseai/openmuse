@@ -1,3 +1,4 @@
+import 'rejected_prompt_store.dart';
 import 'desktop_discovery_sheet.dart';
 import 'task_file_preview.dart';
 import 'workbuddy_workspace_picker.dart';
@@ -488,6 +489,13 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           : RemoteAgentController(
               endpoint: widget.remoteAgentEndpoint!,
               inlineReplies: true,
+              rejectedPrompts: widget.deviceSelectionStore == null
+                  ? null
+                  : SecureRejectedPromptStore(
+                      widget.deviceSelectionStore!,
+                      widget.remoteAgentEndpoint!.origin,
+                      identity.subject,
+                    ),
             );
       _cloudAgent?.addListener(_syncCloudAgent);
       _lastCloudPublishedScope = null;
@@ -4344,7 +4352,7 @@ final class _MobileLoginRouteState extends State<_MobileLoginRoute> {
 Future<void> openDesktopSetupGuide(BuildContext context) async {
   final locale = stringsOf(context).locale.startsWith('zh') ? 'zh-CN' : 'en';
   final guide = await rootBundle.loadString(
-    'packages/openmuse_resource_center_host/assets/welcome/OpenMuse-User-Guide.v1.0.3.$locale.md',
+    'packages/openmuse_resource_center_host/assets/welcome/OpenMuse-User-Guide.v1.0.4.$locale.md',
   );
   final start = guide.indexOf('## 9.');
   final end = guide.indexOf('\n## 10.', start < 0 ? 0 : start);

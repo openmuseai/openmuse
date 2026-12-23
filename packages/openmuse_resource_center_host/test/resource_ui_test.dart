@@ -170,7 +170,7 @@ void main() {
       expect(
         content.bytes,
         await File(
-          'assets/welcome/OpenMuse-User-Guide.v1.0.3.zh-CN.musedoc',
+          'assets/welcome/OpenMuse-User-Guide.v1.0.4.zh-CN.musedoc',
         ).readAsBytes(),
       );
       await center.seedWelcome(region: 'cn');
@@ -210,6 +210,37 @@ void main() {
         center.hub.access('test'),
       )).bytes;
 
+  for (final china in [true, false]) {
+    test('upgrade pristine Smart Document in place for cn=$china', () async {
+      final locale = china ? 'zh-CN' : 'en';
+      final old = await File(
+        'test/fixtures/OpenMuse-User-Guide.v1.0.3.$locale.musedoc',
+      ).readAsBytes();
+      final guide = await center.documents.create(
+        parentRef: 'root',
+        name: china
+            ? 'OpenMuse 智能文档使用指南.musedoc'
+            : 'OpenMuse Smart Document Guide.musedoc',
+        mediaType: 'application/vnd.openmuse.smart-document+json',
+        bytes: old,
+        idempotencyKey: 'prior-guide',
+        access: center.hub.access('test'),
+      );
+      await File('${center.root.path}/welcome-v1.json').writeAsString('{}');
+      await center.seedWelcome(region: china ? 'cn' : 'us');
+      await center.seedWelcome(region: china ? 'cn' : 'us');
+      final updated = (await records()).single;
+      expect(updated.identity, guide.identity);
+      expect(await bytes(updated, version: guide.version), old);
+      expect(
+        await bytes(updated),
+        await File(
+          'assets/welcome/OpenMuse-User-Guide.v1.0.4.$locale.musedoc',
+        ).readAsBytes(),
+      );
+    });
+  }
+
   test(
     'native format upgrade retains pristine old identity, bytes and history',
     () async {
@@ -232,7 +263,7 @@ void main() {
       expect(
         await bytes(current),
         await File(
-          'assets/welcome/OpenMuse-User-Guide.v1.0.3.en.musedoc',
+          'assets/welcome/OpenMuse-User-Guide.v1.0.4.en.musedoc',
         ).readAsBytes(),
       );
     },
@@ -331,7 +362,7 @@ void main() {
       expect(
         await bytes(current),
         await File(
-          'assets/welcome/OpenMuse-User-Guide.v1.0.3.zh-CN.musedoc',
+          'assets/welcome/OpenMuse-User-Guide.v1.0.4.zh-CN.musedoc',
         ).readAsBytes(),
       );
       final old = await center.documents.describe(
