@@ -24,6 +24,17 @@ const methods = {
 final class Provider implements GoTrueAuthProvider, GoTrueWebsiteProvider {
   int settingsCalls = 0, exchanges = 0, sends = 0, verifies = 0;
   String? phone, code, verifier;
+  final passwordAttempts = <(String, String)>[];
+  final emailCodes = <String>[];
+  final recoveries = <String>[];
+
+  @override
+  Future<void> requestPasswordRecovery(String email) async =>
+      recoveries.add(email);
+
+  @override
+  Future<void> requestSignInCode(String email) async => emailCodes.add(email);
+
   Future<GoTrueSettings>? metadata;
   Future<GoTrueSession>? exchange;
   Object? sendError;
@@ -80,7 +91,11 @@ final class Provider implements GoTrueAuthProvider, GoTrueWebsiteProvider {
   Future<GoTrueSession> signInWithPassword(
     String email,
     String password,
-  ) async => fixture();
+  ) async {
+    passwordAttempts.add((email, password));
+    return fixture();
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');

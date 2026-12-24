@@ -241,57 +241,31 @@ extension _MobileLogin on _OpenMuseLoginScreenState {
       );
     }
     if (_page == OpenMuseLoginPage.email) {
-      final l = openMuseAuthLocalizations(ctx);
-      final useCode = auth is OpenMuseEmailCodeAuthenticationController;
-      return _MobileForm(
-        title: s.authMobileEmailTitle(),
+      final account = auth is OpenMuseAccountAuthenticationController;
+      return _MobileEmailForm(
+        email: _emailController,
+        emailInvalid: _emailInvalid,
+        busy: busy,
+        notice: notice,
+        consent: consent,
         back: _backToWelcome,
-        children: [
-          TextField(
-            key: const ValueKey('auth.email'),
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(
-              hintText: l.emailHint,
-              errorText: _emailInvalid ? l.invalidEmail : null,
-            ),
-            enabled: !busy,
-            onSubmitted: busy
-                ? null
-                : (_) =>
-                      useCode ? _continueWithEmail() : _continueWithPassword(),
-          ),
-          notice,
-          consent,
-          FilledButton(
-            key: const ValueKey('auth.continue-email'),
-            onPressed: busy
-                ? null
-                : useCode
-                ? _continueWithEmail
-                : _continueWithPassword,
-            child: Text(l.continueAction),
-          ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              if (useCode)
-                TextButton(
-                  onPressed: busy ? null : _continueWithPassword,
-                  child: Text(l.continueWithPassword),
-                ),
-              if (auth is OpenMuseAccountAuthenticationController)
-                TextButton(
-                  key: const ValueKey('auth.start-sign-up'),
-                  onPressed: busy
-                      ? null
-                      : () => _openSignUp(OpenMuseLoginPage.email),
-                  child: Text(s.authEmailSignUpShort()),
-                ),
-            ],
-          ),
-        ],
+        signIn: (password) {
+          if (!_requireConsent() || _authBusy(auth)) return;
+          final email = _validatedEmail();
+          if (email != null)
+            unawaited(auth.signInWithPassword(email, password));
+        },
+        sendCode: auth is OpenMuseEmailCodeAuthenticationController
+            ? _continueWithEmail
+            : null,
+        recover: account
+            ? () {
+                if (_requireConsent() && _validatedEmail() != null) {
+                  unawaited(_requestRecovery());
+                }
+              }
+            : null,
+        signUp: account ? () => _openSignUp(OpenMuseLoginPage.email) : null,
       );
     }
     if (_page != OpenMuseLoginPage.welcome) return null;
@@ -554,6 +528,147 @@ extension _MobileLogin on _OpenMuseLoginScreenState {
           ),
         ),
       ),
+    );
+  }
+}
+
+final class _MobileEmailForm extends StatefulWidget {
+  const _MobileEmailForm({
+    required this.email,
+    required this.emailInvalid,
+    required this.busy,
+    required this.notice,
+    required this.consent,
+    required this.back,
+    required this.signIn,
+    required this.sendCode,
+    required this.recover,
+    required this.signUp,
+  });
+
+  final TextEditingController email;
+  final bool emailInvalid, busy;
+  final Widget notice, consent;
+  final VoidCallback back;
+  final ValueChanged<String> signIn;
+  final VoidCallback? sendCode, recover, signUp;
+
+  @override
+  State<_MobileEmailForm> createState() => _MobileEmailFormState();
+}
+
+final class _MobileEmailFormState extends State<_MobileEmailForm> {
+  final _password = TextEditingController();
+  bool _obscure = true;
+  bool _missingPassword = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (widget.busy) return;
+    if (_password.text.isEmpty) {
+      setState(() => _missingPassword = true);
+      return;
+    }
+    widget.signIn(_password.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    final l = openMuseAuthLocalizations(context);
+    final busy = widget.busy;
+    return _MobileForm(
+      title: s.authMobileEmailTitle(),
+      back: widget.back,
+      children: [
+        AutofillGroup(
+          child: Column(
+            children: [
+              TextField(
+                key: const ValueKey('auth.email'),
+                controller: widget.email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [
+                  AutofillHints.username,
+                  AutofillHints.email,
+                ],
+                decoration: InputDecoration(
+                  hintText: l.emailHint,
+                  errorText: widget.emailInvalid ? l.invalidEmail : null,
+                ),
+                enabled: !busy,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('auth.password'),
+                controller: _password,
+                obscureText: _obscure,
+                enableSuggestions: false,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  hintText: l.passwordHint,
+                  errorText: _missingPassword ? l.passwordHint : null,
+                  suffixIcon: IconButton(
+                    key: const ValueKey('auth.password-visibility'),
+                    onPressed: busy
+                        ? null
+                        : () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                enabled: !busy,
+                onChanged: (_) {
+                  if (_missingPassword)
+                    setState(() => _missingPassword = false);
+                },
+                onSubmitted: busy ? null : (_) => _submit(),
+              ),
+            ],
+          ),
+        ),
+        widget.notice,
+        widget.consent,
+        FilledButton(
+          key: const ValueKey('auth.submit-password'),
+          onPressed: busy ? null : _submit,
+          child: Text(s.authEmailSignInShort()),
+        ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            if (widget.sendCode != null)
+              TextButton(
+                key: const ValueKey('auth.continue-email'),
+                onPressed: busy ? null : widget.sendCode,
+                child: Text(l.continueWithEmail),
+              ),
+            if (widget.recover != null)
+              TextButton(
+                key: const ValueKey('auth.forgot-password'),
+                onPressed: busy ? null : widget.recover,
+                child: Text(l.forgotPassword),
+              ),
+            if (widget.signUp != null)
+              TextButton(
+                key: const ValueKey('auth.start-sign-up'),
+                onPressed: busy ? null : widget.signUp,
+                child: Text(s.authEmailSignUpShort()),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
