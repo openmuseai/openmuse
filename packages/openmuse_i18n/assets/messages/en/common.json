@@ -150,11 +150,13 @@
     "common.walletRefresh": "Refresh",
     "common.walletOnePoint": "1 credit",
     "common.mobileSharingTitle": "Allow AI to process messages?",
-    "common.mobileSharingBody": "Current provider: {recipient}. Selected third-party AI providers will receive messages, context, relevant files and tool results to generate replies. Turn this off in task settings.",
+    "common.mobileSharingBody": "To generate replies, selected third-party AI providers receive messages, context, relevant files and tool results. You can turn this off in task settings.",
     "common.mobileSharingAllow": "Allow & send",
     "common.mobileSharingSetting": "Share with third-party AI",
     "common.mobileSharingScope": "Allow selected AI providers to receive messages, context, relevant files and tool results to generate replies.",
-    "common.mobileSharingDisabled": "Message not sent. Enable AI sharing in task settings.",
-    "common.mobileSharingError": "Couldn’t save or read permission. Try again."
+    "common.mobileSharingDisabled": "AI sharing is off. Message not sent.",
+    "common.mobileSharingError": "Couldn’t save or read permission. Try again.",
+    "common.mobileSharingEnable": "Enable",
+    "common.mobileSharingEnabled": "AI sharing is on. Tap Send when ready."
   }
 }

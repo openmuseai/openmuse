@@ -135,6 +135,9 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('wb-send')));
         await tester.pumpAndSettle();
+        await tester.tap(find.byType(SnackBarAction));
+        await tester.pumpAndSettle();
+        expect(find.text('已开启 AI 分享，请重新发送。'), findsOneWidget);
         expect(find.byType(AlertDialog), findsNothing);
         expect(writes, isEmpty);
         expect(

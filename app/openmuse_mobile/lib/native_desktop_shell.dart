@@ -1,6 +1,5 @@
 import 'mobile_ai_sharing.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
-import 'mobile_build_locale.dart';
 
 import 'dart:async';
 

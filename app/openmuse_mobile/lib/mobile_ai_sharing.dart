@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
-import 'mobile_build_locale.dart';
 
 /// One choice for this account and service region, across all conversations.
 final class MobileAiSharing {
@@ -33,16 +32,47 @@ final class MobileAiSharing {
   void _notify(BuildContext context, {bool error = false}) {
     if (!_active || !context.mounted) return;
     final s = stringsOf(context);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    final failure = s.commonMobileSharingError();
+    final enabled = s.commonMobileSharingEnabled();
+    if (!error && _noticeVisible) return;
+    final notice = messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          error
-              ? s.commonMobileSharingError()
-              : s.commonMobileSharingDisabled(),
-        ),
+        persist: false,
+        duration: const Duration(seconds: 6),
+        content: Text(error ? failure : s.commonMobileSharingDisabled()),
+        action: error
+            ? null
+            : SnackBarAction(
+                label: s.commonMobileSharingEnable(),
+                onPressed: () async {
+                  if (!_active || _busy) return;
+                  _busy = true;
+                  String result;
+                  try {
+                    // A shortcut only changes permission. It never replays a draft.
+                    await _save(true);
+                    result = enabled;
+                  } on Object {
+                    result = failure;
+                  } finally {
+                    _busy = false;
+                  }
+                  if (_active && messenger.mounted) {
+                    messenger.showSnackBar(SnackBar(content: Text(result)));
+                  }
+                },
+              ),
       ),
     );
+    if (!error) {
+      _noticeVisible = true;
+      notice.closed.then((_) => _noticeVisible = false);
+    }
   }
+
+  bool _noticeVisible = false;
 
   Future<bool> request(
     BuildContext context,
@@ -74,7 +104,7 @@ final class MobileAiSharing {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.commonMobileSharingBody(recipient: recipient)),
+              Text(s.commonMobileSharingBody()),
               if (price != null) Text(price),
             ],
           ),
@@ -126,8 +156,9 @@ final class MobileAiSharing {
                   _busy = true;
                   try {
                     await _save(value);
-                    if (_active && context.mounted)
+                    if (_active && context.mounted) {
                       refresh(() => enabled = value);
+                    }
                   } on Object {
                     if (context.mounted) _notify(context, error: true);
                   } finally {

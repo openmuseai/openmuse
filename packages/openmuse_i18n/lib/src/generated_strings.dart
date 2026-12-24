@@ -643,10 +643,11 @@ final class OpenMuseStrings {
   String commonManagedSessionReserve({required Object? points}) =>
       format("common.managed.session.reserve", {"points": points});
   String commonMobileSharingAllow() => format("common.mobileSharingAllow");
-  String commonMobileSharingBody({required Object? recipient}) =>
-      format("common.mobileSharingBody", {"recipient": recipient});
+  String commonMobileSharingBody() => format("common.mobileSharingBody");
   String commonMobileSharingDisabled() =>
       format("common.mobileSharingDisabled");
+  String commonMobileSharingEnable() => format("common.mobileSharingEnable");
+  String commonMobileSharingEnabled() => format("common.mobileSharingEnabled");
   String commonMobileSharingError() => format("common.mobileSharingError");
   String commonMobileSharingScope() => format("common.mobileSharingScope");
   String commonMobileSharingSetting() => format("common.mobileSharingSetting");
