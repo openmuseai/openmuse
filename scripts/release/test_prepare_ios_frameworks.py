@@ -52,6 +52,18 @@ class StagingTest(unittest.TestCase):
         del info['CFBundleExecutable']
         self.assertEqual(plistlib.loads(path.read_bytes()), info)
 
+    def test_speech_binary_minimum_matches_info_and_respects_app_target(self):
+        framework = self.app / 'Frameworks/SherpaOnnxC.framework'
+        framework.mkdir()
+        path = framework / 'Info.plist'
+        path.write_bytes(plistlib.dumps({'MinimumOSVersion': '13.0'}))
+        with patch.object(ios.subprocess, 'check_output', return_value='    minos 15.1'):
+            with self.assertRaises(ValueError):
+                ios.align_sherpa_minimum(framework, '14.0')
+            self.assertTrue(ios.align_sherpa_minimum(framework, '15.1'))
+            self.assertEqual(plistlib.loads(path.read_bytes())['MinimumOSVersion'], '15.1')
+            self.assertFalse(ios.align_sherpa_minimum(framework, '15.1'))
+
     def test_not_a_release_device(self):
         for overrides in [dict(PLATFORM_NAME='iphonesimulator'), dict(CONFIGURATION='Debug'),
                           dict(FLUTTER_BUILD_NAME='1.0.3')]:

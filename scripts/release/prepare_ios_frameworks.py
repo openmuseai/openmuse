@@ -44,6 +44,28 @@ def prepare_douyin_resources(app):
         path.write_bytes(plistlib.dumps(info, fmt=fmt, sort_keys=False))
 
 
+def align_sherpa_minimum(framework, app_minimum):
+    # The device library is rebuilt separately from the vendor resource plist.
+    path = framework / 'Info.plist'
+    image = framework / 'SherpaOnnxC'
+    if path.is_symlink() or image.is_symlink():
+        raise ValueError('Unexpected linked speech framework metadata')
+    build = subprocess.check_output(['xcrun', 'vtool', '-show-build', image], text=True)
+    versions = {line.split()[1] for line in build.splitlines()
+                if line.strip().startswith('minos ')}
+    if len(versions) != 1:
+        raise ValueError('Cannot determine the SherpaOnnxC deployment target')
+    minimum = versions.pop()
+    if tuple(map(int, minimum.split('.'))) > tuple(map(int, app_minimum.split('.'))):
+        raise ValueError('SherpaOnnxC requires a newer iOS than the app')
+    info = plistlib.loads(path.read_bytes())
+    if info.get('MinimumOSVersion') == minimum:
+        return False
+    info['MinimumOSVersion'] = minimum
+    path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY, sort_keys=False))
+    return True
+
+
 def prepare(env):
     if (env.get('CONFIGURATION') != 'Release' or env.get('PLATFORM_NAME') != 'iphoneos'
             or env.get('FLUTTER_BUILD_NAME') != '1.0.4'):
@@ -67,6 +89,8 @@ def prepare(env):
     prepare_douyin_resources(app)
     for framework in frameworks:
         changed = False
+        if framework.name == 'SherpaOnnxC.framework':
+            changed = align_sherpa_minimum(framework, env['IPHONEOS_DEPLOYMENT_TARGET'])
         if framework.name == 'Flutter.framework':
             for name in ('Headers', 'Modules'):
                 folder = framework / name
