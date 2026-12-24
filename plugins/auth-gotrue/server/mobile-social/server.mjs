@@ -2,13 +2,13 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { gate, Failure } from './gate.mjs';
+import { readOrigins } from './origins.mjs';
 
+const { main, native } = readOrigins(process.env);
 const db = new pg.Pool({host: 'postgres', database:'postgres', user:'mobile_link_gateway',
   password:readFileSync('/run/secrets/link_password','utf8').trim(),
   max:3, connectionTimeoutMillis:3000, statement_timeout:4000});
 db.on('error', () => console.error('database unavailable'));
-const main = 'http://gotrue:9999';
-const native = 'http://openmuse-douyin-gotrue-qa:9999';
 async function post(origin,path,body,access) {
   const response = await fetch(origin + path, {
     method:'POST', headers:{'content-type':'application/json',
