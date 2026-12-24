@@ -17,16 +17,26 @@ void main() {
   late String role;
   late bool shared, offline;
   late int reads;
+  late int starts;
+  late Completer<void> pollStarted;
+  late Completer<void> received;
 
   setUp(() async {
     role = 'Guest';
     shared = true;
     offline = false;
     reads = 0;
+    starts = 0;
+    pollStarted = Completer<void>();
+    received = Completer<void>();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     service = AppFlowyCloudWorkspaceService(
       baseUri: Uri.parse('http://127.0.0.1:${server.port}'),
-      accessToken: () async => 'fixture',
+      accessToken: () async {
+        starts++;
+        if (starts == 2) pollStarted.complete();
+        return 'fixture';
+      },
       deviceId: 'mobile-access-test',
       allowHttpForTesting: true,
     );
@@ -35,6 +45,7 @@ void main() {
       server.forEach((request) async {
         expect(request.method, 'GET');
         reads++;
+        if (reads == 2) received.complete();
         if (offline) {
           request.response.statusCode = 503;
         } else {
@@ -104,12 +115,15 @@ void main() {
       final watch = access
           .revoked(DocumentPermission.edit, interval: tick)
           .listen((_) => fail('not a revocation'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // A poll already started before cancellation may reach the server later.
+      await pollStarted.future.timeout(const Duration(seconds: 3));
       await watch.cancel();
+      final atCancel = starts;
+      await received.future.timeout(const Duration(seconds: 3));
       expect(reads, greaterThan(1));
-      final end = reads;
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(reads, end);
+      await Future<void>.delayed(tick * 4);
+      expect(starts, atCancel);
+      expect(reads, atCancel);
     },
   );
 }
