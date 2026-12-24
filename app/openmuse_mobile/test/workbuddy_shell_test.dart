@@ -108,6 +108,13 @@ void main() {
         }
         expect(controller.selectedDeviceId, kCloudDeviceId);
         expect(controller.selectedWorkspaceId, 'cloud.one');
+        expect(controller.hasDeviceChoice, isFalse);
+        expect(
+          store.values.keys.where(
+            (k) => k.startsWith('openmuse.mobile.desktop.'),
+          ),
+          isEmpty,
+        );
         final composer = find.byKey(const ValueKey('wb-composer'));
         await tester.enterText(composer, 'cloud draft');
         await tester.pumpAndSettle();
