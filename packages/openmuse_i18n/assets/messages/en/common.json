@@ -154,9 +154,9 @@
     "common.mobileSharingAllow": "Allow & send",
     "common.mobileSharingSetting": "Share with third-party AI",
     "common.mobileSharingScope": "Allow selected AI providers to receive messages, context, relevant files and tool results to generate replies.",
-    "common.mobileSharingDisabled": "AI sharing is off. Message not sent.",
+    "common.mobileSharingDisabled": "AI sharing is off",
     "common.mobileSharingError": "Couldn’t save or read permission. Try again.",
-    "common.mobileSharingEnable": "Enable",
-    "common.mobileSharingEnabled": "AI sharing is on. Tap Send when ready."
+    "common.mobileSharingEnable": "Go to settings",
+    "common.mobileSharingGuidance": "Turn on AI sharing in task settings, then send your message."
   }
 }

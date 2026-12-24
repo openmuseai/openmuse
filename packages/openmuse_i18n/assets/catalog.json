@@ -18264,8 +18264,8 @@
       "parameters": [],
       "sourceRevision": 1,
       "messages": {
-        "en": "AI sharing is off. Message not sent.",
-        "zh-Hans": "AI 分享已关闭，消息未发送。"
+        "en": "AI sharing is off",
+        "zh-Hans": "AI 分享已关闭"
       },
       "sources": []
     },
@@ -18284,18 +18284,18 @@
       "parameters": [],
       "sourceRevision": 1,
       "messages": {
-        "en": "Enable",
-        "zh-Hans": "开启"
+        "en": "Go to settings",
+        "zh-Hans": "去开启"
       },
       "sources": []
     },
-    "common.mobileSharingEnabled": {
+    "common.mobileSharingGuidance": {
       "namespace": "common",
       "parameters": [],
       "sourceRevision": 1,
       "messages": {
-        "en": "AI sharing is on. Tap Send when ready.",
-        "zh-Hans": "已开启 AI 分享，请重新发送。"
+        "en": "Turn on AI sharing in task settings, then send your message.",
+        "zh-Hans": "请在任务设置中开启 AI 分享后再发送。"
       },
       "sources": []
     }

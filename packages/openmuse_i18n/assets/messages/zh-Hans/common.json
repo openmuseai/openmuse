@@ -154,9 +154,9 @@
     "common.mobileSharingAllow": "允许并发送",
     "common.mobileSharingSetting": "向第三方 AI 分享",
     "common.mobileSharingScope": "允许所选 AI 服务商接收消息、上下文、相关文件和工具结果以生成回复。",
-    "common.mobileSharingDisabled": "AI 分享已关闭，消息未发送。",
+    "common.mobileSharingDisabled": "AI 分享已关闭",
     "common.mobileSharingError": "无法保存或读取授权，请重试。",
-    "common.mobileSharingEnable": "开启",
-    "common.mobileSharingEnabled": "已开启 AI 分享，请重新发送。"
+    "common.mobileSharingEnable": "去开启",
+    "common.mobileSharingGuidance": "请在任务设置中开启 AI 分享后再发送。"
   }
 }

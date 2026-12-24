@@ -22,8 +22,24 @@ final class _Store implements SecureValueStore {
 }
 
 void main() {
+  Future<void> checkChoice(
+    WidgetTester tester,
+    Future<bool> send,
+    bool allow,
+  ) async {
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ai-sharing-allow')), findsNothing);
+    if (!allow) {
+      expect(find.text('去开启'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+    }
+    expect(await send, allow);
+  }
+
   testWidgets(
-    'enable directly from blocked tip without sending or asking again',
+    'settings link never grants or resends until the switch is used',
     (tester) async {
       final store = _Store();
       final access = MobileAiSharing(store, 'cn', 'one');
@@ -36,27 +52,28 @@ void main() {
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
       expect(await first, isFalse);
-      expect(await access.request(ctx, 'Model Two'), isFalse);
+      final retry = access.request(ctx, 'Model Two');
       await tester.pumpAndSettle();
-      expect(find.text('开启'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      await tester.tap(find.text('开启'));
+      expect(find.text('去开启'), findsOneWidget);
+      expect(find.textContaining('未发送'), findsNothing);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('去开启'));
       await tester.pumpAndSettle();
-      expect(find.text('已开启 AI 分享，请重新发送。'), findsOneWidget);
+      expect(await retry, isFalse);
       expect(find.byType(AlertDialog), findsNothing);
+      expect(store.records.values.single, 'deny');
+      final toggle = find.byType(SwitchListTile);
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      Navigator.pop(tester.element(toggle));
+      await tester.pumpAndSettle();
       expect(
         await MobileAiSharing(store, 'cn', 'one').request(ctx, 'Cloud'),
         isTrue,
       );
       expect(find.text('draft'), findsOneWidget);
-      await tester.pumpWidget(
-        localizedTestApp(home: Scaffold(body: access.control())),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-        isTrue,
-      );
     },
   );
 
@@ -81,10 +98,10 @@ void main() {
         await tester.tap(find.byType(allow ? FilledButton : TextButton));
         await tester.pumpAndSettle();
         expect(await send, allow);
-        expect(await first.request(ctx, 'Another'), allow);
+        await checkChoice(tester, first.request(ctx, 'Another'), allow);
         first.invalidate();
         final second = session();
-        expect(await second.request(ctx, 'Cloud'), allow);
+        await checkChoice(tester, second.request(ctx, 'Cloud'), allow);
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsNothing);
         await tester.pumpWidget(
@@ -96,8 +113,9 @@ void main() {
         await tester.tap(toggle);
         await tester.pumpAndSettle();
         expect(tester.widget<SwitchListTile>(toggle).value, !allow);
-        expect(
-          await session().request(tester.element(toggle), 'Desktop'),
+        await checkChoice(
+          tester,
+          session().request(tester.element(toggle), 'Desktop'),
           !allow,
         );
         await tester.pumpAndSettle();
@@ -126,9 +144,10 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(await send, isFalse);
-        expect(
-          await MobileAiSharing(store, who.$1, who.$2).request(ctx, 'Next'),
-          isFalse,
+        await checkChoice(
+          tester,
+          MobileAiSharing(store, who.$1, who.$2).request(ctx, 'Next'),
+          false,
         );
       }
       expect(store.records.length, 3);

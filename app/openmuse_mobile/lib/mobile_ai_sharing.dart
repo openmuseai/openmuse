@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,13 +6,19 @@ import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
 
 /// One choice for this account and service region, across all conversations.
 final class MobileAiSharing {
-  MobileAiSharing(this._store, String region, String subject, {this.onRevoke})
-    : _key =
-          'openmuse.mobile.ai-sharing.v1.${base64Url.encode(utf8.encode(jsonEncode([region, subject])))}';
+  MobileAiSharing(
+    this._store,
+    String region,
+    String subject, {
+    this.onRevoke,
+    this.openSettings,
+  }) : _key =
+           'openmuse.mobile.ai-sharing.v1.${base64Url.encode(utf8.encode(jsonEncode([region, subject])))}';
 
   final SecureValueStore? _store;
   final String _key;
   final VoidCallback? onRevoke;
+  final Future<void> Function()? openSettings;
   bool _active = true, _busy = false;
   bool? _allowed;
 
@@ -29,50 +36,51 @@ final class MobileAiSharing {
     if (_active && !allow) onRevoke?.call();
   }
 
-  void _notify(BuildContext context, {bool error = false}) {
+  void _storageError(BuildContext context) {
     if (!_active || !context.mounted) return;
-    final s = stringsOf(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    final failure = s.commonMobileSharingError();
-    final enabled = s.commonMobileSharingEnabled();
-    if (!error && _noticeVisible) return;
-    final notice = messenger.showSnackBar(
-      SnackBar(
-        persist: false,
-        duration: const Duration(seconds: 6),
-        content: Text(error ? failure : s.commonMobileSharingDisabled()),
-        action: error
-            ? null
-            : SnackBarAction(
-                label: s.commonMobileSharingEnable(),
-                onPressed: () async {
-                  if (!_active || _busy) return;
-                  _busy = true;
-                  String result;
-                  try {
-                    // A shortcut only changes permission. It never replays a draft.
-                    await _save(true);
-                    result = enabled;
-                  } on Object {
-                    result = failure;
-                  } finally {
-                    _busy = false;
-                  }
-                  if (_active && messenger.mounted) {
-                    messenger.showSnackBar(SnackBar(content: Text(result)));
-                  }
-                },
-              ),
-      ),
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(stringsOf(context).commonMobileSharingError())),
     );
-    if (!error) {
-      _noticeVisible = true;
-      notice.closed.then((_) => _noticeVisible = false);
-    }
   }
 
-  bool _noticeVisible = false;
+  // Navigation only. The switch is the sole way to change a saved refusal.
+  Future<void> _guideToSettings(BuildContext context) async {
+    final s = stringsOf(context);
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        key: const ValueKey('ai-sharing-disabled'),
+        scrollable: true,
+        title: Text(s.commonMobileSharingDisabled()),
+        content: Text(s.commonMobileSharingGuidance()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(s.commonAiSharingCancel()),
+          ),
+          FilledButton(
+            key: const ValueKey('ai-sharing-settings'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(s.commonMobileSharingEnable()),
+          ),
+        ],
+      ),
+    );
+    if (open != true || !_active || !context.mounted) return;
+    final navigate = openSettings;
+    if (navigate != null) {
+      unawaited(navigate());
+    } else {
+      unawaited(
+        showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          builder: (_) =>
+              SafeArea(child: SingleChildScrollView(child: control())),
+        ),
+      );
+    }
+  }
 
   Future<bool> request(
     BuildContext context,
@@ -86,7 +94,7 @@ final class MobileAiSharing {
       final allowed = await _read();
       if (!_active || !context.mounted) return false;
       if (allowed != null) {
-        if (!allowed) _notify(context);
+        if (!allowed) await _guideToSettings(context);
         return allowed;
       }
       // Remember dismissal even if the process is killed while the dialog is open.
@@ -125,7 +133,7 @@ final class MobileAiSharing {
       await _save(true);
       return _active && context.mounted;
     } on Object {
-      if (context.mounted) _notify(context, error: true);
+      if (context.mounted) _storageError(context);
       return false;
     } finally {
       _busy = false;
@@ -160,7 +168,7 @@ final class MobileAiSharing {
                       refresh(() => enabled = value);
                     }
                   } on Object {
-                    if (context.mounted) _notify(context, error: true);
+                    if (context.mounted) _storageError(context);
                   } finally {
                     _busy = false;
                   }

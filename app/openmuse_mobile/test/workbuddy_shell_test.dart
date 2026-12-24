@@ -134,10 +134,19 @@ void main() {
           'cloud draft',
         );
         await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('AI 分享已关闭'), findsOneWidget);
+        expect(find.textContaining('未发送'), findsNothing);
+        await tester.tap(find.text('去开启'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(SnackBarAction));
+        expect(find.byKey(const ValueKey('wb-run-settings')), findsOneWidget);
+        final toggle = find.byKey(const ValueKey('ai-sharing-control'));
+        expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+        await tester.tap(toggle);
         await tester.pumpAndSettle();
-        expect(find.text('已开启 AI 分享，请重新发送。'), findsOneWidget);
+        expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
         expect(find.byType(AlertDialog), findsNothing);
         expect(writes, isEmpty);
         expect(

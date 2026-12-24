@@ -647,8 +647,9 @@ final class OpenMuseStrings {
   String commonMobileSharingDisabled() =>
       format("common.mobileSharingDisabled");
   String commonMobileSharingEnable() => format("common.mobileSharingEnable");
-  String commonMobileSharingEnabled() => format("common.mobileSharingEnabled");
   String commonMobileSharingError() => format("common.mobileSharingError");
+  String commonMobileSharingGuidance() =>
+      format("common.mobileSharingGuidance");
   String commonMobileSharingScope() => format("common.mobileSharingScope");
   String commonMobileSharingSetting() => format("common.mobileSharingSetting");
   String commonMobileSharingTitle() => format("common.mobileSharingTitle");

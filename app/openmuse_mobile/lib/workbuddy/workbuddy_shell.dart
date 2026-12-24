@@ -502,6 +502,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     _appsAccountSubject == null ? null : widget.deviceSelectionStore,
     RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local',
     _appsAccountSubject ?? '',
+    openSettings: () => _openRunSettings(sharingFirst: true),
     onRevoke: () {
       _cloudAgent?.revokePendingSend();
       _sessionHandle.revokeSendApproval();
@@ -1635,7 +1636,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
   }
 
-  Future<void> _openRunSettings() async {
+  Future<void> _openRunSettings({bool sharingFirst = false}) async {
     final action = await showTaskSheet<VoidCallback>(
       context,
       (ctx) => ListenableBuilder(
@@ -1655,6 +1656,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           final agent = device.id == kCloudDeviceId ? _cloudAgent : null;
           return TaskRunSettingsSheet(
             sharingControl: _aiSharing.control(),
+            sharingFirst: sharingFirst,
             onUsage: agent == null ? null : () => showCloudCredits(ctx, agent),
             cloud: cloud,
             deviceName: cloud ? s.commonCloudName() : device.name,
