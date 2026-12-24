@@ -112,13 +112,11 @@ final class TaskRunSettingsSheet extends StatelessWidget {
     required this.onWorkspace,
     required this.onPermission,
     this.sharingControl,
-    this.sharingFirst = false,
     this.onUsage,
   });
   final String deviceName, workspaceName, permissionLabel;
   final bool showWorkspace, cloud;
   final Widget? sharingControl;
-  final bool sharingFirst;
   final VoidCallback? onUsage;
   final VoidCallback onDevice, onWorkspace, onPermission;
 
@@ -183,10 +181,6 @@ final class TaskRunSettingsSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (sharingFirst && sharingControl != null) ...[
-            group([sharingControl!]),
-            const SizedBox(height: 16),
-          ],
           group([
             option(
               'wb-pick-device',
@@ -229,7 +223,7 @@ final class TaskRunSettingsSheet extends StatelessWidget {
               ),
             ]),
           ],
-          if (!sharingFirst && sharingControl != null) ...[
+          if (sharingControl != null) ...[
             const SizedBox(height: 16),
             group([sharingControl!]),
           ],

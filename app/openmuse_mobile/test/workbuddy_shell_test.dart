@@ -143,6 +143,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('wb-run-settings')), findsOneWidget);
         final toggle = find.byKey(const ValueKey('ai-sharing-control'));
+        final device = find.byKey(const ValueKey('wb-pick-device'));
+        expect(
+          tester.getTopLeft(toggle).dy,
+          greaterThan(tester.getBottomLeft(device).dy),
+        );
         expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
         await tester.tap(toggle);
         await tester.pumpAndSettle();
