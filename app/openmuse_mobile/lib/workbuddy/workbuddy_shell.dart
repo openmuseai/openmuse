@@ -2527,7 +2527,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       mode: initialMine
           ? MobileMarketMode.installed
           : MobileMarketMode.discover,
-      onDiscover: onDiscover,
+      onDiscover: controller.appsTabEnabled ? onDiscover : null,
       pluginRegistry: widget.pluginRegistry,
       onOpenBuiltIn: _openBuiltInPlugin,
     );
@@ -3185,11 +3185,14 @@ final class _MainColumn extends StatelessWidget {
                                 appsEditing: appsEditing,
                                 managementReturn: managementReturn,
                                 minePage: minePage,
-                                discoverPage:
-                                    RuntimeConfigScope.maybeOf(
-                                          context,
-                                        )?.isEnabled(AppFeature.pluginMarket) ==
-                                        false
+                                discoverPage: !controller.appsTabEnabled
+                                    ? null
+                                    : RuntimeConfigScope.maybeOf(
+                                            context,
+                                          )?.isEnabled(
+                                            AppFeature.pluginMarket,
+                                          ) ==
+                                          false
                                     ? Center(
                                         child: Text(
                                           stringsOf(
@@ -3604,21 +3607,25 @@ final class _TabBody extends StatelessWidget {
               !controller.openTask!.id.startsWith('dsh.session.')
           ? _Conversation(task: controller.openTask!)
           : _HomeEmpty(onIdea: onIdea),
-      MobileAppsPage(
-        key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
-        controller: controller,
-        overview: workbenchPage,
-        discovery:
-            discoverPage ??
-            Center(
-              child: Text(
-                stringsOf(context).mobileDiscoveryIsUnavailable52d7df72(),
+      // Keep the IndexedStack positions stable without mounting the hidden page.
+      if (!controller.appsTabEnabled)
+        const SizedBox.shrink()
+      else
+        MobileAppsPage(
+          key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
+          controller: controller,
+          overview: workbenchPage,
+          discovery:
+              discoverPage ??
+              Center(
+                child: Text(
+                  stringsOf(context).mobileDiscoveryIsUnavailable52d7df72(),
+                ),
               ),
-            ),
-        workbenchKey: workbenchKey,
-        editing: appsEditing,
-        managementReturn: managementReturn,
-      ),
+          workbenchKey: workbenchKey,
+          editing: appsEditing,
+          managementReturn: managementReturn,
+        ),
       minePage,
     ];
     return IndexedStack(
@@ -4106,7 +4113,8 @@ final class _TabBar extends StatelessWidget {
     final items = [
       (WbTab.home, WbGlyph.home, stringsOf(context).resourcecenterHome()),
       (WbTab.tasks, WbGlyph.bubble, (stringsOf(context).mobileTasks49bc7474())),
-      (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
+      if (controller.appsTabEnabled)
+        (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
       (
         WbTab.mine,
         WbGlyph.person,

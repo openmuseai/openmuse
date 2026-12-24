@@ -77,6 +77,9 @@ final class WorkBuddyController extends ChangeNotifier {
   bool _deviceChosen = false;
   bool get hasDeviceChoice => _deviceChosen;
   String selectedWorkspaceId = 'paired.pending.workspace';
+  // The iOS 1.0.4 release has three destinations in both regions.
+  final bool appsTabEnabled =
+      kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
   WbTab tab = WbTab.tasks;
   AppsSection appsSection = AppsSection.overview;
   int appsReselection = 0;
@@ -155,6 +158,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   Future<void> selectTab(WbTab value) async {
+    if (!appsTabEnabled && value == WbTab.apps) value = WbTab.tasks;
     if (tab == WbTab.apps &&
         (value != WbTab.apps || appsSection != AppsSection.overview)) {
       final guard = beforeLeavingApps;
@@ -171,6 +175,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   Future<void> selectAppsSection(AppsSection value) async {
+    if (!appsTabEnabled) return selectTab(WbTab.tasks);
     if (appsSection != value) {
       final guard = beforeLeavingApps;
       if (guard != null && !await guard()) return;
