@@ -1,6 +1,7 @@
 """Remove build-only iOS metadata from a staged Runner before final signing."""
 import os
 from pathlib import Path
+import plistlib
 import shutil
 import subprocess
 
@@ -23,6 +24,26 @@ def remove_debug_records(image):
     return True
 
 
+def prepare_douyin_resources(app):
+    # The SDK ships a Core Data model with an executable key but no executable.
+    # Only correct the staged copy of this specific resource-only bundle.
+    bundle = app / 'DYOpenCore.bundle'
+    path = bundle / 'Info.plist'
+    if bundle.is_symlink() or path.is_symlink():
+        raise ValueError('Unexpected linked Douyin resources')
+    if not bundle.exists():
+        return
+    data = path.read_bytes()
+    info = plistlib.loads(data)
+    if (info.get('CFBundlePackageType') == 'BNDL'
+            and info.get('CFBundleIdentifier') == 'org.cocoapods.DYOpenCore'
+            and info.get('CFBundleExecutable') == 'DYOpenCore'
+            and not (bundle / 'DYOpenCore').exists()):
+        del info['CFBundleExecutable']
+        fmt = plistlib.FMT_BINARY if data.startswith(b'bplist') else plistlib.FMT_XML
+        path.write_bytes(plistlib.dumps(info, fmt=fmt, sort_keys=False))
+
+
 def prepare(env):
     if (env.get('CONFIGURATION') != 'Release' or env.get('PLATFORM_NAME') != 'iphoneos'
             or env.get('FLUTTER_BUILD_NAME') != '1.0.4'):
@@ -43,6 +64,7 @@ def prepare(env):
     runner = app / env['EXECUTABLE_NAME']
     if runner.parent != app:
         raise ValueError('Invalid application executable')
+    prepare_douyin_resources(app)
     for framework in frameworks:
         changed = False
         if framework.name == 'Flutter.framework':

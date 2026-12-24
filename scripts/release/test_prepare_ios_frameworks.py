@@ -1,3 +1,4 @@
+import plistlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,6 +34,23 @@ class StagingTest(unittest.TestCase):
         self.assertFalse(self.headers.exists())
         self.assertFalse((self.flutter / 'Modules').exists())
         self.assertTrue((self.flutter / 'PrivacyInfo.xcprivacy').exists())
+
+    def test_douyin_data_bundle(self):
+        bundle = self.app / 'DYOpenCore.bundle'
+        bundle.mkdir()
+        path = bundle / 'Info.plist'
+        info = {'CFBundleIdentifier': 'org.cocoapods.DYOpenCore',
+                'CFBundlePackageType': 'BNDL', 'CFBundleExecutable': 'DYOpenCore'}
+        path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+        executable = bundle / 'DYOpenCore'
+        executable.touch()
+        ios.prepare_douyin_resources(self.app)
+        self.assertEqual(plistlib.loads(path.read_bytes()), info)
+        executable.unlink()
+        ios.prepare_douyin_resources(self.app)
+        ios.prepare_douyin_resources(self.app)
+        del info['CFBundleExecutable']
+        self.assertEqual(plistlib.loads(path.read_bytes()), info)
 
     def test_not_a_release_device(self):
         for overrides in [dict(PLATFORM_NAME='iphonesimulator'), dict(CONFIGURATION='Debug'),
