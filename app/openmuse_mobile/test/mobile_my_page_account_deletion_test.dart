@@ -9,6 +9,7 @@ void main() {
     tester,
   ) async {
     var requests = 0;
+    final auth = _SignedInAuthentication();
     await tester.pumpWidget(
       _localizedApp(
         home: MobileMyPage(
@@ -16,7 +17,7 @@ void main() {
           onThemeMode: (_) {},
           workspaces: const [],
           deviceName: 'Test phone',
-          authentication: _SignedInAuthentication(),
+          authentication: auth,
           onDeleteAccount: () async {
             requests++;
           },
@@ -45,20 +46,31 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('confirm-delete-account')));
     await tester.pumpAndSettle();
     expect(requests, 1);
+
+    await tester.tap(find.byKey(const ValueKey('my-account')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('my-delete-account')));
+    await tester.tap(find.byKey(const ValueKey('my-delete-account')));
+    await tester.pumpAndSettle();
+    auth.subject = 'second-user';
+    await tester.tap(find.byKey(const ValueKey('confirm-delete-account')));
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+    expect(find.textContaining('登录已过期'), findsOneWidget);
   });
 }
 
 final class _SignedInAuthentication extends ChangeNotifier
     implements OpenMuseAuthenticationController {
+  String subject = 'test-user';
   @override
-  OpenMuseAuthenticationSnapshot get snapshot =>
-      const OpenMuseAuthenticationSnapshot(
-        phase: OpenMuseAuthenticationPhase.authenticated,
-        identity: OpenMuseAuthenticatedIdentity(
-          subject: 'test-user',
-          email: 'test@example.com',
-        ),
-      );
+  OpenMuseAuthenticationSnapshot get snapshot => OpenMuseAuthenticationSnapshot(
+    phase: OpenMuseAuthenticationPhase.authenticated,
+    identity: OpenMuseAuthenticatedIdentity(
+      subject: subject,
+      email: 'test@example.com',
+    ),
+  );
 
   @override
   Future<String?> accessToken({bool forceRefresh = false}) async => 'test';

@@ -150,6 +150,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   bool _voiceReleased = false;
   bool _cancelVoiceOnRelease = false;
   bool _speechOpening = false;
+  int _voiceAttempt = 0;
+  bool _checkingMicrophone = false;
   bool _stopSpeechWhenOpened = false;
   bool _cancelSpeechWhenOpened = false;
   SpeechSession? _speechSession;
@@ -262,6 +264,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         for (final task in cloud.tasks)
           WbTask(
             id: 'cloud.task.${task['id']}',
+            // TaskStore.append assigns the raw title only on user.text.
+            // A localized fallback is presentation, never proof of a send.
+            hasSentMessage: (task['title'] as String).trim().isNotEmpty,
             title: (task['title'] as String).isEmpty
                 ? stringsOf(context).commonCloudNewTask()
                 : task['title'] as String,
@@ -459,6 +464,20 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _appForeground = false;
+      _voiceAttempt++;
+      // A microphone hold never survives switching apps or revoking access.
+      if (_speechOpening || _speechSession != null) {
+        _cancelSpeechWhenOpened = true;
+        final session = _speechSession;
+        if (session != null) {
+          _restoreSpeechDraft();
+          unawaited(
+            widget.speechRecognition
+                ?.cancel(session.ref)
+                .catchError((Object _) {}),
+          );
+        }
+      }
     }
   }
 
@@ -467,6 +486,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     _rememberNativeSession();
     _persistPairedSelection();
     if (controller.drawerOpen) {
+      _focus.unfocus();
       _drawer.forward();
     } else {
       _drawer.reverse();
@@ -765,6 +785,21 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _desktopBindOffered = true;
       unawaited(_hasDesktop ? _promptBindDesktop() : _chooseDevice());
     });
+  }
+
+  OpenMuseWorkspaceHomeContributor? get _workspaceHome {
+    final registry = widget.pluginRegistry;
+    if (registry == null) return null;
+    for (final descriptor in registry.descriptors) {
+      if (registry.stateOf(descriptor.id) != OpenMusePluginState.active) {
+        continue;
+      }
+      final plugin = registry.plugin(descriptor.id);
+      if (plugin is OpenMuseWorkspaceHomeContributor) {
+        return plugin as OpenMuseWorkspaceHomeContributor;
+      }
+    }
+    return null;
   }
 
   Future<void> _promptBindDesktop({bool reselect = false}) async {
@@ -1394,6 +1429,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                       ? WbTaskStatus.running
                       : WbTaskStatus.completed,
                   showInTaskList: true,
+                  hasSentMessage: !session.blank,
                   updatedAt: session.updatedAt,
                   messages: const [],
                 ),
@@ -1752,17 +1788,46 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       return;
     }
     if (source is! SpeechFileSource) {
-      final probe = await speech.probe();
-      if (probe.localEngine == SpeechEngineAvailability.needsModel && mounted) {
-        await _offerSpeechModel();
-        return;
-      }
-      if (!mounted || _speechOpening || _speechSession != null) return;
-      if (probe.permission != SpeechPermissionState.granted) {
-        final proceed = await _confirmMicrophoneUse();
-        if (!proceed || !mounted || _speechOpening || _speechSession != null) {
+      if (_checkingMicrophone || !_appForeground) return;
+      _checkingMicrophone = true;
+      final attempt = ++_voiceAttempt;
+      bool current() => mounted && _appForeground && _voiceAttempt == attempt;
+      try {
+        final probe = await speech.probe();
+        if (!current()) return;
+        if (probe.localEngine == SpeechEngineAvailability.needsModel) {
+          await _offerSpeechModel();
           return;
         }
+        if (probe.permission != SpeechPermissionState.granted) {
+          if (!await _confirmMicrophoneUse() || !mounted || !_appForeground) {
+            return;
+          }
+          // Permission dialogs interrupt the original hold. Never start
+          // capture until a new gesture after permission has been granted.
+          final result = await speech.probe(requestPermission: true);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  result.permission == SpeechPermissionState.granted
+                      ? localeStrings.mobileMicrophoneReady()
+                      : localeStrings.mobileMicrophoneDisabled(),
+                ),
+              ),
+            );
+          }
+          return;
+        }
+      } on Object {
+        if (mounted) {
+          _showSpeechFailure(
+            localeStrings.mobileUnableToStartDictationTryAgainLater01330b7f(),
+          );
+        }
+        return;
+      } finally {
+        _checkingMicrophone = false;
       }
     }
 
@@ -1909,6 +1974,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _stopVoice() async {
+    _voiceAttempt++;
     final localeStrings = stringsOf(context);
 
     if (_cancelVoiceOnRelease) {
@@ -1934,6 +2000,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _cancelVoice() async {
+    _voiceAttempt++;
     final localeStrings = stringsOf(context);
 
     _cancelSpeechWhenOpened = true;
@@ -2378,6 +2445,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    // The resizing Scaffold consumes the bottom inset before building its body.
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final drawerWidth = width * 0.84;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: Theme.of(context).brightness == Brightness.dark
@@ -2395,6 +2464,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                 Transform.translate(
                   offset: Offset(shift, 0),
                   child: _MainColumn(
+                    keyboardVisible: keyboardVisible,
                     controller: controller,
                     cloudAgent: _cloudAgent,
                     pairedDesktop: widget.pairedDesktop,
@@ -2417,20 +2487,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                               )
                             : ResourceCenterView(
                                 controller: widget.resources!.controller,
-                                headerActions: [
-                                  if (widget.remoteAgentEndpoint != null)
-                                    IconButton(
-                                      key: const ValueKey(
-                                        'open-cloud-remote-agent',
+                                onConnectRemote: () =>
+                                    _promptBindDesktop(reselect: true),
+                                sharedBuilder: (context, refresh) =>
+                                    _workspaceHome?.buildWorkspaceHome(
+                                      context,
+                                      onSignIn: _openLogin,
+                                      refresh: refresh,
+                                    ) ??
+                                    Center(
+                                      child: Text(
+                                        stringsOf(
+                                          context,
+                                        ).resourcecenterSharedUnavailable(),
                                       ),
-                                      tooltip: stringsOf(
-                                        context,
-                                      ).commonRemoteAgentTitle(),
-                                      icon: const Icon(
-                                        Icons.auto_awesome_outlined,
-                                      ),
-                                      onPressed: _openRemoteAgent,
                                     ),
+                                headerActions: [
                                   if (widget.pluginRegistry
                                       case final registry?)
                                     for (final descriptor
@@ -2440,9 +2512,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                         if (registry.plugin(descriptor.id)
                                             case final OpenMuseWorkspaceActionsContributor
                                                 contributor)
-                                          ...contributor.buildWorkspaceActions(
-                                            context,
-                                          ),
+                                          if (contributor
+                                              is! OpenMuseWorkspaceHomeContributor)
+                                            ...contributor
+                                                .buildWorkspaceActions(context),
                                 ],
                                 onAddToConversation: (record) async {
                                   try {
@@ -2732,6 +2805,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
 final class _MainColumn extends StatelessWidget {
   const _MainColumn({
+    required this.keyboardVisible,
     required this.controller,
     this.cloudAgent,
     required this.pairedDesktop,
@@ -2769,6 +2843,7 @@ final class _MainColumn extends StatelessWidget {
     required this.onAttachment,
   });
 
+  final bool keyboardVisible;
   final WorkBuddyController controller;
   final RemoteAgentController? cloudAgent;
   final PairedDesktopMobileController? pairedDesktop;
@@ -2841,7 +2916,7 @@ final class _MainColumn extends StatelessWidget {
                         onNewTask: cloudSelected && cloudAgent!.sending
                             ? null
                             : onNewTask,
-                        onMore: cloudSelected ? onRunSettings : null,
+
                         deviceName:
                             controller.selectedDeviceId == kPendingDeviceId ||
                                 controller.selectedDevice.kind ==
@@ -3022,9 +3097,7 @@ final class _MainColumn extends StatelessWidget {
                                   // composer or navigation below the viewport.
                                   maxHeight: math.min(
                                     constraints.maxHeight,
-                                    MediaQuery.viewInsetsOf(context).bottom > 0
-                                        ? 110.0
-                                        : 230.0,
+                                    230.0,
                                   ),
                                 ),
                                 child: SingleChildScrollView(
@@ -3083,7 +3156,7 @@ final class _MainColumn extends StatelessWidget {
                             ? cloudAgent!.canCompose
                             : !nativeTaskSelected || sessionHandle.ready,
                       ),
-                    _TabBar(controller: controller),
+                    if (!keyboardVisible) _TabBar(controller: controller),
                   ],
                 ),
                 if (holdingVoice)
@@ -3110,10 +3183,9 @@ final class _MainColumn extends StatelessWidget {
 
 final class _HomeHeader extends StatelessWidget {
   final String? title;
-  final VoidCallback? onNewTask, onMore;
+  final VoidCallback? onNewTask;
   const _HomeHeader({
     this.title,
-    this.onMore,
     this.cloud = false,
     required this.deviceName,
     required this.workspaceName,
@@ -3133,12 +3205,17 @@ final class _HomeHeader extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
     child: Row(
       children: [
-        _CircleButton(
-          key: const ValueKey('wb-menu'),
-          onTap: onMenu,
-          child: WbIcon(WbGlyph.menu, size: 18),
+        _HeaderControls(
+          children: [
+            _HeaderAction(
+              key: const ValueKey('wb-menu'),
+              glyph: WbGlyph.menu,
+              tooltip: stringsOf(context).mobileTaskMenu(),
+              onPressed: onMenu,
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3202,36 +3279,106 @@ final class _HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (onMore != null)
-          Material(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(28),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  key: const ValueKey('cloud-new-task'),
-                  onPressed: onNewTask,
-                  tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
-                  icon: const Icon(Icons.add_comment_outlined, size: 19),
-                ),
-                IconButton(
-                  key: const ValueKey('cloud-more'),
-                  onPressed: onMore,
-                  tooltip: stringsOf(context).commonTaskRunSettings(),
-                  icon: const Icon(Icons.more_horiz, size: 21),
-                ),
-              ],
+        const SizedBox(width: 8),
+        _HeaderControls(
+          children: [
+            _HeaderAction(
+              key: ValueKey(cloud ? 'cloud-new-task' : 'wb-header-new-task'),
+              glyph: WbGlyph.compose,
+              tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
+              onPressed: onNewTask,
             ),
-          )
-        else
-          IconButton(
-            key: const ValueKey('wb-header-new-task'),
-            tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
-            onPressed: onNewTask,
-            icon: const Icon(Icons.add),
-          ),
+            _HeaderAction(
+              key: ValueKey(cloud ? 'cloud-more' : 'wb-header-more'),
+              glyph: WbGlyph.more,
+              tooltip: stringsOf(context).commonTaskRunSettings(),
+              onPressed: onSubtitle,
+            ),
+          ],
+        ),
       ],
+    ),
+  );
+}
+
+final class _HeaderControls extends StatelessWidget {
+  const _HeaderControls({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: children.length == 1 ? 2 : 0,
+              vertical: 2,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: dark ? colors.outlineVariant : const Color(0x0d24304d),
+                ),
+                boxShadow: dark
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: Color(0x0a182338),
+                          offset: Offset(0, 1),
+                          blurRadius: 3,
+                        ),
+                        BoxShadow(
+                          color: Color(0x08182338),
+                          offset: Offset(0, 2),
+                          blurRadius: 8,
+                        ),
+                      ],
+              ),
+            ),
+          ),
+        ),
+        if (children.length > 1)
+          Container(
+            width: 1,
+            height: 16,
+            color: colors.onSurfaceVariant.withValues(alpha: .22),
+          ),
+        Material(
+          type: MaterialType.transparency,
+          child: Row(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      ],
+    );
+  }
+}
+
+final class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    super.key,
+    required this.glyph,
+    required this.tooltip,
+    required this.onPressed,
+  });
+  final WbGlyph glyph;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: WbIcon(
+        glyph,
+        size: 21,
+        color: onPressed == null ? Theme.of(context).disabledColor : null,
+      ),
     ),
   );
 }
@@ -3935,6 +4082,7 @@ final class _DrawerPanel extends StatelessWidget {
     listenable: controller,
     builder: (context, _) {
       final spaces = controller.workspacesFor(controller.selectedDeviceId);
+      final recent = controller.recentTasks;
       return Material(
         color: Theme.of(context).colorScheme.surface,
         child: SafeArea(
@@ -3943,44 +4091,70 @@ final class _DrawerPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                InkWell(
-                  key: const ValueKey('wb-drawer-device'),
-                  onTap: onDevice,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        if (controller.selectedDeviceId == kPendingDeviceId ||
-                            controller.selectedDevice.kind ==
-                                WbDeviceKind.cloud)
-                          const Icon(Icons.cloud_outlined, size: 24)
-                        else
-                          const WbIcon(WbGlyph.desktop, size: 22),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            controller.selectedDeviceId == kPendingDeviceId ||
-                                    controller.selectedDevice.kind ==
-                                        WbDeviceKind.cloud
-                                ? (stringsOf(context).mobileCloud118c7f15())
-                                : controller.selectedDevice.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        key: const ValueKey('wb-drawer-device'),
+                        onTap: onDevice,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              if (controller.selectedDeviceId ==
+                                      kPendingDeviceId ||
+                                  controller.selectedDevice.kind ==
+                                      WbDeviceKind.cloud)
+                                const Icon(Icons.cloud_outlined, size: 24)
+                              else
+                                const WbIcon(WbGlyph.desktop, size: 22),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  controller.selectedDeviceId ==
+                                              kPendingDeviceId ||
+                                          controller.selectedDevice.kind ==
+                                              WbDeviceKind.cloud
+                                      ? (stringsOf(
+                                          context,
+                                        ).mobileCloud118c7f15())
+                                      : controller.selectedDevice.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              WbIcon(
+                                WbGlyph.chevronDown,
+                                size: 16,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ],
                           ),
                         ),
-                        WbIcon(
-                          WbGlyph.chevronDown,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      key: const ValueKey('wb-drawer-close'),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      onPressed: controller.closeDrawer,
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton(
@@ -3999,11 +4173,15 @@ final class _DrawerPanel extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      WbIcon(WbGlyph.bubblePlus, size: 18),
+                      const WbIcon(WbGlyph.compose, size: 20),
                       SizedBox(width: 8),
-                      Text(
-                        (stringsOf(context).mobileNewTaskE8e54ef0()),
-                        style: TextStyle(fontSize: 16),
+                      Flexible(
+                        child: Text(
+                          stringsOf(context).mobileNewTaskE8e54ef0(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ),
                     ],
                   ),
@@ -4018,23 +4196,23 @@ final class _DrawerPanel extends StatelessWidget {
                         expanded: controller.tasksExpanded,
                         onTap: controller.toggleTasks,
                       ),
+                      if (controller.tasksExpanded && recent.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(
+                            stringsOf(context).mobileNoRecentTasks(),
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       if (controller.tasksExpanded)
-                        for (final task in controller.recentTasks)
+                        for (final task in recent)
                           _DrawerRow(
                             key: ValueKey('wb-recent-task-${task.id}'),
                             title: task.title,
-                            subtitle: [
-                              if (controller.devices
-                                      .where((d) => d.id == task.deviceId)
-                                      .firstOrNull
-                                  case final device?)
-                                device.name,
-                              if (controller.workspaces
-                                      .where((w) => w.id == task.workspaceId)
-                                      .firstOrNull
-                                  case final workspace?)
-                                workspace.name,
-                            ].join(' · '),
                             indent: 0,
                             onTap: () => task.id.startsWith('dsh.session.')
                                 ? onOpenSession(task)
@@ -4042,9 +4220,7 @@ final class _DrawerPanel extends StatelessWidget {
                           ),
                       const SizedBox(height: 8),
                       _SectionLabel(
-                        label: (stringsOf(
-                          context,
-                        ).mobileWorkspaces3d22293a(value1: spaces.length)),
+                        label: stringsOf(context).mobileDrawerWorkspaces(),
                         expanded: controller.spacesExpanded,
                         onTap: controller.toggleSpaces,
                       ),
@@ -4105,11 +4281,15 @@ final class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 14,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 14,
+              ),
             ),
           ),
           const SizedBox(width: 4),
@@ -4129,51 +4309,27 @@ final class _DrawerRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.indent,
-    this.subtitle,
     this.onTap,
   });
-
   final String title;
-  final String? subtitle;
   final double indent;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(indent, 11, 0, 11),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 16,
-                  ),
-                ),
-                if (subtitle != null && subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+    child: Container(
+      alignment: AlignmentDirectional.centerStart,
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: EdgeInsetsDirectional.only(start: indent, top: 6, bottom: 6),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: 15.5,
+        ),
       ),
     ),
   );

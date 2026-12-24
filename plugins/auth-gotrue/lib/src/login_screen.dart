@@ -8,9 +8,14 @@ import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_localizations.dart';
+import 'auth_controller.dart';
 import 'login_theme.dart';
 part 'alternative_login.dart';
 part 'mobile_login.dart';
+
+/// Signed store builds start from bundled data until the user opts in.
+const _channel = String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL');
+const deferMobileDiscovery = _channel == 'android-cn' || _channel == 'ios-store';
 
 enum OpenMuseLoginPage {
   welcome,
@@ -29,16 +34,21 @@ final class OpenMuseLoginScreen extends StatefulWidget {
     super.key,
     required this.authentication,
     this.mobileLayout = false,
+    bool? deferMethodDiscovery,
     this.cloudLabel,
     this.onSettings,
     this.onAnonymous,
     this.termsUri,
     this.privacyUri,
     this.onOpenLegalUri,
-  });
+  }) : deferMethodDiscovery =
+           deferMethodDiscovery ?? (mobileLayout && deferMobileDiscovery);
 
   final OpenMuseAuthenticationController authentication;
   final bool mobileLayout;
+
+  /// Show locally configured choices before requesting provider availability.
+  final bool deferMethodDiscovery;
   final String? cloudLabel;
   final VoidCallback? onSettings;
   final VoidCallback? onAnonymous;
@@ -160,7 +170,11 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
           _alternative?.cancelAlternativeSignIn();
           _cancelMethodsForBinding = false;
         }
-        unawaited(_alternative?.prepareSignInMethods() ?? Future<void>.value());
+        if (!widget.deferMethodDiscovery) {
+          unawaited(
+            _alternative?.prepareSignInMethods() ?? Future<void>.value(),
+          );
+        }
       }
     });
   }
@@ -193,6 +207,10 @@ final class _OpenMuseLoginScreenState extends State<OpenMuseLoginScreen> {
     });
     if (!value) {
       _alternative?.cancelAlternativeSignIn();
+    }
+    // Deferred discovery starts only on opt-in, never on withdrawal.
+    final shouldDiscover = widget.deferMethodDiscovery ? value : !value;
+    if (shouldDiscover) {
       unawaited(_alternative?.prepareSignInMethods() ?? Future<void>.value());
     }
   }
@@ -1321,6 +1339,9 @@ final class _Agreement extends StatelessWidget {
     final l10n = openMuseAuthLocalizations(context);
     final style = Theme.of(context).textTheme.bodySmall;
     return Row(
+      mainAxisAlignment: mobile
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
       crossAxisAlignment: mobile
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.start,
@@ -1333,7 +1354,8 @@ final class _Agreement extends StatelessWidget {
             onChanged: (value) => onAccepted(value ?? false),
           ),
         ),
-        Expanded(
+        Flexible(
+          fit: mobile ? FlexFit.loose : FlexFit.tight,
           child: Padding(
             padding: EdgeInsets.only(top: mobile ? 0 : 12),
             child: Text.rich(
@@ -1373,7 +1395,8 @@ final class _Agreement extends StatelessWidget {
                 ],
                 style: style,
               ),
-              textAlign: TextAlign.start,
+              textAlign: mobile ? TextAlign.center : TextAlign.start,
+              textWidthBasis: mobile ? TextWidthBasis.longestLine : null,
             ),
           ),
         ),

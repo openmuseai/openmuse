@@ -93,6 +93,7 @@ final class NativeResourceCenter {
     required String deviceLabel,
     required OpenMusePluginRegistry registry,
     bool seedWelcomeResources = false,
+    AssetBundle? welcomeAssets,
     String welcomeRegion = 'us',
     String workspace = 'personal',
     String workspaceLabel = 'Documents',
@@ -226,18 +227,52 @@ final class NativeResourceCenter {
         }
       }
     }
-    if (seedWelcomeResources) await value.seedWelcome(region: welcomeRegion);
+    if (seedWelcomeResources)
+      await value.seedWelcome(region: welcomeRegion, assets: welcomeAssets);
     return value;
   }
 
   /// One durable seed per local account scope. Later edits and deletions win.
-  Future<void> seedWelcome({String region = 'us'}) async {
+  Future<void> seedWelcome({String region = 'us', AssetBundle? assets}) async {
+    // The account store has already opened. An optional starter or its
+    // upgrade marker must never prevent the user from reaching their files.
+    try {
+      await _seedWelcome(region, assets ?? rootBundle);
+    } on Object {
+      // Leave the marker pending. Retry only the missing part next launch.
+    }
+  }
+
+  Future<Uint8List> _welcomeBytes(AssetBundle assets, String file) async {
+    final data = await assets.load(
+      'packages/openmuse_resource_center_host/assets/welcome/$file',
+    );
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    if (file.endsWith('.musedoc')) {
+      final doc = jsonDecode(utf8.decode(bytes));
+      if (doc is! Map ||
+          doc['profile'] != 'muse.smart-document/phase1' ||
+          doc['docState'] is! String ||
+          base64Decode(doc['docState'] as String).isEmpty) {
+        throw const FormatException('Invalid welcome guide');
+      }
+    } else if (bytes.length < 4 || data.getUint32(0) != 0x504b0304) {
+      throw const FormatException('Invalid welcome presentation');
+    }
+    return bytes;
+  }
+
+  Future<void> _seedWelcome(String region, AssetBundle assets) async {
     final china = region == 'cn';
     final marker = File('${root.path}/welcome-v1.json');
     if (await marker.exists()) {
-      await _upgradeWelcomeGuide(china: china);
+      await _upgradeWelcomeGuide(china: china, assets: assets);
       return;
     }
+    var complete = true;
     for (final sample in [
       (
         'OpenMuse Introduction.pptx',
@@ -250,23 +285,31 @@ final class NativeResourceCenter {
         'application/vnd.openmuse.smart-document+json',
       ),
     ]) {
-      // Resume an interrupted seed without overwriting an existing resource.
-      if ((await _rootResources()).any((r) => r.name == sample.$1)) continue;
-      final data = await rootBundle.load(
-        'packages/openmuse_resource_center_host/assets/welcome/${sample.$2}',
-      );
-      final record = await documents.create(
-        parentRef: 'root',
-        name: sample.$1,
-        mediaType: sample.$3,
-        bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        idempotencyKey: 'welcome-v1-${sample.$2}',
-        access: hub.access('welcome-seed'),
-      );
-      await hub.recordOpened(record, 'welcome');
+      final done = File('${root.path}/welcome-v1-${sample.$2}.done');
+      try {
+        if (await done.exists()) continue;
+        // If a different starter failed, don't recreate an item the user
+        // has since deleted or renamed.
+        if (!(await _rootResources()).any((r) => r.name == sample.$1)) {
+          final bytes = await _welcomeBytes(assets, sample.$2);
+          final record = await documents.create(
+            parentRef: 'root',
+            name: sample.$1,
+            mediaType: sample.$3,
+            bytes: bytes,
+            idempotencyKey: 'welcome-v1-${sample.$2}',
+            access: hub.access('welcome-seed'),
+          );
+          await hub.recordOpened(record, 'welcome');
+        }
+        await done.writeAsString('1', flush: true);
+      } on Object {
+        complete = false;
+      }
     }
+    if (!complete) return;
     await marker.writeAsString('{"version":1}', flush: true);
-    await _upgradeWelcomeGuide(china: china);
+    await _upgradeWelcomeGuide(china: china, assets: assets);
   }
 
   static String _guideName(bool china) => china
@@ -294,11 +337,17 @@ final class NativeResourceCenter {
     return result;
   }
 
-  Future<void> _upgradeWelcomeGuide({required bool china}) async {
+  Future<void> _upgradeWelcomeGuide({
+    required bool china,
+    required AssetBundle assets,
+  }) async {
     final edition = china
         ? '1.0.4-cn-smart-document'
         : '1.0.4-en-smart-document';
-    final marker = File('${root.path}/welcome-guide-$edition.json');
+    final marker = File('${root.path}/welcome-guide-$edition-reader.json');
+    final seeded = await File(
+      '${root.path}/welcome-guide-$edition.json',
+    ).exists();
     if (await marker.exists()) return;
     final resources = await _rootResources();
     final name = _guideName(china);
@@ -306,21 +355,25 @@ final class NativeResourceCenter {
     // including edits committed between listing and the versioned write.
     final current = resources.where((r) => r.name == name).firstOrNull;
     const previous = {
-      'en': '449147e25ebfe65ec9b685b4b920b6d1f127fc79b5c92918e71da8bcfdfa0931',
-      'cn': '3cd640daeb070b495619371cab060c3d1df03e05d61271fa587bcb6399e9f32d',
+      'en': {
+        '449147e25ebfe65ec9b685b4b920b6d1f127fc79b5c92918e71da8bcfdfa0931',
+        '327bf9df6dbb8d6c90559ea728e78a22ee20d3786b7ab6ee0b38e8da703f2c07',
+      },
+      'cn': {
+        '3cd640daeb070b495619371cab060c3d1df03e05d61271fa587bcb6399e9f32d',
+        'd0da7a1834dfaca482b445bafd4a9323a3d10152465b9e5c405e363f753f87fa',
+      },
     };
     if (current != null &&
-        current.version.digest == previous[china ? 'cn' : 'en']) {
-      final data = await rootBundle.load(
-        'packages/openmuse_resource_center_host/assets/welcome/${_guideAsset(china)}',
-      );
+        previous[china ? 'cn' : 'en']!.contains(current.version.digest)) {
+      final bytes = await _welcomeBytes(assets, _guideAsset(china));
       final access = hub.access('welcome-seed');
       try {
         final updated = await documents.commit(
           current.identity.resource,
           current.version,
-          Uint8List.sublistView(data),
-          'welcome-upgrade-$edition',
+          bytes,
+          'welcome-upgrade-$edition-reader',
           access,
         );
         await hub.recordOpened(updated, 'welcome');
@@ -338,15 +391,13 @@ final class NativeResourceCenter {
       }.contains(r.name),
     );
     // A missing or renamed guide expresses user intent. Never resurrect it.
-    if (current == null && hasPreviousGuide) {
-      final data = await rootBundle.load(
-        'packages/openmuse_resource_center_host/assets/welcome/${_guideAsset(china)}',
-      );
+    if (!seeded && current == null && hasPreviousGuide) {
+      final bytes = await _welcomeBytes(assets, _guideAsset(china));
       final record = await documents.create(
         parentRef: 'root',
         name: name,
         mediaType: 'application/vnd.openmuse.smart-document+json',
-        bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        bytes: bytes,
         idempotencyKey: 'welcome-guide-$edition',
         access: hub.access('welcome-seed'),
       );

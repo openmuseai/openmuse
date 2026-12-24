@@ -40,6 +40,8 @@ android {
     // dependencies bundle extra 32-bit/x86 libraries; leaving those in the
     // package advertises ABIs that cannot launch the complete application.
     packaging {
+        // JVM coroutine debugging agent bytecode is not used on Android.
+        resources.excludes += "DebugProbesKt.bin"
         jniLibs {
             keepDebugSymbols += setOf("**/libkspfreetext.so", "**/libpdfium.so")
             excludes += setOf("**/armeabi-v7a/**", "**/x86_64/**", "**/x86/**")
@@ -68,6 +70,7 @@ android {
             providers.environmentVariable("OPENMUSE_ANDROID_RELEASE_APPLICATION_ID_SUFFIX")
                 .orNull?.let { applicationIdSuffix = it }
             signingConfig = signingConfigs.findByName("release")
+            proguardFiles("proguard-rules.pro")
             isMinifyEnabled = true
             isShrinkResources = true
         }

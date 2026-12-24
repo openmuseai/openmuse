@@ -1,6 +1,6 @@
 # OpenMuse 1.0.4 Guide
 
-Edit Smart Documents, presentations and PDFs on your phone, or connect a computer to work on tasks. Keep originals separate when practicing.
+Edit Smart Documents and presentations, read PDFs on your phone, or connect a computer to work on tasks. Keep originals separate when practicing.
 
 Edition: 23 December 2026 · United States service · English
 
@@ -82,7 +82,7 @@ Include the app version, device model, visible error and minimal reproduction st
 
 ## 17. Read a PDF
 
-From Home, tap + and import a PDF. Swipe vertically to change pages. The bottom bar shows the current page and total. Save a copy before editing to keep the original. Encrypted files may be read-only.
+From Home, tap + to import a PDF. Swipe vertically to browse pages and pinch to zoom in or out. PDFs open in read-only mode in this version.
 
 ## 18. Cloud tasks and credits
 

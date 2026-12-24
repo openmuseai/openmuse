@@ -1,3 +1,4 @@
+import 'src/pdf_reader.dart';
 import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:pdf_rebuild_flutter/pdf_supported.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +14,8 @@ import 'package:pdf_rebuild_flutter/main.dart'
 /// Optional compiled application contribution. Resource authority stays in Host.
 final class OpenMusePdfComponent extends ChangeNotifier
     implements OpenMusePlugin, OpenMuseResourceHandlerContributor {
-  OpenMusePdfComponent({this.openExternalLink});
+  OpenMusePdfComponent({this.openExternalLink, this.readerOnly = false});
+  final bool readerOnly;
   static bool get supported => pdfProductSupported;
   static const maxBytes = 64 * 1024 * 1024;
   final Future<void> Function(Uri)? openExternalLink;
@@ -79,9 +81,9 @@ final class OpenMusePdfComponent extends ChangeNotifier
     version: '0.1.33',
     runtime: OpenMusePluginRuntime.builtIn,
     activationEvents: const ['onStartup', 'onFileType:pdf'],
-    permissions: const {
+    permissions: {
       'filesystem.workspace.read',
-      'filesystem.workspace.write',
+      if (!readerOnly) 'filesystem.workspace.write',
     },
   );
   @override
@@ -91,7 +93,7 @@ final class OpenMusePdfComponent extends ChangeNotifier
       title: 'PDF',
       mediaTypes: const {'application/pdf'},
       extensions: const {'pdf'},
-      editable: true,
+      editable: !readerOnly,
       priority: 110,
     ),
   ];
@@ -103,12 +105,42 @@ final class OpenMusePdfComponent extends ChangeNotifier
       pdfProductSupported &&
       _active &&
       (intent == ResourceOpenIntent.view ||
-          intent == ResourceOpenIntent.edit) &&
+          (!readerOnly && intent == ResourceOpenIntent.edit)) &&
       resourceHandlers.single.accepts(record);
+  Widget _reader(
+    Uint8List bytes,
+    String name, {
+    ResourceEditorSession? session,
+  }) {
+    return _withProduct(
+      (product) => ListenableBuilder(
+        listenable: Listenable.merge([this, session?.lifetime]),
+        builder: (context, _) {
+          if (session != null && !session.isPresentationActive) {
+            return const SizedBox.shrink();
+          }
+          if (!_active || !product.enabledFeatures.contains('pdf.read')) {
+            return Center(
+              child: Text(stringsOf(context).resourcecenterSourceUnavailable()),
+            );
+          }
+          return PdfReader(
+            key: ObjectKey(session ?? bytes),
+            bytes: bytes,
+            name: name,
+            background: product.chrome.color('canvas'),
+            openExternalLink: openExternalLink,
+          );
+        },
+      ),
+    );
+  }
+
   Widget previewBytes(Uint8List bytes, {String name = 'document.pdf'}) {
     if (!_active || !pdfProductSupported) throw const ResourceFailure('DENIED');
     if (bytes.length > maxBytes)
       throw const ResourceFailure('RESOURCE_TOO_LARGE');
+    if (readerOnly) return _reader(bytes, name);
     return _withProduct(
       (snapshot) => ListenableBuilder(
         listenable: this,
@@ -146,6 +178,13 @@ final class OpenMusePdfComponent extends ChangeNotifier
         !session.isPresentationActive ||
         !resourceHandlers.single.accepts(session.record)) {
       throw const ResourceFailure('DENIED');
+    }
+    if (readerOnly) {
+      return _reader(
+        Uint8List.fromList(session.bytes),
+        session.record.name,
+        session: session,
+      );
     }
     return _withProduct(
       (snapshot) => _PdfSessionSurface(

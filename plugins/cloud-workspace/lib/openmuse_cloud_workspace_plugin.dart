@@ -5,6 +5,8 @@ import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
 import 'package:openmuse_mobile_core/openmuse_mobile_core.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
@@ -30,6 +32,9 @@ export 'src/page_rename_controller.dart';
 export 'src/page_rename_dialog.dart';
 export 'src/document_browser_link_dialog.dart';
 
+part 'src/mobile_workspace_home.dart';
+part 'src/anchored_actions.dart';
+
 /// The account-scoped Cloud Workspace domain plugin.
 ///
 /// Authentication remains owned by the selected authentication contributor;
@@ -40,6 +45,7 @@ final class OpenMuseCloudWorkspacePlugin
     implements
         OpenMusePlugin,
         OpenMuseWorkspaceActionsContributor,
+        OpenMuseWorkspaceHomeContributor,
         OpenMuseExplorerContributor {
   OpenMuseCloudWorkspacePlugin({
     required this.authentication,
@@ -127,28 +133,43 @@ final class OpenMuseCloudWorkspacePlugin
       key: const ValueKey('cloud-workspace.open'),
       icon: const Icon(Icons.group_outlined, size: 18),
       label: Text(stringsOf(context).format('cloud.shared.workspaces')),
-      onPressed: () async {
-        final route = context
-            .getInheritedWidgetOfExactType<CloudTaskRouting>()
-            ?.connect;
-        final ref = await Navigator.of(context).push<String>(
-          MaterialPageRoute<String>(
-            settings: const RouteSettings(name: 'openmuse.cloud-workspaces'),
-            builder: (pageContext) => Scaffold(
-              appBar: AppBar(title: Text(stringsOf(pageContext).cloudTitle())),
-              body: CloudWorkspacePluginPanel(
-                controller: controller,
-                onConnect: route == null
-                    ? null
-                    : (id) => Navigator.of(pageContext).pop(id),
-              ),
-            ),
-          ),
-        );
-        if (context.mounted && ref != null) route?.call(ref);
-      },
+      onPressed: () => _openPanel(context),
     ),
   ];
+
+  @override
+  Widget buildWorkspaceHome(
+    BuildContext context, {
+    required VoidCallback onSignIn,
+    required ValueNotifier<int> refresh,
+  }) => MobileWorkspaceHome(
+    key: ObjectKey(controller),
+    controller: controller,
+    refresh: refresh,
+    onSignIn: onSignIn,
+    onManage: () => _openPanel(context),
+  );
+
+  Future<void> _openPanel(BuildContext context) async {
+    final route = context
+        .getInheritedWidgetOfExactType<CloudTaskRouting>()
+        ?.connect;
+    final ref = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        settings: const RouteSettings(name: 'openmuse.cloud-workspaces'),
+        builder: (pageContext) => Scaffold(
+          appBar: AppBar(title: Text(stringsOf(pageContext).cloudTitle())),
+          body: CloudWorkspacePluginPanel(
+            controller: controller,
+            onConnect: route == null
+                ? null
+                : (id) => Navigator.of(pageContext).pop(id),
+          ),
+        ),
+      ),
+    );
+    if (context.mounted && ref != null) route?.call(ref);
+  }
 }
 
 /// A host with a unified task surface can take over workspace selection.

@@ -392,8 +392,8 @@ extension AppFlowyWorkspaceAccessApi on AppFlowyCloudWorkspaceService {
     return _preferObservedPageSnapshot(workspaceId, pages, subject, version);
   }
 
-  Future<List<({String id, String name, int layout, List<String> ancestors})>>
-  _workspaceViews(String workspaceId) async {
+  Future<({AppFlowyWorkspaceRole role, Map<String, Object?> folder})>
+  _readFolder(String workspaceId) async {
     final subject = (accountSubject?.call(), _accountEpoch);
     _checkAccount(subject);
     final role = await workspaceRole(workspaceId);
@@ -410,6 +410,12 @@ extension AppFlowyWorkspaceAccessApi on AppFlowyCloudWorkspaceService {
     _checkAccount(subject);
     if (folder['view_id'] != workspaceId)
       throw _invalid('Folder binding mismatch');
+    return (role: role, folder: folder);
+  }
+
+  Future<List<({String id, String name, int layout, List<String> ancestors})>>
+  _workspaceViews(String workspaceId) async {
+    final folder = (await _readFolder(workspaceId)).folder;
     final pages =
         <({String id, String name, int layout, List<String> ancestors})>[];
     final ids = <String>{};

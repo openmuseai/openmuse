@@ -45,6 +45,8 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     this.oauthBrowser,
     this.websiteProvider,
     this.douyinAuthorization,
+    this.wechatAuthorization,
+    this.recoverInterruptedLogout = false,
     this.douyinPreviewWhitelist = false,
   }) : _provider = provider,
        _store = store,
@@ -63,6 +65,13 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   final GoTrueOAuthBrowser? oauthBrowser;
   final GoTrueWebsiteProvider? websiteProvider;
   final DouyinAuthorization? douyinAuthorization;
+  final WeChatAuthorization? wechatAuthorization;
+  final bool recoverInterruptedLogout;
+  Future<void>? _signingOut;
+  LogoutJournal? get _journal =>
+      recoverInterruptedLogout && _store is LogoutJournal
+      ? _store as LogoutJournal
+      : null;
   final bool douyinPreviewWhitelist;
   int _alternativeRevision = 0;
   bool _disposed = false,
@@ -76,6 +85,21 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   Future<void>? _discovery;
   Future<void> _persistenceTail = Future.value();
   String? _phoneChallenge;
+  String? _linkTicket;
+  bool get needsSocialPhone => _linkTicket != null;
+  void _dropTicket(String ticket) {
+    unawaited(
+      (_provider as MobileSocialLink)
+          .cancelLink(ticket)
+          .catchError((Object _) {}),
+    );
+  }
+
+  void resetPhoneInput() {
+    _phoneChallenge = null;
+    _phoneChallengeAt = null;
+  }
+
   DateTime? _phoneChallengeAt, _nextPhoneCodeAt;
   @override
   Set<OpenMuseSignInMethod> get signInMethods => _methods;
@@ -114,7 +138,9 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   @override
   void cancelAlternativeSignIn() {
     _alternativeRevision++;
-    final wasActive = _alternativeActive;
+    final wasActive = _alternativeActive || needsSocialPhone;
+    if (_linkTicket case final ticket?) _dropTicket(ticket);
+    _linkTicket = null;
     _alternativeActive = false;
     _phoneChallenge = null;
     _phoneChallengeAt = null;
@@ -133,6 +159,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
         (Object _) {},
       ),
     );
+    unawaited(wechatAuthorization?.cancel().catchError((Object _) {}));
     if (!_disposed) {
       if (wasActive && !snapshot.isAuthenticated)
         _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
@@ -160,6 +187,7 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   OpenMuseAuthenticationSnapshot get snapshot => _snapshot;
 
   bool get _busy =>
+      _signingOut != null ||
       _snapshot.phase == OpenMuseAuthenticationPhase.submitting ||
       _snapshot.phase == OpenMuseAuthenticationPhase.bootstrapping;
 
@@ -343,6 +371,14 @@ final class GoTrueAuthenticationController extends ChangeNotifier
     _recoverySession = null;
     _setSnapshot(const OpenMuseAuthenticationSnapshot.restoring());
     try {
+      final pending = await _journal?.pendingLogout();
+      if (pending != null) {
+        _session = null;
+        _anonymous = false;
+        await _revoke(pending.token, pending.expires);
+        _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
+        return;
+      }
       final restored = await _store.read();
       if (restored == null) {
         _session = null;
@@ -525,11 +561,49 @@ final class GoTrueAuthenticationController extends ChangeNotifier
   }
 
   @override
-  Future<void> signOut() async {
+  Future<void> signOut() {
+    final running = _signingOut;
+    if (running != null) return running;
+    final current = _session;
+    if (!_anonymous && current != null) _journal?.recordLogoutIntent(current);
+    return _signingOut = _signOut().whenComplete(() => _signingOut = null);
+  }
+
+  Future<void> _revoke(String token, DateTime expires) async {
+    try {
+      if (expires.isAfter(_clock().toUtc())) {
+        await _provider.logout(token).timeout(const Duration(seconds: 5));
+      }
+      if ((await _journal?.pendingLogout())?.token == token) {
+        await _store.delete();
+      }
+    } catch (_) {
+      // Leave the encrypted marker for the next startup, never refresh it.
+    }
+  }
+
+  Future<void> _signOut() async {
     cancelAlternativeSignIn();
     _recoverySession = null;
     final session = _anonymous ? null : _session;
     _anonymous = false;
+    final journal = _journal;
+    if (session != null && journal != null) {
+      _session = null;
+      _recoverySession = null;
+      _refreshInFlight = null;
+      // Serialize with a refresh already writing to the same secure-store key.
+      await _persistenceTail;
+      try {
+        await journal.markForLogout(session);
+      } catch (_) {
+        await _clearSession();
+      }
+      _setSnapshot(const OpenMuseAuthenticationSnapshot.restoring());
+      await _revoke(session.accessToken, session.expiresAt);
+      _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
+      return;
+    }
     // Local revocation must complete before waiting for a remote service.
     // A slow/offline logout must not leave credentials available to a reload.
     await _clearSession();

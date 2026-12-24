@@ -4,10 +4,13 @@
 <dict>
     <key>CFBundleURLTypes</key>
     <array><dict>
-        <key>CFBundleURLSchemes</key><array><string>awo7yber0l4m9pcy</string></array>
+        <key>CFBundleURLSchemes</key><array><string>awo7yber0l4m9pcy</string><string>wx53cfed01110de8cb</string></array>
     </dict></array>
     <key>LSApplicationQueriesSchemes</key>
     <array>
+        <string>weixin</string>
+        <string>weixinULAPI</string>
+        <string>weixinURLParamsAPI</string>
         <string>douyinopensdk</string>
         <string>douyinliteopensdk</string>
         <string>snssdk1128</string>
@@ -17,7 +20,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>OpenMuse AI</string>
+	<string>OpenMuse</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

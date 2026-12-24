@@ -7,6 +7,7 @@ import 'package:openmuse_registry_provider/openmuse_registry_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../account_deletion.dart';
 import '../speech_model_manager.dart';
 import '../workbuddy/workbuddy_models.dart';
 
@@ -61,6 +62,21 @@ final class MobileMyPage extends StatefulWidget {
 
 final class _MobileMyPageState extends State<MobileMyPage> {
   late final _package = PackageInfo.fromPlatform();
+  // Never apply a confirmation from a stale details page to a new session.
+  Future<void> _deleteDisplayedAccount(
+    String subject,
+    OpenMuseStrings s,
+  ) async {
+    final delete = mounted ? widget.onDeleteAccount : null;
+    if (delete == null ||
+        widget.authentication?.snapshot.identity?.subject != subject) {
+      throw AccountDeletionException(
+        s.mobileYourSessionHasExpiredSignInAgainAnd9fd9856b(),
+      );
+    }
+    await delete();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
@@ -104,7 +120,12 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                             email: identity.email,
                             phone: identity.phone,
                             onSignOut: widget.onSignOut,
-                            onDelete: widget.onDeleteAccount,
+                            onDelete: widget.onDeleteAccount == null
+                                ? null
+                                : () => _deleteDisplayedAccount(
+                                    identity.subject,
+                                    s,
+                                  ),
                           ),
                         ),
                       ),
@@ -522,8 +543,8 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
             onPressed: busy || widget.onSignOut == null
                 ? null
                 : () {
-                    Navigator.of(context).pop();
                     widget.onSignOut!();
+                    if (context.mounted) Navigator.of(context).pop();
                   },
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(50),

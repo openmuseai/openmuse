@@ -109,19 +109,19 @@ final class WorkBuddyController extends ChangeNotifier {
       .where((task) => task.showInTaskList && task.deviceId == selectedDeviceId)
       .toList();
 
-  /// The five newest tasks across every workspace and device.
+  /// Only tasks with a sent user turn in a currently visible workspace.
   List<WbTask> get recentTasks {
+    final visible = workspacesFor(selectedDeviceId).map((w) => w.id).toSet();
     final items =
         [
-          for (final task in _tasks)
-            if (task.showInTaskList) task,
+          for (final task in taskList)
+            if (task.hasUserTurn && visible.contains(task.workspaceId)) task,
         ]..sort((left, right) {
           final byTime = right.updatedAt.compareTo(left.updatedAt);
           if (byTime != 0) return byTime;
           return right.id.compareTo(left.id);
         });
-    if (items.length <= 5) return items;
-    return items.sublist(0, 5);
+    return items.take(3).toList(growable: false);
   }
 
   List<WbTask> tasksIn(String workspaceId) => _tasks

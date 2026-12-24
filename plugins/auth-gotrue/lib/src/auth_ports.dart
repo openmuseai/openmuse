@@ -81,3 +81,27 @@ abstract interface class DouyinAuthorization {
 abstract interface class GoTrueDouyinProvider {
   Future<GoTrueSession> exchangeDouyinCode(String code);
 }
+
+/// Pending tickets are not credentials for Cloud APIs. Never persist them.
+abstract interface class MobileSocialLink {
+  Future<({GoTrueSession? session, String? ticket})> startSocialLink(
+    String provider,
+    String code, {
+    String? verifier,
+  });
+  Future<void> sendLinkCode(String ticket, String phone);
+  Future<GoTrueSession> finishLink(String ticket, String phone, String code);
+  Future<void> cancelLink(String ticket);
+}
+
+abstract interface class WeChatAuthorization {
+  Future<String> authorize();
+  Future<void> cancel();
+}
+
+/// An encrypted, logout-only marker must never be restored as a login.
+abstract interface class LogoutJournal {
+  void recordLogoutIntent(GoTrueSession session);
+  Future<void> markForLogout(GoTrueSession session);
+  Future<({String token, DateTime expires})?> pendingLogout();
+}

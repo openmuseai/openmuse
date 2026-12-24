@@ -219,3 +219,16 @@ class CompositionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RegistrantTests(unittest.TestCase):
+    def test_android_registration_required_in_dex_not_resources(self):
+        for prefix in ['', 'base/dex/']:
+            with zipfile.ZipFile(io.BytesIO(), 'w') as apk:
+                marker = b'Lio/flutter/plugins/GeneratedPluginRegistrant;'
+                apk.writestr('assets/description', marker)
+                apk.writestr(prefix + 'classes.dex', b'Lcom/github/dart_lang/jni/JniPlugin;')
+                with self.assertRaisesRegex(SystemExit, 'GeneratedPluginRegistrant'):
+                    closure.require_android_registrant(apk)
+                apk.writestr(prefix + 'classes2.dex', marker)
+                closure.require_android_registrant(apk)

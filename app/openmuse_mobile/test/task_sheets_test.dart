@@ -75,7 +75,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(byKey('wb-device-workspace'));
+      await tester.tap(byKey('wb-menu'));
+      await tester.pumpAndSettle();
+      expect(byKey('wb-drawer-close'), findsOneWidget);
+      await tester.tap(byKey('wb-drawer-close'));
+      await tester.pumpAndSettle();
+      expect(controller.drawerOpen, isFalse);
+      await tester.tap(byKey('cloud-more'));
       await tester.pumpAndSettle();
       expect(find.text('Task run settings'), findsOneWidget);
       expect(byKey('wb-pick-workspace'), findsNothing);
@@ -142,6 +148,9 @@ void main() {
       controller.selectDevice(kCloudDeviceId);
       await tester.pumpAndSettle();
       expect(byKey('cloud-new-task'), findsOneWidget);
+      for (final key in ['wb-menu', 'cloud-new-task', 'cloud-more']) {
+        expect(tester.getSize(byKey(key)), const Size.square(44));
+      }
       await tester.tap(byKey('cloud-more'));
       await tester.pumpAndSettle();
       expect(byKey('wb-pick-workspace'), findsNothing);

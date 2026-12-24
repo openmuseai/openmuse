@@ -4,6 +4,8 @@ import 'package:a2ui_core/a2ui_core.dart' as a2ui;
 import 'package:flutter/material.dart';
 import 'package:genui/genui.dart';
 
+import 'offline_surface_message.dart';
+
 /// The one Mobile workbench component profile shared by built-in and market
 /// plugins. A plugin composes these primitives; it cannot ship Flutter code.
 abstract final class MobileWidgetCatalog {
@@ -72,7 +74,7 @@ abstract final class MobileWidgetCatalog {
       if (update != null && update is! Map) {
         throw const FormatException('invalid workbench components');
       }
-      target.handleMessage(a2ui.A2uiMessage.fromJson(message));
+      dispatchOffline(target, a2ui.A2uiMessage.fromJson(message));
     }
     if (surfaceCount != 1 || updateCount == 0) {
       throw const FormatException('incomplete workbench preview');

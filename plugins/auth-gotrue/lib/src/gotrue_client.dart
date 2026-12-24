@@ -54,7 +54,11 @@ final class GoTrueClientConfig {
 }
 
 final class GoTrueHttpClient
-    implements GoTrueAuthProvider, GoTrueWebsiteProvider, GoTrueDouyinProvider {
+    implements
+        GoTrueAuthProvider,
+        GoTrueWebsiteProvider,
+        GoTrueDouyinProvider,
+        MobileSocialLink {
   GoTrueHttpClient({
     required GoTrueClientConfig config,
     this.networkGuard,
@@ -285,6 +289,66 @@ final class GoTrueHttpClient
         clock: _clock,
       );
 
+  @override
+  Future<({GoTrueSession? session, String? ticket})> startSocialLink(
+    String provider,
+    String code, {
+    String? verifier,
+  }) async {
+    final data = await _jsonRequest(
+      'POST',
+      '/mobile-social/start',
+      body: {
+        'provider': provider,
+        'code': code,
+        if (verifier != null) 'verifier': verifier,
+      },
+    );
+    final ticket = data['ticket'];
+    if (ticket is String &&
+        RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(ticket) &&
+        data.length == 1)
+      return (session: null, ticket: ticket);
+    if (data['linked'] != true || ticket != null)
+      throw const AuthFailure.invalidResponse();
+    return (session: GoTrueSession.fromJson(data, clock: _clock), ticket: null);
+  }
+
+  @override
+  Future<void> sendLinkCode(String ticket, String phone) async {
+    await _jsonRequest(
+      'POST',
+      '/mobile-social/send',
+      body: {'ticket': ticket, 'phone': phone},
+    );
+  }
+
+  @override
+  Future<GoTrueSession> finishLink(
+    String ticket,
+    String phone,
+    String code,
+  ) async {
+    final data = await _jsonRequest(
+      'POST',
+      '/mobile-social/verify',
+      body: {'ticket': ticket, 'phone': phone, 'code': code},
+    );
+    final session = GoTrueSession.fromJson(data, clock: _clock);
+    if (data['linked'] != true || session.user.phone != phone)
+      throw const AuthFailure.invalidResponse();
+    return session;
+  }
+
+  @override
+  Future<void> cancelLink(String ticket) async {
+    await _jsonRequest(
+      'POST',
+      '/mobile-social/cancel',
+      body: {'ticket': ticket},
+    );
+  }
+
   Future<Map<String, Object?>> _jsonRequest(
     String method,
     String path, {
@@ -356,7 +420,13 @@ final class GoTrueHttpClient
             'Please choose a stronger password.',
           );
         }
-        if (path == '/verify' &&
+        if (path.startsWith('/mobile-social/') && response.statusCode == 409) {
+          throw const AuthFailure(
+            AuthFailureKind.socialConflict,
+            'Account link requires review.',
+          );
+        }
+        if ((path == '/verify' || path == '/mobile-social/verify') &&
             (response.statusCode == 400 ||
                 response.statusCode == 401 ||
                 response.statusCode == 403 ||

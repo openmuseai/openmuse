@@ -8,6 +8,7 @@ import 'auth_models.dart';
 final class GoTrueSignInPolicy {
   const GoTrueSignInPolicy({
     this.methods = const {},
+    this.mobileSocialLink = false,
     this.wechatProvider = 'wechat',
     this.websiteMethods = const {},
   });
@@ -30,8 +31,14 @@ final class GoTrueSignInPolicy {
       return domestic == (country == 'cn') &&
           flags['auth.${method.name}.enabled'] != false;
     }).toSet();
-    return GoTrueSignInPolicy._validated(config, methods);
+    return GoTrueSignInPolicy._validated(
+      config,
+      methods,
+      mobileSocialLink: country == 'cn',
+    );
   }
+  final bool mobileSocialLink;
+
   /// Desktop and Web only. The server must also advertise each website
   /// application before it can appear or start a browser transaction.
   factory GoTrueSignInPolicy.forWebsite(RuntimeConfig config) {
@@ -78,8 +85,9 @@ final class GoTrueSignInPolicy {
   }
   factory GoTrueSignInPolicy._validated(
     RuntimeConfig config,
-    Set<OpenMuseSignInMethod> methods,
-  ) {
+    Set<OpenMuseSignInMethod> methods, {
+    bool mobileSocialLink = false,
+  }) {
     final wechat = config.settings.parameter<String>(
       'auth.wechat.provider',
       fallback: 'wechat',
@@ -90,6 +98,7 @@ final class GoTrueSignInPolicy {
     return GoTrueSignInPolicy(
       methods: Set.unmodifiable(methods),
       wechatProvider: wechat,
+      mobileSocialLink: mobileSocialLink,
     );
   }
   final Set<OpenMuseSignInMethod> methods;

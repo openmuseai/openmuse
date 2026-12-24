@@ -210,7 +210,13 @@ extension _MobileLogin on _OpenMuseLoginScreenState {
       mobile: true,
     );
     final failure = _failure(ctx);
-    final issue = _agreementError ? s.authAgreementRequired() : failure;
+    final linking =
+        auth is GoTrueAuthenticationController && auth.needsSocialPhone;
+    final issue = _agreementError
+        ? s.authAgreementRequired()
+        : auth.snapshot.failureCode == 'social_conflict'
+        ? s.authSocialConflict()
+        : failure;
     final notice = issue == null
         ? const SizedBox.shrink()
         : Semantics(
@@ -223,12 +229,13 @@ extension _MobileLogin on _OpenMuseLoginScreenState {
               style: TextStyle(fontSize: 12, color: c.error),
             ),
           );
-    if (_page == OpenMuseLoginPage.phone) {
+    if (linking || _page == OpenMuseLoginPage.phone) {
       return _PhoneLoginPage(
         authentication: auth,
         alternative: methods!,
         requireConsent: _requireConsent,
         onBack: _backToWelcome,
+        linking: linking,
         mobileConsent: consent,
         mobileNotice: notice,
       );

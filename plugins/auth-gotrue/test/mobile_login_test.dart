@@ -54,6 +54,50 @@ void main() {
   });
   final all = OpenMuseSignInMethod.values.toSet();
   Finder key(String name) => find.byKey(ValueKey('auth.$name'));
+  testWidgets('mobile consent centers the checkbox and legal text together', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final locale = OpenMuseLocaleController(initialTag: 'zh-Hans');
+    final auth = f.controller(f.Provider());
+    addTearDown(locale.dispose);
+    addTearDown(auth.dispose);
+    for (final (width, scale) in [(360.0, 1.0), (320.0, 1.5)]) {
+      tester.view.physicalSize = Size(width, 791);
+      await tester.pumpWidget(
+        OpenMuseLocaleScope(
+          controller: locale,
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: OpenMuseLoginScreen(
+              authentication: auth,
+              mobileLayout: true,
+              onAnonymous: () {},
+              termsUri: Uri.parse('https://example.test/terms'),
+              privacyUri: Uri.parse('https://example.test/privacy'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final checkbox = tester.getRect(key('agreement'));
+      final label = find.textContaining('我已阅读并同意', findRichText: true);
+      final text = tester.getRect(label);
+      expect((checkbox.left + text.right) / 2, closeTo(width / 2, 0.5));
+      expect(checkbox.right, closeTo(text.left, 0.5));
+      expect(tester.widget<RichText>(label).textAlign, TextAlign.center);
+      if (scale == 1) expect(checkbox.left, greaterThan(28));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   for (final region in release.regions.where((r) => r.available)) {
     final cn = region.id == 'cn';
     final policy = GoTrueSignInPolicy.mobile(
@@ -61,6 +105,11 @@ void main() {
       installed: all,
     );
     test('mobile policy excludes foreign providers in ${region.id}', () {
+      expect(policy.mobileSocialLink, cn);
+      expect(
+        GoTrueSignInPolicy.forWebsite(region.bundle!.snapshot).mobileSocialLink,
+        isFalse,
+      );
       expect(
         policy.methods,
         cn
@@ -152,11 +201,14 @@ void main() {
         await tap(tester, 'auth.start-email');
         expect(key('email'), findsOneWidget);
         await tap(tester, 'auth.back-welcome');
-        expect(provider.settingsCalls, 1);
+        const channel = String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL');
+        const storeBuild = channel == 'ios-store' || channel == 'android-cn';
+        expect(provider.settingsCalls, storeBuild ? 0 : 1);
         expect(provider.sends, 0);
         expect(provider.exchanges, 0);
         expect(browser.authorization, isNull);
         await tap(tester, 'auth.agreement');
+        expect(provider.settingsCalls, 1);
         await tap(tester, 'auth.service-country');
         expect(find.textContaining('Language does not change'), findsNothing);
         expect(key('choice-us'), findsOneWidget);

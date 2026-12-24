@@ -219,6 +219,10 @@ final class OpenMuseStrings {
   String authSignedInAccount() => format("auth.signedInAccount");
   String authSigningIn() => format("auth.signingIn");
   String authSkip() => format("auth.skip");
+  String authSocialConflict() => format("auth.socialConflict");
+  String authSocialPhoneNotice() => format("auth.socialPhoneNotice");
+  String authSocialPhoneSubmit() => format("auth.socialPhoneSubmit");
+  String authSocialPhoneTitle() => format("auth.socialPhoneTitle");
   String authTermsOfService() => format("auth.termsOfService");
   String
   authThisPermanentlyDeletesYourAccountAndAssociatedCloudDataLocal() => format(
@@ -1197,6 +1201,7 @@ final class OpenMuseStrings {
   String mobileDiscoveryIsUnavailable52d7df72() =>
       format("mobile.discovery_is_unavailable.52d7df72");
   String mobileDone92e3eec4() => format("mobile.done.92e3eec4");
+  String mobileDrawerWorkspaces() => format("mobile.drawer_workspaces");
   String mobileEditApps() => format("mobile.edit_apps");
   String mobileEditLayoutBb3d555a() => format("mobile.edit_layout.bb3d555a");
   String mobileEditOverview() => format("mobile.edit_overview");
@@ -1275,6 +1280,8 @@ final class OpenMuseStrings {
   String mobileManagePlugins1429ebfe() =>
       format("mobile.manage_plugins.1429ebfe");
   String mobileMessage97302219() => format("mobile.message.97302219");
+  String mobileMicrophoneDisabled() => format("mobile.microphoneDisabled");
+  String mobileMicrophoneReady() => format("mobile.microphoneReady");
   String mobileMicrophoneAccess86ee6902() =>
       format("mobile.microphone_access.86ee6902");
   String mobileMinimize4f64bec2() => format("mobile.minimize.4f64bec2");
@@ -1311,6 +1318,7 @@ final class OpenMuseStrings {
       format("mobile.no_desktop_is_available_on_this_account_op.8ae08e25");
   String mobileNoPendingTasks492f3c23() =>
       format("mobile.no_pending_tasks.492f3c23");
+  String mobileNoRecentTasks() => format("mobile.no_recent_tasks");
   String mobileNoSpeechWasRecognizedTryAgain8a4b2ce5() =>
       format("mobile.no_speech_was_recognized_try_again.8a4b2ce5");
   String mobileNoWorkbenchPluginsAreAvailable4cba5019() =>
@@ -1453,6 +1461,7 @@ final class OpenMuseStrings {
   String mobileSystemDefault9ab83435() =>
       format("mobile.system_default.9ab83435");
   String mobileTaskHeadline() => format("mobile.taskHeadline");
+  String mobileTaskMenu() => format("mobile.task_menu");
   String mobileTaskSettings2fc94999() =>
       format("mobile.task_settings.2fc94999");
   String mobileTasks49bc7474() => format("mobile.tasks.49bc7474");
@@ -1679,14 +1688,21 @@ final class OpenMuseStrings {
       format("privacy.gateway", {"gateway": gateway});
   String privacyRemoteUnverified() => format("privacy.remote_unverified");
   String privacySendScope() => format("privacy.send_scope");
+  String resourcecenterAddFile() => format("resourcecenter.addFile");
+  String resourcecenterAddHere() => format("resourcecenter.addHere");
   String resourcecenterAddToChat() => format("resourcecenter.addToChat");
   String resourcecenterAlreadyAttached() =>
       format("resourcecenter.alreadyAttached");
   String resourcecenterAttachLimit() => format("resourcecenter.attachLimit");
+  String resourcecenterBadName() => format("resourcecenter.badName");
   String resourcecenterBrowseLocal() => format("resourcecenter.browseLocal");
+  String resourcecenterCanEdit() => format("resourcecenter.canEdit");
   String resourcecenterCancel() => format("resourcecenter.cancel");
   String resourcecenterClose() => format("resourcecenter.close");
+  String resourcecenterCollapseFolder() =>
+      format("resourcecenter.collapseFolder");
   String resourcecenterConflict() => format("resourcecenter.conflict");
+  String resourcecenterConnect() => format("resourcecenter.connect");
   String resourcecenterConnectPc() => format("resourcecenter.connectPc");
   String resourcecenterContextTooLarge() =>
       format("resourcecenter.contextTooLarge");
@@ -1709,6 +1725,8 @@ final class OpenMuseStrings {
   String resourcecenterDefaultHandler() =>
       format("resourcecenter.defaultHandler");
   String resourcecenterDenied() => format("resourcecenter.denied");
+  String resourcecenterDeviceSearch() => format("resourcecenter.deviceSearch");
+  String resourcecenterDevices() => format("resourcecenter.devices");
   String resourcecenterDiscard() => format("resourcecenter.discard");
   String resourcecenterDocuments() => format("resourcecenter.documents");
   String resourcecenterDraft() => format("resourcecenter.draft");
@@ -1721,6 +1739,7 @@ final class OpenMuseStrings {
   String resourcecenterEmbedRetry() => format("resourcecenter.embedRetry");
   String resourcecenterEmptyFolder() => format("resourcecenter.emptyFolder");
   String resourcecenterEmptyHint() => format("resourcecenter.emptyHint");
+  String resourcecenterExpandFolder() => format("resourcecenter.expandFolder");
   String resourcecenterExpired() => format("resourcecenter.expired");
   String resourcecenterFailed() => format("resourcecenter.failed");
   String resourcecenterHome() => format("resourcecenter.home");
@@ -1741,7 +1760,11 @@ final class OpenMuseStrings {
   String resourcecenterLoading() => format("resourcecenter.loading");
   String resourcecenterLocalImportHint() =>
       format("resourcecenter.localImportHint");
+  String resourcecenterManageShared() => format("resourcecenter.manageShared");
   String resourcecenterMarkdown() => format("resourcecenter.markdown");
+  String resourcecenterMemberImpact() => format("resourcecenter.memberImpact");
+  String resourcecenterMemberVisible() =>
+      format("resourcecenter.memberVisible");
   String resourcecenterMessageHint() => format("resourcecenter.messageHint");
   String resourcecenterMore() => format("resourcecenter.more");
   String resourcecenterName() => format("resourcecenter.name");
@@ -1769,6 +1792,7 @@ final class OpenMuseStrings {
   String resourcecenterPaste() => format("resourcecenter.paste");
   String resourcecenterPathCopied() => format("resourcecenter.pathCopied");
   String resourcecenterPeerUpgrade() => format("resourcecenter.peerUpgrade");
+  String resourcecenterPersonal() => format("resourcecenter.personal");
   String resourcecenterPlainText() => format("resourcecenter.plainText");
   String resourcecenterReadOnly() => format("resourcecenter.readOnly");
   String resourcecenterRecent() => format("resourcecenter.recent");
@@ -1792,6 +1816,23 @@ final class OpenMuseStrings {
   String resourcecenterSearch() => format("resourcecenter.search");
   String resourcecenterSearchRecent() => format("resourcecenter.searchRecent");
   String resourcecenterSend() => format("resourcecenter.send");
+  String resourcecenterShared() => format("resourcecenter.shared");
+  String resourcecenterSharedChanged() =>
+      format("resourcecenter.sharedChanged");
+  String resourcecenterSharedDepth() => format("resourcecenter.sharedDepth");
+  String resourcecenterSharedEmpty() => format("resourcecenter.sharedEmpty");
+  String resourcecenterSharedFiles() => format("resourcecenter.sharedFiles");
+  String resourcecenterSharedFolder() => format("resourcecenter.sharedFolder");
+  String resourcecenterSharedImpact() => format("resourcecenter.sharedImpact");
+  String resourcecenterSharedOpenError() =>
+      format("resourcecenter.sharedOpenError");
+  String resourcecenterSharedSignIn() => format("resourcecenter.sharedSignIn");
+  String resourcecenterSharedUnavailable() =>
+      format("resourcecenter.sharedUnavailable");
+  String resourcecenterSharedUnknown() =>
+      format("resourcecenter.sharedUnknown");
+  String resourcecenterSharedWorkspace() =>
+      format("resourcecenter.sharedWorkspace");
   String resourcecenterSnapshotNoWrite() =>
       format("resourcecenter.snapshotNoWrite");
   String resourcecenterSnapshots() => format("resourcecenter.snapshots");
@@ -1804,6 +1845,7 @@ final class OpenMuseStrings {
   String resourcecenterTitle() => format("resourcecenter.title");
   String resourcecenterToday() => format("resourcecenter.today");
   String resourcecenterTooLarge() => format("resourcecenter.tooLarge");
+  String resourcecenterTrash() => format("resourcecenter.trash");
   String resourcecenterUndo() => format("resourcecenter.undo");
   String resourcecenterUnsaved() => format("resourcecenter.unsaved");
   String resourcecenterUntitledMarkdown() =>
@@ -1814,6 +1856,8 @@ final class OpenMuseStrings {
       format("resourcecenter.versionUnavailable");
   String resourcecenterView() => format("resourcecenter.view");
   String resourcecenterWebLink() => format("resourcecenter.webLink");
+  String resourcecenterWorkspaceSearch() =>
+      format("resourcecenter.workspaceSearch");
   String shellAccount() => format("shell.account");
   String shellAccountDevices() => format("shell.accountDevices");
   String shellDesktopDirect() => format("shell.desktopDirect");

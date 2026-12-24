@@ -17,6 +17,15 @@ abstract interface class OpenMuseWorkspaceActionsContributor {
   List<Widget> buildWorkspaceActions(BuildContext context);
 }
 
+/// Active workspace plugins can move their header action into mobile Home.
+abstract interface class OpenMuseWorkspaceHomeContributor {
+  Widget buildWorkspaceHome(
+    BuildContext context, {
+    required VoidCallback onSignIn,
+    required ValueNotifier<int> refresh,
+  });
+}
+
 /// Shared transcript/URL adapter. The platform Host resolves a fresh access
 /// context for every click; the URI itself is never an authorization grant.
 final class ResourceLinkRouting extends InheritedWidget {

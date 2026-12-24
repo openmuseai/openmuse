@@ -6,6 +6,8 @@ import 'package:fjs/fjs.dart';
 import 'package:flutter/material.dart';
 import 'package:genui/genui.dart';
 
+import 'offline_surface_message.dart';
+
 /// Host owns capabilities. A plugin only receives the operations granted to it.
 typedef MobilePluginCapability =
     Future<Object?> Function(
@@ -139,7 +141,7 @@ final class MobilePluginSession {
           }
         }
       }
-      surface.handleMessage(a2ui.A2uiMessage.fromJson(envelope));
+      dispatchOffline(surface, a2ui.A2uiMessage.fromJson(envelope));
     }
   }
 

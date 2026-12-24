@@ -67,7 +67,12 @@ def load_profile(name):
 
 def pdf_profile(platform, mobile104=False):
     prepare = Path(__file__).resolve().parents[1] / 'ci/prepare-pdf-product.py'
-    files = runpy.run_path(str(prepare))['verify'](mobile104)
+    sdk = runpy.run_path(str(prepare))
+    files = sdk['verify'](mobile104)
+    if mobile104 and platform == 'android':
+        if files[sdk['ANDROID_READER']] != sdk['READER_INPUT']:
+            raise ValueError('Unknown Android PDF SDK')
+        files[sdk['ANDROID_READER']] = sdk['READER_RELEASE']
     android = platform == 'android'
     assets = 'assets/' if android else 'Frameworks/App.framework/'
     prefix = assets + 'flutter_assets/packages/pdf_rebuild_flutter/'
@@ -75,15 +80,32 @@ def pdf_profile(platform, mobile104=False):
     source = 'platform/android/arm64-v8a/' if android else 'platform/ios-device/'
     pinned = {prefix + name: digest for name, digest in files.items()
               if name.startswith(('assets/product/', 'assets/licenses/', 'assets/fonts/'))}
+    if mobile104 and not android:
+        from ios_pdf import relative
     for lib in (['libpdfium.so', 'libkspfreetext.so'] if android else
                 ['libpdfium.dylib', 'libksp_product.dylib']):
-        pinned[native + lib] = files[source + lib]
+        pinned[native + (relative(lib) if mobile104 and not android else lib)] = files[source + lib]
     return dict(pdfFiles=pinned, allowedHostIdentifiers=[], bundledArtifacts={},
                 pdfMetadata={assets + 'flutter_assets/' + name for name in
                              ['AssetManifest.bin', 'AssetManifest.json', 'NOTICES.Z',
                               'NOTICES.Z!/expanded', 'FontManifest.json']} |
                             ({'lib/arm64-v8a/libapp.so'} if android else
                              {'Frameworks/App.framework/App'}))
+
+
+def require_android_registrant(archive):
+    # Flutter loads this class reflectively. Direct Gradle builds can omit
+    # the generated Java source while still including libdartjni.so.
+    missing = {b'Lio/flutter/plugins/GeneratedPluginRegistrant;',
+               b'Lcom/github/dart_lang/jni/JniPlugin;'}
+    for name in archive.namelist():
+        if re.fullmatch(r'(?:base/dex/)?classes[0-9]*[.]dex', name):
+            data = archive.read(name)
+            missing = {entry for entry in missing if entry not in data}
+    if missing:
+        raise SystemExit('Missing Flutter Android plugin registration: ' +
+                         ', '.join(sorted(entry.decode() for entry in missing)))
+    print('Flutter registrant and JNI descriptors: PASS')
 
 
 def mobile104_profile(platform, path):
@@ -101,9 +123,12 @@ def mobile104_profile(platform, path):
                    allowedHostIdentifiers=['io.openmuse/genoffice-pptx'],
                    allowedLiteralsInPinnedArtifacts=['aiOfficeTabs'],
                    bundledArtifacts={slides: info['sha256']}, exactPaths=True)
+    if platform == 'android':
+        profile['requireRegistrant'] = True
     if platform == 'ios':
+        from ios_pdf import relative
         profile['signedPdf'] = {
-            prefix + 'Frameworks/' + lib: profile['sdkRoot'] / 'platform/ios-device' / lib
+            prefix + 'Frameworks/' + relative(lib): profile['sdkRoot'] / 'platform/ios-device' / lib
             for lib in ('libpdfium.dylib', 'libksp_product.dylib')}
         profile['resources'] = {
             prefix + '_CodeSignature/CodeResources': prefix,
@@ -111,7 +136,7 @@ def mobile104_profile(platform, path):
     return profile
 
 
-def matches_signed_sdk(data, source, digest):
+def matches_signed_sdk(data, source, digest, framework_files=None):
     # Compare only scratch copies. The store job independently verifies the
     # original app signature, distribution identity and provisioning profile.
     original = source.read_bytes()
@@ -121,7 +146,19 @@ def matches_signed_sdk(data, source, digest):
         copies = [Path(directory) / name for name in ('signed', 'input')]
         for file, payload in zip(copies, (data, original)):
             file.write_bytes(payload)
-        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', copies[0]], check=True)
+        from ios_pdf import LIBS, relative, rebase
+        if source.name not in LIBS or not framework_files:
+            return False
+        # A signed framework must be checked with its sealed plist and resource index.
+        image = Path(directory) / relative(source.name)
+        framework = image.parent
+        (framework / '_CodeSignature').mkdir(parents=True)
+        image.write_bytes(data)
+        image.chmod(0o755)
+        for key in ('Info.plist', '_CodeSignature/CodeResources'):
+            (framework / key).write_bytes(framework_files[key])
+        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', framework], check=True)
+        rebase(copies[1], source.name)
         for file in copies:
             subprocess.run(['/usr/bin/codesign', '--remove-signature', file], check=True)
             subprocess.run(['/usr/bin/codesign', '-s', '-', '--identifier',
@@ -214,7 +251,8 @@ def inspect_payload(name, data, depth=0, budget=None, profile=None, approved_bun
         if digest:
             if hashlib.sha256(data).hexdigest() != digest:
                 source = profile.get('signedPdf', {}).get(name)
-                if source is None or not matches_signed_sdk(data, source, digest):
+                if source is None or not matches_signed_sdk(
+                        data, source, digest, profile.get('frameworkFiles', {}).get(name)):
                     return [name + ': PDF product SHA-256 mismatch']
             return bad
         if invalid_name(name, profile):
@@ -250,11 +288,22 @@ def inspect_payload(name, data, depth=0, budget=None, profile=None, approved_bun
     return bad
 
 
+def collect_framework_metadata(profile, read):
+    if not profile or not profile.get('signedPdf'):
+        return
+    profile['frameworkFiles'] = {
+        name: {key: read(str(Path(name).parent / key))
+               for key in ('Info.plist', '_CodeSignature/CodeResources')}
+        for name in profile['signedPdf']
+    }
+
+
 def verify(path, profile=None):
     artifact_names = None
     if path.name == 'package_config.json':
         bad = check_packages(path, profile)
     elif path.is_dir():
+        collect_framework_metadata(profile, lambda name: (path / name).read_bytes())
         artifact_names = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file()]
         bad = [str(p.relative_to(path)) for p in path.rglob('*') if p.is_file() and invalid_name(str(p.relative_to(path)), profile)]
         for file in path.rglob('*'):
@@ -266,6 +315,7 @@ def verify(path, profile=None):
             bad.extend(line for line in symbols.splitlines() if forbidden_matches(line.encode(), profile))
     else:
         with zipfile.ZipFile(path) as archive:
+            collect_framework_metadata(profile, archive.read)
             artifact_names = archive.namelist()
             bad = []
             for item in archive.infolist():
@@ -280,6 +330,8 @@ def verify(path, profile=None):
                     bad.append(item.filename)
                 if not item.is_dir():
                     bad.extend(inspect_payload(item.filename, archive.read(item), profile=profile))
+            if (profile or {}).get('requireRegistrant'):
+                require_android_registrant(archive)
             manifests = [name for name in archive.namelist()
                          if name == 'AndroidManifest.xml' or name.endswith('/manifest/AndroidManifest.xml')]
             if path.suffix in {'.apk', '.aab'} and not manifests:

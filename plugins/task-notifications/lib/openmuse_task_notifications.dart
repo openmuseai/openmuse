@@ -155,13 +155,33 @@ final class OpenMuseTaskNotifications extends ChangeNotifier
     await refreshAuthorization();
   }
 
-  Future<void> refreshAuthorization() async {
+  // Serialize permission reads, preference writes and native delivery.
+  // Once revoked, a system re-grant alone must not resume task reminders.
+  Future<void> refreshAuthorization() => _enqueue(_refresh);
+
+  Future<void> _refresh() async {
     try {
       authorization = await port.authorization();
     } on Object {
       authorization = NotificationAuthorization.unavailable;
     }
+    if (_disposed) return;
+    if (enabled && authorization != NotificationAuthorization.granted) {
+      await _disable();
+    } else {
+      _changed();
+    }
+  }
+
+  Future<void> _disable() async {
+    enabled = false;
+    _epoch++;
     _changed();
+    try {
+      await writePreference('false');
+    } finally {
+      await port.clear();
+    }
   }
 
   Future<void> setEnabled(bool value) async {
@@ -169,19 +189,17 @@ final class OpenMuseTaskNotifications extends ChangeNotifier
     busy = true;
     failed = false;
     _changed();
-    final previous = enabled;
     try {
-      if (value) authorization = await port.requestAuthorization();
-      await writePreference(value.toString());
-      if (_disposed) return;
-      enabled = value;
-      if (!value) {
-        _epoch++;
-        await _enqueue(port.clear);
-      }
-    } on Object {
-      enabled = previous;
-      failed = true;
+      await _enqueue(() async {
+        if (value) authorization = await port.requestAuthorization();
+        if (_disposed) return;
+        if (!value || authorization != NotificationAuthorization.granted) {
+          await _disable();
+          return;
+        }
+        await writePreference('true');
+        if (!_disposed) enabled = true;
+      });
     } finally {
       busy = false;
       _changed();
@@ -235,11 +253,8 @@ final class OpenMuseTaskNotifications extends ChangeNotifier
     if (!enabled) return;
     final epoch = _epoch;
     await _enqueue(() async {
-      final status = await port.authorization();
+      await _refresh();
       if (_disposed || epoch != _epoch || !enabled || _scope == null) return;
-      authorization = status;
-      _changed();
-      if (status != NotificationAuthorization.granted) return;
       await port.show(
         id: (++_serial % 2147483646) + 1,
         title: strings.format(

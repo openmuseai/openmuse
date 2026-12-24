@@ -1,10 +1,23 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
 import 'package:openmuse_resource_notes/openmuse_resource_notes.dart';
+
+class _MissingStarter extends CachingAssetBundle {
+  _MissingStarter(this.extension, {this.corrupt = false});
+  final String extension;
+  final bool corrupt;
+  @override
+  Future<ByteData> load(String key) async {
+    if (!key.endsWith(extension)) return rootBundle.load(key);
+    if (corrupt) return ByteData(8);
+    throw FlutterError('unavailable test asset');
+  }
+}
 
 void main() {
   test('resource open uses the unique highest-priority plugin', () {
@@ -131,6 +144,41 @@ void main() {
       );
     },
   );
+  for (final extension in ['.pptx', '.musedoc']) {
+    for (final corrupt in [true, false]) {
+      test(
+        'Home remains usable without $extension (corrupt=$corrupt)',
+        () async {
+          final isolated = await NativeResourceCenter.open(
+            scope: 'partial',
+            deviceRef: 'phone',
+            deviceLabel: 'Android',
+            storageRoot: root,
+            registry: registry,
+            seedWelcomeResources: true,
+            welcomeRegion: 'cn',
+            welcomeAssets: _MissingStarter(extension, corrupt: corrupt),
+          );
+          addTearDown(isolated.close);
+          final intact = isolated.hub.recent.single.record;
+          expect(intact.name.endsWith(extension), isFalse);
+          expect(isolated.hub.visibleProviders, contains(isolated.documents));
+          await isolated.controller.rename(
+            intact,
+            'Personal copy.${intact.name.split('.').last}',
+          );
+          await isolated.seedWelcome(region: 'cn');
+          final items = (await isolated.documents.list(
+            'root',
+            isolated.hub.access('test'),
+          )).entries;
+          expect(items, hasLength(2));
+          expect(items.any((e) => e.name.startsWith('Personal copy')), isTrue);
+          expect(items.any((e) => e.name.endsWith(extension)), isTrue);
+        },
+      );
+    }
+  }
   test('welcome resources seed once per account without duplicates', () async {
     await center.seedWelcome();
     final first = await center.documents.list(
@@ -211,34 +259,45 @@ void main() {
       )).bytes;
 
   for (final china in [true, false]) {
-    test('upgrade pristine Smart Document in place for cn=$china', () async {
-      final locale = china ? 'zh-CN' : 'en';
-      final old = await File(
-        'test/fixtures/OpenMuse-User-Guide.v1.0.3.$locale.musedoc',
-      ).readAsBytes();
-      final guide = await center.documents.create(
-        parentRef: 'root',
-        name: china
-            ? 'OpenMuse 智能文档使用指南.musedoc'
-            : 'OpenMuse Smart Document Guide.musedoc',
-        mediaType: 'application/vnd.openmuse.smart-document+json',
-        bytes: old,
-        idempotencyKey: 'prior-guide',
-        access: center.hub.access('test'),
+    for (final version in ['1.0.3', '1.0.4-122305']) {
+      test(
+        'upgrade pristine Smart Document from $version in place for cn=$china',
+        () async {
+          final locale = china ? 'zh-CN' : 'en';
+          final old = await File(
+            'test/fixtures/OpenMuse-User-Guide.v$version.$locale.musedoc',
+          ).readAsBytes();
+          final guide = await center.documents.create(
+            parentRef: 'root',
+            name: china
+                ? 'OpenMuse 智能文档使用指南.musedoc'
+                : 'OpenMuse Smart Document Guide.musedoc',
+            mediaType: 'application/vnd.openmuse.smart-document+json',
+            bytes: old,
+            idempotencyKey: 'prior-guide',
+            access: center.hub.access('test'),
+          );
+          await File('${center.root.path}/welcome-v1.json').writeAsString('{}');
+          if (version == '1.0.4-122305') {
+            final region = china ? 'cn' : 'en';
+            await File(
+              '${center.root.path}/welcome-guide-1.0.4-$region-smart-document.json',
+            ).writeAsString('{}');
+          }
+          await center.seedWelcome(region: china ? 'cn' : 'us');
+          await center.seedWelcome(region: china ? 'cn' : 'us');
+          final updated = (await records()).single;
+          expect(updated.identity, guide.identity);
+          expect(await bytes(updated, version: guide.version), old);
+          expect(
+            await bytes(updated),
+            await File(
+              'assets/welcome/OpenMuse-User-Guide.v1.0.4.$locale.musedoc',
+            ).readAsBytes(),
+          );
+        },
       );
-      await File('${center.root.path}/welcome-v1.json').writeAsString('{}');
-      await center.seedWelcome(region: china ? 'cn' : 'us');
-      await center.seedWelcome(region: china ? 'cn' : 'us');
-      final updated = (await records()).single;
-      expect(updated.identity, guide.identity);
-      expect(await bytes(updated, version: guide.version), old);
-      expect(
-        await bytes(updated),
-        await File(
-          'assets/welcome/OpenMuse-User-Guide.v1.0.4.$locale.musedoc',
-        ).readAsBytes(),
-      );
-    });
+    }
   }
 
   test(
@@ -336,6 +395,17 @@ void main() {
       expect(all.where((r) => r.identity == original.identity), hasLength(1));
       expect(await bytes(original), source);
       expect(all.where((r) => r.name.endsWith('.musedoc')), hasLength(1));
+    },
+  );
+
+  test(
+    'unavailable upgrade does not block access to the previous guide',
+    () async {
+      final old = await oldGuide();
+      await center.seedWelcome(assets: _MissingStarter('.musedoc'));
+      expect((await records()).single.identity, old.identity);
+      await center.seedWelcome();
+      expect(await records(), hasLength(2));
     },
   );
 

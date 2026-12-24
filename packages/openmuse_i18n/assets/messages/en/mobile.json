@@ -365,6 +365,11 @@
     "mobile.desktopCopied": "Link copied",
     "mobile.desktopTimeout": "Could not load devices. Try again later.",
     "mobile.desktopChecking": "Checking…",
-    "mobile.desktopLoginFirst": "Sign in to find your computers"
+    "mobile.desktopLoginFirst": "Sign in to find your computers",
+    "mobile.microphoneDisabled": "Microphone access is off. Allow access in system settings to use dictation.",
+    "mobile.microphoneReady": "Microphone access granted. Hold to speak again.",
+    "mobile.no_recent_tasks": "No recent tasks",
+    "mobile.task_menu": "Task menu",
+    "mobile.drawer_workspaces": "Workspaces"
   }
 }
