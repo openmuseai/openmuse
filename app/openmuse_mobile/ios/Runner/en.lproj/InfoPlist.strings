@@ -1,3 +1,6 @@
-"NSMicrophoneUsageDescription" = "OpenMuse uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.";
+"CFBundleDisplayName" = "Office Harness";
+"CFBundleName" = "Office Harness";
+"NSPhotoLibraryUsageDescription" = "Office Harness accesses only the images you choose to add to your documents.";
+"NSMicrophoneUsageDescription" = "Office Harness uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.";
 
-"NSLocalNetworkUsageDescription" = "OpenMuse connects to your paired computer to access authorized workspaces and resources.";
+"NSLocalNetworkUsageDescription" = "Office Harness connects to your paired computer to access authorized workspaces and resources.";

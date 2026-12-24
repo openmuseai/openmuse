@@ -234,7 +234,7 @@ Future<Widget> bootOpenMuseMobile(
     ),
     registration: () => AccountDeviceRegistration(
       deviceRef: deviceId,
-      displayName: 'OpenMuse Mobile',
+      displayName: 'Office Harness',
       platform: defaultTargetPlatform.name,
       kind: AccountDeviceKind.mobile,
       capabilities: const {'workspace.cloud', 'paired-desktop.client'},
@@ -1047,7 +1047,7 @@ final class OpenMuseMobileApplicationState
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
-        title: 'OpenMuse AI',
+        title: 'Office Harness',
         locale: _locale.locale,
         theme: workBuddyTheme(brightness: Brightness.light),
         darkTheme: workBuddyTheme(brightness: Brightness.dark),

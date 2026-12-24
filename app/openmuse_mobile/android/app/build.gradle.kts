@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.openmuseai.mobile"
-        manifestPlaceholders["openmuseAppLabel"] = "OpenMuse"
+        manifestPlaceholders["openmuseAppLabel"] = "Office Harness"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -63,7 +63,7 @@ android {
             providers.environmentVariable("OPENMUSE_ANDROID_DEBUG_APPLICATION_ID_SUFFIX")
                 .orNull?.let {
                     applicationIdSuffix = it
-                    if (it.isNotBlank()) manifestPlaceholders["openmuseAppLabel"] = "OpenMuse QA"
+                    if (it.isNotBlank()) manifestPlaceholders["openmuseAppLabel"] = "Office Harness QA"
                 }
         }
         release {
