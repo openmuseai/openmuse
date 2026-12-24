@@ -19,6 +19,8 @@ final class ResourceCenterView extends StatefulWidget {
     this.onSelectResource,
     this.recordFilter,
     this.headerActions = const [],
+    this.sharedBuilder,
+    this.onConnectRemote,
   });
   final ResourceCenterController controller;
   final Future<void> Function(ResourceRecord)? onSelectResource;
@@ -26,20 +28,30 @@ final class ResourceCenterView extends StatefulWidget {
   final Future<void> Function(ResourceRecord record)? onAddToConversation;
   final String? remoteLabel, title;
   final List<Widget> headerActions;
+
+  /// Supplying this slot opts mobile Home into the space-based navigation.
+  final Widget Function(BuildContext, ValueNotifier<int>)? sharedBuilder;
+  final VoidCallback? onConnectRemote;
   @override
   State<ResourceCenterView> createState() => _ResourceCenterViewState();
 }
 
 final class _ResourceCenterViewState extends State<ResourceCenterView> {
+  final _sharedRefresh = ValueNotifier(0);
+  bool _shared = false;
+  bool get _home => widget.sharedBuilder != null;
   final search = TextEditingController();
   ResourceCenterController get c => widget.controller;
   @override
   void dispose() {
+    _sharedRefresh.dispose();
     search.dispose();
     super.dispose();
   }
 
-  void _section(ResourceCenterSection section) {
+  void _section(ResourceCenterSection section, {bool shared = false}) {
+    FocusScope.of(context).unfocus();
+    _shared = shared;
     search.clear();
     c.selectSection(section);
   }
@@ -257,6 +269,36 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
     );
   }
 
+  Future<ResourceProvider?> _destination(BuildContext sheet) {
+    final s = ResourceCenterStrings(sheet);
+    return showDialog<ResourceProvider>(
+      context: sheet,
+      builder: (dialog) => SimpleDialog(
+        key: const ValueKey('resource-destinations'),
+        title: Text(s.saveIn),
+        children: [
+          for (final p in c.hub.visibleProviders)
+            SimpleDialogOption(
+              key: ValueKey('resource-destination-${p.source.key}'),
+              onPressed: p.source.canCreate && p.available
+                  ? () => Navigator.pop(dialog, p)
+                  : null,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  p.source.local
+                      ? Icons.phone_iphone_outlined
+                      : Icons.desktop_windows_outlined,
+                ),
+                title: Text('${p.source.deviceLabel} / ${p.source.mountLabel}'),
+                subtitle: p.source.canCreate ? null : Text(s.sourceReadOnly),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _new() async {
     final initial = c.creationTarget;
     if (initial == null) {
@@ -264,6 +306,11 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
       return;
     }
     ResourceProvider target = initial;
+    if (_home && c.section == ResourceCenterSection.recent) {
+      final chosen = await _destination(context);
+      if (!mounted || chosen == null) return;
+      target = chosen;
+    }
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -330,35 +377,7 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () async {
-                            final chosen = await showDialog<ResourceProvider>(
-                              context: sheet,
-                              builder: (dialog) => SimpleDialog(
-                                title: Text(s.saveIn),
-                                children: [
-                                  for (final p in c.hub.visibleProviders)
-                                    SimpleDialogOption(
-                                      onPressed:
-                                          p.source.canCreate && p.available
-                                          ? () => Navigator.pop(dialog, p)
-                                          : null,
-                                      child: ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        leading: Icon(
-                                          p.source.local
-                                              ? Icons.phone_iphone_outlined
-                                              : Icons.desktop_windows_outlined,
-                                        ),
-                                        title: Text(
-                                          '${p.source.deviceLabel} / ${p.source.mountLabel}',
-                                        ),
-                                        subtitle: p.source.canCreate
-                                            ? null
-                                            : Text(s.sourceReadOnly),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            );
+                            final chosen = await _destination(sheet);
                             if (chosen != null && sheet.mounted)
                               change(() => target = chosen);
                           },
@@ -599,8 +618,54 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
       builder: (context, _) {
         final s = ResourceCenterStrings(context),
             colors = Theme.of(context).colorScheme;
+        final tabs = [
+          (
+            id: 'recent',
+            label: s.recent,
+            selected: !_shared && c.section == ResourceCenterSection.recent,
+            tap: () => _section(ResourceCenterSection.recent),
+          ),
+          (
+            id: 'local',
+            label: _home ? s.strings.resourcecenterPersonal() : s.thisDevice,
+            selected:
+                !_shared &&
+                (c.section == ResourceCenterSection.local ||
+                    (_home && c.section == ResourceCenterSection.remote)),
+            tap: () => _section(ResourceCenterSection.local),
+          ),
+          if (_home)
+            (
+              id: 'shared',
+              label: s.strings.resourcecenterShared(),
+              selected: _shared,
+              tap: () => _section(ResourceCenterSection.local, shared: true),
+            )
+          else
+            (
+              id: 'remote',
+              label: widget.remoteLabel ?? s.remote,
+              selected: c.section == ResourceCenterSection.remote,
+              tap: () => _section(ResourceCenterSection.remote),
+            ),
+        ];
+        final canCreate =
+            !_shared &&
+            c.creationTarget != null &&
+            (!_home ||
+                c.selectedSourceKey == null ||
+                identical(c.creationTarget, c.selectedSource));
+        if (_home && search.text != c.query) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && search.text != c.query)
+              search.value = TextEditingValue(text: c.query);
+          });
+        }
         return PopScope(
-          canPop: widget.onSelectResource != null || c.selectedSource == null,
+          canPop:
+              _shared ||
+              widget.onSelectResource != null ||
+              c.selectedSource == null,
           onPopInvokedWithResult: (popped, result) {
             if (!popped)
               unawaited(
@@ -628,12 +693,13 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
                           ),
                         ),
                         ...widget.headerActions,
-                        IconButton(
-                          key: const ValueKey('resource-refresh'),
-                          tooltip: s.refresh,
-                          onPressed: () => unawaited(c.refresh()),
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
+                        if (!_home)
+                          IconButton(
+                            key: const ValueKey('resource-refresh'),
+                            tooltip: s.refresh,
+                            onPressed: () => unawaited(c.refresh()),
+                            icon: const Icon(Icons.refresh_rounded),
+                          ),
                       ],
                     ),
                   ),
@@ -641,16 +707,14 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final section in ResourceCenterSection.values)
+                        for (final tab in tabs)
                           Padding(
                             padding: const EdgeInsets.only(left: 20, right: 6),
                             child: Semantics(
-                              selected: c.section == section,
+                              selected: tab.selected,
                               child: InkWell(
-                                key: ValueKey(
-                                  'resource-section-${section.name}',
-                                ),
-                                onTap: () => _section(section),
+                                key: ValueKey('resource-section-${tab.id}'),
+                                onTap: tab.tap,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 15,
@@ -659,24 +723,20 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
                                     border: Border(
                                       bottom: BorderSide(
                                         width: 3,
-                                        color: c.section == section
+                                        color: tab.selected
                                             ? colors.primary
                                             : Colors.transparent,
                                       ),
                                     ),
                                   ),
                                   child: Text(
-                                    section == ResourceCenterSection.recent
-                                        ? s.recent
-                                        : section == ResourceCenterSection.local
-                                        ? s.thisDevice
-                                        : widget.remoteLabel ?? s.remote,
+                                    tab.label,
                                     style: TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: c.section == section
+                                      fontSize: _home ? 17 : 19,
+                                      fontWeight: tab.selected
                                           ? FontWeight.w600
                                           : FontWeight.w400,
-                                      color: c.section == section
+                                      color: tab.selected
                                           ? colors.onSurface
                                           : colors.onSurfaceVariant,
                                     ),
@@ -689,127 +749,135 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
                     ),
                   ),
                   Divider(height: 1, color: colors.outlineVariant),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: c.refresh,
-                      child: ListView(
-                        key: PageStorageKey(
-                          'resource-list-${c.section.name}-${c.selectedSourceKey}-${c.parentRef}',
-                        ),
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-                        children: [
-                          TextField(
-                            key: const ValueKey('resource-search'),
-                            controller: search,
-                            onChanged: c.setQuery,
-                            decoration: InputDecoration(
-                              hintText:
-                                  c.section == ResourceCenterSection.recent
-                                  ? s.searchRecent
-                                  : s.search,
-                              prefixIcon: const Icon(Icons.search, size: 21),
-                              filled: true,
-                              fillColor: colors.surfaceContainer,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 10,
-                                horizontal: 12,
+                  if (_shared)
+                    Expanded(
+                      child: widget.sharedBuilder!(context, _sharedRefresh),
+                    )
+                  else
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: c.refresh,
+                        child: ListView(
+                          key: PageStorageKey(
+                            'resource-list-${c.section.name}-${c.selectedSourceKey}-${c.parentRef}',
+                          ),
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                          children: [
+                            TextField(
+                              key: const ValueKey('resource-search'),
+                              controller: search,
+                              onChanged: c.setQuery,
+                              decoration: InputDecoration(
+                                hintText:
+                                    c.section == ResourceCenterSection.recent
+                                    ? s.searchRecent
+                                    : _home && c.selectedSource == null
+                                    ? s.strings.resourcecenterDeviceSearch()
+                                    : s.search,
+                                prefixIcon: const Icon(Icons.search, size: 21),
+                                filled: true,
+                                fillColor: colors.surfaceContainer,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                  horizontal: 12,
+                                ),
                               ),
                             ),
-                          ),
-                          if (c.selectedSource != null)
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        unawaited(c.breadcrumb(-1)),
-                                    child: Text(
-                                      c.selectedSource!.source.deviceLabel,
-                                    ),
-                                  ),
-                                  for (
-                                    var i = 0;
-                                    i < c.breadcrumbs.length;
-                                    i++
-                                  ) ...[
-                                    const Icon(Icons.chevron_right, size: 15),
+                            if (c.selectedSource != null)
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
                                     TextButton(
                                       onPressed: () =>
-                                          unawaited(c.breadcrumb(i)),
-                                      child: Text(c.breadcrumbs[i].name),
+                                          unawaited(c.breadcrumb(-1)),
+                                      child: Text(
+                                        c.selectedSource!.source.deviceLabel,
+                                      ),
                                     ),
+                                    for (
+                                      var i = 0;
+                                      i < c.breadcrumbs.length;
+                                      i++
+                                    ) ...[
+                                      const Icon(Icons.chevron_right, size: 15),
+                                      TextButton(
+                                        onPressed: () =>
+                                            unawaited(c.breadcrumb(i)),
+                                        child: Text(c.breadcrumbs[i].name),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                          const SizedBox(height: 20),
-                          if (c.failure != null)
-                            _StateMessage(
-                              icon: Icons.cloud_off_outlined,
-                              title: resourceErrorText(context, c.failure!),
-                              action: s.retry,
-                              onAction: () => unawaited(c.refresh()),
-                            )
-                          else if (c.loading && c.entries.isEmpty) ...[
-                            for (var i = 0; i < 5; i++)
-                              const _ResourceSkeleton(),
-                          ] else if (c.section == ResourceCenterSection.recent)
-                            ..._recent(context)
-                          else if (c.selectedSource == null)
-                            ..._sources(context)
-                          else if (c.filteredEntries.isEmpty)
-                            _StateMessage(
-                              icon: Icons.folder_open_outlined,
-                              title: c.query.isEmpty
-                                  ? s.emptyFolder
-                                  : s.noResults,
-                              body: c.query.isEmpty
-                                  ? s.emptyHint
-                                  : s.noResultsHint,
-                              action: c.creationTarget != null
-                                  ? s.createTitle
-                                  : null,
-                              onAction: () => unawaited(_new()),
-                            )
-                          else ...[
-                            for (final entry in c.filteredEntries)
-                              if (entry.isDirectory)
-                                ListTile(
-                                  key: ValueKey(
-                                    'resource-directory-${entry.nodeRef}',
-                                  ),
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const _ResourceIcon(
-                                    mediaType: 'inode/directory',
-                                  ),
-                                  title: Text(entry.name),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => unawaited(c.enter(entry)),
-                                )
-                              else if (entry.resource != null)
-                                _recordRow(entry.resource!)
-                              else if (entry.deferredIdentity != null)
-                                _deferredRow(entry),
-                            if (c.cursor != null)
-                              TextButton(
-                                onPressed: c.loading
-                                    ? null
-                                    : () => unawaited(c.refresh(more: true)),
-                                child: Text(s.refresh),
-                              ),
+                            const SizedBox(height: 20),
+                            if (c.failure != null)
+                              _StateMessage(
+                                icon: Icons.cloud_off_outlined,
+                                title: resourceErrorText(context, c.failure!),
+                                action: s.retry,
+                                onAction: () => unawaited(c.refresh()),
+                              )
+                            else if (c.loading && c.entries.isEmpty) ...[
+                              for (var i = 0; i < 5; i++)
+                                const _ResourceSkeleton(),
+                            ] else if (c.section ==
+                                ResourceCenterSection.recent)
+                              ..._recent(context)
+                            else if (c.selectedSource == null)
+                              ...(_home
+                                  ? _personal(context)
+                                  : _sources(context))
+                            else if (c.filteredEntries.isEmpty)
+                              _StateMessage(
+                                icon: Icons.folder_open_outlined,
+                                title: c.query.isEmpty
+                                    ? s.emptyFolder
+                                    : s.noResults,
+                                body: c.query.isEmpty
+                                    ? s.emptyHint
+                                    : s.noResultsHint,
+                                action: canCreate ? s.createTitle : null,
+                                onAction: () => unawaited(_new()),
+                              )
+                            else ...[
+                              for (final entry in c.filteredEntries)
+                                if (entry.isDirectory)
+                                  ListTile(
+                                    key: ValueKey(
+                                      'resource-directory-${entry.nodeRef}',
+                                    ),
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const _ResourceIcon(
+                                      mediaType: 'inode/directory',
+                                    ),
+                                    title: Text(entry.name),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => unawaited(c.enter(entry)),
+                                  )
+                                else if (entry.resource != null)
+                                  _recordRow(entry.resource!)
+                                else if (entry.deferredIdentity != null)
+                                  _deferredRow(entry),
+                              if (c.cursor != null)
+                                TextButton(
+                                  onPressed: c.loading
+                                      ? null
+                                      : () => unawaited(c.refresh(more: true)),
+                                  child: Text(s.refresh),
+                                ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
-              if (c.creationTarget != null)
+              if (canCreate)
                 Positioned(
                   right: 20,
                   bottom: 16,
@@ -865,9 +933,143 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
           ),
         );
       }
-      widgets.add(_recordRow(recent.record));
+      final source = _home
+          ? c.hub.visibleProviders
+                .where((p) => p.source.key == recent.record.identity.sourceKey)
+                .firstOrNull
+                ?.source
+          : null;
+      widgets.add(
+        _recordRow(
+          recent.record,
+          origin: source == null
+              ? null
+              : [
+                  source.local ? s.thisDevice : source.deviceLabel,
+                  if (recent.record.location.firstOrNull != source.mountLabel)
+                    source.mountLabel,
+                ].join(' · '),
+        ),
+      );
     }
     return widgets;
+  }
+
+  List<Widget> _personal(BuildContext context) {
+    final s = ResourceCenterStrings(context);
+    final colors = Theme.of(context).colorScheme;
+    final query = c.query.trim().toLowerCase();
+    final matches = c.hub.visibleProviders.where((p) {
+      final d = p.source;
+      return [
+        d.deviceLabel,
+        d.workspaceLabel,
+        d.mountLabel,
+      ].any((v) => v.toLowerCase().contains(query));
+    }).toList();
+    if (matches.isEmpty && query.isNotEmpty) {
+      return [
+        _StateMessage(
+          icon: Icons.search_off,
+          title: s.noResults,
+          body: s.noResultsHint,
+        ),
+      ];
+    }
+    return [
+      for (final local in [true, false])
+        if (query.isEmpty || matches.any((p) => p.source.local == local)) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  local ? s.thisDevice : s.strings.resourcecenterDevices(),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (!local && widget.onConnectRemote != null)
+                TextButton.icon(
+                  key: const ValueKey('resource-connect-remote'),
+                  onPressed: widget.onConnectRemote,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(s.strings.resourcecenterConnect()),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Material(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(17),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                if (!matches.any((p) => p.source.local == local))
+                  ListTile(
+                    leading: Icon(
+                      local
+                          ? Icons.folder_off_outlined
+                          : Icons.desktop_windows_outlined,
+                    ),
+                    title: Text(local ? s.noSources : s.connectPc),
+                    onTap: local ? null : widget.onConnectRemote,
+                  ),
+                for (final p in matches.where((p) => p.source.local == local))
+                  ListTile(
+                    key: ValueKey('resource-source-${p.source.key}'),
+                    minTileHeight: 70,
+                    leading: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: .09),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        local
+                            ? Icons.folder_outlined
+                            : Icons.desktop_windows_outlined,
+                        color: colors.primary,
+                      ),
+                    ),
+                    title: Text(
+                      local ? p.source.mountLabel : p.source.deviceLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      {
+                        if (local)
+                          p.source.deviceLabel
+                        else ...[
+                          p.source.workspaceLabel,
+                          p.source.mountLabel,
+                        ],
+                        if (!local || !p.available)
+                          p.available ? s.online : s.offline,
+                      }.join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: !p.available && !local
+                        ? Tooltip(
+                            message: s.retry,
+                            child: const Icon(Icons.refresh, size: 20),
+                          )
+                        : const Icon(Icons.chevron_right, size: 19),
+                    onTap: !local && !p.available
+                        ? widget.onConnectRemote
+                        : () {
+                            search.clear();
+                            unawaited(c.selectSource(p));
+                          },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+    ];
   }
 
   List<Widget> _sources(BuildContext context) {
@@ -957,11 +1159,12 @@ final class _ResourceCenterViewState extends State<ResourceCenterView> {
     await openResourcePage(context, c, record.reference());
   }
 
-  Widget _recordRow(ResourceRecord record) =>
+  Widget _recordRow(ResourceRecord record, {String? origin}) =>
       widget.recordFilter?.call(record) == false
       ? const SizedBox.shrink()
       : ResourceRow(
           record: record,
+          origin: origin,
           onOpen: () => unawaited(_openRecord(record)),
           onMenu: widget.onSelectResource == null
               ? () => unawaited(_menu(record))
@@ -975,7 +1178,9 @@ final class ResourceRow extends StatelessWidget {
     required this.record,
     required this.onOpen,
     required this.onMenu,
+    this.origin,
   });
+  final String? origin;
   final ResourceRecord record;
   final VoidCallback onOpen;
   final VoidCallback? onMenu;
@@ -1000,7 +1205,7 @@ final class ResourceRow extends StatelessWidget {
               onLongPress: onMenu,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 17),
-                child: ResourceSummary(record: record),
+                child: ResourceSummary(record: record, origin: origin),
               ),
             ),
           ),
@@ -1026,7 +1231,8 @@ final class ResourceRow extends StatelessWidget {
 }
 
 final class ResourceSummary extends StatelessWidget {
-  const ResourceSummary({super.key, required this.record});
+  const ResourceSummary({super.key, required this.record, this.origin});
+  final String? origin;
   final ResourceRecord record;
   @override
   Widget build(BuildContext context) {
@@ -1051,7 +1257,7 @@ final class ResourceSummary extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               Text(
-                [record.sourceLabel, ...record.location].join(' · '),
+                [origin ?? record.sourceLabel, ...record.location].join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),

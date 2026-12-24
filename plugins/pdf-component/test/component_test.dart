@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:pdf_rebuild_flutter/pdf_product_chrome.dart';
+import 'package:openmuse_pdf_component/src/pdf_reader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,6 +170,100 @@ void main() {
     await p.deactivate();
     expect(await p.probeResource(record, ResourceOpenIntent.edit), isFalse);
   });
+  testWidgets(
+    'mobile reader omits the entire PDF shell for sessions and previews',
+    (tester) async {
+      if (!OpenMusePdfComponent.supported) return;
+      final plugin = OpenMusePdfComponent(readerOnly: true);
+      await plugin.activate(host);
+      final doc = session(sample());
+      expect(
+        plugin.descriptor.permissions,
+        isNot(contains('filesystem.workspace.write')),
+      );
+      expect(plugin.resourceHandlers.single.editable, isFalse);
+      expect(
+        await plugin.probeResource(doc.record, ResourceOpenIntent.view),
+        isTrue,
+      );
+      expect(
+        await plugin.probeResource(doc.record, ResourceOpenIntent.edit),
+        isFalse,
+      );
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      final ctx = tester.element(find.byType(Scaffold));
+      final body = plugin.buildResourceEditor(
+        ctx,
+        plugin.resourceHandlers.single.id,
+        doc,
+      );
+      Future<void> checkReader(Widget surface) async {
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: surface)));
+        for (
+          int i = 0;
+          i < 40 && find.byType(PdfViewer).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.byType(PdfReader), findsOneWidget);
+        expect(find.byType(PdfWorkspace, skipOffstage: false), findsNothing);
+        expect(find.byType(PdfProductShell, skipOffstage: false), findsNothing);
+        expect(find.byType(IconButton), findsNothing);
+        if (Platform.environment.containsKey('KSP_MAC_EDIT_DYLIB')) {
+          final viewer = tester.widget<PdfViewer>(find.byType(PdfViewer));
+          expect(
+            (viewer.documentRef as PdfDocumentRefDirect).document.pages.length,
+            2,
+          );
+          expect(viewer.params.panEnabled, isTrue);
+          expect(viewer.params.scaleEnabled, isTrue);
+          final controller = viewer.controller!;
+          for (
+            var i = 0;
+            i < 20 && (!controller.isReady || controller.pageNumber == null);
+            i++
+          ) {
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+          expect(controller.isReady, isTrue);
+          await controller.goToPage(pageNumber: 2, duration: Duration.zero);
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(controller.pageNumber, 2);
+          final beforeZoom = controller.currentZoom;
+          await controller.setZoom(
+            Offset.zero,
+            beforeZoom * 1.25,
+            duration: Duration.zero,
+          );
+          await tester.pump();
+          expect(controller.currentZoom, greaterThan(beforeZoom));
+          expect(
+            find.byType(PdfProductShell, skipOffstage: false),
+            findsNothing,
+          );
+          expect(
+            tester.getRect(find.byType(PdfViewer)),
+            tester.getRect(find.byType(Scaffold)),
+          );
+        }
+      }
+
+      await checkReader(body);
+      expect(doc.onNavigationBack, isNull);
+      expect(doc.flushPendingChanges, isNull);
+      doc.lifetime!.invalidate();
+      await tester.pump();
+      expect(find.byType(PdfReader), findsNothing);
+      await checkReader(plugin.previewBytes(sample()));
+      await plugin.deactivate();
+      await tester.pump();
+      expect(find.byType(PdfReader), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
   testWidgets(
     'session revocation removes the reader without write authority',
     (tester) async {

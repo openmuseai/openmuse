@@ -115,6 +115,54 @@ void main() {
     },
   );
   testWidgets(
+    'store mobile defers discovery and cancels without another request',
+    (tester) async {
+      final provider = NativeProvider(), sdk = Authorization();
+      final auth = GoTrueAuthenticationController(
+        provider: provider,
+        store: MemoryAuthSessionStore(),
+        douyinAuthorization: sdk,
+        signInPolicy: const GoTrueSignInPolicy(
+          methods: {OpenMuseSignInMethod.douyin},
+        ),
+      );
+      addTearDown(auth.dispose);
+      const channel = String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL');
+      const storeBuild = channel == 'ios-store' || channel == 'android-cn';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: OpenMuseLoginScreen(
+            authentication: auth,
+            mobileLayout: true,
+            // Store runs must exercise the release default. Force the
+            // deferred path in ordinary host test runs as well.
+            deferMethodDiscovery: storeBuild ? null : true,
+            termsUri: Uri.parse('https://legal.test/terms'),
+            privacyUri: Uri.parse('https://legal.test/privacy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(String key) async {
+        final target = find.byKey(ValueKey(key));
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      expect(provider.settingsCalls, 0);
+      await tap('auth.provider-douyin');
+      expect(provider.settingsCalls, 0);
+      await tap('auth.agreement');
+      expect(provider.settingsCalls, 1);
+      await tap('auth.agreement');
+      await tap('auth.provider-douyin');
+      expect(provider.settingsCalls, 1);
+      expect(sdk.calls, 0);
+    },
+  );
+
+  testWidgets(
     'public discovery does not initialize native SDK before consent',
     (tester) async {
       final provider = NativeProvider(), sdk = Authorization();

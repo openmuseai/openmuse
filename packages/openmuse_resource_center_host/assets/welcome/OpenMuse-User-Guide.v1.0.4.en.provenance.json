@@ -1,7 +1,7 @@
 {
   "source": "OpenMuse-User-Guide.v1.0.4.en.md",
-  "sourceSha256": "8881ab27fc4f6d846dd2c60079151b1b59b63c685d88f7e7ac71406bb2ab87d7",
-  "sha256": "327bf9df6dbb8d6c90559ea728e78a22ee20d3786b7ab6ee0b38e8da703f2c07",
+  "sourceSha256": "25bcd7cb3bfcde0da3299cfe1c4fc09e04060d9eae6b424fda27b06b61df1ebe",
+  "sha256": "8b2010f0d7c8cec2c268a918bf1c16b8ab7686040ab874da5f2737c3b4104873",
   "generator": "smart_document/rust/examples/portable_document.rs",
   "generatorSha256": "5e8e04bf48bab338ee49429e7f64a74ddcd14127a0544b27ac895590add852e1",
   "collabRevision": "e59260e524f33104b0ddcd6bb8f6218cad0f7e18",
@@ -12,7 +12,7 @@
       "page": 1,
       "paragraph": 22
     },
-    "objectId": "5b83455f-cbc6-4d0f-8ad3-df485fe98d08",
+    "objectId": "022d2c28-6e19-4161-a6b7-f8793ecc0483",
     "originalCoreReopen": true,
     "profile": "muse.smart-document/phase1",
     "sourceLinks": 19

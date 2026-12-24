@@ -1,0 +1,8 @@
+{
+  "name": "@openmuse/mobile-social",
+  "version": "1.0.4",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test", "start": "node server.mjs"},
+  "dependencies": {"pg": "8.23.1"}
+}

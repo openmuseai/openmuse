@@ -56,6 +56,7 @@ PODS:
   - openmuse_auth_gotrue (0.1.0):
     - DouyinOpenSDK (= 4.2.6)
     - Flutter
+    - WechatOpenSDK-XCFramework (= 2.1.0)
   - openmuse_resource_clipboard (0.1.0):
     - Flutter
   - openmuse_task_notifications (0.1.0):
@@ -82,6 +83,7 @@ PODS:
   - webview_flutter_wkwebview (0.0.1):
     - Flutter
     - FlutterMacOS
+  - WechatOpenSDK-XCFramework (2.1.0)
 
 DEPENDENCIES:
   - audioplayers_darwin (from `.symlinks/plugins/audioplayers_darwin/darwin`)
@@ -112,6 +114,7 @@ SPEC REPOS:
     - DouyinOpenSDK
     - SDWebImage
     - SwiftyGif
+    - WechatOpenSDK-XCFramework
 
 EXTERNAL SOURCES:
   audioplayers_darwin:
@@ -169,7 +172,7 @@ SPEC CHECKSUMS:
   flutter_web_auth_2: 646fc9df97a01c59e5eea99b237da2c6360f8439
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
   keyboard_height_plugin: ef70a8181b29f27670e9e2450814ca6b6dc05b05
-  openmuse_auth_gotrue: 73c69fa5a4aaf6b9720d0b18e1fb7e65ec1c886b
+  openmuse_auth_gotrue: 6c7b969cc271825934f2dd060e26a2468ed7dfb1
   openmuse_resource_clipboard: e5febd7fa3d4d05687b3d5763b87bc1ca08ebc76
   openmuse_task_notifications: 9b467f4dd0cb30194fe57f4bbcbfdb7740e6e68b
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499
@@ -181,6 +184,7 @@ SPEC CHECKSUMS:
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   video_player_avfoundation: 3453f792138786248960ca029747fcd9f318ef52
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
+  WechatOpenSDK-XCFramework: 2804ce44eb6364cb5772f2b779a83a524cb6eb2b
 
 PODFILE CHECKSUM: aa138be8409ad2ab7f70f36aee65b237099b922e
 

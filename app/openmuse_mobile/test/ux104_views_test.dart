@@ -6,7 +6,7 @@ import 'package:openmuse_mobile/workbuddy/workbuddy_model_picker.dart';
 
 void main() {
   testWidgets(
-    'composer animates focus, retains draft, collapses only when empty',
+    'composer animates focus, retains draft, collapses on an outside tap without discarding drafts',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -29,7 +29,7 @@ void main() {
         ),
       );
       final frame = find.byKey(const ValueKey('wb-composer-frame'));
-      expect(tester.getSize(frame), const Size(342, 60));
+      expect(tester.getSize(frame), const Size(366, 54));
       expect(
         find.byKey(const ValueKey('wb-model')).hitTestable(),
         findsNothing,
@@ -37,22 +37,42 @@ void main() {
       focus.requestFocus();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.getSize(frame).height, greaterThan(60));
-      expect(tester.getSize(frame).height, lessThan(130));
+      expect(tester.getSize(frame).height, greaterThan(54));
+      expect(tester.getSize(frame).height, lessThan(89));
       await tester.pumpAndSettle();
-      expect(tester.getSize(frame), const Size(366, 130));
+      expect(tester.getSize(frame), const Size(366, 89));
       expect(
         find.byKey(const ValueKey('wb-model')).hitTestable(),
         findsOneWidget,
       );
       await tester.enterText(find.byKey(const ValueKey('wb-composer')), '保留草稿');
-      focus.unfocus();
+      final model = find.byKey(const ValueKey('wb-model'));
+      expect(
+        find.descendant(of: model, matching: find.byType(Icon)),
+        findsNothing,
+      );
+      await tester.tap(model);
       await tester.pumpAndSettle();
-      expect(tester.getSize(frame).height, 130);
+      expect(focus.hasFocus, isTrue);
+      await tester.tapAt(const Offset(45, 100));
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(tester.getSize(frame).height, 54);
       expect(text.text, '保留草稿');
+      await tester.tap(find.byKey(const ValueKey('wb-composer')));
+      await tester.pumpAndSettle();
+      expect(text.text, '保留草稿');
+      expect(tester.getSize(frame).height, 89);
+      await tester.enterText(
+        find.byKey(const ValueKey('wb-composer')),
+        '第一行\n第二行',
+      );
+      await tester.tapAt(const Offset(35, 80));
+      await tester.pumpAndSettle();
+      expect(text.text, '第一行\n第二行');
       text.clear();
       await tester.pumpAndSettle();
-      expect(tester.getSize(frame).height, 60);
+      expect(tester.getSize(frame).height, 54);
       expect(
         find.byKey(const ValueKey('wb-model')).hitTestable(),
         findsNothing,
@@ -95,7 +115,7 @@ void main() {
       await tester.pump();
       expect(
         tester.getSize(find.byKey(const ValueKey('wb-composer-frame'))).height,
-        194,
+        133,
       );
       expect(focus.hasFocus, isFalse);
       expect(

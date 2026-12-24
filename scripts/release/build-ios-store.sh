@@ -62,9 +62,9 @@ fi
 
 identity='12C7FF3A2A764F0442A08B9FE77EC056B81841F6'
 team='SDPXS943DW'
-profile_name='OpenMuse Mobile App Store 2026'
-profile="${OPENMUSE_IOS_PROFILE_PATH:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/c7bdea16-7c2a-4be6-a7d7-bc9fb1241df0.mobileprovision}"
-[[ -f "$profile" ]] || { echo "Missing App Store profile: $profile" >&2; exit 2; }
+# Archive with the team's managed profile. Verify the actual distribution
+# certificate, profile, application identifier and entitlements after export.
+profile_name='iOS Team Store Provisioning Profile: com.openmuseai.mobile'
 security find-identity -v -p codesigning | grep -q "$identity" || {
   echo 'The filing Apple Distribution identity is not available in Keychain.' >&2; exit 2;
 }
@@ -89,17 +89,6 @@ elif [[ "$version" == 1.0.4 ]]; then
   (cd app/openmuse_mobile && flutter clean && flutter pub get --enforce-lockfile)
 fi
 python3 "$repo_root/scripts/release/verify-mobile-closure.py" "$repo_root/app/openmuse_mobile/.dart_tool/package_config.json" "${closure_args[@]}"
-security cms -D -i "$profile" >"$tmp/profile.plist"
-python3 - "$tmp/profile.plist" "$profile_name" "$team" <<'PY'
-import plistlib, sys
-with open(sys.argv[1], 'rb') as f:
-    profile = plistlib.load(f)
-assert profile['Name'] == sys.argv[2], 'Unexpected provisioning profile name'
-assert sys.argv[3] in profile['TeamIdentifier'], 'Unexpected Team ID'
-assert profile['Entitlements']['application-identifier'] == f'{sys.argv[3]}.com.openmuseai.mobile', 'Unexpected App ID'
-assert 'ProvisionedDevices' not in profile, 'Development or ad hoc profile is not an App Store profile'
-PY
-
 export RUSTC_WRAPPER="$repo_root/scripts/release/rustc-portable.sh"
 OPENMUSE_PAIRED_PLATFORMS=ios "$repo_root/scripts/build_paired_relay_mobile_artifacts.sh"
 (cd app/openmuse_mobile && flutter analyze)
@@ -116,11 +105,9 @@ cat >"$tmp/export-options.plist" <<PLIST
 <!-- Retain dSYMs in the local archive without exporting build paths. -->
 <key>uploadSymbols</key><false/>
 <key>teamID</key><string>$team</string>
-<key>signingStyle</key><string>manual</string>
-<key>signingCertificate</key><string>Apple Distribution</string>
-<key>provisioningProfiles</key><dict>
-<key>com.openmuseai.mobile</key><string>$profile_name</string>
-</dict>
+<key>destination</key><string>export</string>
+<key>manageAppVersionAndBuildNumber</key><false/>
+<key>signingStyle</key><string>automatic</string>
 </dict></plist>
 PLIST
 
@@ -156,10 +143,21 @@ actual_identity="$(openssl x509 -inform DER -in "$tmp/app-cert-0" -noout -finger
   echo 'Exported IPA is missing its provisioning profile.' >&2; exit 1;
 }
 security cms -D -i "$app/embedded.mobileprovision" >"$tmp/embedded-profile.plist"
-python3 - "$tmp/embedded-profile.plist" "$profile_name" "$team" "$identity" <<'PY'
+codesign -d --entitlements :- "$app" >"$tmp/signed-entitlements.plist" 2>/dev/null
+python3 - "$tmp/embedded-profile.plist" "$profile_name" "$team" "$identity" "$tmp/signed-entitlements.plist" <<'PY'
 import hashlib, plistlib, sys
 with open(sys.argv[1], 'rb') as f:
     profile = plistlib.load(f)
+with open(sys.argv[5], 'rb') as f:
+    signed = plistlib.load(f)
+domain = 'applinks:cn.openmuseai.com'
+capability = 'com.apple.developer.associated-domains'
+allowed = profile['Entitlements'].get(capability)
+assert allowed == '*' or (isinstance(allowed, list) and domain in allowed), 'Missing associated domains capability'
+assert signed.get(capability) == [domain], 'Unexpected associated domains'
+assert signed.get('application-identifier') == f'{sys.argv[3]}.com.openmuseai.mobile', 'Unexpected signed application'
+assert 'ProvisionedDevices' not in profile and not profile.get('ProvisionsAllDevices'), 'Not a store profile'
+assert not signed.get('get-task-allow') and not profile['Entitlements'].get('get-task-allow'), 'Debugging allowed'
 assert profile['Name'] == sys.argv[2], 'Exported IPA has an unexpected profile'
 assert sys.argv[3] in profile['TeamIdentifier'], 'Exported IPA profile has an unexpected Team'
 assert profile['Entitlements']['application-identifier'] == f'{sys.argv[3]}.com.openmuseai.mobile', 'Exported IPA profile has an unexpected App ID'

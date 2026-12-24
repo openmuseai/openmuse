@@ -130,10 +130,47 @@ void main() {
     port.state = NotificationAuthorization.granted;
     await notifications.refreshAuthorization();
     await outcome(2);
-    expect(port.shown, hasLength(1));
-    port.state = NotificationAuthorization.denied;
+    expect(port.shown, isEmpty);
+    expect(saved, 'false');
+    await notifications.setEnabled(true);
     await outcome(3);
     expect(port.shown, hasLength(1));
+    port.state = NotificationAuthorization.denied;
+    await outcome(4);
+    expect(port.shown, isEmpty);
+    expect(notifications.enabled, isFalse);
+    expect(saved, 'false');
+  });
+  test(
+    'revocation persists across regrant and consumes stale outcomes',
+    () async {
+      await notifications.setEnabled(true);
+      await outcome(1);
+      port.state = NotificationAuthorization.denied;
+      await notifications.refreshAuthorization();
+      expect(saved, 'false');
+      expect(port.shown, isEmpty);
+      port.state = NotificationAuthorization.granted;
+      await notifications.refreshAuthorization();
+      await outcome(2);
+      expect(notifications.enabled, isFalse);
+      expect(port.requests, 1);
+      await notifications.setEnabled(true);
+      await outcome(2);
+      expect(port.shown, isEmpty);
+      await outcome(3);
+      expect(port.shown, hasLength(1));
+    },
+  );
+  test('a failed revoke write still clears delivered reminders', () async {
+    await notifications.setEnabled(true);
+    await outcome(1);
+    writeFails = true;
+    port.state = NotificationAuthorization.denied;
+    await notifications.refreshAuthorization();
+    expect(notifications.enabled, isFalse);
+    expect(notifications.failed, isTrue);
+    expect(port.shown, isEmpty);
   });
   test(
     'an account change during permission lookup prevents the stale show',

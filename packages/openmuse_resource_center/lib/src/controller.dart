@@ -209,11 +209,7 @@ final class ResourceCenterController extends ChangeNotifier {
 
   Future<void> breadcrumb(int index) async {
     if (index < 0) {
-      selectedSourceKey = null;
-      _breadcrumbs.clear();
-      _entries.clear();
-      _epoch++;
-      _changed();
+      selectSection(section);
       return;
     }
     if (index >= _breadcrumbs.length) return;
@@ -404,6 +400,14 @@ final class ResourceCenterController extends ChangeNotifier {
 
   String targetParent(ResourceProvider target) =>
       identical(target, selectedSource) ? parentRef : 'root';
+  void _checkDestination(ResourceProvider target) {
+    if (!target.available ||
+        !target.source.canCreate ||
+        !hub.visibleProviders.any((p) => identical(p, target))) {
+      throw const ResourceFailure('SOURCE_UNAVAILABLE');
+    }
+  }
+
   Future<ResourceRecord> create(
     ResourceCreatorChoice creator,
     ResourceProvider target,
@@ -432,6 +436,7 @@ final class ResourceCenterController extends ChangeNotifier {
       throw const ResourceFailure('CREATOR_UNAVAILABLE');
     if (seed.mediaType != creator.spec.mediaType)
       throw const ResourceFailure('MEDIA_TYPE_MISMATCH');
+    _checkDestination(target);
     final record = await target.create(
       parentRef: parent,
       name: checked,
@@ -452,6 +457,7 @@ final class ResourceCenterController extends ChangeNotifier {
       throw const ResourceFailure('SOURCE_UNAVAILABLE');
     final imported = await importFile!();
     if (imported == null) return null;
+    _checkDestination(target);
     final record = await target.create(
       parentRef: targetParent(target),
       name: checkedName(imported.name),
@@ -493,6 +499,7 @@ final class ResourceCenterController extends ChangeNotifier {
   Future<void> directory(String name, {ResourceProvider? destination}) async {
     final target = destination ?? creationTarget;
     if (target == null) throw const ResourceFailure('SOURCE_UNAVAILABLE');
+    _checkDestination(target);
     await target.createDirectory(
       targetParent(target),
       checkedName(name),

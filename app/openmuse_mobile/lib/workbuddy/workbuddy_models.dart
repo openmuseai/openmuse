@@ -55,6 +55,7 @@ final class WbTask {
     required this.status,
     required this.messages,
     this.showInTaskList = false,
+    this.hasSentMessage = false,
     this.updatedAt = 0,
   });
 
@@ -65,6 +66,10 @@ final class WbTask {
   final WbTaskStatus status;
   final List<WbMessage> messages;
   final bool showInTaskList;
+  // Remote catalogs omit the transcript. Keep send evidence separate from
+  // the localized title, draft and workspace membership.
+  final bool hasSentMessage;
+  bool get hasUserTurn => hasSentMessage || messages.any((m) => m.fromUser);
 
   /// Unix milliseconds. Larger values sort first in the recent-task list.
   final int updatedAt;
@@ -83,6 +88,7 @@ final class WbTask {
     status: status ?? this.status,
     messages: messages ?? this.messages,
     showInTaskList: showInTaskList ?? this.showInTaskList,
+    hasSentMessage: hasSentMessage,
     updatedAt: updatedAt ?? this.updatedAt,
   );
 }

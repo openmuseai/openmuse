@@ -930,6 +930,55 @@ void main() {
     },
   );
 
+  testWidgets(
+    'leaving foreground cancels capture and ignores late transcripts',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = WorkBuddyController();
+      final speech = _FakeSpeechRecognition(
+        permission: SpeechPermissionState.granted,
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await speech.dispose();
+        controller.dispose();
+      });
+
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(
+            controller: controller,
+            speechRecognition: speech,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('wb-input-mode-toggle')));
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('wb-voice-hold'))),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      expect(speech.openCalls, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(speech.cancelCalls, 1);
+      speech.emit(SpeechEventKind.finalResult, 'stale transcription');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('wb-voice-overlay')), findsNothing);
+      expect(find.text('stale transcription'), findsNothing);
+      await gesture.up();
+      await tester.pump();
+      expect(speech.openCalls, 1);
+    },
+  );
+
   testWidgets('microphone purpose is shown before the system permission', (
     tester,
   ) async {
@@ -967,7 +1016,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('wb-microphone-continue')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(speech.openCalls, 1);
+    expect(speech.permissionRequests, 1);
+    expect(speech.openCalls, 0);
     await gesture.up();
     await tester.pump();
   });
@@ -979,6 +1029,7 @@ final class _FakeSpeechRecognition implements SpeechRecognitionPort {
   final _session = _FakeSpeechSession();
   final SpeechPermissionState permission;
   int _sequence = 0;
+  int permissionRequests = 0;
   int openCalls = 0;
   int stopCalls = 0;
   int cancelCalls = 0;
@@ -1019,11 +1070,13 @@ final class _FakeSpeechRecognition implements SpeechRecognitionPort {
   }
 
   @override
-  Future<SpeechProbe> probe({bool requestPermission = false}) async =>
-      SpeechProbe(
-        permission: permission,
-        localEngine: SpeechEngineAvailability.ready,
-      );
+  Future<SpeechProbe> probe({bool requestPermission = false}) async {
+    if (requestPermission) permissionRequests++;
+    return SpeechProbe(
+      permission: permission,
+      localEngine: SpeechEngineAvailability.ready,
+    );
+  }
 
   @override
   Future<void> stop(SpeechSessionRef session) async {

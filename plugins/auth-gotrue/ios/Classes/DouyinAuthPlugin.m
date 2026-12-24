@@ -1,3 +1,4 @@
+#import "WeChatAuthHandler.h"
 #import "DouyinAuthPlugin.h"
 #import <DouyinOpenSDK/DouyinOpenSDKAuth.h>
 
@@ -19,6 +20,7 @@ static __weak DouyinAuthPlugin *activePlugin;
       binaryMessenger:registrar.messenger];
   [registrar addMethodCallDelegate:instance channel:channel];
   [registrar addApplicationDelegate:instance];
+  [WeChatAuthHandler registerWithRegistrar:registrar];
   activePlugin = instance;
   // Do not touch the SDK while registering: consent has not been obtained.
 }

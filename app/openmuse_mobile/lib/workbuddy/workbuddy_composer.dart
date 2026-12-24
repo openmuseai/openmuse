@@ -53,12 +53,24 @@ final class WorkBuddyComposer extends StatefulWidget {
 final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animation;
+  bool _dismissed = false;
   bool get _expanded =>
       widget.focus.hasFocus ||
-      widget.controller.text.isNotEmpty ||
-      widget.hasAttachments ||
       widget.holding ||
-      widget.running;
+      (!_dismissed && (widget.hasAttachments || widget.running));
+
+  void _dismiss(PointerDownEvent event) {
+    // Popups live in a different route. Selecting a model or a file is
+    // part of composition and should not dismiss the editor behind it.
+    if (!_expanded ||
+        widget.holding ||
+        ModalRoute.isCurrentOf(context) == false) {
+      return;
+    }
+    _dismissed = true;
+    widget.focus.unfocus();
+    _changed();
+  }
 
   @override
   void initState() {
@@ -91,10 +103,12 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
       oldWidget.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
     }
+    if (!oldWidget.hasAttachments && widget.hasAttachments) _dismissed = false;
     _changed();
   }
 
   void _changed() {
+    if (widget.focus.hasFocus) _dismissed = false;
     if (_expanded) {
       _animation.forward();
     } else {
@@ -142,224 +156,225 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
       ).transform(_animation.value);
       final colors = Theme.of(context).colorScheme;
       final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      final expandedHeight = 130 + (textScale - 1).clamp(0, 2) * 64;
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          lerpDouble(24, 12, progress)!,
-          6,
-          lerpDouble(24, 12, progress)!,
-          8,
-        ),
-        child: Container(
-          key: const ValueKey('wb-composer-frame'),
-          height: lerpDouble(60, expandedHeight, progress),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(lerpDouble(30, 25, progress)!),
-            border: Border.all(
-              color: widget.holding ? colors.primary : colors.outlineVariant,
-            ),
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    ClipRect(
-                      child: Align(
-                        widthFactor: 1 - progress,
-                        child: ExcludeFocus(
-                          excluding: _expanded,
-                          child: ExcludeSemantics(
-                            excluding: _expanded,
-                            child: IgnorePointer(
-                              ignoring: _expanded,
-                              child: _expanded
-                                  ? const SizedBox(width: 48)
-                                  : _mode(context),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: widget.voiceMode
-                          ? GestureDetector(
-                              key: const ValueKey('wb-voice-hold'),
-                              behavior: HitTestBehavior.opaque,
-                              onLongPressStart: widget.enabled
-                                  ? (_) => widget.onVoiceDown()
-                                  : null,
-                              onLongPressMoveUpdate: widget.enabled
-                                  ? widget.onVoiceMove
-                                  : null,
-                              onLongPressEnd: widget.enabled
-                                  ? (_) => widget.onVoiceUp()
-                                  : null,
-                              onLongPressCancel: widget.enabled
-                                  ? widget.onVoiceUp
-                                  : null,
-                              child: Center(
-                                child: Text(
-                                  widget.holding
-                                      ? stringsOf(
-                                          context,
-                                        ).mobileReleaseToFinishSlideUpToCancel5755f1f0()
-                                      : stringsOf(
-                                          context,
-                                        ).mobileHoldToSpeakF4dcaf7f(),
-                                ),
-                              ),
-                            )
-                          : TextField(
-                              key: const ValueKey('wb-composer'),
-                              controller: widget.controller,
-                              focusNode: widget.focus,
-                              enabled: widget.enabled,
-                              expands: _expanded,
-                              minLines: _expanded ? null : 1,
-                              maxLines: _expanded ? null : 1,
-                              textAlignVertical: _expanded
-                                  ? TextAlignVertical.top
-                                  : TextAlignVertical.center,
-                              textInputAction: TextInputAction.send,
-                              style: const TextStyle(fontSize: 16),
-                              decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 8,
-                                ),
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                filled: false,
-                                hintText: stringsOf(
-                                  context,
-                                ).mobileMessage97302219(),
-                              ),
-                              onSubmitted: widget.submitEnabled
-                                  ? (_) => widget.onSubmit()
-                                  : null,
-                              contextMenuBuilder: (context, editable) =>
-                                  AdaptiveTextSelectionToolbar.buttonItems(
-                                    anchors: editable.contextMenuAnchors,
-                                    buttonItems: [
-                                      ...editable.contextMenuButtonItems,
-                                      if (widget.onPasteResource != null)
-                                        ContextMenuButtonItem(
-                                          label: stringsOf(
-                                            context,
-                                          ).resourcecenterPaste(),
-                                          onPressed: () {
-                                            editable.hideToolbar();
-                                            widget.onPasteResource!();
-                                          },
-                                        ),
-                                    ],
-                                  ),
-                            ),
-                    ),
-                    ClipRect(
-                      child: Align(
-                        widthFactor: 1 - progress,
-                        child: ExcludeFocus(
-                          excluding: _expanded,
-                          child: ExcludeSemantics(
-                            excluding: _expanded,
-                            child: IgnorePointer(
-                              ignoring: _expanded,
-                              child: _expanded
-                                  ? const SizedBox(width: 48)
-                                  : _attachment(context),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      final lines = '\n'.allMatches(widget.controller.text).take(3).length;
+      final expandedHeight =
+          89 + (textScale - 1).clamp(0, 2) * 44 + lines * 24 * textScale;
+      return TextFieldTapRegion(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(12, 6, 12, 8),
+          child: Container(
+            key: const ValueKey('wb-composer-frame'),
+            height: lerpDouble(54, expandedHeight, progress),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(
+                lerpDouble(25, 23, progress)!,
               ),
-              ClipRect(
-                child: Align(
-                  heightFactor: progress,
-                  child: ExcludeFocus(
-                    excluding: !_expanded,
-                    child: ExcludeSemantics(
-                      excluding: !_expanded,
-                      child: IgnorePointer(
-                        ignoring: !_expanded,
-                        child: Opacity(
-                          opacity: toolbar,
-                          child: Transform.translate(
-                            offset: Offset(0, (1 - toolbar) * 8),
-                            child: SizedBox(
-                              height: 48,
-                              child: Row(
-                                children: [
-                                  if (_expanded) _mode(context),
-                                  Expanded(
-                                    child: TextButton.icon(
-                                      key: const ValueKey('wb-model'),
-                                      onPressed: widget.enabled
-                                          ? widget.onModel
-                                          : null,
-                                      icon: const Icon(
-                                        Icons.auto_awesome_outlined,
-                                        size: 18,
-                                      ),
-                                      label: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              widget.modelLabel,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          const Icon(
-                                            Icons.expand_more,
-                                            size: 18,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+              border: Border.all(
+                color: widget.holding
+                    ? colors.primary
+                    : widget.focus.hasFocus
+                    ? colors.primary.withValues(alpha: .38)
+                    : colors.outlineVariant,
+              ),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      ClipRect(
+                        child: Align(
+                          widthFactor: 1 - progress,
+                          child: ExcludeFocus(
+                            excluding: _expanded,
+                            child: ExcludeSemantics(
+                              excluding: _expanded,
+                              child: IgnorePointer(
+                                ignoring: _expanded,
+                                child: _expanded
+                                    ? const SizedBox(width: 48)
+                                    : _mode(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: widget.voiceMode
+                            ? GestureDetector(
+                                key: const ValueKey('wb-voice-hold'),
+                                behavior: HitTestBehavior.opaque,
+                                onLongPressStart: widget.enabled
+                                    ? (_) => widget.onVoiceDown()
+                                    : null,
+                                onLongPressMoveUpdate: widget.enabled
+                                    ? widget.onVoiceMove
+                                    : null,
+                                onLongPressEnd: widget.enabled
+                                    ? (_) => widget.onVoiceUp()
+                                    : null,
+                                onLongPressCancel: widget.enabled
+                                    ? widget.onVoiceUp
+                                    : null,
+                                child: Center(
+                                  child: Text(
+                                    widget.holding
+                                        ? stringsOf(
+                                            context,
+                                          ).mobileReleaseToFinishSlideUpToCancel5755f1f0()
+                                        : stringsOf(
+                                            context,
+                                          ).mobileHoldToSpeakF4dcaf7f(),
                                   ),
-                                  if (_expanded) _attachment(context),
-                                  if (widget.running)
-                                    IconButton.filledTonal(
-                                      key: const ValueKey('wb-stop'),
-                                      tooltip: stringsOf(
-                                        context,
-                                      ).mobileStopGenerating21733a02(),
-                                      onPressed: widget.onCancel,
-                                      icon: const Icon(
-                                        Icons.stop_rounded,
-                                        size: 20,
-                                      ),
-                                    )
-                                  else
-                                    IconButton.filled(
-                                      key: const ValueKey('wb-send'),
-                                      tooltip: stringsOf(
-                                        context,
-                                      ).mobileSend8457aed9(),
-                                      onPressed:
-                                          widget.enabled &&
-                                              widget.submitEnabled &&
-                                              (widget.controller.text
-                                                      .trim()
-                                                      .isNotEmpty ||
-                                                  widget.hasAttachments)
-                                          ? widget.onSubmit
-                                          : null,
-                                      icon: const Icon(
-                                        Icons.arrow_upward_rounded,
-                                        size: 20,
+                                ),
+                              )
+                            : TextField(
+                                key: const ValueKey('wb-composer'),
+                                onTapOutside: _dismiss,
+                                controller: widget.controller,
+                                focusNode: widget.focus,
+                                enabled: widget.enabled,
+                                expands: _expanded,
+                                minLines: _expanded ? null : 1,
+                                maxLines: _expanded ? null : 1,
+                                textAlignVertical: _expanded
+                                    ? TextAlignVertical.top
+                                    : TextAlignVertical.center,
+                                textInputAction: TextInputAction.send,
+                                style: const TextStyle(fontSize: 16),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  hintText: stringsOf(
+                                    context,
+                                  ).mobileMessage97302219(),
+                                ),
+                                onSubmitted: widget.submitEnabled
+                                    ? (_) => widget.onSubmit()
+                                    : null,
+                                contextMenuBuilder: (context, editable) =>
+                                    AdaptiveTextSelectionToolbar.buttonItems(
+                                      anchors: editable.contextMenuAnchors,
+                                      buttonItems: [
+                                        ...editable.contextMenuButtonItems,
+                                        if (widget.onPasteResource != null)
+                                          ContextMenuButtonItem(
+                                            label: stringsOf(
+                                              context,
+                                            ).resourcecenterPaste(),
+                                            onPressed: () {
+                                              editable.hideToolbar();
+                                              widget.onPasteResource!();
+                                            },
+                                          ),
+                                      ],
+                                    ),
+                              ),
+                      ),
+                      ClipRect(
+                        child: Align(
+                          widthFactor: 1 - progress,
+                          child: ExcludeFocus(
+                            excluding: _expanded,
+                            child: ExcludeSemantics(
+                              excluding: _expanded,
+                              child: IgnorePointer(
+                                ignoring: _expanded,
+                                child: _expanded
+                                    ? const SizedBox(width: 48)
+                                    : _attachment(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ClipRect(
+                  child: Align(
+                    heightFactor: progress,
+                    child: ExcludeFocus(
+                      excluding: !_expanded,
+                      child: ExcludeSemantics(
+                        excluding: !_expanded,
+                        child: IgnorePointer(
+                          ignoring: !_expanded,
+                          child: Opacity(
+                            opacity: toolbar,
+                            child: Transform.translate(
+                              offset: Offset(0, (1 - toolbar) * 8),
+                              child: SizedBox(
+                                height: 44,
+                                child: Row(
+                                  children: [
+                                    if (_expanded) _mode(context),
+                                    Expanded(
+                                      child: TextButton(
+                                        key: const ValueKey('wb-model'),
+                                        onPressed: widget.enabled
+                                            ? widget.onModel
+                                            : null,
+                                        style: TextButton.styleFrom(
+                                          foregroundColor:
+                                              colors.onSurfaceVariant,
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          widget.modelLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
                                     ),
-                                ],
+                                    if (_expanded) _attachment(context),
+                                    if (widget.running)
+                                      IconButton.filledTonal(
+                                        key: const ValueKey('wb-stop'),
+                                        tooltip: stringsOf(
+                                          context,
+                                        ).mobileStopGenerating21733a02(),
+                                        onPressed: widget.onCancel,
+                                        icon: const Icon(
+                                          Icons.stop_rounded,
+                                          size: 20,
+                                        ),
+                                      )
+                                    else
+                                      IconButton.filled(
+                                        key: const ValueKey('wb-send'),
+                                        tooltip: stringsOf(
+                                          context,
+                                        ).mobileSend8457aed9(),
+                                        onPressed:
+                                            widget.enabled &&
+                                                widget.submitEnabled &&
+                                                (widget.controller.text
+                                                        .trim()
+                                                        .isNotEmpty ||
+                                                    widget.hasAttachments)
+                                            ? widget.onSubmit
+                                            : null,
+                                        icon: const Icon(
+                                          Icons.arrow_upward_rounded,
+                                          size: 20,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -368,8 +383,8 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );

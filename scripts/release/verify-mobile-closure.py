@@ -67,7 +67,12 @@ def load_profile(name):
 
 def pdf_profile(platform, mobile104=False):
     prepare = Path(__file__).resolve().parents[1] / 'ci/prepare-pdf-product.py'
-    files = runpy.run_path(str(prepare))['verify'](mobile104)
+    sdk = runpy.run_path(str(prepare))
+    files = sdk['verify'](mobile104)
+    if mobile104 and platform == 'android':
+        if files[sdk['ANDROID_READER']] != sdk['READER_INPUT']:
+            raise ValueError('Unknown Android PDF SDK')
+        files[sdk['ANDROID_READER']] = sdk['READER_RELEASE']
     android = platform == 'android'
     assets = 'assets/' if android else 'Frameworks/App.framework/'
     prefix = assets + 'flutter_assets/packages/pdf_rebuild_flutter/'
@@ -86,6 +91,21 @@ def pdf_profile(platform, mobile104=False):
                              {'Frameworks/App.framework/App'}))
 
 
+def require_android_registrant(archive):
+    # Flutter loads this class reflectively. Direct Gradle builds can omit
+    # the generated Java source while still including libdartjni.so.
+    missing = {b'Lio/flutter/plugins/GeneratedPluginRegistrant;',
+               b'Lcom/github/dart_lang/jni/JniPlugin;'}
+    for name in archive.namelist():
+        if re.fullmatch(r'(?:base/dex/)?classes[0-9]*[.]dex', name):
+            data = archive.read(name)
+            missing = {entry for entry in missing if entry not in data}
+    if missing:
+        raise SystemExit('Missing Flutter Android plugin registration: ' +
+                         ', '.join(sorted(entry.decode() for entry in missing)))
+    print('Flutter registrant and JNI descriptors: PASS')
+
+
 def mobile104_profile(platform, path):
     root = Path(__file__).resolve().parents[2]
     info = json.loads((root / 'config/release/mobile-1.0.4-plugins.json').read_text())['pptx']
@@ -101,6 +121,8 @@ def mobile104_profile(platform, path):
                    allowedHostIdentifiers=['io.openmuse/genoffice-pptx'],
                    allowedLiteralsInPinnedArtifacts=['aiOfficeTabs'],
                    bundledArtifacts={slides: info['sha256']}, exactPaths=True)
+    if platform == 'android':
+        profile['requireRegistrant'] = True
     if platform == 'ios':
         profile['signedPdf'] = {
             prefix + 'Frameworks/' + lib: profile['sdkRoot'] / 'platform/ios-device' / lib
@@ -280,6 +302,8 @@ def verify(path, profile=None):
                     bad.append(item.filename)
                 if not item.is_dir():
                     bad.extend(inspect_payload(item.filename, archive.read(item), profile=profile))
+            if (profile or {}).get('requireRegistrant'):
+                require_android_registrant(archive)
             manifests = [name for name in archive.namelist()
                          if name == 'AndroidManifest.xml' or name.endswith('/manifest/AndroidManifest.xml')]
             if path.suffix in {'.apk', '.aab'} and not manifests:

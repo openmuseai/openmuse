@@ -45,10 +45,17 @@ if (provider === 'volcengine') {
 } else {
   throw new Error('Unsupported SMS provider');
 }
+const recipientPolicy = process.env.SMS_RECIPIENT_POLICY ?? 'allowlist';
+if (recipientPolicy === 'cn-mobile' && (provider !== 'volcengine' || process.env.SMS_QA_RECIPIENTS_FILE)) {
+  throw new Error('Domestic public delivery requires Volcengine and no QA allowlist');
+}
 const hook = createHook({
   verifier: new Webhook(webhookSecret),
   ledger,
-  recipients: secret('SMS_QA_RECIPIENTS').split(',').map(v => v.trim()),
+  recipientPolicy,
+  recipients: recipientPolicy === 'allowlist'
+    ? secret('SMS_QA_RECIPIENTS').split(',').map(v => v.trim())
+    : undefined,
   send,
 });
 const server = createHookServer(hook);

@@ -1,5 +1,6 @@
 import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'host/bundled_mcp_packages.dart';
+import 'host/cloud_document_access.dart';
 import 'legacy_plugin_notice.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_mcp_app_runtime/openmuse_mcp_app_runtime.dart';
@@ -115,17 +116,47 @@ Future<Widget> bootOpenMuseMobile(
     build: int.tryParse(package.buildNumber) ?? 0,
     locale: localeController,
   );
-  await runtime.bootstrap();
+  const secureValues = FlutterSecureValueStore();
+  const distributionChannel = String.fromEnvironment(
+    'OPENMUSE_DISTRIBUTION_CHANNEL',
+  );
+  // Do not use a cached public configuration as proof of sign-in. A fresh
+  // install and the local guest path can render from signed local data.
+  final logoutIntent = Platform.isAndroid
+      ? File('${support.path}/logout-${runtimeConfig.storageIdentity}')
+      : null;
+  var deferRefresh = deferMobileDiscovery;
+  if (deferRefresh) {
+    try {
+      final saved = await SecureAuthSessionStore(
+        values: secureValues,
+        logoutIntent: logoutIntent,
+        key: runtimeConfig.authSessionStorageKey,
+      ).read();
+      deferRefresh = saved == null || saved.user.id == localAnonymousUserId;
+    } on Exception {
+      // A locked secure store is not evidence of a prior cloud session.
+      // Keep the local path. The auth controller handles restore errors.
+    }
+  }
+  if (deferRefresh) {
+    await runtime.restore();
+  } else {
+    await runtime.bootstrap();
+  }
   runtimeConfig = runtime.client.current;
   await MobileServiceProxy.configure(runtimeConfig);
-  runtime.start();
+  if (!deferRefresh) runtime.start();
 
   final endpoints = MobileEndpointConfig.fromEnvironment(config: runtimeConfig);
-  const secureValues = FlutterSecureValueStore();
   final deviceId = await _persistentMobileDeviceId(secureValues);
   final authentication = GoTrueAuthenticationController(
     signInPolicy: await mobileSignInPolicy(runtimeConfig),
     oauthBrowser: NativeGoTrueOAuthBrowser(),
+    recoverInterruptedLogout: Platform.isAndroid,
+    wechatAuthorization: Platform.isAndroid || Platform.isIOS
+        ? NativeWeChatAuthorization()
+        : null,
     douyinAuthorization: Platform.isAndroid || Platform.isIOS
         ? NativeDouyinAuthorization()
         : null,
@@ -142,6 +173,7 @@ Future<Widget> bootOpenMuseMobile(
     ),
     store: SecureAuthSessionStore(
       values: secureValues,
+      logoutIntent: logoutIntent,
       key: runtimeConfig.authSessionStorageKey,
     ),
     bootstrapper: AppFlowyAccountBootstrapper(
@@ -150,6 +182,21 @@ Future<Widget> bootOpenMuseMobile(
       allowInsecureLoopback: endpoints.allowInsecureLoopback,
     ),
   );
+  OpenMuseUpdateController? updates;
+  if (deferRefresh) {
+    void startAfterLogin() {
+      final state = authentication.snapshot;
+      if (!state.isAuthenticated ||
+          state.identity?.subject == localAnonymousUserId) {
+        return;
+      }
+      authentication.removeListener(startAfterLogin);
+      runtime.start();
+      unawaited(updates?.check());
+    }
+
+    authentication.addListener(startAfterLogin);
+  }
   final authPlugin = OpenMuseGoTruePlugin(
     mobileLayout: true,
     authentication: authentication,
@@ -262,16 +309,15 @@ Future<Widget> bootOpenMuseMobile(
     }(),
   );
   const speechTestAudio = String.fromEnvironment('OPENMUSE_SPEECH_TEST_AUDIO');
-  const distributionChannel = String.fromEnvironment(
-    'OPENMUSE_DISTRIBUTION_CHANNEL',
-  );
-  OpenMuseUpdateController? updates;
   // The current Android update feed only accepts a Google Play listing. A
   // Chinese-market build must rely on its own store until a channel-specific
   // verified update URL is implemented, rather than sending users to Play.
   if (distributionChannel != 'android-cn') {
     try {
-      updates = await bootOpenMuseUpdates(config: runtimeConfig);
+      updates = await bootOpenMuseUpdates(
+        config: runtimeConfig,
+        checkImmediately: !deferRefresh,
+      );
     } catch (error) {
       debugPrint('App update check unavailable: $error');
     }
@@ -478,7 +524,8 @@ final class OpenMuseMobileApplicationState
     ),
     OpenMuseResourceNotesPlugin(),
     ...createNativeSmartDocumentPlugins(cloudDocuments: widget.smartDocuments),
-    if (OpenMusePdfComponent.supported) OpenMusePdfComponent(),
+    // Mobile 1.0.4 ships the document viewport without the PDF toolbars.
+    if (OpenMusePdfComponent.supported) OpenMusePdfComponent(readerOnly: true),
     _fileViewer,
   ];
   late final OpenMuseRemoteWorkbenchPlugin _workbench;
@@ -1066,6 +1113,7 @@ final class OpenMuseMobileApplicationState
               authentication: widget.authenticationPlugin.authentication,
               cloudLabel: widget.authenticationPlugin.cloudLabel,
               cloudService: widget.cloudWorkspacePlugin.service,
+              refreshWorkspaces: widget.cloudWorkspacePlugin.controller.refresh,
               networkGuard: widget.runtime?.checkNetwork,
               smartDocuments: widget.smartDocuments,
               pairedDesktop: widget.pairedDesktopPlugin.controller,
@@ -1134,6 +1182,7 @@ final class _WorkBuddyHost extends StatefulWidget {
     required this.onThemeMode,
     required this.authentication,
     required this.cloudService,
+    required this.refreshWorkspaces,
     this.networkGuard,
     this.smartDocuments,
     required this.pairedDesktop,
@@ -1159,6 +1208,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   final ValueChanged<ThemeMode> onThemeMode;
   final String? cloudLabel;
   final AppFlowyCloudWorkspaceService cloudService;
+  final Future<void> Function() refreshWorkspaces;
   final AppFlowyDocumentWorkspace? smartDocuments;
   final PairedDesktopMobileController pairedDesktop;
   final SpeechRecognitionPort? speechRecognition;
@@ -1243,11 +1293,72 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
           if (!mounted || epoch != _resourceEpoch) {
             throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
           }
-          await presentResourceEditor(
-            context,
-            resources.controller,
-            presentation,
+          final id = presentation.session.record.identity;
+          if (id.source != widget.smartDocuments?.sourceId ||
+              id.mount != 'pages') {
+            return presentResourceEditor(
+              context,
+              resources.controller,
+              presentation,
+            );
+          }
+          final access = CloudDocumentAccess(
+            widget.cloudService,
+            id.workspace,
+            id.resource,
           );
+          ResourceEditorSession? viewer;
+          try {
+            final permission = await access.read();
+            if (!mounted ||
+                epoch != _resourceEpoch ||
+                !presentation.session.isActive) {
+              return;
+            }
+            if (permission == DocumentPermission.denied) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    stringsOf(context).resourcecenterSharedChanged(),
+                  ),
+                ),
+              );
+              return;
+            }
+            if (permission == DocumentPermission.readOnly &&
+                presentation.session.allowEditing) {
+              viewer = resources.controller.createEditorSession(
+                presentation.session.opened,
+                presentation.choice,
+                readOnly: true,
+              );
+              presentation = ResourceEditorPresentation(
+                presentation.choice,
+                viewer,
+              );
+            }
+            await presentResourceEditor(
+              context,
+              resources.controller,
+              presentation,
+              accessRevoked: access.revoked(permission),
+            );
+          } on CloudServiceException {
+            if (mounted && epoch == _resourceEpoch) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    stringsOf(context).resourcecenterSharedOpenError(),
+                  ),
+                ),
+              );
+            }
+          } finally {
+            viewer?.dispose();
+            if (mounted && epoch == _resourceEpoch) {
+              unawaited(widget.refreshWorkspaces());
+            }
+          }
         };
         widget.smartDocuments?.attach(resources.controller);
         setState(() {
@@ -1372,25 +1483,36 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   }
 
   Future<void> _deleteAccount() async {
+    final auth = widget.authentication;
+    final subject = auth.snapshot.identity?.subject;
+    final strings = stringsOf(context);
+    if (subject == null || subject.isEmpty) {
+      throw AccountDeletionException(
+        strings.mobileYourSessionHasExpiredSignInAgainAnd9fd9856b(),
+      );
+    }
+    bool stillCurrent() =>
+        mounted &&
+        identical(widget.authentication, auth) &&
+        auth.snapshot.identity?.subject == subject;
+    final origin = widget.cloudService.baseUri;
+    final guard = widget.networkGuard;
     final reports = AiContentReportScope.maybeOf(context);
-    final subject = widget.authentication.snapshot.identity?.subject;
-    if (reports != null && subject != null) {
+    if (reports != null) {
       try {
         await reports.eraseForAccount(account: subject);
       } on AiReportFailure {
-        if (!mounted) return;
-        throw AccountDeletionException(
-          stringsOf(context).commonAiReportDeleteFailed(),
-        );
+        throw AccountDeletionException(strings.commonAiReportDeleteFailed());
       }
     }
-    if (!mounted) return;
     await deleteOpenMuseAccount(
-      strings: stringsOf(context),
-      cloudOrigin: widget.cloudService.baseUri,
-      accessToken: widget.authentication.accessToken,
+      strings: strings,
+      cloudOrigin: origin,
+      accessToken: auth.accessToken,
+      isCurrentAccount: stillCurrent,
+      networkGuard: guard,
     );
-    await widget.authentication.signOut();
+    if (stillCurrent()) await auth.signOut();
   }
 
   @override

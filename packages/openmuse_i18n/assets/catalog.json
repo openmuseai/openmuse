@@ -7673,7 +7673,7 @@
       "sourceRevision": 2,
       "messages": {
         "en": "Explore new possibilities",
-        "zh-Hans": "探索未至之境"
+        "zh-Hans": "探索无垠之境"
       },
       "sources": [
         {
@@ -7687,8 +7687,8 @@
       "parameters": [],
       "sourceRevision": 2,
       "messages": {
-        "en": "Desktop and Mobile share the same live session",
-        "zh-Hans": "Desktop 与 Mobile 共享同一个实时 Session"
+        "en": "Continue the same task on mobile and desktop",
+        "zh-Hans": "在手机和电脑上继续同一个任务"
       },
       "sources": [
         {
@@ -17666,6 +17666,546 @@
         {
           "file": "plugins/auth-gotrue/lib/src/auth_identity_label.dart",
           "member": "authIdentityDisplayLabel"
+        }
+      ]
+    },
+    "mobile.microphoneDisabled": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Microphone access is off. Allow access in system settings to use dictation.",
+        "zh-Hans": "麦克风权限已关闭。请在系统设置中允许访问后再使用语音输入。"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "_startVoice"
+        }
+      ]
+    },
+    "mobile.microphoneReady": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Microphone access granted. Hold to speak again.",
+        "zh-Hans": "已允许使用麦克风，请重新按住说话。"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "_startVoice"
+        }
+      ]
+    },
+    "resourcecenter.addFile": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "New file",
+        "zh-Hans": "新建文件"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "addFile"
+        }
+      ]
+    },
+    "resourcecenter.addHere": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Create here",
+        "zh-Hans": "在此新建"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "addHere"
+        }
+      ]
+    },
+    "resourcecenter.badName": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Enter a valid, unique name without slashes.",
+        "zh-Hans": "请填写不重复的有效名称，不能包含斜杠。"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "badName"
+        }
+      ]
+    },
+    "resourcecenter.canEdit": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Can edit",
+        "zh-Hans": "可编辑"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "canEdit"
+        }
+      ]
+    },
+    "resourcecenter.collapseFolder": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Collapse",
+        "zh-Hans": "收起"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "collapseFolder"
+        }
+      ]
+    },
+    "resourcecenter.connect": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Connect",
+        "zh-Hans": "连接"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_resource_center/lib/src/resource_view.dart",
+          "member": "connect"
+        }
+      ]
+    },
+    "resourcecenter.deviceSearch": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Search devices and folders",
+        "zh-Hans": "搜索设备和文件夹"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_resource_center/lib/src/resource_view.dart",
+          "member": "deviceSearch"
+        }
+      ]
+    },
+    "resourcecenter.devices": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Remote devices",
+        "zh-Hans": "远程设备"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_resource_center/lib/src/resource_view.dart",
+          "member": "devices"
+        }
+      ]
+    },
+    "resourcecenter.expandFolder": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Expand",
+        "zh-Hans": "展开"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "expandFolder"
+        }
+      ]
+    },
+    "resourcecenter.manageShared": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Manage workspaces and invitations",
+        "zh-Hans": "管理工作区和邀请"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "manageShared"
+        }
+      ]
+    },
+    "resourcecenter.memberImpact": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Move to trash for all workspace members?",
+        "zh-Hans": "移入回收站后，工作区成员都将无法再从此处访问。确定删除？"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "memberImpact"
+        }
+      ]
+    },
+    "resourcecenter.memberVisible": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Visible to workspace members",
+        "zh-Hans": "工作区成员可见"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "memberVisible"
+        }
+      ]
+    },
+    "resourcecenter.personal": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Personal",
+        "zh-Hans": "个人空间"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_resource_center/lib/src/resource_view.dart",
+          "member": "personal"
+        }
+      ]
+    },
+    "resourcecenter.shared": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Shared",
+        "zh-Hans": "协作"
+      },
+      "sources": [
+        {
+          "file": "packages/openmuse_resource_center/lib/src/resource_view.dart",
+          "member": "shared"
+        }
+      ]
+    },
+    "resourcecenter.sharedChanged": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "The item or its permissions changed. Check the list.",
+        "zh-Hans": "内容或权限已变更，请重新查看列表。"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedChanged"
+        }
+      ]
+    },
+    "resourcecenter.sharedDepth": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Some nested items may not be shown",
+        "zh-Hans": "部分深层子项可能未显示"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedDepth"
+        }
+      ]
+    },
+    "resourcecenter.sharedEmpty": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "No shared workspaces yet",
+        "zh-Hans": "暂无共享工作区"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedEmpty"
+        }
+      ]
+    },
+    "resourcecenter.sharedFiles": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Shared files",
+        "zh-Hans": "共享文件"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedFiles"
+        }
+      ]
+    },
+    "resourcecenter.sharedFolder": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Shared folder",
+        "zh-Hans": "共享文件夹"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedFolder"
+        }
+      ]
+    },
+    "resourcecenter.sharedImpact": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Items inside",
+        "zh-Hans": "包含的子项"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedImpact"
+        }
+      ]
+    },
+    "resourcecenter.sharedOpenError": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Could not open this item",
+        "zh-Hans": "无法打开此项"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedOpenError"
+        }
+      ]
+    },
+    "resourcecenter.sharedSignIn": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Sign in to view shared workspaces",
+        "zh-Hans": "登录后查看共享工作区"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedSignIn"
+        }
+      ]
+    },
+    "resourcecenter.sharedUnavailable": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Shared workspace is unavailable",
+        "zh-Hans": "协作工作区暂不可用"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedUnavailable"
+        }
+      ]
+    },
+    "resourcecenter.sharedUnknown": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Could not confirm the change. Check the list before trying again.",
+        "zh-Hans": "未能确认操作结果，请先核对列表，避免重复操作。"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedUnknown"
+        }
+      ]
+    },
+    "resourcecenter.sharedWorkspace": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Shared workspace",
+        "zh-Hans": "共享工作区"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "sharedWorkspace"
+        }
+      ]
+    },
+    "resourcecenter.trash": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Delete",
+        "zh-Hans": "删除"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "trash"
+        }
+      ]
+    },
+    "resourcecenter.workspaceSearch": {
+      "namespace": "resourcecenter",
+      "parameters": [],
+      "sourceRevision": 3,
+      "messages": {
+        "en": "Search this workspace",
+        "zh-Hans": "搜索当前工作区"
+      },
+      "sources": [
+        {
+          "file": "plugins/cloud-workspace/lib/src/mobile_workspace_home.dart",
+          "member": "workspaceSearch"
+        }
+      ]
+    },
+    "mobile.no_recent_tasks": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "zh-Hans": "暂无最近任务",
+        "en": "No recent tasks"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.task_menu": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "zh-Hans": "任务菜单",
+        "en": "Task menu"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "mobile.drawer_workspaces": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Workspaces",
+        "zh-Hans": "工作区"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/workbuddy/workbuddy_shell.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.socialPhoneTitle": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Verify your phone",
+        "zh-Hans": "首次登录验证手机号"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.socialPhoneNotice": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "After verification, both sign-in methods will open the same OpenMuse account.",
+        "zh-Hans": "验证后，当前社交账号和手机号将登录同一个 OpenMuse 账号。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.socialPhoneSubmit": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Link and sign in",
+        "zh-Hans": "关联并登录"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
+        }
+      ]
+    },
+    "auth.socialConflict": {
+      "namespace": "auth",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "These accounts cannot be linked automatically. Use your original sign-in method.",
+        "zh-Hans": "账号已有独立数据或关联其他身份，无法自动关联。请使用原登录方式。"
+      },
+      "sources": [
+        {
+          "file": "plugins/auth-gotrue/lib/src/alternative_login.dart",
+          "member": "build"
         }
       ]
     }

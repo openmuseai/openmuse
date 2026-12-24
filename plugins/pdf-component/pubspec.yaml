@@ -10,6 +10,8 @@ dependencies:
     path: ../../packages/openmuse_plugin_sdk
   openmuse_pdf_product:
     path: ../../packages/openmuse_pdf_product
+  pdfrx:
+    path: ../../../pdf-product/sdk/third_party/pdfrx
   pdf_rebuild_flutter:
     path: ../../../pdf-product/sdk
   openmuse_i18n:

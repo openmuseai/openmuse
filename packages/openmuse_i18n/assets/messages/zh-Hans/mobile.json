@@ -365,6 +365,11 @@
     "mobile.desktopCopied": "下载地址已复制",
     "mobile.desktopTimeout": "无法获取设备，请稍后重试",
     "mobile.desktopChecking": "正在检测…",
-    "mobile.desktopLoginFirst": "请先登录以检测电脑设备"
+    "mobile.desktopLoginFirst": "请先登录以检测电脑设备",
+    "mobile.microphoneDisabled": "麦克风权限已关闭。请在系统设置中允许访问后再使用语音输入。",
+    "mobile.microphoneReady": "已允许使用麦克风，请重新按住说话。",
+    "mobile.no_recent_tasks": "暂无最近任务",
+    "mobile.task_menu": "任务菜单",
+    "mobile.drawer_workspaces": "工作区"
   }
 }

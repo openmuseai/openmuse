@@ -22,6 +22,7 @@ repositories {
 }
 
 dependencies {
+    implementation 'com.tencent.mm.opensdk:wechat-sdk-android:6.8.40'
     // Official complete release for native-only authorization. Its H5 activity
     // is disabled in our manifest; do not remove that restriction independently.
     implementation 'com.bytedance.ies.ugc.aweme:opensdk-china-external:0.2.0.10'
