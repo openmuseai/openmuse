@@ -126,7 +126,7 @@ app="$tmp/ipa/Payload/Runner.app"
 [[ -d "$app" ]] || { echo 'IPA is missing Runner.app.' >&2; exit 1; }
 python3 "$repo_root/scripts/release/verify-ios-bundle.py" "$app" --version "$version" --build-number "$build_number"
 for info in "$app/Info.plist" "$app/en.lproj/InfoPlist.strings" "$app/zh-Hans.lproj/InfoPlist.strings"; do
-  [[ "$(plutil -extract CFBundleDisplayName raw "$info")" == "Office Harness" ]] || {
+  [[ "$(plutil -extract CFBundleDisplayName raw "$info")" == "OpenMuse" ]] || {
     echo "Unexpected iOS display name in $info." >&2
     exit 1
   }
