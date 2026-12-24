@@ -43,6 +43,94 @@ void main() {
 
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  for (final savedDesktop in [false, true]) {
+    testWidgets('signed-in routing with cloud and savedDesktop=$savedDesktop', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = WorkBuddyController();
+      final auth = _SignedInAuth();
+      final store = _MemoryValues();
+      if (savedDesktop) {
+        await store.write(
+          'openmuse.mobile.desktop.local.${base64Url.encode(utf8.encode('user-1'))}',
+          jsonEncode({'kind': 'desktop', 'deviceRef': 'desktop-1'}),
+        );
+      }
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        auth.dispose();
+      });
+      final writes = <String>[];
+      final client = MockClient((request) async {
+        if (request.method != 'GET') {
+          writes.add(request.url.path);
+          expect(request.method, 'POST');
+          expect(jsonDecode(request.body), {'workspaceId': 'one'});
+          return http.Response(jsonEncode({'id': 'cloud-task'}), 200);
+        }
+        final body = request.url.path.endsWith('/workspaces')
+            ? {
+                'recipient': 'QA model',
+                'workspaces': [
+                  {'id': 'one', 'title': 'Cloud workspace'},
+                ],
+              }
+            : {'tasks': []};
+        return http.Response(jsonEncode(body), 200);
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          localizedTestApp(
+            theme: workBuddyTheme(),
+            home: WorkBuddyShell(
+              controller: controller,
+              authentication: auth,
+              deviceSelectionStore: store,
+              remoteAgentEndpoint: RemoteAgentEndpoint(
+                Uri.parse('https://cloud.example.test'),
+                ({bool forceRefresh = false}) async => 'fixture-token',
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        auth.refreshSession();
+        await tester.pumpAndSettle();
+        if (savedDesktop) {
+          expect(controller.selectedDeviceId, 'paired.desktop-1');
+          return;
+        }
+        expect(controller.selectedDeviceId, kCloudDeviceId);
+        expect(controller.selectedWorkspaceId, 'cloud.one');
+        final composer = find.byKey(const ValueKey('wb-composer'));
+        await tester.enterText(composer, 'cloud draft');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(
+          find.byKey(const ValueKey('remote-agent-consent')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('wb-bind-desktop')), findsNothing);
+        expect(writes, ['/api/openmuse/remote-agent/v1/tasks']);
+        Navigator.of(tester.element(find.byType(AlertDialog))).pop(false);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          'cloud draft',
+        );
+        expect(writes, ['/api/openmuse/remote-agent/v1/tasks']);
+      }, () => client);
+    });
+  }
+
   testWidgets('cloud polling pauses on other tabs and catches up on return', (
     tester,
   ) async {

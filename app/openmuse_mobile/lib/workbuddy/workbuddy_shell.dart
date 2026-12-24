@@ -560,6 +560,13 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       unawaited(_loadCloud());
     }
     if (becameSignedIn || accountChanged) {
+      // The task header presents an unbound device as Cloud. Route the
+      // composer there too, without overriding an explicit device selection.
+      // Saved preferences are restored below before selection writes resume.
+      if (_cloudAgent != null &&
+          controller.selectedDeviceId == kPendingDeviceId) {
+        controller.selectDevice(kCloudDeviceId);
+      }
       unawaited(_restoreSavedDesktop(identity.subject, !firstResolvedState));
     }
   }
