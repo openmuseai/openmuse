@@ -129,6 +129,9 @@ def main(args):
                 stage_highlighter(config, doc, Path(directory))
                 if platform == 'android':
                     prepare_android_reader()
+                elif platform == 'ios':
+                    from ios_pdf import stage_loaders
+                    stage_loaders(config, doc, Path(directory))
 
         with portable_registrant(config, stage):
             with release_assets(Path('pubspec.yaml'), options.build_name) as flags:

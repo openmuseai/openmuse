@@ -25,6 +25,10 @@ def verify(app: pathlib.Path, version=None, build_number=None) -> None:
             executable = plistlib.loads(metadata.read_bytes()).get('CFBundleExecutable')
             if executable and not (bundle / executable).is_file():
                 raise SystemExit(f'{bundle.name} declares a missing executable')
+    if version == '1.0.4':
+        for dylib in (app / 'Frameworks').glob('*.dylib'):
+            if not dylib.name.startswith('libswift'):
+                raise SystemExit(f'Unsupported standalone iOS library: {dylib.name}')
     # file_picker's bundled photo picker references protected Photos APIs even
     # when a user only opens documents. Apple checks these in the final binary.
     required_purposes = (

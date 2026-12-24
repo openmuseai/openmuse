@@ -80,6 +80,14 @@ def prepare(env):
     sign = env.get('CODE_SIGNING_ALLOWED') != 'NO'
     if sign and not signer:
         raise ValueError('Missing framework signing identity')
+    wrapped = set()
+    if (libs / 'libpdfium.dylib').exists():
+        config = Path(env['SRCROOT']).parent / '.dart_tool/package_config.json'
+        if '/ios-pdf/' not in config.read_text():
+            raise ValueError('Use the iOS release wrapper to stage the PDF loaders')
+        from ios_pdf import wrap, LIBS
+        wrap(libs, env)
+        wrapped = set(LIBS.values())
     frameworks = sorted(libs.glob('*.framework'))
     if any(f.is_symlink() or not f.is_dir() for f in frameworks):
         raise ValueError('Unexpected linked framework')
@@ -88,7 +96,7 @@ def prepare(env):
         raise ValueError('Invalid application executable')
     prepare_douyin_resources(app)
     for framework in frameworks:
-        changed = False
+        changed = framework.stem in wrapped
         if framework.name == 'SherpaOnnxC.framework':
             changed = align_sherpa_minimum(framework, env['IPHONEOS_DEPLOYMENT_TARGET'])
         if framework.name == 'Flutter.framework':

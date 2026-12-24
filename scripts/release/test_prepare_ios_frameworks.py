@@ -64,6 +64,26 @@ class StagingTest(unittest.TestCase):
             self.assertEqual(plistlib.loads(path.read_bytes())['MinimumOSVersion'], '15.1')
             self.assertFalse(ios.align_sherpa_minimum(framework, '15.1'))
 
+    def test_pdf_frameworks_are_embedded_and_signed(self):
+        import ios_pdf
+        libs = self.app / 'Frameworks'
+        for lib in ios_pdf.LIBS:
+            (libs / lib).write_bytes(b'pdf')
+        (self.root / '.dart_tool').mkdir()
+        (self.root / '.dart_tool/package_config.json').write_text('/ios-pdf/')
+        with patch.object(ios_pdf, 'rebase') as rebase, \
+                patch.object(ios, 'remove_debug_records', return_value=False), \
+                patch.object(ios.subprocess, 'run') as sign:
+            ios.prepare({**self.env, 'SDK_NAME': 'iphoneos', 'SRCROOT': str(self.root / 'ios')})
+        self.assertEqual(rebase.call_count, 2)
+        self.assertEqual(sign.call_count, 6)
+        for lib, name in ios_pdf.LIBS.items():
+            image = libs / ios_pdf.relative(lib)
+            self.assertEqual(image.read_bytes(), b'pdf')
+            self.assertFalse((libs / lib).exists())
+            meta = plistlib.loads((image.parent / 'Info.plist').read_bytes())
+            self.assertEqual(meta['CFBundleExecutable'], name)
+
     def test_not_a_release_device(self):
         for overrides in [dict(PLATFORM_NAME='iphonesimulator'), dict(CONFIGURATION='Debug'),
                           dict(FLUTTER_BUILD_NAME='1.0.3')]:
