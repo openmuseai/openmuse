@@ -24,6 +24,26 @@ Future<void> _openExternal(BuildContext context, Uri uri) async {
   }
 }
 
+String? _accountTitle(OpenMuseAuthenticatedIdentity identity) {
+  final name = identity.displayName?.trim() ?? '';
+  final phone = identity.phone?.replaceAll(RegExp(r'\D'), '') ?? '';
+  if (phone.isEmpty) return name.isNotEmpty ? name : identity.contactLabel;
+
+  final local = phone.startsWith('86') && phone.length == 13
+      ? phone.substring(2)
+      : phone;
+  // Some providers use the phone number itself as a default profile name.
+  final normalizedName = name.replaceAll(RegExp(r'[+\s()-]'), '');
+  if (name.isNotEmpty && normalizedName != phone && normalizedName != local) {
+    return name;
+  }
+  if (local.length <= 4) return '****';
+  final prefix = RegExp(r'^1[3-9]\d{9}$').hasMatch(local)
+      ? local.substring(0, 3)
+      : '';
+  return '$prefix****${local.substring(local.length - 4)}';
+}
+
 final class MobileMyPage extends StatefulWidget {
   const MobileMyPage({
     super.key,
@@ -107,7 +127,7 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                 leading: _AccountAvatar(email: identity?.email, size: 44),
                 title: identity == null
                     ? s.mobileNotSignedIn3c4f1f91()
-                    : identity.contactLabel ??
+                    : _accountTitle(identity) ??
                           s.format('auth.accountSectionTitle'),
                 subtitle: identity == null
                     ? s.mobileSignInToSyncDevicesAndPlugins2fba3876()

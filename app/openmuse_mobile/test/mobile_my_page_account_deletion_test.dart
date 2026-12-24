@@ -5,6 +5,43 @@ import 'package:openmuse_mobile/mobile_plugins/mobile_my_page.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 
 void main() {
+  for (final (name, phone, expected) in [
+    ('  微信昵称  ', '+8613812345678', '微信昵称'),
+    (null, '+8613812345678', '138****5678'),
+    ('   ', '13812345678', '138****5678'),
+    ('138 1234 5678', '+8613812345678', '138****5678'),
+    (null, '+442079460018', '****0018'),
+    (null, null, 'test@example.com'),
+  ]) {
+    testWidgets('my account title for name=$name phone=$phone', (tester) async {
+      final auth = _SignedInAuthentication()
+        ..name = name
+        ..phone = phone;
+      await tester.pumpWidget(
+        _localizedApp(
+          home: MobileMyPage(
+            themeMode: ThemeMode.system,
+            onThemeMode: (_) {},
+            workspaces: const [],
+            deviceName: 'Test phone',
+            authentication: auth,
+          ),
+        ),
+      );
+      final row = find.byKey(const ValueKey('my-account'));
+      expect(
+        find.descendant(of: row, matching: find.text(expected)),
+        findsOneWidget,
+      );
+      if (phone != null) {
+        expect(find.textContaining(phone), findsNothing);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(find.text(phone), findsOneWidget);
+      }
+    });
+  }
+
   testWidgets('account deletion requires an explicit second confirmation', (
     tester,
   ) async {
@@ -63,12 +100,15 @@ void main() {
 final class _SignedInAuthentication extends ChangeNotifier
     implements OpenMuseAuthenticationController {
   String subject = 'test-user';
+  String? name, phone;
   @override
   OpenMuseAuthenticationSnapshot get snapshot => OpenMuseAuthenticationSnapshot(
     phase: OpenMuseAuthenticationPhase.authenticated,
     identity: OpenMuseAuthenticatedIdentity(
       subject: subject,
-      email: 'test@example.com',
+      email: phone == null ? 'test@example.com' : '',
+      phone: phone,
+      displayName: name,
     ),
   );
 
