@@ -18208,6 +18208,78 @@
           "member": "build"
         }
       ]
+    },
+    "common.mobileSharingTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Allow AI to process messages?",
+        "zh-Hans": "允许 AI 处理消息？"
+      },
+      "sources": []
+    },
+    "common.mobileSharingBody": {
+      "namespace": "common",
+      "parameters": [
+        "recipient"
+      ],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Current provider: {recipient}. Selected third-party AI providers will receive messages, context, relevant files and tool results to generate replies. Turn this off in task settings.",
+        "zh-Hans": "当前服务商：{recipient}。所选第三方 AI 服务商将接收消息、上下文、相关文件和工具结果，用于生成回复。可在任务设置中关闭。"
+      },
+      "sources": []
+    },
+    "common.mobileSharingAllow": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Allow & send",
+        "zh-Hans": "允许并发送"
+      },
+      "sources": []
+    },
+    "common.mobileSharingSetting": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Share with third-party AI",
+        "zh-Hans": "向第三方 AI 分享"
+      },
+      "sources": []
+    },
+    "common.mobileSharingScope": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Allow selected AI providers to receive messages, context, relevant files and tool results to generate replies.",
+        "zh-Hans": "允许所选 AI 服务商接收消息、上下文、相关文件和工具结果以生成回复。"
+      },
+      "sources": []
+    },
+    "common.mobileSharingDisabled": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Message not sent. Enable AI sharing in task settings.",
+        "zh-Hans": "未发送。可在任务设置中开启 AI 分享。"
+      },
+      "sources": []
+    },
+    "common.mobileSharingError": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Couldn’t save or read permission. Try again.",
+        "zh-Hans": "无法保存或读取授权，请重试。"
+      },
+      "sources": []
     }
   }
 }

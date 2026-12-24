@@ -1,3 +1,4 @@
+import 'mobile_ai_sharing.dart';
 import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'host/bundled_mcp_packages.dart';
 import 'host/cloud_document_access.dart';
@@ -1652,6 +1653,7 @@ OpenMuseHostComposition mobileComposition({
   PairedDesktopMobileController? pairedDesktop,
   Future<void> Function()? onSignOut,
 }) {
+  final legacySharing = MobileAiSharing(null, 'legacy', '');
   final catalog = _MobileCatalogAdapter(
     cloudService,
     pairedDesktop,
@@ -1705,6 +1707,7 @@ OpenMuseHostComposition mobileComposition({
         );
       }
       return CloudWorkspaceScreen(
+        sharing: legacySharing,
         record: record,
         service: cloudService,
         connector: dshConnector,
@@ -2005,6 +2008,7 @@ final class _MobileCapabilities implements CapabilitySnapshotPort {
 
 final class CloudWorkspaceScreen extends StatefulWidget {
   const CloudWorkspaceScreen({
+    this.sharing,
     super.key,
     required this.record,
     required this.service,
@@ -2015,6 +2019,7 @@ final class CloudWorkspaceScreen extends StatefulWidget {
     this.pluginStore,
     this.officeCommits,
   });
+  final MobileAiSharing? sharing;
   final CloudWorkspaceRecord record;
   final CloudWorkspaceService service;
   final DshRuntimeConnector connector;
@@ -2029,6 +2034,7 @@ final class CloudWorkspaceScreen extends StatefulWidget {
 }
 
 final class _CloudWorkspaceScreenState extends State<CloudWorkspaceScreen> {
+  late final _sharing = widget.sharing ?? MobileAiSharing(null, 'legacy', '');
   late final CloudWorkspaceCoordinator coordinator;
   late final Future<List<CloudResourceRecord>> opening;
 
@@ -2238,6 +2244,7 @@ final class _CloudWorkspaceScreenState extends State<CloudWorkspaceScreen> {
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => NativeDshPage(
+                      sharing: _sharing,
                       session: session,
                       workspaceTitle: widget.record.title,
                     ),

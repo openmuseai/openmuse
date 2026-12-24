@@ -148,6 +148,13 @@
     "common.walletRegion": "仅显示当前账号在本地区的积分。",
     "common.walletPricing": "每日消耗汇总后向上取整显示，实际按 Token 用量扣费。",
     "common.walletRefresh": "刷新",
-    "common.walletOnePoint": "1 点"
+    "common.walletOnePoint": "1 点",
+    "common.mobileSharingTitle": "允许 AI 处理消息？",
+    "common.mobileSharingBody": "当前服务商：{recipient}。所选第三方 AI 服务商将接收消息、上下文、相关文件和工具结果，用于生成回复。可在任务设置中关闭。",
+    "common.mobileSharingAllow": "允许并发送",
+    "common.mobileSharingSetting": "向第三方 AI 分享",
+    "common.mobileSharingScope": "允许所选 AI 服务商接收消息、上下文、相关文件和工具结果以生成回复。",
+    "common.mobileSharingDisabled": "未发送。可在任务设置中开启 AI 分享。",
+    "common.mobileSharingError": "无法保存或读取授权，请重试。"
   }
 }

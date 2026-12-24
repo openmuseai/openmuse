@@ -1,4 +1,5 @@
 import 'rejected_prompt_store.dart';
+import '../mobile_ai_sharing.dart';
 import 'desktop_discovery_sheet.dart';
 import 'task_file_preview.dart';
 import 'workbuddy_workspace_picker.dart';
@@ -326,6 +327,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         : RemoteAgentController(
             endpoint: widget.remoteAgentEndpoint!,
             inlineReplies: true,
+            checkSharingOnEverySend: true,
           );
     _cloudAgent?.addListener(_syncCloudAgent);
     controller.addListener(_locationChanged);
@@ -495,12 +497,24 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
   }
 
+  MobileAiSharing? _sharing;
+  MobileAiSharing get _aiSharing => _sharing ??= MobileAiSharing(
+    _appsAccountSubject == null ? null : widget.deviceSelectionStore,
+    RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local',
+    _appsAccountSubject ?? '',
+    onRevoke: () {
+      _cloudAgent?.revokePendingSend();
+      _sessionHandle.revokeSendApproval();
+    },
+  );
   String? _appsAccountSubject;
   void _syncAccount() {
     final snapshot = widget.authentication?.snapshot;
     final identity = snapshot?.identity;
     final accountChanged = _appsAccountSubject != identity?.subject;
     if (accountChanged) {
+      _sharing?.invalidate();
+      _sharing = null;
       _selectionAccountReady = null;
       _autoAttempt = null;
       _autoRetryAfter = null;
@@ -513,6 +527,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           : RemoteAgentController(
               endpoint: widget.remoteAgentEndpoint!,
               inlineReplies: true,
+              checkSharingOnEverySend: true,
               rejectedPrompts: widget.deviceSelectionStore == null
                   ? null
                   : SecureRejectedPromptStore(
@@ -1280,6 +1295,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   @override
   void dispose() {
+    _sharing?.invalidate();
     final notifications = _notifications;
     notifications?.clearScope(_notificationScope);
     if (notifications?.onOpenTasks == _notificationActivation) {
@@ -1638,6 +1654,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           final preset = _sessionHandle.snapshot?.permissionPreset;
           final agent = device.id == kCloudDeviceId ? _cloudAgent : null;
           return TaskRunSettingsSheet(
+            sharingControl: _aiSharing.control(),
             onUsage: agent == null ? null : () => showCloudCredits(ctx, agent),
             cloud: cloud,
             deviceName: cloud ? s.commonCloudName() : device.name,
@@ -1686,6 +1703,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
               budgetMicropoints: cloud.budgetMicropoints,
               tokenPricing: cloud.tokenPricing,
               noticeUrl: cloud.modelNotice,
+              requestSharing: (price) => _aiSharing.request(
+                context,
+                recipient,
+                price: price,
+                buttonKey: 'remote-agent-consent',
+              ),
             ),
       );
 
@@ -1819,6 +1842,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         try {
           await _sessionHandle.send(prompt);
           widget.resources?.draft.clear();
+        } on DshSendDeclined {
+          if (mounted && _composer.text.isEmpty) _composer.text = text;
         } on Object catch (error) {
           if (mounted) {
             _composer.text = text;
@@ -2874,6 +2899,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       children: [
         for (final sessionId in cached)
           NativeDshPage(
+            sharing: _aiSharing,
             key: ValueKey(
               'wb-native-session-${connection.grantRef}-$sessionId',
             ),

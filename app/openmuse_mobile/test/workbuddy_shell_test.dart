@@ -126,14 +126,21 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const ValueKey('wb-bind-desktop')), findsNothing);
-        expect(writes, ['/api/openmuse/remote-agent/v1/tasks']);
+        expect(writes, isEmpty);
         Navigator.of(tester.element(find.byType(AlertDialog))).pop(false);
         await tester.pumpAndSettle();
         expect(
           tester.widget<TextField>(composer).controller!.text,
           'cloud draft',
         );
-        expect(writes, ['/api/openmuse/remote-agent/v1/tasks']);
+        await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(writes, isEmpty);
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          'cloud draft',
+        );
       }, () => client);
     });
   }
