@@ -50,6 +50,7 @@ final class RemoteAgentEndpoint {
     String path, {
     Map<String, Object?>? data,
     Map<String, String>? query,
+    List<int>? bytes,
   }) async {
     for (final refresh in [false, true]) {
       networkGuard?.call();
@@ -63,6 +64,10 @@ final class RemoteAgentEndpoint {
             )
             ..followRedirects = false
             ..headers['Authorization'] = 'Bearer $token';
+      if (bytes != null) {
+        request.headers['Content-Type'] = 'application/octet-stream';
+        request.bodyBytes = bytes;
+      }
       if (data != null) {
         request.headers['Content-Type'] = 'application/json';
         request.body = jsonEncode(data);
@@ -353,6 +358,7 @@ final class RemoteAgentController extends ChangeNotifier {
     String text, {
     required Future<bool> Function(String) approve,
     String? clientRequestId,
+    TurnBatch? inputs,
   }) async {
     if (!canCompose || _sending || _busy) return false;
     _approve = approve;
@@ -369,6 +375,8 @@ final class RemoteAgentController extends ChangeNotifier {
       final accepted = await _send(
         clientRequestId: clientRequestId,
         promptText: inlineReplies ? text : null,
+        inputs: inputs,
+        retryExpiredLease: inputs == null,
       );
       if (accepted &&
           inlineReplies &&
@@ -568,10 +576,13 @@ final class RemoteAgentController extends ChangeNotifier {
 
   // Do not reuse a half-open catalog connection for a billable upload.
   // A response timeout is ambiguous, even if the proxy returns 408.
-  Future<void> _postPrompt(String lease, String text) async {
+  Future<void> _postPrompt(String lease, String text, [String? batch]) async {
     final upload = http.Client();
     try {
-      await _api.json(upload, 'POST', '/leases/$lease/prompt', {'text': text});
+      await _api.json(upload, 'POST', '/leases/$lease/prompt', {
+        'text': text,
+        if (batch != null) 'batchId': batch,
+      });
     } finally {
       upload.close();
     }
@@ -669,6 +680,7 @@ final class RemoteAgentController extends ChangeNotifier {
   Future<bool> _send({
     bool retryExpiredLease = true,
     String? clientRequestId,
+    TurnBatch? inputs,
     String? promptText,
   }) async {
     final text = (promptText ?? _input.text).trim();
@@ -794,7 +806,42 @@ final class RemoteAgentController extends ChangeNotifier {
         );
       }
       attemptedLease = active;
-      await _postPrompt(active, text);
+      if (inputs == null) {
+        await _postPrompt(active, text);
+      } else {
+        await inputs.deliver(
+          (method, path, data) async {
+            final uri = '/leases/$active/attachments$path';
+            if (data is! List<int>)
+              return _api.json(
+                _client,
+                method,
+                uri,
+                data as Map<String, Object?>?,
+              );
+            final response = await _api._request(
+              _client,
+              'PUT',
+              '/api/openmuse/remote-agent/v1$uri',
+              bytes: data,
+            );
+            final body = await response.stream
+                .transform(utf8.decoder)
+                .join()
+                .timeout(const Duration(seconds: 15));
+            if (response.statusCode != 200 || body.length > 1024)
+              throw const InputFailure('upload');
+            return jsonDecode(body) as Map<String, dynamic>;
+          },
+          () =>
+              mounted &&
+              active == _lease &&
+              workspace == _selected &&
+              recipient == _recipient &&
+              approvalEpoch == _approvalEpoch,
+          (id) => _postPrompt(active, text, id),
+        );
+      }
       accepted = true;
       _local = null;
       if (!mounted) return true;
@@ -827,6 +874,15 @@ final class RemoteAgentController extends ChangeNotifier {
       if (!mounted) return false;
       // A matching stream echo is authoritative even if the POST timed out.
       // Never release the composer or replay a journalled prompt on error.
+      if (inputs != null) {
+        if (mounted && identical(_local, presentation)) {
+          setState(() {
+            _local = null;
+            _busy = false;
+          });
+        }
+        rethrow;
+      }
       final status = error is _Failure ? error.status : 0;
       if (inlineReplies &&
           attemptedLease != null &&

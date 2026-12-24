@@ -51,10 +51,14 @@ final class NativeDshSessionHandle extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> send(String text, {String mode = 'queue'}) async {
+  Future<void> send(
+    String text, {
+    String mode = 'queue',
+    TurnBatch? inputs,
+  }) async {
     final conversation = _conversation;
     if (conversation == null) throw StateError('DSH session is not ready');
-    await conversation.send(text, mode: mode);
+    await conversation.send(text, mode: mode, inputs: inputs);
   }
 
   void revokeSendApproval() => _conversation?.revokeSendApproval();
@@ -136,6 +140,7 @@ final class NativeDshPage extends StatefulWidget {
     this.showComposer = true,
     this.handle,
     this.initialPrompt,
+    this.initialInputs,
     this.onInitialPromptDeclined,
     this.onInitialPromptConsumed,
     this.onConnectionFailure,
@@ -152,6 +157,7 @@ final class NativeDshPage extends StatefulWidget {
   final bool showComposer;
   final NativeDshSessionHandle? handle;
   final String? initialPrompt;
+  final TurnBatch? initialInputs;
   final ValueChanged<String>? onInitialPromptDeclined;
   final VoidCallback? onInitialPromptConsumed;
   final VoidCallback? onConnectionFailure;
@@ -370,10 +376,10 @@ final class _NativeDshPageState extends State<NativeDshPage> {
     final initialPrompt = widget.initialPrompt?.trim();
     if (initialPrompt != null && initialPrompt.isNotEmpty) {
       try {
-        await conversation.send(initialPrompt);
+        await conversation.send(initialPrompt, inputs: widget.initialInputs);
         widget.onInitialPromptConsumed?.call();
       } catch (error) {
-        if (error is DshSendDeclined) {
+        if (error is DshSendDeclined || widget.initialInputs != null) {
           widget.onInitialPromptDeclined?.call(initialPrompt);
         }
         debugPrint('OpenMuse native DSH prompt: $error');

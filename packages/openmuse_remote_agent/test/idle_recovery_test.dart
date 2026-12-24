@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:muse_dsh_conversation_protocol/muse_dsh_conversation_protocol.dart'
+    show TurnBatch, TurnSource;
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 
 RemoteAgentController controller({
@@ -42,6 +44,29 @@ class _Rejected implements RejectedPromptStore {
 }
 
 void main() {
+  test(
+    'cloud turn uploads binary once to its approved lease before the prompt',
+    () async {
+      final server = _Server()..retired = true;
+      await http.runWithClient(() async {
+        final c = controller(inline: true);
+        addTearDown(c.dispose);
+        await c.load();
+        final batch = TurnBatch([
+          TurnSource('txt', 4, () => Stream.value([0, 255, 128, 1])),
+        ], () => true);
+        expect(
+          await c.send('inspect', inputs: batch, approve: (_) async => true),
+          isTrue,
+        );
+        expect(server.batch, batch.id);
+        expect(server.upload, [0, 255, 128, 1]);
+        expect(server.delivered, ['inspect']);
+        expect(server.promptCount, 1);
+      }, server.client);
+    },
+  );
+
   test(
     'reopen a rejected turn for manual editing without allocating or sending',
     () async {
@@ -800,6 +825,8 @@ void main() {
 }
 
 class _Server {
+  String? batch;
+  final upload = <int>[];
   _Server({
     this.workspaceGate,
     this.expireOnWatch = true,
@@ -876,6 +903,30 @@ class _Server {
           Stream.value(utf8.encode(jsonEncode(value))),
           status,
         );
+    const inbox = '/leases/lease-2/attachments/';
+    if (path.startsWith(inbox)) {
+      final suffix = path.substring(inbox.length);
+      if (suffix == 'capabilities')
+        return json({
+          'version': 1,
+          'chunk': 2,
+          'extensions': ['txt'],
+          'maxFile': 8,
+          'maxTotal': 16,
+        });
+      if (request.method == 'PUT') {
+        expectSync(suffix, '$batch/0/${upload.length}');
+        expectSync(request.headers['content-type'], 'application/octet-stream');
+        upload.addAll((request as http.Request).bodyBytes);
+        return json({'offset': upload.length});
+      }
+      if (suffix == '$batch/seal') {
+        expectSync(upload.length, 4);
+        return json({'state': 'ready'});
+      }
+      batch = suffix;
+      return json({'state': 'uploading'}, 201);
+    }
     if (path == '/workspaces') await workspaceGate?.future;
     if (path == '/workspaces')
       return json({
@@ -982,6 +1033,13 @@ class _Server {
       return json({'released': true});
     }
     if (path.endsWith('/prompt')) {
+      if (batch != null) {
+        expectSync(
+          jsonDecode((request as http.Request).body)['batchId'],
+          batch,
+        );
+        expectSync(upload.length, 4);
+      }
       promptCount++;
       if (lostAck) {
         if (committed) delivered.add('test');

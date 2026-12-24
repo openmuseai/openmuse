@@ -17,6 +17,7 @@ import 'package:openmuse_resource_notes/openmuse_resource_notes.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_controller.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_models.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_shell.dart';
+import 'package:openmuse_mobile/workbuddy/attachments/attachments.dart';
 import 'support/design_fixture.dart';
 
 void main() {
@@ -316,7 +317,24 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(clipboardReads, 1);
-      expect(center.draft.items.single.record.identity, record.identity);
+      expect(
+        tester
+            .widget<InputStrip>(find.byType(InputStrip))
+            .draft
+            .items
+            .single
+            .key,
+        record.identity.key,
+      );
+      expect(
+        center.draft.isEmpty,
+        isTrue,
+        reason: 'No global share or retained draft',
+      );
+      expect(
+        find.byKey(const ValueKey('resource-retain-toggle')),
+        findsNothing,
+      );
       expect(find.text('Paste resource'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       buddy.dispose();
@@ -363,7 +381,6 @@ void main() {
       }
 
       for (final attached in [false, true]) {
-        if (attached) center.draft.attach(record);
         buddy.selectTab(WbTab.home);
         await keyboard(true);
         await keyboard(false);
@@ -371,6 +388,16 @@ void main() {
         final homeBottom = tester.getBottomLeft(taskTab).dy;
         await tester.tap(taskTab);
         await tester.pumpAndSettle();
+        if (attached) {
+          final add = tester
+              .widget<ResourceCenterView>(
+                find.byType(ResourceCenterView, skipOffstage: false),
+              )
+              .onAddToConversation!;
+          await tester.runAsync(() => add(record));
+          await tester.pumpAndSettle();
+          expect(find.byType(InputStrip), findsOneWidget);
+        }
         await tester.enterText(composer, 'Unsent draft');
         await keyboard(true);
         expect(791 - 300 - tester.getBottomLeft(frame).dy, closeTo(8, 1));
@@ -396,7 +423,7 @@ void main() {
     },
   );
   testWidgets(
-    'reference cards and retention controls fit above keyboard at large text sizes',
+    'inline attachments replace retention controls and fit above keyboard at large text sizes',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -406,7 +433,6 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       final buddy = WorkBuddyController();
       final locale = OpenMuseLocaleController(initialTag: 'en');
-      center.draft.attach(record);
       for (final brightness in [Brightness.light, Brightness.dark]) {
         await tester.pumpWidget(
           DesignHost(
@@ -421,14 +447,28 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final retain = find.byKey(const ValueKey('resource-retain-toggle'));
-        await tester.ensureVisible(retain);
+        final add = tester
+            .widget<ResourceCenterView>(
+              find.byType(ResourceCenterView, skipOffstage: false),
+            )
+            .onAddToConversation!;
+        await tester.runAsync(() => add(record));
         await tester.pumpAndSettle();
-        expect(retain.hitTestable(), findsOneWidget);
-        final keepVersions = center.draft.keepVersions;
-        await tester.tap(retain);
-        await tester.pumpAndSettle();
-        expect(center.draft.keepVersions, !keepVersions);
+        expect(
+          find.byKey(const ValueKey('resource-retain-toggle')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('wb-composer-frame')),
+            matching: find.byType(InputStrip),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<InputStrip>(find.byType(InputStrip)).draft.items.length,
+          1,
+        );
         expect(
           tester
               .getBottomLeft(find.byKey(const ValueKey('wb-composer-frame')))

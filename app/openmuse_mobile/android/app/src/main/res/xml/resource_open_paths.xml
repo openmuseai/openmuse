@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="turn-inputs" path="om-inputs/" />
     <cache-path name="opened" path="external-open/" />
 </paths>

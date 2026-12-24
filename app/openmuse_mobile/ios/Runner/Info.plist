@@ -43,8 +43,10 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>OpenMuse uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to attach to your current task when you tap Camera.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>OpenMuse accesses only the images you choose to add to your documents.</string>
+	<string>OpenMuse accesses only the photos and videos you choose for your documents and tasks.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
