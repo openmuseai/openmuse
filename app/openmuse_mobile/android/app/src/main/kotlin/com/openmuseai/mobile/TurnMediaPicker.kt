@@ -27,6 +27,9 @@ internal class TurnMediaPicker(private val activity: Activity) {
     fun register(engine: FlutterEngine) {
         MethodChannel(engine.dartExecutor.binaryMessenger, "io.openmuse/turn_media")
             .setMethodCallHandler { call, result ->
+                if (call.method == "historyDirectory") {
+                    return@setMethodCallHandler result.success(File(activity.noBackupFilesDir, "turns-v1").path)
+                }
                 if (callback != null) return@setMethodCallHandler result.error("BUSY", null, null)
                 if (call.method !in listOf("camera", "media")) return@setMethodCallHandler result.notImplemented()
                 callback = result

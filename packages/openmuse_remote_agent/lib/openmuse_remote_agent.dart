@@ -1291,6 +1291,23 @@ final class RemoteAgentController extends ChangeNotifier {
     return null;
   }
 
+  // The gateway replays the complete append-only task journal. Unlike a
+  // lease or a client request id, its user turn survives process restarts.
+  static String _inputKey(int turn, String text) =>
+      'turn-$turn-${resourceDigest(utf8.encode(text))}';
+
+  String? inputMessageKey(String batch) {
+    var turn = 0;
+    for (final record in _records) {
+      if (record['method'] != 'user.text') continue;
+      turn++;
+      if ((record['requestId'] ?? _clientRequests[record['seq']]) == batch) {
+        return _inputKey(turn, record['params']['text'] as String);
+      }
+    }
+    return null;
+  }
+
   void _projectTranscript() {
     final events = <DshWireEvent>[];
     var turn = 0;
@@ -1318,7 +1335,10 @@ final class RemoteAgentController extends ChangeNotifier {
             'turn': turn,
             'source': {
               'kind': 'user',
-              if ((record['requestId'] ?? _clientRequests[seq])
+              if (inlineReplies &&
+                  (record['seq'] != null || record['requestId'] != null))
+                'rpcId': _inputKey(turn, p['text'] as String? ?? '')
+              else if ((record['requestId'] ?? _clientRequests[seq])
                   case final String id)
                 'rpcId': id,
             },

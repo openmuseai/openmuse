@@ -421,6 +421,21 @@ private final class TurnMediaPicker: NSObject, UIImagePickerControllerDelegate, 
     self.engine = engine
     FlutterMethodChannel(name: "io.openmuse/turn_media", binaryMessenger: engine.binaryMessenger)
       .setMethodCallHandler { [weak self] call, result in
+        if call.method == "historyDirectory" {
+          do {
+            let fm = FileManager.default
+            var directory = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
+              appropriateFor: nil, create: true).appendingPathComponent("turns-v1", isDirectory: true)
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            var flags = URLResourceValues()
+            flags.isExcludedFromBackup = true
+            try directory.setResourceValues(flags)
+            result(directory.path)
+          } catch {
+            result(FlutterError(code: "STORAGE", message: nil, details: nil))
+          }
+          return
+        }
         guard let self, let presenter = self.engine?.viewController, self.completion == nil,
           presenter.presentedViewController == nil else {
           result(FlutterError(code: "BUSY", message: nil, details: nil))

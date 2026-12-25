@@ -313,7 +313,7 @@ final class DshConversationStore {
       final rpcId = source['rpcId'] as String;
       final removed = _pending.remove(rpcId) != null;
       print(
-        'OpenMuse store: retire rpc=$rpcId removed=$removed pending=${_pending.length}',
+        'OpenMuse store: retire removed=$removed pending=${_pending.length}',
       );
     } else {
       print('OpenMuse store: user/message seq=${event.seq} has no rpcId');

@@ -3,6 +3,7 @@ import 'dart:typed_data' show BytesBuilder;
 import 'dart:io';
 import 'dart:convert';
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart'
     show OpenMusePluginRegistry;
 import 'package:flutter/foundation.dart';
@@ -21,6 +22,7 @@ import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
 part 'picker.dart';
 part 'chips.dart';
 part 'sent.dart';
+part 'history.dart';
 part 'preview.dart';
 part 'documents.dart';
 part 'video.dart';
@@ -36,12 +38,14 @@ class DraftInput {
     this.thumbnail,
     this.duration,
     this.cached,
+    this.reference,
     this.valid,
   });
   final String key, name;
   final TurnSource source;
   final String? thumbnail, duration;
   final File? cached;
+  final ResourceReference? reference;
   final bool Function()? valid;
   Future<void> release() async {
     if (cached == null) return;
@@ -92,6 +96,7 @@ class DraftInput {
         digest: record.version.digest,
       ),
       valid: valid,
+      reference: record.reference(pin: true),
     );
   }
 }
@@ -104,6 +109,8 @@ class AttachmentDraft extends ChangeNotifier {
   TurnBatch? pending;
   int? slot;
   String? session;
+  String device = "";
+  String? messageKey;
   void checking() {
     busy = true;
     error = null;
@@ -139,7 +146,14 @@ class AttachmentDraft extends ChangeNotifier {
     if (closed) return;
     if (sent) {
       if (history != null && session != null && pending != null) {
-        history.keep(session!, pending!.id, items);
+        unawaited(
+          history.keep(
+            session!,
+            messageKey ?? pending!.id,
+            items,
+            device: device,
+          ),
+        );
       } else {
         for (final item in items) {
           unawaited(item.release());
@@ -162,6 +176,7 @@ class AttachmentDraft extends ChangeNotifier {
   TurnBatch freeze(bool Function() current, {String? sessionId}) {
     if (busy || pending?.unknown == true) throw const InputFailure('unknown');
     session = sessionId;
+    messageKey = null;
     final files = items;
     busy = true;
     slot = 0;

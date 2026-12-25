@@ -198,6 +198,15 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   String? _pendingPrompt;
   String? _pendingOriginalText;
   final _sent = SentInputs();
+  String? _historyEnvironment;
+  void _bindHistory() {
+    final subject = _appsAccountSubject;
+    final env = _historyEnvironment;
+    _sent.history = subject == null || env == null
+        ? null
+        : AttachmentHistory(AttachmentHistory.privateRoot, env, subject);
+  }
+
   final _inputDrafts = <String, AttachmentDraft>{};
   AttachmentDraft get _inputs =>
       _inputDrafts.putIfAbsent(_currentDraftScope, AttachmentDraft.new);
@@ -449,6 +458,13 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final environment =
+        RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local';
+    if (_historyEnvironment != environment) {
+      _sent.clear();
+      _historyEnvironment = environment;
+      _bindHistory();
+    }
     final notificationConfigScope = RuntimeConfigScope.maybeOf(
       context,
     )?.json['scope'];
@@ -588,6 +604,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _savedWorkspaceId = null;
       _persistedSelectionToken = null;
       _appsAccountSubject = identity?.subject;
+      _bindHistory();
       controller.appsSection = AppsSection.overview;
       _appsEditing.value = false;
     }
@@ -1787,6 +1804,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         controller.selectedDeviceId == device &&
         controller.selectedWorkspaceId == workspace &&
         identical(_inputDrafts[_currentDraftScope], draft);
+    draft.device = device;
     if (!draft.isEmpty && device != kPendingDeviceId) {
       if (draft.pending?.unknown == true) {
         draft.checking();
@@ -1798,6 +1816,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         }
         if (here() && accepted && _composer.text.trim() == raw) {
           _composer.clear();
+        }
+        if (accepted && device == kCloudDeviceId) {
+          draft.messageKey = _cloudAgent?.inputMessageKey(draft.pending!.id);
         }
         draft.finish(
           sent: accepted,
@@ -1836,10 +1857,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           final sent = await _sendToCloud(cloud, text, batch);
           if (here() && sent && _composer.text.trim() == raw) _composer.clear();
           draft.session = cloud.selectedTask;
+          draft.messageKey = cloud.inputMessageKey(batch.id);
           draft.finish(sent: sent, history: _sent);
         } catch (error) {
           draft.finish(sent: false, failure: error);
           draft.session = cloud.selectedTask;
+          draft.messageKey = cloud.inputMessageKey(batch.id);
         }
         return;
       }
@@ -2893,6 +2916,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                           : _sent.wrap(
                               conversation,
                               AttachmentViews(widget.pluginRegistry),
+                              device: controller.selectedDeviceId,
+                              resources: widget.resources?.controller,
                             );
                     },
                     pendingPrompt: _creatingPrompt,
