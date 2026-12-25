@@ -51,6 +51,7 @@ test('task API denies another account and revoked workspace; restores a live lea
     if (req.url.startsWith('/api/workspace')) return json({ code: 0, data: member ? [{ workspace_id: workspaces[account], workspace_name: account, role: 'Owner' }] : [] });
     if (req.url === '/internal/v1/leases') { delegated++; return json({ leaseRef: randomBytes(32).toString('hex'), capability: 'e'.repeat(64), expiresAtMs: Date.now() + 60000 }); }
     if (req.url.endsWith('/release')) return json({ state: 'released' });
+    if (req.url === '/v1/attachments/capabilities') return json({version:1});
     if (req.url === '/health') return json({ ready: true });
     if (req.url === '/v1/prompt') { res.statusCode = 401; return json({ error: 'INTERNAL_AGENT_AUTH' }); }
     if (req.url.startsWith('/v1/events')) {
@@ -114,6 +115,11 @@ test('task API denies another account and revoked workspace; restores a live lea
     assert.equal(consents, 0);
     const lease = await (await renew(catalog.managedQuote)).json();
     assert.equal(consents, 1);
+    const inbox = '/leases/' + lease.leaseRef + '/attachments/';
+    assert.equal((await request('b', inbox + 'capabilities')).status, 404);
+    assert.equal((await request('a', inbox + 'invalid')).status, 404);
+    assert.deepEqual(await (await request('a', inbox + 'capabilities')).json(), {version:1});
+    assert.equal((await request('a', inbox + 'c'.repeat(32), {data:'a'.repeat(262145)})).status,413);
     const current = (await (await request('a', '/workspaces')).json()).managedQuote;
     assert.equal(current.accepted, true);
     assert.equal((await (await request('b', '/workspaces')).json()).managedQuote.accepted, false);

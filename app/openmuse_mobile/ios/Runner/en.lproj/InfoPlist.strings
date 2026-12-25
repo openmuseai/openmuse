@@ -1,6 +1,7 @@
 "CFBundleDisplayName" = "OpenMuse";
 "CFBundleName" = "OpenMuse";
-"NSPhotoLibraryUsageDescription" = "OpenMuse accesses only the images you choose to add to your documents.";
+"NSCameraUsageDescription" = "Take a photo to attach to your current task when you tap Camera.";
+"NSPhotoLibraryUsageDescription" = "OpenMuse accesses only the photos and videos you choose for your documents and tasks.";
 "NSMicrophoneUsageDescription" = "OpenMuse uses the microphone when you choose voice input or record audio in a document. Voice input recognition runs on this device.";
 
 "NSLocalNetworkUsageDescription" = "OpenMuse connects to your paired computer to access authorized workspaces and resources.";

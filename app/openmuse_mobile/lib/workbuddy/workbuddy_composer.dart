@@ -24,6 +24,7 @@ final class WorkBuddyComposer extends StatefulWidget {
     required this.enabled,
     this.submitEnabled = true,
     this.hasAttachments = false,
+    this.attachments,
     this.onPasteResource,
   });
 
@@ -32,6 +33,7 @@ final class WorkBuddyComposer extends StatefulWidget {
   final bool voiceMode;
   final bool holding;
   final bool hasAttachments;
+  final Widget? attachments;
   final bool running;
   final bool enabled;
   final bool submitEnabled;
@@ -164,7 +166,14 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
           padding: EdgeInsets.fromLTRB(12, 6, 12, 8),
           child: Container(
             key: const ValueKey('wb-composer-frame'),
-            height: lerpDouble(54, expandedHeight, progress),
+            height:
+                lerpDouble(54, expandedHeight, progress)! +
+                (widget.attachments == null
+                    ? 0
+                    : 62 +
+                          (MediaQuery.textScalerOf(context).scale(14) - 14)
+                                  .clamp(0, 28) *
+                              3.2),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: colors.surfaceContainerLow,
@@ -181,6 +190,7 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
             ),
             child: Column(
               children: [
+                ?widget.attachments,
                 Expanded(
                   child: Row(
                     children: [
@@ -355,6 +365,13 @@ final class _WorkBuddyComposerState extends State<WorkBuddyComposer>
                                       )
                                     else
                                       IconButton.filled(
+                                        style: widget.hasAttachments
+                                            ? IconButton.styleFrom(
+                                                backgroundColor:
+                                                    colors.onSurface,
+                                                foregroundColor: colors.surface,
+                                              )
+                                            : null,
                                         key: const ValueKey('wb-send'),
                                         tooltip: stringsOf(
                                           context,
