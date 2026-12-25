@@ -148,8 +148,8 @@ final class TurnBatch {
               item.digest != null && digest != item.digest)
             throw InputFailure('changed', i);
           hashes.add(digest);
-        } on InputFailure {
-          rethrow;
+        } on InputFailure catch (error) {
+          throw InputFailure(error.code, error.slot ?? i);
         } catch (_) {
           throw InputFailure('unavailable', i);
         }

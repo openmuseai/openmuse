@@ -158,7 +158,7 @@ final class NativeDshPage extends StatefulWidget {
   final NativeDshSessionHandle? handle;
   final String? initialPrompt;
   final TurnBatch? initialInputs;
-  final ValueChanged<String>? onInitialPromptDeclined;
+  final ValueChanged<Object>? onInitialPromptDeclined;
   final VoidCallback? onInitialPromptConsumed;
   final VoidCallback? onConnectionFailure;
 
@@ -380,7 +380,7 @@ final class _NativeDshPageState extends State<NativeDshPage> {
         widget.onInitialPromptConsumed?.call();
       } catch (error) {
         if (error is DshSendDeclined || widget.initialInputs != null) {
-          widget.onInitialPromptDeclined?.call(initialPrompt);
+          widget.onInitialPromptDeclined?.call(error);
         }
         debugPrint('OpenMuse native DSH prompt: $error');
       }
@@ -498,7 +498,8 @@ final class _NativeDshPageState extends State<NativeDshPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.initialPrompt case final prompt?) ...[
+                if ((widget.initialInputs == null ? widget.initialPrompt : null)
+                    case final String prompt) ...[
                   Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(prompt),

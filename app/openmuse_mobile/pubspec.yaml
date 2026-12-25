@@ -28,6 +28,10 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  archive: ^4.0.7
+  video_player: ^2.14.1
+  xml: ^7.0.1
+
   openmuse_pdf_component:
     path: ../../plugins/pdf-component
   openmuse_remote_agent:
@@ -108,7 +112,6 @@ dev_dependencies:
     path: ../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/flutter
   openmuse_resource_clipboard:
     path: ../../packages/openmuse_resource_clipboard
-  archive: ^4.0.7
   flutter_localizations:
     sdk: flutter
   flutter_test:

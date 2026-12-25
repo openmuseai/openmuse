@@ -376,7 +376,10 @@ void main() {
         tester.view.viewPadding = const FakeViewPadding(bottom: 24);
         tester.view.viewInsets = FakeViewPadding(bottom: visible ? 300 : 0);
         await tester.pumpAndSettle();
-        expect(tabs, visible ? findsNothing : findsNWidgets(4));
+        expect(
+          tabs,
+          visible ? findsNothing : findsNWidgets(buddy.appsTabEnabled ? 4 : 3),
+        );
         expect(tester.takeException(), isNull);
       }
 

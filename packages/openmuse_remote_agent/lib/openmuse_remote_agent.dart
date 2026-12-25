@@ -354,6 +354,7 @@ final class RemoteAgentController extends ChangeNotifier {
     _scheduleTaskSync(delay: Duration.zero);
   }
 
+  bool _uploadingInputs = false;
   Future<bool> send(
     String text, {
     required Future<bool> Function(String) approve,
@@ -362,6 +363,7 @@ final class RemoteAgentController extends ChangeNotifier {
   }) async {
     if (!canCompose || _sending || _busy) return false;
     _approve = approve;
+    _uploadingInputs = inputs != null;
     if (inlineReplies) {
       if (text.trim().isEmpty) return false;
       _local = _LocalTurn(text.trim());
@@ -373,7 +375,7 @@ final class RemoteAgentController extends ChangeNotifier {
     final context = viewContext;
     try {
       final accepted = await _send(
-        clientRequestId: clientRequestId,
+        clientRequestId: inputs?.id ?? clientRequestId,
         promptText: inlineReplies ? text : null,
         inputs: inputs,
         retryExpiredLease: inputs == null,
@@ -394,6 +396,7 @@ final class RemoteAgentController extends ChangeNotifier {
       }
       return accepted;
     } finally {
+      _uploadingInputs = false;
       final queued = _queuedViewDraft;
       _queuedViewDraft = null;
       if (mounted &&
@@ -859,6 +862,7 @@ final class RemoteAgentController extends ChangeNotifier {
           _records.add({
             'method': 'user.text',
             'pending': true,
+            if (inputs != null) 'requestId': inputs.id,
             'params': {'text': text},
           });
         }
@@ -875,6 +879,9 @@ final class RemoteAgentController extends ChangeNotifier {
       // A matching stream echo is authoritative even if the POST timed out.
       // Never release the composer or replay a journalled prompt on error.
       if (inputs != null) {
+        if (!inputs.unknown && _pendingClientPrompt?.id == inputs.id) {
+          _pendingClientPrompt = null;
+        }
         if (mounted && identical(_local, presentation)) {
           setState(() {
             _local = null;
@@ -1288,7 +1295,7 @@ final class RemoteAgentController extends ChangeNotifier {
     final events = <DshWireEvent>[];
     var turn = 0;
     final local = _local;
-    final visible = local == null
+    final visible = local == null || _uploadingInputs
         ? _records
         : _records.followedBy([
             {
@@ -1309,7 +1316,12 @@ final class RemoteAgentController extends ChangeNotifier {
           type = 'user/message';
           data = {
             'turn': turn,
-            'source': {'kind': 'user'},
+            'source': {
+              'kind': 'user',
+              if ((record['requestId'] ?? _clientRequests[seq])
+                  case final String id)
+                'rpcId': id,
+            },
             'content': [
               {'type': 'text', 'text': p['text'] ?? ''},
             ],

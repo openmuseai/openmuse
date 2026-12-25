@@ -156,12 +156,15 @@ final class DshConversationController {
         'OpenMuse prompt: session=$sessionId request=$requestId chars=${normalized.length} mode=$mode',
       );
     final submit = client.trace.start('prompt.submit');
-    store.beginPrompt(
-      requestId,
-      normalized,
-      time: DateTime.now().millisecondsSinceEpoch,
-    );
-    submit.mark('optimistic');
+    // Attachment drafts remain in the composer until the actual user event.
+    if (inputs == null) {
+      store.beginPrompt(
+        requestId,
+        normalized,
+        time: DateTime.now().millisecondsSinceEpoch,
+      );
+      submit.mark('optimistic');
+    }
     try {
       await client.prompt(
         sessionId: sessionId,

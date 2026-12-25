@@ -480,6 +480,10 @@ final class DshConversationStore {
         return DshConversationRow(
           key: 'event:${event.seq}',
           kind: DshConversationRowKind.user,
+          nativeContext: {
+            if (source is Map && source['rpcId'] is String)
+              'requestId': source['rpcId'],
+          },
           text: _contentText(event.data['content']),
           time: event.time,
           seq: event.seq,

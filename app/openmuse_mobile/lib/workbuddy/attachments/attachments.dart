@@ -1,5 +1,15 @@
 import 'dart:async';
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:io';
+import 'dart:convert';
+import 'package:archive/archive.dart';
+import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart'
+    show OpenMusePluginRegistry;
+import 'package:flutter/foundation.dart';
+import 'package:muse_dsh_conversation_flutter/muse_dsh_conversation_flutter.dart';
+import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
+import 'package:video_player/video_player.dart';
+import 'package:xml/xml.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -10,6 +20,10 @@ import 'package:openmuse_mobile_cloud/openmuse_mobile_cloud.dart';
 
 part 'picker.dart';
 part 'chips.dart';
+part 'sent.dart';
+part 'preview.dart';
+part 'documents.dart';
+part 'video.dart';
 
 String _label(BuildContext c, String zh, String en) =>
     Localizations.localeOf(c).languageCode == 'zh' ? zh : en;
@@ -89,12 +103,19 @@ class AttachmentDraft extends ChangeNotifier {
   bool busy = false, closed = false;
   TurnBatch? pending;
   int? slot;
-  double progress = 0;
+  String? session;
+  void checking() {
+    busy = true;
+    error = null;
+    notifyListeners();
+  }
+
   String? error;
   void add(Iterable<DraftInput> inputs) {
     for (final input in inputs) {
       if (closed ||
           busy ||
+          pending?.unknown == true ||
           _items.length >= 10 ||
           _items.containsKey(input.key)) {
         unawaited(input.release());
@@ -114,17 +135,21 @@ class AttachmentDraft extends ChangeNotifier {
     notifyListeners();
   }
 
-  void finish({required bool sent, Object? failure}) {
+  void finish({required bool sent, Object? failure, SentInputs? history}) {
     if (closed) return;
     if (sent) {
-      for (final item in items) {
-        unawaited(item.release());
+      if (history != null && session != null && pending != null) {
+        history.keep(session!, pending!.id, items);
+      } else {
+        for (final item in items) {
+          unawaited(item.release());
+        }
       }
       _items.clear();
     }
     if (failure is InputFailure && failure.slot != null) slot = failure.slot;
     busy = false;
-    progress = 0;
+
     if (pending?.unknown != true) pending = null;
     error = sent || failure == null
         ? null
@@ -134,8 +159,9 @@ class AttachmentDraft extends ChangeNotifier {
     notifyListeners();
   }
 
-  TurnBatch freeze(bool Function() current) {
+  TurnBatch freeze(bool Function() current, {String? sessionId}) {
     if (busy || pending?.unknown == true) throw const InputFailure('unknown');
+    session = sessionId;
     final files = items;
     busy = true;
     slot = 0;
@@ -148,11 +174,9 @@ class AttachmentDraft extends ChangeNotifier {
           busy &&
           current() &&
           files.every((f) => f.valid?.call() ?? true),
-      progress: (i, value) {
+      progress: (i, _) {
         if (!closed) {
           slot = i;
-          progress = value;
-          notifyListeners();
         }
       },
     );
@@ -204,8 +228,8 @@ Future<bool> _requestInputAccess(BuildContext c, int action) async {
             reason +
                 _label(
                   c,
-                  '确认发送前不会上传附件。',
-                  ' Attachments are not uploaded until you confirm sending.',
+                  '点击发送前不会上传附件。',
+                  ' Attachments are not uploaded until you tap Send.',
                 ),
           ),
           actions: [
@@ -380,85 +404,18 @@ Future<void> selectInputs(
   }
 }
 
-Future<bool> confirmInputs(
-  BuildContext c,
-  AttachmentDraft draft,
-  String target,
-) async {
-  final n = draft.items.length;
-  return await showDialog<bool>(
-        context: c,
-        builder: (d) => AlertDialog(
-          title: Text(_label(c, '发送附件', 'Send attachments')),
-          content: Text(
-            _label(
-              c,
-              '将 $n 个附件传给「$target」，供本轮任务和所选模型处理。运行结束后清理临时文件。',
-              'Transfer $n files to $target for this turn and the selected model. Temporary inputs are removed after the run.',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(d, false),
-              child: Text(_label(c, '取消', 'Cancel')),
-            ),
-            FilledButton(
-              key: const ValueKey('approve-inputs'),
-              onPressed: () => Navigator.pop(d, true),
-              child: Text(_label(c, '发送', 'Send')),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-}
-
 String attachmentPrompt(BuildContext c, int n) =>
     _label(c, '请查看这 $n 个附件。', 'Please review these $n attachments.');
-void showInputFailure(
-  BuildContext c,
-  AttachmentDraft draft, {
-  bool selection = false,
-}) {
-  final slot = draft.slot;
-  final prefix = slot != null && slot < draft.items.length
-      ? '${draft.items[slot].name} · '
-      : '';
-  final reason = selection
-      ? _label(
+void showSelectionFailure(BuildContext c) {
+  ScaffoldMessenger.of(c).showSnackBar(
+    SnackBar(
+      content: Text(
+        _label(
           c,
           '无法选择，请检查权限或重试',
           'Could not select. Check permissions and retry.',
-        )
-      : switch (draft.pending?.unknown == true ? 'unknown' : draft.error) {
-          'unknown' => _label(
-            c,
-            '正在核对发送结果，再次点击只查询状态',
-            'Delivery unconfirmed. Tap send to check status only.',
-          ),
-          'changed' => _label(
-            c,
-            '文件已更改，请重新选择',
-            'File changed. Select it again.',
-          ),
-          'revoked' => _label(
-            c,
-            '权限或目标已变化，请重新确认',
-            'Access or destination changed. Confirm again.',
-          ),
-          'size' => _label(c, '附件大小不符合要求', 'Unsupported attachment size'),
-          'unsupported' => _label(
-            c,
-            '此目标暂不支持该附件',
-            'Unsupported attachment or destination',
-          ),
-          _ => _label(
-            c,
-            '附件未发送，请检查连接与权限',
-            'Not sent. Check your connection and access.',
-          ),
-        };
-  ScaffoldMessenger.of(
-    c,
-  ).showSnackBar(SnackBar(content: Text(prefix + reason)));
+        ),
+      ),
+    ),
+  );
 }
