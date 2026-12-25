@@ -291,39 +291,44 @@ void main() {
     }, () => client);
   });
 
-  testWidgets('发现 tab opens the light plugin market inside the shell', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final directory = Directory.systemTemp.createTempSync('market-tab-test-');
-    final store = MobilePluginStore(directory);
-    final controller = WorkBuddyController();
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
-      directory.deleteSync(recursive: true);
-    });
-    await tester.pumpWidget(
-      localizedTestApp(
-        theme: workBuddyTheme(),
-        home: WorkBuddyShell(
-          controller: controller,
-          mobileMarketPlugin: OpenMuseMobilePluginMarket(store),
+  testWidgets(
+    '发现 tab opens the light plugin market inside the shell',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final directory = Directory.systemTemp.createTempSync('market-tab-test-');
+      final store = MobilePluginStore(directory);
+      final controller = WorkBuddyController();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        directory.deleteSync(recursive: true);
+      });
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(
+            controller: controller,
+            mobileMarketPlugin: OpenMuseMobilePluginMarket(store),
+          ),
         ),
-      ),
-    );
-    await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('apps-section-discover')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mobile-market-search')), findsOneWidget);
-    expect(find.text('编辑推荐'), findsOneWidget);
-    expect(find.text('定时任务'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('apps-section-discover')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('mobile-market-search')),
+        findsOneWidget,
+      );
+      expect(find.text('编辑推荐'), findsOneWidget);
+      expect(find.text('定时任务'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets(
     'landing shell never manufactures Desktop workspaces or replies',
@@ -350,7 +355,7 @@ void main() {
       expect(find.text('OpenMuse'), findsOneWidget);
       expect(find.text('云端'), findsWidgets);
       expect(find.text('任务'), findsWidgets);
-      expect(find.byKey(const ValueKey('wb-tab-应用')), findsOneWidget);
+      expect(find.byKey(const ValueKey('wb-tab-应用')), findsNothing);
       expect(find.byKey(const ValueKey('wb-tab-发现')), findsNothing);
       expect(find.text('我的'), findsOneWidget);
       expect(find.text('发消息'), findsOneWidget);

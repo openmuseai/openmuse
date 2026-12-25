@@ -9,7 +9,11 @@ import 'package:openmuse_mobile/workbuddy/workbuddy_theme.dart';
 import 'support/localized_test_app.dart';
 
 void main() {
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+  for (final platform in [
+    TargetPlatform.iOS,
+    TargetPlatform.android,
+    TargetPlatform.macOS,
+  ]) {
     testWidgets('1.0.4 navigation and restoration on ${platform.name}', (
       tester,
     ) async {
@@ -23,12 +27,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final ios = platform == TargetPlatform.iOS;
+        final mobile = platform != TargetPlatform.macOS;
         final apps = find.byKey(const ValueKey('wb-tab-应用'));
-        expect(apps, ios ? findsNothing : findsOneWidget);
+        expect(apps, mobile ? findsNothing : findsOneWidget);
         expect(
           find.byType(MobileAppsPage, skipOffstage: false),
-          ios ? findsNothing : findsOneWidget,
+          mobile ? findsNothing : findsOneWidget,
         );
         for (final tab in [
           ('首页', WbTab.home),
@@ -43,11 +47,11 @@ void main() {
           await c.selectTab(WbTab.mine);
           await c.restoreTabName(name);
           await tester.pumpAndSettle();
-          expect(c.tab, ios ? WbTab.tasks : WbTab.apps);
+          expect(c.tab, mobile ? WbTab.tasks : WbTab.apps);
         }
         await c.selectTab(WbTab.apps);
         await tester.pumpAndSettle();
-        expect(c.tab, ios ? WbTab.tasks : WbTab.apps);
+        expect(c.tab, mobile ? WbTab.tasks : WbTab.apps);
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
