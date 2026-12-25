@@ -43,6 +43,125 @@ void main() {
 
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  for (final savedDesktop in [false, true]) {
+    testWidgets('signed-in routing with cloud and savedDesktop=$savedDesktop', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = WorkBuddyController();
+      final auth = _SignedInAuth();
+      final store = _MemoryValues();
+      if (savedDesktop) {
+        await store.write(
+          'openmuse.mobile.desktop.local.${base64Url.encode(utf8.encode('user-1'))}',
+          jsonEncode({'kind': 'desktop', 'deviceRef': 'desktop-1'}),
+        );
+      }
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        auth.dispose();
+      });
+      final writes = <String>[];
+      final client = MockClient((request) async {
+        if (request.method != 'GET') {
+          writes.add(request.url.path);
+          expect(request.method, 'POST');
+          expect(jsonDecode(request.body), {'workspaceId': 'one'});
+          return http.Response(jsonEncode({'id': 'cloud-task'}), 200);
+        }
+        final body = request.url.path.endsWith('/workspaces')
+            ? {
+                'recipient': 'QA model',
+                'workspaces': [
+                  {'id': 'one', 'title': 'Cloud workspace'},
+                ],
+              }
+            : {'tasks': []};
+        return http.Response(jsonEncode(body), 200);
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          localizedTestApp(
+            theme: workBuddyTheme(),
+            home: WorkBuddyShell(
+              controller: controller,
+              authentication: auth,
+              deviceSelectionStore: store,
+              remoteAgentEndpoint: RemoteAgentEndpoint(
+                Uri.parse('https://cloud.example.test'),
+                ({bool forceRefresh = false}) async => 'fixture-token',
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        auth.refreshSession();
+        await tester.pumpAndSettle();
+        if (savedDesktop) {
+          expect(controller.selectedDeviceId, 'paired.desktop-1');
+          return;
+        }
+        expect(controller.selectedDeviceId, kCloudDeviceId);
+        expect(controller.selectedWorkspaceId, 'cloud.one');
+        expect(controller.hasDeviceChoice, isFalse);
+        expect(
+          store.values.keys.where(
+            (k) => k.startsWith('openmuse.mobile.desktop.'),
+          ),
+          isEmpty,
+        );
+        final composer = find.byKey(const ValueKey('wb-composer'));
+        await tester.enterText(composer, 'cloud draft');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(
+          find.byKey(const ValueKey('remote-agent-consent')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('wb-bind-desktop')), findsNothing);
+        expect(writes, isEmpty);
+        Navigator.of(tester.element(find.byType(AlertDialog))).pop(false);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          'cloud draft',
+        );
+        await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('AI 分享已关闭'), findsOneWidget);
+        expect(find.textContaining('未发送'), findsNothing);
+        await tester.tap(find.text('去开启'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('wb-run-settings')), findsOneWidget);
+        final toggle = find.byKey(const ValueKey('ai-sharing-control'));
+        final device = find.byKey(const ValueKey('wb-pick-device'));
+        expect(
+          tester.getTopLeft(toggle).dy,
+          greaterThan(tester.getBottomLeft(device).dy),
+        );
+        expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(writes, isEmpty);
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          'cloud draft',
+        );
+      }, () => client);
+    });
+  }
+
   testWidgets('cloud polling pauses on other tabs and catches up on return', (
     tester,
   ) async {
@@ -172,39 +291,44 @@ void main() {
     }, () => client);
   });
 
-  testWidgets('发现 tab opens the light plugin market inside the shell', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final directory = Directory.systemTemp.createTempSync('market-tab-test-');
-    final store = MobilePluginStore(directory);
-    final controller = WorkBuddyController();
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
-      directory.deleteSync(recursive: true);
-    });
-    await tester.pumpWidget(
-      localizedTestApp(
-        theme: workBuddyTheme(),
-        home: WorkBuddyShell(
-          controller: controller,
-          mobileMarketPlugin: OpenMuseMobilePluginMarket(store),
+  testWidgets(
+    '发现 tab opens the light plugin market inside the shell',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final directory = Directory.systemTemp.createTempSync('market-tab-test-');
+      final store = MobilePluginStore(directory);
+      final controller = WorkBuddyController();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        directory.deleteSync(recursive: true);
+      });
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(
+            controller: controller,
+            mobileMarketPlugin: OpenMuseMobilePluginMarket(store),
+          ),
         ),
-      ),
-    );
-    await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('apps-section-discover')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mobile-market-search')), findsOneWidget);
-    expect(find.text('编辑推荐'), findsOneWidget);
-    expect(find.text('定时任务'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('apps-section-discover')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('mobile-market-search')),
+        findsOneWidget,
+      );
+      expect(find.text('编辑推荐'), findsOneWidget);
+      expect(find.text('定时任务'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets(
     'landing shell never manufactures Desktop workspaces or replies',
@@ -231,7 +355,7 @@ void main() {
       expect(find.text('OpenMuse'), findsOneWidget);
       expect(find.text('云端'), findsWidgets);
       expect(find.text('任务'), findsWidgets);
-      expect(find.byKey(const ValueKey('wb-tab-应用')), findsOneWidget);
+      expect(find.byKey(const ValueKey('wb-tab-应用')), findsNothing);
       expect(find.byKey(const ValueKey('wb-tab-发现')), findsNothing);
       expect(find.text('我的'), findsOneWidget);
       expect(find.text('发消息'), findsOneWidget);

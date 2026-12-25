@@ -1,3 +1,4 @@
+import 'mobile_ai_sharing.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'mobile_build_locale.dart';
 import 'mobile_dsh_connection.dart';
@@ -55,6 +56,8 @@ final class NativeDshSessionHandle extends ChangeNotifier {
     if (conversation == null) throw StateError('DSH session is not ready');
     await conversation.send(text, mode: mode);
   }
+
+  void revokeSendApproval() => _conversation?.revokeSendApproval();
 
   Future<void> cancel() async => _conversation?.cancel();
 
@@ -123,6 +126,7 @@ final class NativeDshPage extends StatefulWidget {
   const NativeDshPage({
     super.key,
     required this.session,
+    required this.sharing,
     required this.workspaceTitle,
     this.requestedSessionId,
     this.connection,
@@ -137,6 +141,7 @@ final class NativeDshPage extends StatefulWidget {
     this.onConnectionFailure,
   });
 
+  final MobileAiSharing sharing;
   final DshSessionDescriptor session;
   final String workspaceTitle;
   final String? requestedSessionId;
@@ -411,62 +416,12 @@ final class _NativeDshPageState extends State<NativeDshPage> {
         matches.length != 1 ||
         matches.single.providerName.trim().isEmpty ||
         matches.single.name.trim().isEmpty) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(strings.commonAiSharingTitle()),
-          content: Text(strings.commonAiSharingUnknown()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(strings.commonAiSharingCancel()),
-            ),
-          ],
-        ),
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(strings.commonAiSharingUnknown())),
       );
       return false;
     }
-    final accepted = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(strings.commonAiSharingTitle()),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                strings.commonAiSharingBody(
-                  provider: matches.single.providerName,
-                  model: matches.single.name,
-                ),
-              ),
-              Text(
-                strings.format('privacy.gateway', {'gateway': gatewayOrigin}),
-              ),
-              Text(strings.format('privacy.send_scope')),
-              const SizedBox(height: 16),
-              SelectableText(
-                text.length > 500 ? '${text.substring(0, 500)}…' : text,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(strings.commonAiSharingCancel()),
-          ),
-          FilledButton(
-            key: const ValueKey('ai-sharing-allow'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.commonAiSharingAllow()),
-          ),
-        ],
-      ),
-    );
-    return accepted == true && mounted;
+    return widget.sharing.request(context, matches.single.providerName);
   }
 
   Future<void> _loadOptions(

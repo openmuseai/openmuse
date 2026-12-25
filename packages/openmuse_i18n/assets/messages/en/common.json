@@ -148,6 +148,15 @@
     "common.walletRegion": "Credits are specific to this account and region.",
     "common.walletPricing": "Daily totals round up for display only. Billing uses actual token usage.",
     "common.walletRefresh": "Refresh",
-    "common.walletOnePoint": "1 credit"
+    "common.walletOnePoint": "1 credit",
+    "common.mobileSharingTitle": "Allow AI to process messages?",
+    "common.mobileSharingBody": "To generate replies, selected third-party AI providers receive messages, context, relevant files and tool results. You can turn this off in task settings.",
+    "common.mobileSharingAllow": "Allow & send",
+    "common.mobileSharingSetting": "Share with third-party AI",
+    "common.mobileSharingScope": "Allow selected AI providers to receive messages, context, relevant files and tool results to generate replies.",
+    "common.mobileSharingDisabled": "AI sharing is off",
+    "common.mobileSharingError": "Couldn’t save or read permission. Try again.",
+    "common.mobileSharingEnable": "Go to settings",
+    "common.mobileSharingGuidance": "Turn on AI sharing in task settings, then send your message."
   }
 }

@@ -74,7 +74,14 @@ final class WorkBuddyController extends ChangeNotifier {
   late List<WbTask> _tasks;
 
   String selectedDeviceId = kPendingDeviceId;
+  bool _deviceChosen = false;
+  bool get hasDeviceChoice => _deviceChosen;
   String selectedWorkspaceId = 'paired.pending.workspace';
+  // 1.0.4 temporarily uses three destinations on both mobile platforms.
+  final bool appsTabEnabled =
+      kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.iOS &&
+          defaultTargetPlatform != TargetPlatform.android);
   WbTab tab = WbTab.tasks;
   AppsSection appsSection = AppsSection.overview;
   int appsReselection = 0;
@@ -153,6 +160,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   Future<void> selectTab(WbTab value) async {
+    if (!appsTabEnabled && value == WbTab.apps) value = WbTab.tasks;
     if (tab == WbTab.apps &&
         (value != WbTab.apps || appsSection != AppsSection.overview)) {
       final guard = beforeLeavingApps;
@@ -169,6 +177,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   Future<void> selectAppsSection(AppsSection value) async {
+    if (!appsTabEnabled) return selectTab(WbTab.tasks);
     if (appsSection != value) {
       final guard = beforeLeavingApps;
       if (guard != null && !await guard()) return;
@@ -189,9 +198,15 @@ final class WorkBuddyController extends ChangeNotifier {
     _ => selectTab(WbTab.tasks),
   };
 
-  void selectDevice(String id) {
-    if (id == selectedDeviceId) return;
+  void selectDevice(String id, {bool automatic = false}) {
+    if (automatic && _deviceChosen) return;
     if (!_devices.any((device) => device.id == id)) return;
+    final newlyChosen = !automatic && !_deviceChosen;
+    if (newlyChosen) _deviceChosen = true;
+    if (id == selectedDeviceId) {
+      if (newlyChosen) notifyListeners();
+      return;
+    }
     _lastWorkspaceByDevice[selectedDeviceId] = selectedWorkspaceId;
     selectedDeviceId = id;
     selectedWorkspaceId = _lastWorkspaceByDevice[id] ?? selectedWorkspaceId;
@@ -225,6 +240,7 @@ final class WorkBuddyController extends ChangeNotifier {
     final match = _workspaces.where((workspace) => workspace.id == id);
     if (match.isEmpty) return;
     final workspace = match.first;
+    if (selectedDeviceId != workspace.deviceId) _deviceChosen = true;
     selectedDeviceId = workspace.deviceId;
     selectedWorkspaceId = workspace.id;
     final remembered = _lastTaskByWorkspace[id];
@@ -267,6 +283,7 @@ final class WorkBuddyController extends ChangeNotifier {
     drawerOpen = false;
     final task = openTask;
     if (task != null) {
+      if (selectedDeviceId != task.deviceId) _deviceChosen = true;
       selectedDeviceId = task.deviceId;
       selectedWorkspaceId = task.workspaceId;
       _lastTaskByWorkspace[task.workspaceId] = task.id;
@@ -484,6 +501,7 @@ final class WorkBuddyController extends ChangeNotifier {
         deviceId: kCloudDeviceId,
       ),
     );
+    _deviceChosen = false;
     selectedDeviceId = kPendingDeviceId;
     selectedWorkspaceId = 'paired.pending.workspace';
     openTaskId = null;

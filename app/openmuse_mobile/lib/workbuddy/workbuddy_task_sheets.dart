@@ -111,10 +111,12 @@ final class TaskRunSettingsSheet extends StatelessWidget {
     required this.onDevice,
     required this.onWorkspace,
     required this.onPermission,
+    this.sharingControl,
     this.onUsage,
   });
   final String deviceName, workspaceName, permissionLabel;
   final bool showWorkspace, cloud;
+  final Widget? sharingControl;
   final VoidCallback? onUsage;
   final VoidCallback onDevice, onWorkspace, onPermission;
 
@@ -220,6 +222,10 @@ final class TaskRunSettingsSheet extends StatelessWidget {
                 onPermission,
               ),
             ]),
+          ],
+          if (sharingControl != null) ...[
+            const SizedBox(height: 16),
+            group([sharingControl!]),
           ],
           const SizedBox(height: 24),
         ],

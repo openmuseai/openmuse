@@ -141,8 +141,12 @@ final class RemoteAgentController extends ChangeNotifier {
     required this.endpoint,
     this.workspaceId,
     this.inlineReplies = false,
+    this.checkSharingOnEverySend = false,
     this.rejectedPrompts,
   });
+
+  /// Account privacy choices can change even while a lease is valid.
+  final bool checkSharingOnEverySend;
   final bool inlineReplies;
   final RejectedPromptStore? rejectedPrompts;
 
@@ -692,6 +696,14 @@ final class RemoteAgentController extends ChangeNotifier {
     String? attemptedLease;
     var retry = false, accepted = false;
     try {
+      if (checkSharingOnEverySend) {
+        final quote = _managedQuote;
+        if (!await _consent(recipient) ||
+            !identical(quote, _managedQuote) ||
+            workspace != _selected ||
+            recipient != _recipient)
+          return false;
+      }
       if (_task == null) {
         final task = await _api.json(_client, 'POST', '/tasks', {
           'workspaceId': workspace,
@@ -710,7 +722,8 @@ final class RemoteAgentController extends ChangeNotifier {
             approvedQuote?['consentScope'] is String &&
             (approvedQuote!['consentScope'] as String).isNotEmpty;
         final reuse = scoped && approvedQuote['accepted'] == true;
-        if (!reuse && !await _consent(recipient)) return false;
+        if (!checkSharingOnEverySend && !reuse && !await _consent(recipient))
+          return false;
         if (!mounted) return false;
         // Reconcile the transcript before opening another runtime. A closed
         // runtime can append its final event after our last SSE cursor; replaying
@@ -1362,6 +1375,7 @@ Future<bool> approveRemoteAgentSend(
   String? budgetMicropoints,
   Map<String, dynamic>? tokenPricing,
   String? noticeUrl,
+  Future<bool> Function(String? price)? requestSharing,
 }) async {
   final s = stringsOf(context);
   if (budgetMicropoints != null &&
@@ -1391,6 +1405,13 @@ Future<bool> approveRemoteAgentSend(
   final points = budgetMicropoints == null
       ? null
       : _points(budgetMicropoints, roundUp: true);
+  if (requestSharing != null) {
+    return requestSharing(
+      points == null
+          ? priceNotice
+          : s.commonManagedSessionReserve(points: points),
+    );
+  }
   return await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(

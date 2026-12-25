@@ -642,6 +642,17 @@ final class OpenMuseStrings {
   String commonLegalWorkspace() => format("common.legalWorkspace");
   String commonManagedSessionReserve({required Object? points}) =>
       format("common.managed.session.reserve", {"points": points});
+  String commonMobileSharingAllow() => format("common.mobileSharingAllow");
+  String commonMobileSharingBody() => format("common.mobileSharingBody");
+  String commonMobileSharingDisabled() =>
+      format("common.mobileSharingDisabled");
+  String commonMobileSharingEnable() => format("common.mobileSharingEnable");
+  String commonMobileSharingError() => format("common.mobileSharingError");
+  String commonMobileSharingGuidance() =>
+      format("common.mobileSharingGuidance");
+  String commonMobileSharingScope() => format("common.mobileSharingScope");
+  String commonMobileSharingSetting() => format("common.mobileSharingSetting");
+  String commonMobileSharingTitle() => format("common.mobileSharingTitle");
   String commonNoMatchingModels() => format("common.noMatchingModels");
   String commonOffline() => format("common.offline");
   String commonPermissionMode() => format("common.permissionMode");

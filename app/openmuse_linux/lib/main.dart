@@ -892,7 +892,10 @@ Future<Widget> bootOpenMuseHost({
       displayName: desktopDisplayName,
       platform: Platform.operatingSystem,
       kind: AccountDeviceKind.desktop,
-      capabilities: const {
+      capabilities: {
+        // Only a provisioned Linux desktop should be auto-selected on mobile.
+        if (Platform.environment['OPENMUSE_CLOUD_DESKTOP'] == '1')
+          'desktop.cloud',
         'workspace.local',
         'dsh.local',
         'paired-desktop.transport',

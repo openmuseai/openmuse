@@ -1,4 +1,5 @@
 import 'rejected_prompt_store.dart';
+import '../mobile_ai_sharing.dart';
 import 'desktop_discovery_sheet.dart';
 import 'task_file_preview.dart';
 import 'workbuddy_workspace_picker.dart';
@@ -41,6 +42,7 @@ import '../plugin_interaction_remote.dart';
 import '../mobile_plugins/mobile_workbench_page.dart';
 import '../mobile_plugins/mobile_my_page.dart';
 import '../mobile_plugins/paired_mobile_context.dart';
+import 'cloud_desktop.dart';
 import 'workbuddy_controller.dart';
 import 'workbuddy_icons.dart';
 import 'workbuddy_task_sheets.dart';
@@ -325,6 +327,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         : RemoteAgentController(
             endpoint: widget.remoteAgentEndpoint!,
             inlineReplies: true,
+            checkSharingOnEverySend: true,
           );
     _cloudAgent?.addListener(_syncCloudAgent);
     controller.addListener(_locationChanged);
@@ -460,6 +463,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (state == AppLifecycleState.resumed) {
       unawaited(_notifications?.refreshAuthorization());
       _appForeground = true;
+      _syncAutomaticDesktop();
       unawaited(_restoreDesktopConnection());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -493,13 +497,28 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
   }
 
+  MobileAiSharing? _sharing;
+  MobileAiSharing get _aiSharing => _sharing ??= MobileAiSharing(
+    _appsAccountSubject == null ? null : widget.deviceSelectionStore,
+    RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local',
+    _appsAccountSubject ?? '',
+    openSettings: _openRunSettings,
+    onRevoke: () {
+      _cloudAgent?.revokePendingSend();
+      _sessionHandle.revokeSendApproval();
+    },
+  );
   String? _appsAccountSubject;
   void _syncAccount() {
     final snapshot = widget.authentication?.snapshot;
     final identity = snapshot?.identity;
     final accountChanged = _appsAccountSubject != identity?.subject;
     if (accountChanged) {
+      _sharing?.invalidate();
+      _sharing = null;
       _selectionAccountReady = null;
+      _autoAttempt = null;
+      _autoRetryAfter = null;
       // Draft and Cloud projections belong to an account, even when a later
       // account receives the same device/workspace/task identifiers.
       _cloudAgent?.removeListener(_syncCloudAgent);
@@ -509,6 +528,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           : RemoteAgentController(
               endpoint: widget.remoteAgentEndpoint!,
               inlineReplies: true,
+              checkSharingOnEverySend: true,
               rejectedPrompts: widget.deviceSelectionStore == null
                   ? null
                   : SecureRejectedPromptStore(
@@ -596,6 +616,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       return;
     }
     _selectionAccountReady = subject;
+    if (controller.hasDeviceChoice) {
+      _persistPairedSelection();
+      return;
+    }
     _savedWorkspaces.clear();
     if (raw != null && raw.startsWith('{')) {
       try {
@@ -613,6 +637,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
     final saved = raw == null ? null : _parseSavedDesktop(raw);
     if (saved == null) {
+      _syncAutomaticDesktop();
       if (interactive) _offerDesktopBind();
       return;
     }
@@ -647,6 +672,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   void _persistPairedSelection() {
+    if (!controller.hasDeviceChoice) return;
     if (_selectionAccountReady !=
         widget.authentication?.snapshot.identity?.subject) {
       return;
@@ -985,6 +1011,137 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       );
     }
     _rememberNativeSession();
+    _syncAutomaticDesktop();
+  }
+
+  Object? _autoAttempt;
+  DateTime? _autoRetryAfter;
+
+  void _syncAutomaticDesktop() {
+    final paired = widget.pairedDesktop;
+    final directory = paired?.directory;
+    final subject = widget.authentication?.snapshot.identity?.subject;
+    if (!mounted ||
+        subject == null ||
+        subject != _selectionAccountReady ||
+        controller.hasDeviceChoice ||
+        _cloudAgent == null) {
+      return;
+    }
+    if (paired == null || directory == null) {
+      controller.selectDevice(kCloudDeviceId, automatic: true);
+      return;
+    }
+    final connection = paired.snapshot.connection;
+    final devices = automaticDesktops(
+      paired.devices,
+      relay: directory.client.cloudOrigin,
+      connectedRef: connection?.accountRef == subject
+          ? connection?.deviceRef
+          : null,
+    );
+    if (devices.any(
+      (d) =>
+          controller.selectedDeviceId == 'paired.${d.deviceRef}' &&
+          connection?.deviceRef == d.deviceRef &&
+          connection?.accountRef == subject,
+    )) {
+      return;
+    }
+    // Only a successful grant and a loaded workspace can replace cloud chat.
+    // An offline default falls back without moving or replaying a prompt.
+    controller.selectDevice(kCloudDeviceId, automatic: true);
+    if (devices.isEmpty) {
+      _autoRetryAfter = null;
+      return;
+    }
+    if (_autoAttempt != null ||
+        !_appForeground ||
+        paired.snapshot.connecting ||
+        (_autoRetryAfter?.isAfter(DateTime.now()) ?? false)) {
+      return;
+    }
+    final attempt = Object();
+    _autoAttempt = attempt;
+    unawaited(_connectAutomaticDesktop(paired, devices, subject, attempt));
+  }
+
+  Future<void> _connectAutomaticDesktop(
+    PairedDesktopMobileController paired,
+    List<AccountDevice> devices,
+    String subject,
+    Object attempt,
+  ) async {
+    bool current() =>
+        mounted &&
+        identical(_autoAttempt, attempt) &&
+        identical(widget.pairedDesktop, paired) &&
+        _selectionAccountReady == subject &&
+        widget.authentication?.snapshot.identity?.subject == subject &&
+        !controller.hasDeviceChoice &&
+        _appForeground;
+    bool available(AccountDevice device) => automaticDesktops(
+      paired.devices,
+      relay: paired.directory!.client.cloudOrigin,
+    ).any((d) => d.deviceRef == device.deviceRef);
+    try {
+      for (final device in devices) {
+        if (!current() ||
+            _cloudAgent?.sending == true ||
+            _cloudAgent?.running == true ||
+            _composer.text.isNotEmpty ||
+            controller.openTaskId != null) {
+          return;
+        }
+        if (!available(device)) continue;
+        try {
+          if (!await paired.connectDevice(device) || !current()) continue;
+          final connection = paired.snapshot.connection;
+          if (connection == null ||
+              connection.accountRef != subject ||
+              connection.deviceRef != device.deviceRef ||
+              !available(device)) {
+            continue;
+          }
+          final id = 'paired.${device.deviceRef}';
+          var loaded = false;
+          await _publishDesktopCatalog(
+            connection,
+            id,
+            onReady: () => loaded = true,
+          );
+          if (!current() ||
+              paired.snapshot.connection?.grantRef != connection.grantRef ||
+              _cloudAgent?.sending == true ||
+              _cloudAgent?.running == true ||
+              _composer.text.isNotEmpty ||
+              controller.openTaskId != null) {
+            return;
+          }
+          if (loaded &&
+              available(device) &&
+              controller
+                  .workspacesFor(id)
+                  .any((w) => w.id.startsWith('dsh.workspace.'))) {
+            controller.selectDevice(id, automatic: true);
+            return;
+          }
+        } on Object catch (error) {
+          debugPrint('OpenMuse automatic Desktop: ${error.runtimeType}');
+        }
+      }
+    } finally {
+      if (identical(_autoAttempt, attempt)) {
+        _autoAttempt = null;
+        if (mounted &&
+            !controller.hasDeviceChoice &&
+            (controller.selectedDeviceId == kPendingDeviceId ||
+                controller.selectedDeviceId == kCloudDeviceId)) {
+          _autoRetryAfter = DateTime.now().add(const Duration(seconds: 15));
+          controller.selectDevice(kCloudDeviceId, automatic: true);
+        }
+      }
+    }
   }
 
   Future<void> _restoreDesktopConnection({
@@ -1139,6 +1296,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   @override
   void dispose() {
+    _sharing?.invalidate();
     final notifications = _notifications;
     notifications?.clearScope(_notificationScope);
     if (notifications?.onOpenTasks == _notificationActivation) {
@@ -1363,8 +1521,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   Future<void> _publishDesktopCatalog(
     PairedDesktopConnection connection,
-    String deviceId,
-  ) async {
+    String deviceId, {
+    VoidCallback? onReady,
+  }) async {
     final localeStrings = stringsOf(context);
 
     final transport = _dshConnection;
@@ -1405,6 +1564,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             .toList(),
       );
       _applySavedWorkspace();
+      if (spaces.isNotEmpty) onReady?.call();
       final sessions = await client.listSessions();
       if (!active()) return;
       final byId = {for (final session in sessions) session.sessionId: session};
@@ -1495,6 +1655,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           final preset = _sessionHandle.snapshot?.permissionPreset;
           final agent = device.id == kCloudDeviceId ? _cloudAgent : null;
           return TaskRunSettingsSheet(
+            sharingControl: _aiSharing.control(),
             onUsage: agent == null ? null : () => showCloudCredits(ctx, agent),
             cloud: cloud,
             deviceName: cloud ? s.commonCloudName() : device.name,
@@ -1543,6 +1704,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
               budgetMicropoints: cloud.budgetMicropoints,
               tokenPricing: cloud.tokenPricing,
               noticeUrl: cloud.modelNotice,
+              requestSharing: (price) => _aiSharing.request(
+                context,
+                recipient,
+                price: price,
+                buttonKey: 'remote-agent-consent',
+              ),
             ),
       );
 
@@ -1676,6 +1843,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         try {
           await _sessionHandle.send(prompt);
           widget.resources?.draft.clear();
+        } on DshSendDeclined {
+          if (mounted && _composer.text.isEmpty) _composer.text = text;
         } on Object catch (error) {
           if (mounted) {
             _composer.text = text;
@@ -2384,7 +2553,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       mode: initialMine
           ? MobileMarketMode.installed
           : MobileMarketMode.discover,
-      onDiscover: onDiscover,
+      onDiscover: controller.appsTabEnabled ? onDiscover : null,
       pluginRegistry: widget.pluginRegistry,
       onOpenBuiltIn: _openBuiltInPlugin,
     );
@@ -2731,6 +2900,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       children: [
         for (final sessionId in cached)
           NativeDshPage(
+            sharing: _aiSharing,
             key: ValueKey(
               'wb-native-session-${connection.grantRef}-$sessionId',
             ),
@@ -3042,11 +3212,14 @@ final class _MainColumn extends StatelessWidget {
                                 appsEditing: appsEditing,
                                 managementReturn: managementReturn,
                                 minePage: minePage,
-                                discoverPage:
-                                    RuntimeConfigScope.maybeOf(
-                                          context,
-                                        )?.isEnabled(AppFeature.pluginMarket) ==
-                                        false
+                                discoverPage: !controller.appsTabEnabled
+                                    ? null
+                                    : RuntimeConfigScope.maybeOf(
+                                            context,
+                                          )?.isEnabled(
+                                            AppFeature.pluginMarket,
+                                          ) ==
+                                          false
                                     ? Center(
                                         child: Text(
                                           stringsOf(
@@ -3461,21 +3634,25 @@ final class _TabBody extends StatelessWidget {
               !controller.openTask!.id.startsWith('dsh.session.')
           ? _Conversation(task: controller.openTask!)
           : _HomeEmpty(onIdea: onIdea),
-      MobileAppsPage(
-        key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
-        controller: controller,
-        overview: workbenchPage,
-        discovery:
-            discoverPage ??
-            Center(
-              child: Text(
-                stringsOf(context).mobileDiscoveryIsUnavailable52d7df72(),
+      // Keep the IndexedStack positions stable without mounting the hidden page.
+      if (!controller.appsTabEnabled)
+        const SizedBox.shrink()
+      else
+        MobileAppsPage(
+          key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
+          controller: controller,
+          overview: workbenchPage,
+          discovery:
+              discoverPage ??
+              Center(
+                child: Text(
+                  stringsOf(context).mobileDiscoveryIsUnavailable52d7df72(),
+                ),
               ),
-            ),
-        workbenchKey: workbenchKey,
-        editing: appsEditing,
-        managementReturn: managementReturn,
-      ),
+          workbenchKey: workbenchKey,
+          editing: appsEditing,
+          managementReturn: managementReturn,
+        ),
       minePage,
     ];
     return IndexedStack(
@@ -3963,7 +4140,8 @@ final class _TabBar extends StatelessWidget {
     final items = [
       (WbTab.home, WbGlyph.home, stringsOf(context).resourcecenterHome()),
       (WbTab.tasks, WbGlyph.bubble, (stringsOf(context).mobileTasks49bc7474())),
-      (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
+      if (controller.appsTabEnabled)
+        (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
       (
         WbTab.mine,
         WbGlyph.person,

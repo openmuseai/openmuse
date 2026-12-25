@@ -18208,6 +18208,96 @@
           "member": "build"
         }
       ]
+    },
+    "common.mobileSharingTitle": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Allow AI to process messages?",
+        "zh-Hans": "允许 AI 处理消息？"
+      },
+      "sources": []
+    },
+    "common.mobileSharingBody": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "To generate replies, selected third-party AI providers receive messages, context, relevant files and tool results. You can turn this off in task settings.",
+        "zh-Hans": "为生成回复，将向所选第三方 AI 服务商发送消息、上下文、相关文件和工具结果。可在任务设置中关闭。"
+      },
+      "sources": []
+    },
+    "common.mobileSharingAllow": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Allow & send",
+        "zh-Hans": "允许并发送"
+      },
+      "sources": []
+    },
+    "common.mobileSharingSetting": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Share with third-party AI",
+        "zh-Hans": "向第三方 AI 分享"
+      },
+      "sources": []
+    },
+    "common.mobileSharingScope": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Allow selected AI providers to receive messages, context, relevant files and tool results to generate replies.",
+        "zh-Hans": "允许所选 AI 服务商接收消息、上下文、相关文件和工具结果以生成回复。"
+      },
+      "sources": []
+    },
+    "common.mobileSharingDisabled": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "AI sharing is off",
+        "zh-Hans": "AI 分享已关闭"
+      },
+      "sources": []
+    },
+    "common.mobileSharingError": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Couldn’t save or read permission. Try again.",
+        "zh-Hans": "无法保存或读取授权，请重试。"
+      },
+      "sources": []
+    },
+    "common.mobileSharingEnable": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Go to settings",
+        "zh-Hans": "去开启"
+      },
+      "sources": []
+    },
+    "common.mobileSharingGuidance": {
+      "namespace": "common",
+      "parameters": [],
+      "sourceRevision": 1,
+      "messages": {
+        "en": "Turn on AI sharing in task settings, then send your message.",
+        "zh-Hans": "请在任务设置中开启 AI 分享后再发送。"
+      },
+      "sources": []
     }
   }
 }
