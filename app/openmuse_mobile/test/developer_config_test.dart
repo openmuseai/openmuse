@@ -49,6 +49,38 @@ void main() {
       });
     },
   );
+  test('viewer is a JSON list of nested configs without diagnostics', () {
+    final data = {
+      'scope': 'cn-test',
+      'sub': 'hidden',
+      'configurations': [
+        {
+          'configId': 10,
+          'name': '对话',
+          'config': {
+            'params': {
+              'nested': [false, 2],
+            },
+          },
+          'trace': 'hidden',
+        },
+        {
+          'configId': 12,
+          'name': '预览',
+          'config': {'enabled': true},
+        },
+      ],
+    };
+    final rows = visibleConfigurations(data);
+    expect(rows.length, 2);
+    expect(rows.first.keys, ['configId', 'name', 'config']);
+    expect(jsonEncode(rows), isNot(contains('hidden')));
+    expect(jsonDecode(jsonEncode(rows))[0]['config']['params']['nested'], [
+      false,
+      2,
+    ]);
+    expect(visibleConfigurations(null), isEmpty);
+  });
   testWidgets(
     'five taps unlock only in the internal build and retain service location',
     (tester) async {
@@ -135,7 +167,9 @@ void main() {
         await tester.pumpAndSettle();
       }
       await tap('Online parameters');
-      await tester.enterText(find.byType(TextField), 'moduleId');
+      expect(find.text('[]'), findsOneWidget);
+      expect(find.textContaining('moduleId'), findsNothing);
+      await tester.enterText(find.byType(TextField), '[]');
       await tap('Find');
       expect(find.text('1/1'), findsOneWidget);
       await tap('IDs');

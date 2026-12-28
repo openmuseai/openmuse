@@ -219,6 +219,7 @@ final class TaskConversationGate extends ChangeNotifier {
             })
             ..body = jsonEncode({
               'key': taskConversationKey,
+              if (developerConfigBuild) 'aggregate': true,
               'nonce': nonce,
               'channel': distributionName(
                 const String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL'),
@@ -233,7 +234,8 @@ final class TaskConversationGate extends ChangeNotifier {
       final bytes = await response.stream
           .timeout(const Duration(seconds: 6))
           .fold<List<int>>([], (out, part) {
-            if (out.length + part.length > 32768) {
+            if (out.length + part.length >
+                (developerConfigBuild ? 1024 * 1024 : 32768)) {
               throw const FormatException('Decision too large');
             }
             return out..addAll(part);
@@ -278,15 +280,15 @@ final class TaskConversationGate extends ChangeNotifier {
             const String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL'),
             Platform.isIOS,
           ),
-          'params': config?['params'] ?? const {},
+          'configurations': data['configurations'] ?? const [],
         };
       }
       _selected = target;
       _decision = next.enabled;
       _expiry?.cancel();
-      if (next.enabled == true) {
+      if (next.enabled == true || developerConfigBuild) {
         _expiry = Timer(next.ttl, () {
-          _decision = false;
+          if (next.enabled == true) _decision = false;
           _diagnostic = null;
           _sync();
           if (developerConfigBuild && !_disposed) notifyListeners();

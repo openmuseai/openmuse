@@ -1,6 +1,7 @@
 import '../mobile_build_locale.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_registry_provider/openmuse_registry_provider.dart';
@@ -141,6 +142,7 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                     : () => Navigator.of(context).push<void>(
                         MaterialPageRoute(
                           builder: (_) => _AccountDetailsPage(
+                            userId: identity.subject,
                             email: identity.email,
                             phone: identity.phone,
                             onSignOut: widget.onSignOut,
@@ -333,6 +335,7 @@ final class SettingsRow extends StatelessWidget {
     this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleMaxLines = 2,
     this.value,
     this.onTap,
     this.trailing,
@@ -341,6 +344,7 @@ final class SettingsRow extends StatelessWidget {
   final Widget? leading;
   final String title;
   final String? subtitle;
+  final int? subtitleMaxLines;
   final String? value;
   final VoidCallback? onTap;
   final Widget? trailing;
@@ -377,8 +381,10 @@ final class SettingsRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: subtitleMaxLines,
+                      overflow: subtitleMaxLines == null
+                          ? TextOverflow.clip
+                          : TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.4,
@@ -508,11 +514,13 @@ final class MobileSettingsPage extends StatelessWidget {
 
 final class _AccountDetailsPage extends StatefulWidget {
   const _AccountDetailsPage({
+    required this.userId,
     required this.email,
     this.phone,
     this.onSignOut,
     this.onDelete,
   });
+  final String userId;
   final String? email, phone;
   final VoidCallback? onSignOut;
   final Future<void> Function()? onDelete;
@@ -526,6 +534,10 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     final c = Theme.of(context).colorScheme;
+    final id = widget.userId.toLowerCase();
+    final hasUserId = RegExp(
+      r'^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+    ).hasMatch(id);
     return MobileSettingsPage(
       title: s.mobileAccountSettings(),
       footer: widget.onDelete == null
@@ -544,7 +556,8 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
           padding: const EdgeInsets.only(top: 16, bottom: 32),
           child: Center(child: _AccountAvatar(email: widget.email)),
         ),
-        if (widget.email?.isNotEmpty == true ||
+        if (hasUserId ||
+            widget.email?.isNotEmpty == true ||
             widget.phone?.isNotEmpty == true)
           SettingsGroup(
             children: [
@@ -553,6 +566,29 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
                   icon: Icons.alternate_email_rounded,
                   title: s.mobileEmailAddress(),
                   subtitle: widget.email,
+                ),
+              if (hasUserId)
+                SettingsRow(
+                  key: const ValueKey('account-user-id'),
+                  icon: Icons.badge_outlined,
+                  title: s.mobileUserId(),
+                  subtitle: id,
+                  subtitleMaxLines: null,
+                  trailing: Icon(
+                    Icons.copy_rounded,
+                    size: 19,
+                    color: c.onSurfaceVariant,
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).copyButtonLabel,
+                  ),
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: id));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.mobileUserIdCopied())),
+                    );
+                  },
                 ),
               if (widget.phone?.isNotEmpty == true)
                 SettingsRow(

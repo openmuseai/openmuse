@@ -197,6 +197,24 @@ String diagnosticExport(Map<String, Object?> data) =>
         if (data.containsKey(k)) k: data[k],
     });
 
+// Keep the on-screen list separate from the redacted file export.
+List<Map<String, Object?>> visibleConfigurations(Map<String, Object?>? data) {
+  final items = data?['configurations'];
+  if (items is! List) return const [];
+  return [
+    for (final item in items)
+      if (item is Map &&
+          item['configId'] is int &&
+          item['name'] is String &&
+          item['config'] is Map)
+        {
+          'configId': item['configId'],
+          'name': item['name'],
+          'config': item['config'],
+        },
+  ];
+}
+
 class _Parameters extends StatefulWidget {
   const _Parameters(this.gate);
   final TaskConversationGate gate;
@@ -225,19 +243,7 @@ class _ParametersState extends State<_Parameters> {
       builder: (c, _) {
         final current = gate.runtime.client.current;
         final data = gate.diagnostic;
-        final record = {
-          'projectId': current.json['productId'],
-          'moduleId': taskConversationKey,
-          'scope': gate.scope,
-          'effective': gate.enabled,
-          ...?data,
-          'base': {
-            'releaseId': current.releaseId,
-            'sequence': current.sequence,
-            'features': current.settings.features,
-            'parameters': current.settings.parameters,
-          },
-        };
+        final record = visibleConfigurations(data);
         final lines = const JsonEncoder.withIndent(
           '  ',
         ).convert(record).split('\n');
@@ -271,7 +277,7 @@ class _ParametersState extends State<_Parameters> {
           builder: (ctx) => AlertDialog(
             title: Text(t('项目和模块', 'Identifiers')),
             content: SelectableText(
-              '${t("项目", "Project")}  ${record["projectId"]}\n${t("模块", "Module")}  $taskConversationKey\n${t("配置", "Config")}  ${data?["configId"] ?? "—"}',
+              '${t("项目", "Project")}  ${current.json["productId"]}\n${t("模块", "Module")}  $taskConversationKey\n${t("配置", "Config")}  ${record.map((e) => e['configId']).join(', ')}',
             ),
             actions: [
               TextButton(
@@ -295,8 +301,8 @@ class _ParametersState extends State<_Parameters> {
             ? t('拉取中…', 'Refreshing…')
             : data == null
             ? t('暂无命中数据', 'No decision')
-            : data['reason'] == 'matched'
-            ? t('命中', 'Matched')
+            : record.isNotEmpty
+            ? t('命中 ${record.length} 项', '${record.length} matched')
             : t('未命中', 'No match');
         return Scaffold(
           appBar: AppBar(title: Text(t('在线参数配置', 'Online parameters'))),
@@ -310,7 +316,7 @@ class _ParametersState extends State<_Parameters> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${_stage(c, gate.stage)} · $hint ${data?["configId"] ?? ""}',
+                          '${_stage(c, gate.stage)} · $hint',
                           style: Theme.of(c).textTheme.titleSmall,
                         ),
                       ),

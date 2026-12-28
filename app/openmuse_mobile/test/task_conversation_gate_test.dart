@@ -63,7 +63,10 @@ void main() {
       publicKeys: {batch['kid']: decodeConfigBase64(batch['publicKey'])},
     );
     if (Platform.environment['OPENMUSE_TEST_LOCAL_SERVER'] == '1') {
-      for (final user in ['U1001', 'U1009']) {
+      for (final user in [
+        'a41b2401-63c2-4b21-8b11-000000001001',
+        'a41b2401-63c2-4b21-8b11-000000001009',
+      ]) {
         test(
           '1.0.4 authenticated fetch against loopback targeting for $user',
           () async {
@@ -134,7 +137,7 @@ void main() {
               addTearDown(gate.dispose);
               await gate.refresh();
               expect(calls, 1);
-              expect(events, [user == 'U1001']);
+              expect(events, [user == 'a41b2401-63c2-4b21-8b11-000000001001']);
             }, () => proxy);
           },
         );

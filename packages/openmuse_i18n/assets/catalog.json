@@ -10332,6 +10332,36 @@
         }
       ]
     },
+    "mobile.userId": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 2,
+      "messages": {
+        "en": "User ID",
+        "zh-Hans": "用户 ID"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "mobileSettings"
+        }
+      ]
+    },
+    "mobile.userIdCopied": {
+      "namespace": "mobile",
+      "parameters": [],
+      "sourceRevision": 2,
+      "messages": {
+        "en": "User ID copied",
+        "zh-Hans": "用户 ID 已复制"
+      },
+      "sources": [
+        {
+          "file": "app/openmuse_mobile/lib/mobile_plugins/mobile_my_page.dart",
+          "member": "mobileSettings"
+        }
+      ]
+    },
     "mobile.emailAddress": {
       "namespace": "mobile",
       "parameters": [],
