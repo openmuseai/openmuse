@@ -8,6 +8,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../account_deletion.dart';
+import '../task_conversation_gate.dart';
+import '../developer_config.dart';
 import '../speech_model_manager.dart';
 import '../workbuddy/workbuddy_models.dart';
 
@@ -52,6 +54,7 @@ final class MobileMyPage extends StatefulWidget {
     required this.workspaces,
     required this.deviceName,
     this.authentication,
+    this.configGate,
     this.onSignIn,
     this.onSignOut,
     this.onDeleteAccount,
@@ -62,6 +65,7 @@ final class MobileMyPage extends StatefulWidget {
     this.onNotifications,
     this.creditRow,
   });
+  final TaskConversationGate? configGate;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeMode;
   final List<WbWorkspace> workspaces;
@@ -258,7 +262,10 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                 title: s.mobileAboutOpenmuse86b0c36e(),
                 onTap: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
-                    builder: (_) => _MobileAboutPage(package: _package),
+                    builder: (_) => _MobileAboutPage(
+                      package: _package,
+                      gate: widget.configGate,
+                    ),
                   ),
                 ),
               ),
@@ -922,9 +929,29 @@ final class _StoreProviderPageState extends State<_StoreProviderPage> {
   }
 }
 
-final class _MobileAboutPage extends StatelessWidget {
-  const _MobileAboutPage({required this.package});
+final class _MobileAboutPage extends StatefulWidget {
+  const _MobileAboutPage({required this.package, this.gate});
+  final TaskConversationGate? gate;
+  @override
+  State<_MobileAboutPage> createState() => _AboutState();
   final Future<PackageInfo> package;
+}
+
+class _AboutState extends State<_MobileAboutPage> {
+  final Stopwatch timer = Stopwatch();
+  int taps = 0;
+  void tap() {
+    final gate = widget.gate;
+    if (!developerConfigBuild || gate == null || gate.closed || gate.unlocked) {
+      return;
+    }
+    if (timer.elapsedMilliseconds > 900) taps = 0;
+    timer
+      ..reset()
+      ..start();
+    if (++taps == 5) setState(() => gate.unlocked = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
@@ -934,17 +961,23 @@ final class _MobileAboutPage extends StatelessWidget {
     return MobileSettingsPage(
       title: s.mobileAboutOpenmuse86b0c36e(),
       children: [
-        const Text(
-          'OpenMuse',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -.6,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: GestureDetector(
+            onTap: developerConfigBuild && widget.gate != null ? tap : null,
+            child: const Text(
+              'OpenMuse',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -.6,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 6),
         FutureBuilder<PackageInfo>(
-          future: package,
+          future: widget.package,
           builder: (_, result) => Text(
             '${s.mobileVersion()} ${_version(result.data)}',
             style: TextStyle(
@@ -1000,6 +1033,18 @@ final class _MobileAboutPage extends StatelessWidget {
                       config.linkUri(LinkId.accountDeletion, locale: locale),
                     ),
             ),
+            if (developerConfigBuild &&
+                widget.gate?.unlocked == true &&
+                widget.gate?.closed == false)
+              SettingsRow(
+                icon: Icons.developer_mode_outlined,
+                title: developerLabel(context),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DeveloperConfigPage(widget.gate!),
+                  ),
+                ),
+              ),
           ],
         ),
       ],

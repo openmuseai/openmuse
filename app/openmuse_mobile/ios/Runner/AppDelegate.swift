@@ -22,6 +22,28 @@ import UniformTypeIdentifiers
     guard flutterEngine.run() else { return false }
     GeneratedPluginRegistrant.register(with: flutterEngine)
     turnMedia.register(flutterEngine)
+    FlutterMethodChannel(name: "io.openmuse/config_export", binaryMessenger: flutterEngine.binaryMessenger)
+      .setMethodCallHandler { [weak self] call, result in
+        guard call.method == "share", let text = call.arguments as? String,
+          text.utf8.count <= 16384, let presenter = self?.flutterEngine.viewController,
+          presenter.presentedViewController == nil else {
+            result(FlutterError(code: "UNAVAILABLE", message: nil, details: nil))
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("decision.json")
+        do {
+          try text.write(to: file, atomically: true, encoding: .utf8)
+          let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+          share.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file) }
+          share.popoverPresentationController?.sourceView = presenter.view
+          share.popoverPresentationController?.sourceRect = CGRect(x: presenter.view.bounds.midX,
+            y: presenter.view.bounds.midY, width: 1, height: 1)
+          presenter.present(share, animated: true)
+          result(nil)
+        } catch {
+          result(FlutterError(code: "SHARE_FAILED", message: nil, details: nil))
+        }
+      }
     DeviceKeyStoreBridge.register(messenger: flutterEngine.binaryMessenger)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

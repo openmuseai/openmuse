@@ -15,6 +15,7 @@ import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'dart:async';
+import '../task_conversation_gate.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -88,6 +89,7 @@ final class WorkBuddyShell extends StatefulWidget {
     super.key,
     required this.controller,
     this.authentication,
+    this.configGate,
     this.pairedDesktop,
     this.catalog,
     this.remoteAgentEndpoint,
@@ -110,6 +112,7 @@ final class WorkBuddyShell extends StatefulWidget {
     this.onOpenSpreadsheet,
   });
 
+  final TaskConversationGate? configGate;
   final WorkBuddyController controller;
   final OpenMuseAuthenticationController? authentication;
   final PairedDesktopMobileController? pairedDesktop;
@@ -2847,6 +2850,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                 unawaited(_openMobileMarket(initialMine: true)),
                           ),
                     minePage: MobileMyPage(
+                      configGate: widget.configGate,
                       creditRow: widget.remoteAgentEndpoint == null
                           ? null
                           : ListenableBuilder(

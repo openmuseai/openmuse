@@ -1601,6 +1601,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       }
     },
     child: WorkBuddyShell(
+      configGate: developerConfigBuild ? _gate : null,
       key: ValueKey(
         'workbuddy.${_buddy.tasksEnabled}.${_accountSubject ?? 'signed-out'}',
       ),
