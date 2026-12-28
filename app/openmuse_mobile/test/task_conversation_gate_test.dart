@@ -10,6 +10,28 @@ import 'package:openmuse_mobile/task_conversation_gate.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 
 void main() {
+  test(
+    'offline defaults are scoped, without grants for audience-only rules',
+    () {
+      final cn = localDelivery('cn-production')!;
+      final us = localDelivery('us-production')!;
+      expect(cn['sequence'], 12);
+      expect(us['sequence'], 3);
+      expect(cn['value'], false);
+      expect(us['value'], true);
+      expect((cn['configurations'] as List).single['configId'], 10402);
+      expect((us['configurations'] as List).single['configId'], 10401);
+      expect(localDelivery(null), isNull);
+      for (final s in ['cn-test', 'us-gray', 'us-test', 'cn-gray']) {
+        if (developerConfigBuild) {
+          expect(localDelivery(s)!['configurations'], isEmpty);
+          expect(localDelivery(s)!['value'], false);
+        } else {
+          expect(localDelivery(s), isNull);
+        }
+      }
+    },
+  );
   test('China requires a valid decision and US keeps existing behavior', () {
     expect(taskAvailable(null, global: true, targeted: true), isFalse);
     expect(taskAvailable('cn-production', global: true), isFalse);

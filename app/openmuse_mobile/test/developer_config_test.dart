@@ -190,10 +190,11 @@ void main() {
       expect(find.text('Overseas'), findsOneWidget);
       expect(find.text('Production'), findsOneWidget);
       expect(find.text('Config version'), findsOneWidget);
-      expect(find.text('—'), findsOneWidget);
-      expect(find.text('[]'), findsOneWidget);
+      expect(find.text('v3'), findsOneWidget);
+      expect(find.text('Bundled'), findsOneWidget);
+      expect(find.textContaining('10401'), findsOneWidget);
       expect(find.textContaining('moduleId'), findsNothing);
-      await tester.enterText(find.byType(TextField), '[]');
+      await tester.enterText(find.byType(TextField), '10401');
       await tap('Find');
       expect(find.text('1/1'), findsOneWidget);
       await tap('IDs');

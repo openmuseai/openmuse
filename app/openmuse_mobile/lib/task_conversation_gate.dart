@@ -9,6 +9,8 @@ import 'package:openmuse_i18n/openmuse_i18n.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'bundled_deliveries.dart';
+
 const developerConfigBuild = bool.fromEnvironment('OPENMUSE_INTERNAL_CONFIG');
 const _validationKeys = {
   'cn': (
@@ -110,9 +112,36 @@ String distributionName(String channel, bool ios) {
   };
 }
 
+// A catalog is not a set of matches. Never guess audience membership offline.
+Map<String, Object?>? localDelivery(String? scope) {
+  final snapshot = bundledDeliveries[scope];
+  if (snapshot == null) return null;
+  final items = (snapshot['catalog'] as List)
+      .where((item) => item['configId'] == snapshot['fallback'])
+      .toList();
+  final value = items.isEmpty
+      ? false
+      : items.single['config']['settings']['features'][taskConversationKey] ==
+            true;
+  return {
+    'scope': scope,
+    'sequence': snapshot['sequence'],
+    'source': 'local',
+    'configId': snapshot['fallback'],
+    'moduleId': taskConversationKey,
+    'configurations': items,
+    'value': value,
+  };
+}
+
 /// One instance per authenticated identity. Never cache decisions across users.
 final class TaskConversationGate extends ChangeNotifier {
-  TaskConversationGate(this.runtime, this.subject, this.token, this.onChanged);
+  TaskConversationGate(this.runtime, this.subject, this.token, this.onChanged) {
+    if (subject != null) {
+      _diagnostic = localDelivery(baseScope);
+      _decision = _diagnostic?['value'] as bool?;
+    }
+  }
   final OpenMuseClientRuntime runtime;
   final String? subject;
   final Future<String?> Function() token;
@@ -219,7 +248,7 @@ final class TaskConversationGate extends ChangeNotifier {
             })
             ..body = jsonEncode({
               'key': taskConversationKey,
-              if (developerConfigBuild) 'aggregate': true,
+              'aggregate': true,
               'nonce': nonce,
               'channel': distributionName(
                 const String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL'),
@@ -234,8 +263,7 @@ final class TaskConversationGate extends ChangeNotifier {
       final bytes = await response.stream
           .timeout(const Duration(seconds: 6))
           .fold<List<int>>([], (out, part) {
-            if (out.length + part.length >
-                (developerConfigBuild ? 1024 * 1024 : 32768)) {
+            if (out.length + part.length > 1024 * 1024) {
               throw const FormatException('Decision too large');
             }
             return out..addAll(part);
@@ -259,41 +287,47 @@ final class TaskConversationGate extends ChangeNotifier {
         now: now,
       );
       if (_disposed) return false;
-      if (developerConfigBuild) {
-        final data = next.data;
-        final config = data['configuration'];
-        _diagnostic = {
-          'projectId': bundle.snapshot.json['productId'],
-          'moduleId': taskConversationKey,
-          'scope': target,
-          'sequence': data['sequence'],
-          'reason': data['reason'],
-          'configId': config?['configId'],
-          'value': next.enabled,
-          'expires': DateTime.fromMillisecondsSinceEpoch(
-            data['expires'] * 1000,
-            isUtc: true,
-          ).toIso8601String(),
-          'os': Platform.isIOS ? 'iOS' : 'Android',
-          'version': pkg.version,
-          'channel': distributionName(
-            const String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL'),
-            Platform.isIOS,
-          ),
-          'configurations': data['configurations'] ?? const [],
-        };
+      // Replace the entire snapshot, including an empty match list.
+      final data = next.data;
+      final seq = data['sequence'];
+      final previous = _diagnostic;
+      if (seq is! int ||
+          seq < 1 ||
+          (previous?['scope'] == target &&
+              seq < (previous!['sequence'] as int))) {
+        return false;
       }
+      final config = data['configuration'];
+      _diagnostic = {
+        'source': 'online',
+        'projectId': bundle.snapshot.json['productId'],
+        'moduleId': taskConversationKey,
+        'scope': target,
+        'sequence': data['sequence'],
+        'reason': data['reason'],
+        'configId': config?['configId'],
+        'value': next.enabled,
+        'expires': DateTime.fromMillisecondsSinceEpoch(
+          data['expires'] * 1000,
+          isUtc: true,
+        ).toIso8601String(),
+        'os': Platform.isIOS ? 'iOS' : 'Android',
+        'version': pkg.version,
+        'channel': distributionName(
+          const String.fromEnvironment('OPENMUSE_DISTRIBUTION_CHANNEL'),
+          Platform.isIOS,
+        ),
+        'configurations': data['configurations'] ?? const [],
+      };
       _selected = target;
       _decision = next.enabled;
       _expiry?.cancel();
-      if (next.enabled == true || developerConfigBuild) {
-        _expiry = Timer(next.ttl, () {
-          if (next.enabled == true) _decision = false;
-          _diagnostic = null;
-          _sync();
-          if (developerConfigBuild && !_disposed) notifyListeners();
-        });
-      }
+      _expiry = Timer(next.ttl, () {
+        if (next.enabled == true) _decision = false;
+        _diagnostic = null;
+        _sync();
+        if (developerConfigBuild && !_disposed) notifyListeners();
+      });
       success = true;
       _sync();
       return true;

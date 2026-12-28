@@ -265,15 +265,27 @@ class _DeliveryInfo extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          field(t('服务地区', 'Service region'), region),
-          field(t('配置环境', 'Config env.'), _stage(context, gate.stage)),
-          field(
-            t('配置版本', 'Config version'),
-            deliveryVersion(gate.diagnostic, gate.scope),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              field(t('服务地区', 'Service region'), region),
+              field(t('配置环境', 'Config env.'), _stage(context, gate.stage)),
+              field(
+                t('配置版本', 'Config version'),
+                deliveryVersion(gate.diagnostic, gate.scope),
+              ),
+            ],
           ),
+          if (gate.diagnostic != null)
+            Text(
+              gate.diagnostic!['source'] == 'local'
+                  ? t('本地预置', 'Bundled')
+                  : t('在线下发', 'Online'),
+              style: theme.textTheme.labelSmall,
+            ),
         ],
       ),
     );
