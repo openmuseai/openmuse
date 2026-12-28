@@ -23,6 +23,39 @@ import 'package:openmuse_mobile_plugin_runtime/openmuse_mobile_plugin_runtime.da
 import 'package:openmuse_workspace_paired/openmuse_workspace_paired.dart';
 
 void main() {
+  testWidgets(
+    'runtime deny hides Tasks and blocks restored entry and new sends',
+    (tester) async {
+      final c = WorkBuddyController()..setTasksEnabled(false);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        c.dispose();
+      });
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(controller: c),
+        ),
+      );
+      await tester.pumpAndSettle();
+      c.startNewTask();
+      c.openTaskById('old');
+      await c.selectTab(WbTab.tasks);
+      await tester.pumpAndSettle();
+      expect(c.tab, WbTab.home);
+      expect(c.openTaskId, isNull);
+      expect(() => c.send('blocked'), throwsStateError);
+      expect(find.byKey(const ValueKey('wb-send')), findsNothing);
+      c.setTasksEnabled(true);
+      await c.selectTab(WbTab.tasks);
+      await tester.pumpAndSettle();
+      expect(c.tab, WbTab.tasks);
+      c.setTasksEnabled(false);
+      await tester.pumpAndSettle();
+      expect(c.tab, WbTab.home);
+      expect(find.byKey(const ValueKey('wb-send')), findsNothing);
+    },
+  );
   test(
     'rejected text stays in the same account, service, workspace and task',
     () async {

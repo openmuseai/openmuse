@@ -1735,7 +1735,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (!controller.tasksEnabled || _submitting) return;
     _submitting = true;
     try {
       await _submitOnce();
@@ -1749,26 +1749,31 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     RemoteAgentController cloud,
     String text, [
     TurnBatch? inputs,
-  ]) => cloud.send(
-    text,
-    inputs: inputs,
-    approve: (recipient) async =>
-        mounted &&
-        identical(_cloudAgent, cloud) &&
-        await approveRemoteAgentSend(
-          context,
-          recipient,
-          budgetMicropoints: cloud.budgetMicropoints,
-          tokenPricing: cloud.tokenPricing,
-          noticeUrl: cloud.modelNotice,
-          requestSharing: (price) => _aiSharing.request(
-            context,
-            recipient,
-            price: price,
-            buttonKey: 'remote-agent-consent',
-          ),
-        ),
-  );
+  ]) => !mounted || !controller.tasksEnabled
+      ? Future.value(false)
+      : cloud.send(
+          text,
+          inputs: inputs,
+          approve: (recipient) async =>
+              mounted &&
+              controller.tasksEnabled &&
+              identical(_cloudAgent, cloud) &&
+              await approveRemoteAgentSend(
+                context,
+                recipient,
+                budgetMicropoints: cloud.budgetMicropoints,
+                tokenPricing: cloud.tokenPricing,
+                noticeUrl: cloud.modelNotice,
+                requestSharing: (price) => _aiSharing.request(
+                  context,
+                  recipient,
+                  price: price,
+                  buttonKey: 'remote-agent-consent',
+                ),
+              ) &&
+              mounted &&
+              controller.tasksEnabled,
+        );
 
   void _editCloudMessage(String text) {
     final next = _composer.text;
@@ -1800,6 +1805,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         workspace = controller.selectedWorkspaceId;
     bool here() =>
         mounted &&
+        controller.tasksEnabled &&
         controller.tab == WbTab.tasks &&
         controller.selectedDeviceId == device &&
         controller.selectedWorkspaceId == workspace &&
@@ -1920,7 +1926,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (connection != null) {
       final targetDeviceRef = connection.deviceRef;
       final prompt = text;
-      if (!draft.isEmpty && !here()) return;
+      if (!here()) return;
       final task = controller.openTask;
       if (task != null && task.id.startsWith('dsh.session.')) {
         if (!_sessionHandle.ready) {
@@ -1942,6 +1948,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           );
           _focus.unfocus();
           try {
+            if (!here()) return;
             await _sessionHandle.send(prompt, inputs: batch);
             if (here() && _composer.text.trim() == raw) _composer.clear();
             draft.finish(sent: true, history: _sent);
@@ -1956,6 +1963,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         _composer.clear();
         _focus.unfocus();
         try {
+          if (!here()) return;
           await _sessionHandle.send(prompt);
         } on DshSendDeclined {
           if (mounted && _composer.text.isEmpty) _composer.text = text;
@@ -1994,7 +2002,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         );
         return;
       }
-      if (!draft.isEmpty && !here()) return;
+      if (!here()) return;
       final sourceScope = _currentDraftScope;
       if (draft.isEmpty) {
         setState(() => _creatingPrompt = text);
@@ -2016,6 +2024,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       final client = transport.client;
       try {
         await client.initialize();
+        if (!mounted || !controller.tasksEnabled) return;
         final created = await client.createSession(
           workspaceId: workspaceId.substring('dsh.workspace.'.length),
         );
@@ -2777,23 +2786,25 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                             ...contributor
                                                 .buildWorkspaceActions(context),
                                 ],
-                                onAddToConversation: (record) async {
-                                  try {
-                                    final draft = _inputs;
-                                    draft.add([
-                                      await DraftInput.resource(
-                                        widget.resources!.controller,
-                                        record,
-                                      ),
-                                    ]);
-                                    if (!context.mounted) return;
-                                    controller.selectTab(WbTab.tasks);
-                                  } on Object catch (error) {
-                                    if (context.mounted) {
-                                      showResourceError(context, error);
-                                    }
-                                  }
-                                },
+                                onAddToConversation: !controller.tasksEnabled
+                                    ? null
+                                    : (record) async {
+                                        try {
+                                          final draft = _inputs;
+                                          draft.add([
+                                            await DraftInput.resource(
+                                              widget.resources!.controller,
+                                              record,
+                                            ),
+                                          ]);
+                                          if (!context.mounted) return;
+                                          controller.selectTab(WbTab.tasks);
+                                        } on Object catch (error) {
+                                          if (context.mounted) {
+                                            showResourceError(context, error);
+                                          }
+                                        }
+                                      },
                               ),
                       ),
                     ),
@@ -2927,7 +2938,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                     onAttachment: _showAttachmentActions,
                   ),
                 ),
-                if (_drawer.value > 0)
+                if (controller.tasksEnabled && _drawer.value > 0)
                   Positioned(
                     left: 0,
                     top: 0,
@@ -2943,7 +2954,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                       onOpenSession: _openDesktopSession,
                     ),
                   ),
-                if (_drawer.value > 0.95)
+                if (controller.tasksEnabled && _drawer.value > 0.95)
                   Positioned(
                     left: drawerWidth,
                     right: 0,
@@ -2969,6 +2980,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Widget? _nativeConversation() {
+    if (!controller.tasksEnabled) return null;
     if (controller.selectedDeviceId == kCloudDeviceId && _cloudAgent != null) {
       return TaskFilePreview(
         resources: widget.resources,
@@ -3188,7 +3200,8 @@ final class _MainColumn extends StatelessWidget {
           : null;
       final cloudSelected =
           cloudAgent != null && controller.selectedDeviceId == kCloudDeviceId;
-      final showComposer = controller.tab == WbTab.tasks;
+      final showComposer =
+          controller.tasksEnabled && controller.tab == WbTab.tasks;
       final light = Theme.of(context).brightness == Brightness.light;
       final snapshot = sessionHandle.snapshot;
       final conversation = conversationBuilder();
@@ -3738,10 +3751,13 @@ final class _TabBody extends StatelessWidget {
   Widget _ordinaryTab(BuildContext context) {
     final pages = <Widget>[
       homePage,
-      controller.openTask != null &&
-              !controller.openTask!.id.startsWith('dsh.session.')
-          ? _Conversation(task: controller.openTask!)
-          : _HomeEmpty(onIdea: onIdea),
+      if (!controller.tasksEnabled)
+        const SizedBox.shrink()
+      else
+        controller.openTask != null &&
+                !controller.openTask!.id.startsWith('dsh.session.')
+            ? _Conversation(task: controller.openTask!)
+            : _HomeEmpty(onIdea: onIdea),
       // Keep the IndexedStack positions stable without mounting the hidden page.
       if (!controller.appsTabEnabled)
         const SizedBox.shrink()
@@ -4247,7 +4263,12 @@ final class _TabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (WbTab.home, WbGlyph.home, stringsOf(context).resourcecenterHome()),
-      (WbTab.tasks, WbGlyph.bubble, (stringsOf(context).mobileTasks49bc7474())),
+      if (controller.tasksEnabled)
+        (
+          WbTab.tasks,
+          WbGlyph.bubble,
+          (stringsOf(context).mobileTasks49bc7474()),
+        ),
       if (controller.appsTabEnabled)
         (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
       (

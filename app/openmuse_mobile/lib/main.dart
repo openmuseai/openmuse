@@ -51,6 +51,7 @@ import 'docx_editor_screen.dart';
 import 'mobile_plugins/scheduled_tasks_plugin.dart';
 import 'mobile_plugins/workspace_files_plugin.dart';
 import 'mobile_sign_in_policy.dart';
+import 'task_conversation_gate.dart';
 import 'workbuddy/workbuddy_controller.dart';
 import 'workbuddy/workbuddy_shell.dart';
 import 'workbuddy/workbuddy_theme.dart';
@@ -1076,6 +1077,7 @@ final class OpenMuseMobileApplicationState
           child: _MobileEntry(
             plugin: widget.authenticationPlugin,
             child: _WorkBuddyHost(
+              runtime: widget.runtime,
               welcomeRegion:
                   (widget.runtime?.client.current.json['scope']
                           as Map?)?['dataRegion']
@@ -1177,6 +1179,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   const _WorkBuddyHost({
     required this.plugins,
     this.welcomeRegion = 'us',
+    this.runtime,
     this.canOpenResource,
     this.openResource,
     required this.themeMode,
@@ -1198,6 +1201,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   final VoidCallback? networkGuard;
   final OpenMusePluginRegistry plugins;
   final String welcomeRegion;
+  final OpenMuseClientRuntime? runtime;
   final Future<bool> Function(ResourceRecord)? canOpenResource;
   final Future<bool> Function(
     ResourceRecord,
@@ -1224,6 +1228,26 @@ final class _WorkBuddyHost extends StatefulWidget {
 final class _WorkBuddyHostState extends State<_WorkBuddyHost>
     with WidgetsBindingObserver {
   WorkBuddyController _buddy = WorkBuddyController();
+  TaskConversationGate? _gate;
+  void _attachGate() {
+    _gate?.dispose();
+    final runtime = widget.runtime;
+    if (runtime == null) {
+      if (kReleaseMode) _buddy.setTasksEnabled(false);
+      return;
+    }
+    final subject = _accountSubject;
+    _gate = TaskConversationGate(
+      runtime,
+      subject == localAnonymousUserId ? null : subject,
+      () => widget.authentication.accessToken(),
+      (enabled) {
+        if (!mounted || _buddy.tasksEnabled == enabled) return;
+        setState(() => _buddy.setTasksEnabled(enabled));
+      },
+    )..start();
+  }
+
   String? _accountSubject;
   final AcceptanceDesktop? _acceptance = debugAcceptanceDesktop();
   late OpenMuseHostComposition _composition;
@@ -1413,6 +1437,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   void initState() {
     super.initState();
     _accountSubject = widget.authentication.snapshot.identity?.subject;
+    _attachGate();
     widget.pairedDesktop.addListener(_resourcePairChanged);
     unawaited(_openResources());
     WidgetsBinding.instance.addObserver(this);
@@ -1435,6 +1460,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       oldWidget.authentication.removeListener(_onAuth);
       widget.authentication.addListener(_onAuth);
     }
+    if (oldWidget.runtime != widget.runtime ||
+        oldWidget.authentication != widget.authentication) {
+      _attachGate();
+    }
     if (oldWidget.mobileMarketPlugin?.store !=
         widget.mobileMarketPlugin?.store) {
       oldWidget.mobileMarketPlugin?.store.removeListener(_onMarketStoreChanged);
@@ -1454,6 +1483,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       final previous = _buddy;
       _buddy = WorkBuddyController(strings: stringsOf(context));
       _accountSubject = subject;
+      _attachGate();
       unawaited(_openResources());
       widget.pairedDesktop.disconnect();
       WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
@@ -1529,6 +1559,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
         await resources?.close();
       }),
     );
+    _gate?.dispose();
     _buddy.dispose();
     _acceptance?.controller.dispose();
     super.dispose();
@@ -1537,6 +1568,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(_gate?.refresh());
       unawaited(widget.pairedDesktop.directory?.reconcile());
       _resourcePairChanged();
     } else if (state == AppLifecycleState.paused ||
@@ -1569,7 +1601,9 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       }
     },
     child: WorkBuddyShell(
-      key: ValueKey('workbuddy.${_accountSubject ?? 'signed-out'}'),
+      key: ValueKey(
+        'workbuddy.${_buddy.tasksEnabled}.${_accountSubject ?? 'signed-out'}',
+      ),
       controller: _buddy,
       pluginRegistry: widget.plugins,
       resources: _resources,
@@ -1581,7 +1615,8 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       pairedDesktop: widget.pairedDesktop,
       deviceSelectionStore: const FlutterSecureValueStore(),
       catalog: _composition.workspaceCatalog,
-      remoteAgentEndpoint: _mobileCloudEnabled && _accountSubject != null
+      remoteAgentEndpoint:
+          _buddy.tasksEnabled && _mobileCloudEnabled && _accountSubject != null
           ? RemoteAgentEndpoint(
               widget.cloudService.baseUri,
               widget.authentication.accessToken,

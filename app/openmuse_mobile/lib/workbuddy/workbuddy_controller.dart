@@ -82,6 +82,19 @@ final class WorkBuddyController extends ChangeNotifier {
       kIsWeb ||
       (defaultTargetPlatform != TargetPlatform.iOS &&
           defaultTargetPlatform != TargetPlatform.android);
+  bool _tasksEnabled = true;
+  bool get tasksEnabled => _tasksEnabled;
+  void setTasksEnabled(bool enabled) {
+    if (enabled == _tasksEnabled) return;
+    _tasksEnabled = enabled;
+    if (!enabled) {
+      drawerOpen = false;
+      if (tab == WbTab.tasks) tab = WbTab.home;
+      openTaskId = null;
+    }
+    notifyListeners();
+  }
+
   WbTab tab = WbTab.tasks;
   AppsSection appsSection = AppsSection.overview;
   int appsReselection = 0;
@@ -170,7 +183,7 @@ final class WorkBuddyController extends ChangeNotifier {
       appsSection = AppsSection.overview;
       appsReselection++;
     }
-    tab = value;
+    tab = value == WbTab.tasks && !tasksEnabled ? WbTab.home : value;
     drawerOpen = false;
     // Switching destinations must not discard an existing Tasks conversation.
     notifyListeners();
@@ -270,6 +283,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   void startNewTask() {
+    if (!tasksEnabled) return;
     _lastTaskByWorkspace.remove(selectedWorkspaceId);
     openTaskId = null;
     tab = WbTab.tasks;
@@ -278,6 +292,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   void openTaskById(String id) {
+    if (!tasksEnabled) return;
     openTaskId = id;
     tab = WbTab.tasks;
     drawerOpen = false;
@@ -292,6 +307,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   WbTask send(String raw) {
+    if (!tasksEnabled) throw StateError('Task conversation disabled');
     final text = raw.trim();
     final id = 'task.local.${++_serial}';
     final title = text.length > 18 ? '${text.substring(0, 18)}…' : text;
@@ -317,6 +333,7 @@ final class WorkBuddyController extends ChangeNotifier {
   }
 
   void continueTask(String raw) {
+    if (!tasksEnabled) return;
     final text = raw.trim();
     final current = openTask;
     if (current == null) {
@@ -353,6 +370,7 @@ final class WorkBuddyController extends ChangeNotifier {
 
   /// Upsert only a session ID already acknowledged by Desktop session.create.
   void acceptCreatedPairedSession(WbTask session) {
+    if (!tasksEnabled) return;
     if (!session.id.startsWith('dsh.session.') ||
         !_workspaces.any(
           (workspace) =>
