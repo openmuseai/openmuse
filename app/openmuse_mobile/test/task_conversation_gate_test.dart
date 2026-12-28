@@ -10,26 +10,32 @@ import 'package:openmuse_mobile/task_conversation_gate.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 
 void main() {
-  test(
-    'locked China production cannot be enabled and US keeps previous behavior',
-    () {
-      for (final scope in ['cn-production', null]) {
-        expect(taskAvailable(scope, global: true, targeted: true), isFalse);
-      }
-      expect(taskAvailable('cn-test'), isFalse);
-      expect(taskAvailable('cn-gray', targeted: true), isTrue);
-      expect(taskAvailable('us-production'), isTrue);
-      expect(taskAvailable('us-production', targeted: false), isFalse);
-      expect(
-        taskAvailable('us-production', global: false, targeted: true),
-        isFalse,
-      );
-      expect(distributionName('android-cn', false), '国内通用');
-      expect(distributionName('android-play', false), 'Google Play');
-      expect(distributionName('huawei', false), '华为应用市场');
-      expect(distributionName('', true), 'App Store');
-    },
-  );
+  test('China requires a valid decision and US keeps existing behavior', () {
+    expect(taskAvailable(null, global: true, targeted: true), isFalse);
+    expect(taskAvailable('cn-production', global: true), isFalse);
+    expect(taskAvailable('cn-production', targeted: true), isTrue);
+    expect(taskAvailable('cn-production', targeted: false), isFalse);
+    expect(
+      taskAvailable('cn-production', global: false, targeted: true),
+      isFalse,
+    );
+    expect(
+      taskDecisionKeys['cn-production']!.$2,
+      isNot(taskDecisionKeys['us-production']!.$2),
+    );
+    expect(taskAvailable('cn-test'), isFalse);
+    expect(taskAvailable('cn-gray', targeted: true), isTrue);
+    expect(taskAvailable('us-production'), isTrue);
+    expect(taskAvailable('us-production', targeted: false), isFalse);
+    expect(
+      taskAvailable('us-production', global: false, targeted: true),
+      isFalse,
+    );
+    expect(distributionName('android-cn', false), '国内通用');
+    expect(distributionName('android-play', false), 'Google Play');
+    expect(distributionName('huawei', false), '华为应用市场');
+    expect(distributionName('', true), 'App Store');
+  });
   test('1.0.4 regional bundles select the correct policy', () {
     for (final name in ['china', 'ios-app-store', 'overseas']) {
       final release = jsonDecode(

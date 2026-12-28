@@ -10,6 +10,19 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 const taskConversationKey = 'tasks.conversation.enabled';
 
+// Online keys authorize short-lived task decisions only, never deployment
+// bundles, authentication endpoints or language packs.
+const taskDecisionKeys = {
+  'cn-production': (
+    'om-cn-task-20261228',
+    'f8wttPZdcO5miZ67MyAYrf3cw0B6Tk6Y1gtbG-IR8G0',
+  ),
+  'us-production': (
+    'om-us-task-20261228',
+    'fa6EwWzndlwHSNZPcp_7QDDZ0mSTg_9Dlk5sxz64CCQ',
+  ),
+};
+
 String? taskScope(RuntimeConfig config) {
   final region = (config.json['scope'] as Map)['dataRegion'];
   if (region != 'cn' && region != 'us') return null;
@@ -25,9 +38,11 @@ String? taskScope(RuntimeConfig config) {
 // A missing key in the generic feature registry normally means enabled.
 // Never inherit that default for an unknown or restricted distribution.
 bool taskAvailable(String? scope, {bool? global, bool? targeted}) {
-  if (scope == null || scope == 'cn-production' || global == false) {
+  if (scope == null || global == false) {
     return false;
   }
+  // Domestic production waits for an authenticated, signed decision.
+  if (scope == 'cn-production') return targeted == true;
   return targeted ?? global ?? scope.startsWith('us-');
 }
 
@@ -105,7 +120,7 @@ final class TaskConversationGate {
   void start() {
     runtime.addListener(_sync);
     _sync();
-    if (scope == null || scope == 'cn-production' || subject == null) return;
+    if (scope == null || subject == null) return;
     unawaited(refresh());
     _poll = Timer.periodic(
       const Duration(minutes: 2),
@@ -120,11 +135,7 @@ final class TaskConversationGate {
   Future<void> refresh() async {
     final id = subject;
     final target = scope;
-    if (_running ||
-        _disposed ||
-        id == null ||
-        target == null ||
-        target == 'cn-production') {
+    if (_running || _disposed || id == null || target == null) {
       return;
     }
     final bundle = runtime.client.bundle;
@@ -178,9 +189,13 @@ final class TaskConversationGate {
           });
       if (_disposed || response.statusCode != 200) return;
       final now = runtime.client.effectiveTime;
+      final pin = taskDecisionKeys[target];
+      final trusted = pin == null
+          ? bundle.publicKeys
+          : {pin.$1: decodeConfigBase64(pin.$2)};
       final next = await readTaskDecision(
         jws: utf8.decode(bytes),
-        verifier: SignedConfigVerifier(publicKeys: bundle.publicKeys),
+        verifier: SignedConfigVerifier(publicKeys: trusted),
         subject: id,
         nonce: nonce,
         scope: target,
