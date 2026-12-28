@@ -1155,13 +1155,15 @@ final class MobileEditorPolicy extends StatelessWidget {
   });
   final bool enabled;
   final Widget child;
+  // MCP feature keys use the installed plugin ID as a dotted namespace.
+  static final _slidesPolicy = Set<String>.unmodifiable(<String>{
+    "${bundledSlidesEntry.name.replaceAll('/', '.')}.agent.enabled",
+  });
   @override
   Widget build(BuildContext context) => SmartDocumentAgentScope(
     enabled: enabled,
     child: McpDisabledFeatures(
-      keys: enabled
-          ? const {}
-          : const {'io.openmuse.genoffice-pptx.agent.enabled'},
+      keys: enabled ? const {} : _slidesPolicy,
       child: child,
     ),
   );
