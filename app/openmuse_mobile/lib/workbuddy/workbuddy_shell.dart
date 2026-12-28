@@ -383,11 +383,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     controller.addListener(_syncDrawer);
     controller.addListener(_syncPluginContexts);
     widget.authentication?.addListener(_syncAccount);
-    final initial = widget.authentication?.snapshot;
-    _initialAuthResolved =
-        initial == null ||
-        initial.phase == OpenMuseAuthenticationPhase.signedOut ||
-        initial.isAuthenticated;
+    // Let _syncAccount consume the first resolved snapshot. A shell rebuilt
+    // by a task-policy change is restoring a session, even if already signed in.
     widget.pairedDesktop?.addListener(_syncDevices);
     widget.pairedDesktop?.addListener(_syncPluginContexts);
     _syncAccount();
@@ -839,7 +836,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   void _offerDesktopBind() {
-    if (widget.remoteAgentEndpoint != null ||
+    if (!controller.tasksEnabled ||
+        widget.remoteAgentEndpoint != null ||
         _desktopBindOffered ||
         !mounted ||
         widget.pairedDesktop?.directory == null) {
@@ -853,6 +851,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       if (!mounted ||
           widget.remoteAgentEndpoint != null ||
           _desktopBindOffered ||
+          !controller.tasksEnabled ||
           !controller.signedIn) {
         return;
       }
@@ -861,9 +860,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         return;
       }
       final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent && _desktopBindAttempts < 20) {
-        _desktopBindAttempts += 1;
-        _offerDesktopBind();
+      if (route != null && !route.isCurrent) {
+        // Allow a sign-in transition to finish, never present above another page.
+        if (_desktopBindAttempts < 20) {
+          _desktopBindAttempts += 1;
+          _offerDesktopBind();
+        }
         return;
       }
       _desktopBindOffered = true;

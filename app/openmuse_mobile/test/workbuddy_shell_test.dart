@@ -666,6 +666,88 @@ void main() {
     expect(find.text('private account A draft'), findsNothing);
   });
 
+  for (final scenario in ['restore', 'clear', 'interactive', 'covered']) {
+    testWidgets('Desktop offer respects auth and task state: $scenario', (
+      tester,
+    ) async {
+      final auth = _SignedOutAuth();
+      final c = WorkBuddyController();
+      final directory = AccountDeviceDirectoryController(
+        authentication: auth,
+        client: AccountDeviceDirectoryClient(
+          cloudOrigin: Uri.https('example.invalid'),
+          accessToken: () async => null,
+        ),
+        registration: () => throw StateError('No registrations in this test'),
+      );
+      final paired = PairedDesktopMobileController.discovered(
+        directory: directory,
+        accessToken: () async => null,
+        requesterDeviceRef: 'test',
+        allowInsecureLoopback: false,
+        allowInsecurePrivateNetworkForTesting: false,
+      );
+      final enabled = ValueNotifier(true);
+      final nav = GlobalKey<NavigatorState>();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        enabled.dispose();
+        paired.dispose();
+        directory.dispose();
+        c.dispose();
+        auth.dispose();
+      });
+      if (scenario == 'restore' || scenario == 'clear') auth.authenticate();
+      await tester.pumpWidget(
+        localizedTestApp(
+          navigatorKey: nav,
+          theme: workBuddyTheme(),
+          home: ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, active, child) => WorkBuddyShell(
+              key: ValueKey(active),
+              controller: c,
+              authentication: auth,
+              pairedDesktop: active && scenario == 'clear' ? null : paired,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (scenario == 'clear' || scenario == 'covered') {
+        unawaited(
+          nav.currentState!.push<void>(
+            MaterialPageRoute(
+              builder: (_) => const Scaffold(body: Text('Online parameters')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      if (scenario == 'clear') {
+        c.setTasksEnabled(false);
+        enabled.value = false;
+      }
+      if (scenario == 'interactive' || scenario == 'covered') {
+        auth.authenticate();
+      }
+      // Keep the overlying route active across keyboard and scroll frames.
+      for (int i = 0; i < 30; i++) {
+        tester.binding.scheduleFrame();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(BottomSheet),
+        scenario == 'interactive' ? findsOneWidget : findsNothing,
+      );
+      if (scenario == 'clear' || scenario == 'covered') {
+        expect(find.text('Online parameters'), findsOneWidget);
+        expect(nav.currentState!.canPop(), isTrue);
+      }
+    });
+  }
+
   testWidgets('restored account does not reopen Desktop binding', (
     tester,
   ) async {
