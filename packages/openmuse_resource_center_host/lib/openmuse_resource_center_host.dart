@@ -344,7 +344,7 @@ final class NativeResourceCenter {
     final edition = china
         ? '1.0.4-cn-smart-document'
         : '1.0.4-en-smart-document';
-    final revision = china ? 'documents-2' : 'reader';
+    final revision = china ? 'documents-3' : 'reader';
     final marker = File('${root.path}/welcome-guide-$edition-$revision.json');
     final seeded =
         (china &&
@@ -364,6 +364,8 @@ final class NativeResourceCenter {
         '327bf9df6dbb8d6c90559ea728e78a22ee20d3786b7ab6ee0b38e8da703f2c07',
       },
       'cn': {
+        // A distinct bundled objectId isolates the old editor's local checkpoint.
+        '7f2df1fd35fe9eabb5d33c5f0abba13933eba4bdfd3a02db5716d6ffaea1239a',
         '582ac4a13f20c6661bd65cc38a8eb159f3385a2346bff06803771ab083345ee4',
         '3cd640daeb070b495619371cab060c3d1df03e05d61271fa587bcb6399e9f32d',
         'd0da7a1834dfaca482b445bafd4a9323a3d10152465b9e5c405e363f753f87fa',
