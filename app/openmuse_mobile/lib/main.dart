@@ -5,6 +5,8 @@ import 'host/cloud_document_access.dart';
 import 'legacy_plugin_notice.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_mcp_app_runtime/openmuse_mcp_app_runtime.dart';
+import 'package:openmuse_smart_document/openmuse_smart_document.dart'
+    show SmartDocumentAgentScope;
 import 'package:openmuse_smart_document_plugins/openmuse_smart_document_plugins.dart';
 import 'dart:async';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
@@ -20,6 +22,7 @@ import 'host/system_proxy.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:openmuse_app_update/openmuse_app_update.dart';
@@ -505,6 +508,7 @@ final class OpenMuseMobileApplicationState
     extends State<OpenMuseMobileApplication>
     with WidgetsBindingObserver {
   late final OpenMusePluginRegistry _plugins;
+  final _editorAgent = ValueNotifier<bool>(false);
   late final _contentReports = AiContentReportClient(
     origin: widget.cloudWorkspacePlugin.service.baseUri,
     accessToken: () => widget.authenticationPlugin.authentication.accessToken(),
@@ -823,6 +827,7 @@ final class OpenMuseMobileApplicationState
             widget.smartDocuments?.dispose();
           }),
     );
+    _editorAgent.dispose();
     _locale.dispose();
     widget.updates?.dispose();
     super.dispose();
@@ -1066,7 +1071,12 @@ final class OpenMuseMobileApplicationState
             child: OpenMuseRuntimeNotice(
               child: LegacyPluginNotice(
                 store: widget.mobileMarketPlugin?.store,
-                child: child ?? const SizedBox.shrink(),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _editorAgent,
+                  child: child ?? const SizedBox.shrink(),
+                  builder: (_, enabled, navigator) =>
+                      MobileEditorPolicy(enabled: enabled, child: navigator!),
+                ),
               ),
             ),
           ),
@@ -1077,6 +1087,7 @@ final class OpenMuseMobileApplicationState
           child: _MobileEntry(
             plugin: widget.authenticationPlugin,
             child: _WorkBuddyHost(
+              editorAgent: _editorAgent,
               runtime: widget.runtime,
               welcomeRegion:
                   (widget.runtime?.client.current.json['scope']
@@ -1134,6 +1145,28 @@ final class OpenMuseMobileApplicationState
 
 /// Skipping the welcome screen stays local. It must not manufacture a cloud
 /// identity or prevent a later login from the profile page.
+/// Restrict both native and sandboxed editors above the navigator so open
+/// resources receive a policy change without losing their editing session.
+final class MobileEditorPolicy extends StatelessWidget {
+  const MobileEditorPolicy({
+    super.key,
+    required this.enabled,
+    required this.child,
+  });
+  final bool enabled;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => SmartDocumentAgentScope(
+    enabled: enabled,
+    child: McpDisabledFeatures(
+      keys: enabled
+          ? const {}
+          : const {'io.openmuse.genoffice-pptx.agent.enabled'},
+      child: child,
+    ),
+  );
+}
+
 final class _MobileEntry extends StatefulWidget {
   const _MobileEntry({required this.plugin, required this.child});
   final OpenMuseGoTruePlugin plugin;
@@ -1176,7 +1209,9 @@ final class _MobileEntryState extends State<_MobileEntry> {
 }
 
 final class _WorkBuddyHost extends StatefulWidget {
+  final ValueNotifier<bool> editorAgent;
   const _WorkBuddyHost({
+    required this.editorAgent,
     required this.plugins,
     this.welcomeRegion = 'us',
     this.runtime,
@@ -1233,6 +1268,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
     _gate?.dispose();
     final runtime = widget.runtime;
     if (runtime == null) {
+      _syncEditorAgent(!kReleaseMode);
       if (kReleaseMode) _buddy.setTasksEnabled(false);
       return;
     }
@@ -1242,10 +1278,27 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       subject == localAnonymousUserId ? null : subject,
       () => widget.authentication.accessToken(),
       (enabled) {
-        if (!mounted || _buddy.tasksEnabled == enabled) return;
+        if (!mounted) return;
+        _syncEditorAgent(widget.welcomeRegion == 'us' || enabled);
+        if (_buddy.tasksEnabled == enabled) return;
         setState(() => _buddy.setTasksEnabled(enabled));
       },
     )..start();
+  }
+
+  // The initial decision can arrive while the navigator is being built.
+  void _syncEditorAgent(bool enabled) {
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      final gate = _gate;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(gate, _gate)) {
+          widget.editorAgent.value = enabled;
+        }
+      });
+    } else {
+      widget.editorAgent.value = enabled;
+    }
   }
 
   String? _accountSubject;

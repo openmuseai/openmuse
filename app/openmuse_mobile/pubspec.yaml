@@ -40,6 +40,8 @@ dependencies:
     path: ../../plugins/task-notifications
   openmuse_mcp_app_runtime:
     path: ../../packages/openmuse_mcp_app_runtime
+  openmuse_smart_document:
+    path: ../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/flutter
   openmuse_smart_document_plugins:
     path: ../../distribution/openmuse_smart_document_plugins
   openmuse_file_viewer:
@@ -108,8 +110,6 @@ dependencies:
 dev_dependencies:
   openmuse_appflowy_editor:
     path: ../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/vendor/openmuse_appflowy_editor
-  openmuse_smart_document:
-    path: ../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/flutter
   openmuse_resource_clipboard:
     path: ../../packages/openmuse_resource_clipboard
   flutter_localizations:
@@ -142,6 +142,8 @@ flutter:
   assets:
     - assets/mobile_sign_in.json
     - assets/brand.png
+    - assets/desktop-setup.zh-CN.md
+    - assets/desktop-setup.en.md
     - assets/bundled/slides-0.9.7.mcpb
 
   # To add assets to your application, add an assets section, like this:

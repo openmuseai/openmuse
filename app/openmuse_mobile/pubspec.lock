@@ -1168,7 +1168,7 @@ packages:
     source: path
     version: "0.1.0"
   openmuse_smart_document:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       path: "../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/flutter"
       relative: true

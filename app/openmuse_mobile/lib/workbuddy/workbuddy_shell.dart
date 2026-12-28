@@ -4820,14 +4820,9 @@ final class _MobileLoginRouteState extends State<_MobileLoginRoute> {
 
 Future<void> openDesktopSetupGuide(BuildContext context) async {
   final locale = stringsOf(context).locale.startsWith('zh') ? 'zh-CN' : 'en';
-  final guide = await rootBundle.loadString(
-    'packages/openmuse_resource_center_host/assets/welcome/OpenMuse-User-Guide.v1.0.4.$locale.md',
+  final section = await rootBundle.loadString(
+    'assets/desktop-setup.$locale.md',
   );
-  final start = guide.indexOf('## 9.');
-  final end = guide.indexOf('\n## 10.', start < 0 ? 0 : start);
-  final section = start >= 0 && end > start
-      ? guide.substring(start, end)
-      : guide;
   if (!context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(

@@ -81,6 +81,10 @@ void main() {
           );
           if (region == 'cn') {
             expect(projection, isNot(contains('us.openmuseai.com')));
+            for (final term in ['任务', '聊文档', 'AI 助手', '积分', 'AI 数据共享']) {
+              expect(projection, isNot(contains(term)));
+            }
+            expect(projection, contains('用目录定位章节'));
           }
           const marker = 'Native guide persistence QA · 中文🙂';
           await owner.insertParagraph(marker);

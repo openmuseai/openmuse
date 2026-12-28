@@ -344,10 +344,14 @@ final class NativeResourceCenter {
     final edition = china
         ? '1.0.4-cn-smart-document'
         : '1.0.4-en-smart-document';
-    final marker = File('${root.path}/welcome-guide-$edition-reader.json');
-    final seeded = await File(
-      '${root.path}/welcome-guide-$edition.json',
-    ).exists();
+    final revision = china ? 'documents-2' : 'reader';
+    final marker = File('${root.path}/welcome-guide-$edition-$revision.json');
+    final seeded =
+        (china &&
+            await File(
+              '${root.path}/welcome-guide-$edition-reader.json',
+            ).exists()) ||
+        await File('${root.path}/welcome-guide-$edition.json').exists();
     if (await marker.exists()) return;
     final resources = await _rootResources();
     final name = _guideName(china);
@@ -360,6 +364,7 @@ final class NativeResourceCenter {
         '327bf9df6dbb8d6c90559ea728e78a22ee20d3786b7ab6ee0b38e8da703f2c07',
       },
       'cn': {
+        '582ac4a13f20c6661bd65cc38a8eb159f3385a2346bff06803771ab083345ee4',
         '3cd640daeb070b495619371cab060c3d1df03e05d61271fa587bcb6399e9f32d',
         'd0da7a1834dfaca482b445bafd4a9323a3d10152465b9e5c405e363f753f87fa',
       },
@@ -373,7 +378,7 @@ final class NativeResourceCenter {
           current.identity.resource,
           current.version,
           bytes,
-          'welcome-upgrade-$edition-reader',
+          'welcome-upgrade-$edition-$revision',
           access,
         );
         await hub.recordOpened(updated, 'welcome');
