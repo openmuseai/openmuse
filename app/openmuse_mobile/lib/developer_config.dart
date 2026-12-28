@@ -54,10 +54,13 @@ class DeveloperConfigPage extends StatelessWidget {
         return MobileSettingsPage(
           title: title,
           children: [
-            Text(
-              '${gate.region.toUpperCase()}   /   ${runtime.json["productId"]}',
-              style: Theme.of(c).textTheme.labelLarge,
-            ),
+            if (_page == _Page.configuration)
+              _DeliveryInfo(gate)
+            else
+              Text(
+                '${gate.region.toUpperCase()}   /   ${runtime.json["productId"]}',
+                style: Theme.of(c).textTheme.labelLarge,
+              ),
             const SizedBox(height: 12),
             SettingsGroup(
               children: switch (_page) {
@@ -215,6 +218,68 @@ List<Map<String, Object?>> visibleConfigurations(Map<String, Object?>? data) {
   ];
 }
 
+// The release sequence belongs to the signed region/environment decision,
+// not the app build or an individual returned configuration ID.
+String deliveryVersion(Map<String, Object?>? decision, String? scope) {
+  final sequence = decision?['sequence'];
+  if (scope == null ||
+      decision?['scope'] != scope ||
+      sequence is! int ||
+      sequence < 1) {
+    return '—';
+  }
+  return 'v$sequence';
+}
+
+class _DeliveryInfo extends StatelessWidget {
+  const _DeliveryInfo(this.gate);
+  final TaskConversationGate gate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    String t(String zh, String en) => _t(context, zh, en);
+    final region = switch (gate.region) {
+      'cn' => t('国内', 'China'),
+      'us' => t('海外', 'Overseas'),
+      _ => '—',
+    };
+    Widget field(String title, String value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(value, style: theme.textTheme.titleSmall),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          field(t('服务地区', 'Service region'), region),
+          field(t('配置环境', 'Config env.'), _stage(context, gate.stage)),
+          field(
+            t('配置版本', 'Config version'),
+            deliveryVersion(gate.diagnostic, gate.scope),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Parameters extends StatefulWidget {
   const _Parameters(this.gate);
   final TaskConversationGate gate;
@@ -312,11 +377,12 @@ class _ParametersState extends State<_Parameters> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _DeliveryInfo(gate),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          '${_stage(c, gate.stage)} · $hint',
+                          hint,
                           style: Theme.of(c).textTheme.titleSmall,
                         ),
                       ),

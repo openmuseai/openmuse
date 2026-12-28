@@ -81,6 +81,25 @@ void main() {
     ]);
     expect(visibleConfigurations(null), isEmpty);
   });
+  test('delivery version is bound to the selected region and environment', () {
+    final data = <String, Object?>{
+      'scope': 'us-production',
+      'configId': 10401,
+      'sequence': 3,
+      'version': '1.0.4',
+    };
+    expect(deliveryVersion(data, 'us-production'), 'v3');
+    expect(deliveryVersion(data, 'cn-production'), '—');
+    expect(deliveryVersion(data, 'us-test'), '—');
+    expect(deliveryVersion(null, 'us-production'), '—');
+    data['scope'] = 'cn-gray';
+    data['sequence'] = 11;
+    expect(deliveryVersion(data, 'cn-gray'), 'v11');
+    for (final bad in [null, 0, -1, '3', 1.2]) {
+      data['sequence'] = bad;
+      expect(deliveryVersion(data, 'cn-gray'), '—');
+    }
+  });
   testWidgets(
     'five taps unlock only in the internal build and retain service location',
     (tester) async {
@@ -167,6 +186,11 @@ void main() {
         await tester.pumpAndSettle();
       }
       await tap('Online parameters');
+      expect(find.text('Service region'), findsOneWidget);
+      expect(find.text('Overseas'), findsOneWidget);
+      expect(find.text('Production'), findsOneWidget);
+      expect(find.text('Config version'), findsOneWidget);
+      expect(find.text('—'), findsOneWidget);
       expect(find.text('[]'), findsOneWidget);
       expect(find.textContaining('moduleId'), findsNothing);
       await tester.enterText(find.byType(TextField), '[]');
