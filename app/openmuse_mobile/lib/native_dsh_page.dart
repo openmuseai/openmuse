@@ -1,3 +1,4 @@
+import 'mobile_ai_sharing.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'mobile_build_locale.dart';
 import 'mobile_dsh_connection.dart';
@@ -50,11 +51,17 @@ final class NativeDshSessionHandle extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> send(String text, {String mode = 'queue'}) async {
+  Future<void> send(
+    String text, {
+    String mode = 'queue',
+    TurnBatch? inputs,
+  }) async {
     final conversation = _conversation;
     if (conversation == null) throw StateError('DSH session is not ready');
-    await conversation.send(text, mode: mode);
+    await conversation.send(text, mode: mode, inputs: inputs);
   }
+
+  void revokeSendApproval() => _conversation?.revokeSendApproval();
 
   Future<void> cancel() async => _conversation?.cancel();
 
@@ -123,6 +130,7 @@ final class NativeDshPage extends StatefulWidget {
   const NativeDshPage({
     super.key,
     required this.session,
+    required this.sharing,
     required this.workspaceTitle,
     this.requestedSessionId,
     this.connection,
@@ -132,11 +140,13 @@ final class NativeDshPage extends StatefulWidget {
     this.showComposer = true,
     this.handle,
     this.initialPrompt,
+    this.initialInputs,
     this.onInitialPromptDeclined,
     this.onInitialPromptConsumed,
     this.onConnectionFailure,
   });
 
+  final MobileAiSharing sharing;
   final DshSessionDescriptor session;
   final String workspaceTitle;
   final String? requestedSessionId;
@@ -147,7 +157,8 @@ final class NativeDshPage extends StatefulWidget {
   final bool showComposer;
   final NativeDshSessionHandle? handle;
   final String? initialPrompt;
-  final ValueChanged<String>? onInitialPromptDeclined;
+  final TurnBatch? initialInputs;
+  final ValueChanged<Object>? onInitialPromptDeclined;
   final VoidCallback? onInitialPromptConsumed;
   final VoidCallback? onConnectionFailure;
 
@@ -365,11 +376,11 @@ final class _NativeDshPageState extends State<NativeDshPage> {
     final initialPrompt = widget.initialPrompt?.trim();
     if (initialPrompt != null && initialPrompt.isNotEmpty) {
       try {
-        await conversation.send(initialPrompt);
+        await conversation.send(initialPrompt, inputs: widget.initialInputs);
         widget.onInitialPromptConsumed?.call();
       } catch (error) {
-        if (error is DshSendDeclined) {
-          widget.onInitialPromptDeclined?.call(initialPrompt);
+        if (error is DshSendDeclined || widget.initialInputs != null) {
+          widget.onInitialPromptDeclined?.call(error);
         }
         debugPrint('OpenMuse native DSH prompt: $error');
       }
@@ -411,62 +422,12 @@ final class _NativeDshPageState extends State<NativeDshPage> {
         matches.length != 1 ||
         matches.single.providerName.trim().isEmpty ||
         matches.single.name.trim().isEmpty) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(strings.commonAiSharingTitle()),
-          content: Text(strings.commonAiSharingUnknown()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(strings.commonAiSharingCancel()),
-            ),
-          ],
-        ),
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(strings.commonAiSharingUnknown())),
       );
       return false;
     }
-    final accepted = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(strings.commonAiSharingTitle()),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                strings.commonAiSharingBody(
-                  provider: matches.single.providerName,
-                  model: matches.single.name,
-                ),
-              ),
-              Text(
-                strings.format('privacy.gateway', {'gateway': gatewayOrigin}),
-              ),
-              Text(strings.format('privacy.send_scope')),
-              const SizedBox(height: 16),
-              SelectableText(
-                text.length > 500 ? '${text.substring(0, 500)}…' : text,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(strings.commonAiSharingCancel()),
-          ),
-          FilledButton(
-            key: const ValueKey('ai-sharing-allow'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.commonAiSharingAllow()),
-          ),
-        ],
-      ),
-    );
-    return accepted == true && mounted;
+    return widget.sharing.request(context, matches.single.providerName);
   }
 
   Future<void> _loadOptions(
@@ -537,7 +498,8 @@ final class _NativeDshPageState extends State<NativeDshPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.initialPrompt case final prompt?) ...[
+                if ((widget.initialInputs == null ? widget.initialPrompt : null)
+                    case final String prompt) ...[
                   Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(prompt),

@@ -23,6 +23,39 @@ import 'package:openmuse_mobile_plugin_runtime/openmuse_mobile_plugin_runtime.da
 import 'package:openmuse_workspace_paired/openmuse_workspace_paired.dart';
 
 void main() {
+  testWidgets(
+    'runtime deny hides Tasks and blocks restored entry and new sends',
+    (tester) async {
+      final c = WorkBuddyController()..setTasksEnabled(false);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        c.dispose();
+      });
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(controller: c),
+        ),
+      );
+      await tester.pumpAndSettle();
+      c.startNewTask();
+      c.openTaskById('old');
+      await c.selectTab(WbTab.tasks);
+      await tester.pumpAndSettle();
+      expect(c.tab, WbTab.home);
+      expect(c.openTaskId, isNull);
+      expect(() => c.send('blocked'), throwsStateError);
+      expect(find.byKey(const ValueKey('wb-send')), findsNothing);
+      c.setTasksEnabled(true);
+      await c.selectTab(WbTab.tasks);
+      await tester.pumpAndSettle();
+      expect(c.tab, WbTab.tasks);
+      c.setTasksEnabled(false);
+      await tester.pumpAndSettle();
+      expect(c.tab, WbTab.home);
+      expect(find.byKey(const ValueKey('wb-send')), findsNothing);
+    },
+  );
   test(
     'rejected text stays in the same account, service, workspace and task',
     () async {
@@ -42,6 +75,125 @@ void main() {
   );
 
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final savedDesktop in [false, true]) {
+    testWidgets('signed-in routing with cloud and savedDesktop=$savedDesktop', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = WorkBuddyController();
+      final auth = _SignedInAuth();
+      final store = _MemoryValues();
+      if (savedDesktop) {
+        await store.write(
+          'openmuse.mobile.desktop.local.${base64Url.encode(utf8.encode('user-1'))}',
+          jsonEncode({'kind': 'desktop', 'deviceRef': 'desktop-1'}),
+        );
+      }
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        auth.dispose();
+      });
+      final writes = <String>[];
+      final client = MockClient((request) async {
+        if (request.method != 'GET') {
+          writes.add(request.url.path);
+          expect(request.method, 'POST');
+          expect(jsonDecode(request.body), {'workspaceId': 'one'});
+          return http.Response(jsonEncode({'id': 'cloud-task'}), 200);
+        }
+        final body = request.url.path.endsWith('/workspaces')
+            ? {
+                'recipient': 'QA model',
+                'workspaces': [
+                  {'id': 'one', 'title': 'Cloud workspace'},
+                ],
+              }
+            : {'tasks': []};
+        return http.Response(jsonEncode(body), 200);
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          localizedTestApp(
+            theme: workBuddyTheme(),
+            home: WorkBuddyShell(
+              controller: controller,
+              authentication: auth,
+              deviceSelectionStore: store,
+              remoteAgentEndpoint: RemoteAgentEndpoint(
+                Uri.parse('https://cloud.example.test'),
+                ({bool forceRefresh = false}) async => 'fixture-token',
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        auth.refreshSession();
+        await tester.pumpAndSettle();
+        if (savedDesktop) {
+          expect(controller.selectedDeviceId, 'paired.desktop-1');
+          return;
+        }
+        expect(controller.selectedDeviceId, kCloudDeviceId);
+        expect(controller.selectedWorkspaceId, 'cloud.one');
+        expect(controller.hasDeviceChoice, isFalse);
+        expect(
+          store.values.keys.where(
+            (k) => k.startsWith('openmuse.mobile.desktop.'),
+          ),
+          isEmpty,
+        );
+        final composer = find.byKey(const ValueKey('wb-composer'));
+        await tester.enterText(composer, 'cloud draft');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(
+          find.byKey(const ValueKey('remote-agent-consent')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('wb-bind-desktop')), findsNothing);
+        expect(writes, isEmpty);
+        Navigator.of(tester.element(find.byType(AlertDialog))).pop(false);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          'cloud draft',
+        );
+        await tester.tap(find.byKey(const ValueKey('wb-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('AI 分享已关闭'), findsOneWidget);
+        expect(find.textContaining('未发送'), findsNothing);
+        await tester.tap(find.text('去开启'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('wb-run-settings')), findsOneWidget);
+        final toggle = find.byKey(const ValueKey('ai-sharing-control'));
+        final device = find.byKey(const ValueKey('wb-pick-device'));
+        expect(
+          tester.getTopLeft(toggle).dy,
+          greaterThan(tester.getBottomLeft(device).dy),
+        );
+        expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(writes, isEmpty);
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          'cloud draft',
+        );
+      }, () => client);
+    });
+  }
 
   testWidgets('cloud polling pauses on other tabs and catches up on return', (
     tester,
@@ -172,39 +324,44 @@ void main() {
     }, () => client);
   });
 
-  testWidgets('发现 tab opens the light plugin market inside the shell', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final directory = Directory.systemTemp.createTempSync('market-tab-test-');
-    final store = MobilePluginStore(directory);
-    final controller = WorkBuddyController();
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
-      directory.deleteSync(recursive: true);
-    });
-    await tester.pumpWidget(
-      localizedTestApp(
-        theme: workBuddyTheme(),
-        home: WorkBuddyShell(
-          controller: controller,
-          mobileMarketPlugin: OpenMuseMobilePluginMarket(store),
+  testWidgets(
+    '发现 tab opens the light plugin market inside the shell',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final directory = Directory.systemTemp.createTempSync('market-tab-test-');
+      final store = MobilePluginStore(directory);
+      final controller = WorkBuddyController();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        directory.deleteSync(recursive: true);
+      });
+      await tester.pumpWidget(
+        localizedTestApp(
+          theme: workBuddyTheme(),
+          home: WorkBuddyShell(
+            controller: controller,
+            mobileMarketPlugin: OpenMuseMobilePluginMarket(store),
+          ),
         ),
-      ),
-    );
-    await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('apps-section-discover')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mobile-market-search')), findsOneWidget);
-    expect(find.text('编辑推荐'), findsOneWidget);
-    expect(find.text('定时任务'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('apps-section-discover')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('mobile-market-search')),
+        findsOneWidget,
+      );
+      expect(find.text('编辑推荐'), findsOneWidget);
+      expect(find.text('定时任务'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets(
     'landing shell never manufactures Desktop workspaces or replies',
@@ -231,7 +388,7 @@ void main() {
       expect(find.text('OpenMuse'), findsOneWidget);
       expect(find.text('云端'), findsWidgets);
       expect(find.text('任务'), findsWidgets);
-      expect(find.byKey(const ValueKey('wb-tab-应用')), findsOneWidget);
+      expect(find.byKey(const ValueKey('wb-tab-应用')), findsNothing);
       expect(find.byKey(const ValueKey('wb-tab-发现')), findsNothing);
       expect(find.text('我的'), findsOneWidget);
       expect(find.text('发消息'), findsOneWidget);
@@ -508,6 +665,88 @@ void main() {
     expect(field.controller!.text, isEmpty);
     expect(find.text('private account A draft'), findsNothing);
   });
+
+  for (final scenario in ['restore', 'clear', 'interactive', 'covered']) {
+    testWidgets('Desktop offer respects auth and task state: $scenario', (
+      tester,
+    ) async {
+      final auth = _SignedOutAuth();
+      final c = WorkBuddyController();
+      final directory = AccountDeviceDirectoryController(
+        authentication: auth,
+        client: AccountDeviceDirectoryClient(
+          cloudOrigin: Uri.https('example.invalid'),
+          accessToken: () async => null,
+        ),
+        registration: () => throw StateError('No registrations in this test'),
+      );
+      final paired = PairedDesktopMobileController.discovered(
+        directory: directory,
+        accessToken: () async => null,
+        requesterDeviceRef: 'test',
+        allowInsecureLoopback: false,
+        allowInsecurePrivateNetworkForTesting: false,
+      );
+      final enabled = ValueNotifier(true);
+      final nav = GlobalKey<NavigatorState>();
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        enabled.dispose();
+        paired.dispose();
+        directory.dispose();
+        c.dispose();
+        auth.dispose();
+      });
+      if (scenario == 'restore' || scenario == 'clear') auth.authenticate();
+      await tester.pumpWidget(
+        localizedTestApp(
+          navigatorKey: nav,
+          theme: workBuddyTheme(),
+          home: ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, active, child) => WorkBuddyShell(
+              key: ValueKey(active),
+              controller: c,
+              authentication: auth,
+              pairedDesktop: active && scenario == 'clear' ? null : paired,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (scenario == 'clear' || scenario == 'covered') {
+        unawaited(
+          nav.currentState!.push<void>(
+            MaterialPageRoute(
+              builder: (_) => const Scaffold(body: Text('Online parameters')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      if (scenario == 'clear') {
+        c.setTasksEnabled(false);
+        enabled.value = false;
+      }
+      if (scenario == 'interactive' || scenario == 'covered') {
+        auth.authenticate();
+      }
+      // Keep the overlying route active across keyboard and scroll frames.
+      for (int i = 0; i < 30; i++) {
+        tester.binding.scheduleFrame();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(BottomSheet),
+        scenario == 'interactive' ? findsOneWidget : findsNothing,
+      );
+      if (scenario == 'clear' || scenario == 'covered') {
+        expect(find.text('Online parameters'), findsOneWidget);
+        expect(nav.currentState!.canPop(), isTrue);
+      }
+    });
+  }
 
   testWidgets('restored account does not reopen Desktop binding', (
     tester,

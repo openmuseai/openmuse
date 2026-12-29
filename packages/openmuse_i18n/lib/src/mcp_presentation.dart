@@ -5,9 +5,25 @@ import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'client_runtime.dart';
 import 'controller.dart';
 
+/// Host policy can restrict a plugin feature without modifying signed settings.
+final class McpDisabledFeatures extends InheritedWidget {
+  const McpDisabledFeatures({
+    super.key,
+    required this.keys,
+    required super.child,
+  });
+  final Set<String> keys;
+  @override
+  bool updateShouldNotify(McpDisabledFeatures oldWidget) =>
+      keys != oldWidget.keys;
+}
+
 /// Public presentation data only. No service addresses, tokens, user identity,
 /// documents, or signing roots are sent into the sandboxed MCP Apps View.
 Map<String, Object?> mcpAppPresentation(BuildContext context) {
+  final disabled =
+      context.dependOnInheritedWidgetOfExactType<McpDisabledFeatures>()?.keys ??
+      const <String>{};
   final runtime = OpenMuseRuntimeHost.maybeOf(context);
   final config = RuntimeConfigScope.maybeOf(context);
   final locale =
@@ -20,16 +36,25 @@ Map<String, Object?> mcpAppPresentation(BuildContext context) {
       }),
     );
   }
+  final settings = config?.json['settings'] as Map?;
   return {
     'locale': ?locale,
     'theme': Theme.of(context).brightness.name,
-    if (config != null)
+    if (config != null || disabled.isNotEmpty)
       'openmuse': {
         'schemaVersion': 1,
-        'releaseId': config.releaseId,
-        'settings': config.json['settings'] ?? <String, Object?>{},
+        if (config != null) 'releaseId': config.releaseId,
+        'settings': {
+          ...?settings,
+          if (disabled.isNotEmpty)
+            'features': {
+              ...?settings?['features'] as Map?,
+              for (final key in disabled) key: false,
+            },
+        },
         'localeCatalog':
-            (config.json['localization'] as Map)['localeCatalog'] ?? const [],
+            (config?.json['localization'] as Map?)?['localeCatalog'] ??
+            const [],
         'languagePacks': [
           if (runtime != null)
             for (final resource

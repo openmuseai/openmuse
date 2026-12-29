@@ -119,10 +119,17 @@ final class DshConversationController {
   bool _isCurrent(int generation) =>
       !_closed && _active && generation == _generation;
 
-  Future<void> send(String text, {String mode = 'queue'}) async {
+  Future<void> send(
+    String text, {
+    String mode = 'queue',
+    TurnBatch? inputs,
+  }) async {
     final sessionId = store.snapshot.sessionId;
     final normalized = text.trim();
-    if (sessionId == null || normalized.isEmpty) return;
+    if (sessionId == null || normalized.isEmpty) {
+      if (inputs != null) throw const InputFailure('unavailable');
+      return;
+    }
     final recipient = store.snapshot;
     final consentGeneration = _consentGeneration;
     if (approveSend == null ||
@@ -142,29 +149,42 @@ final class DshConversationController {
       );
     }
     final requestId =
+        inputs?.id ??
         'flutter-${DateTime.now().microsecondsSinceEpoch}-${_requestSequence++}';
-    print(
-      'OpenMuse prompt: session=$sessionId request=$requestId chars=${normalized.length} mode=$mode',
-    );
+    if (inputs == null)
+      print(
+        'OpenMuse prompt: session=$sessionId request=$requestId chars=${normalized.length} mode=$mode',
+      );
     final submit = client.trace.start('prompt.submit');
-    store.beginPrompt(
-      requestId,
-      normalized,
-      time: DateTime.now().millisecondsSinceEpoch,
-    );
-    submit.mark('optimistic');
+    // Attachment drafts remain in the composer until the actual user event.
+    if (inputs == null) {
+      store.beginPrompt(
+        requestId,
+        normalized,
+        time: DateTime.now().millisecondsSinceEpoch,
+      );
+      submit.mark('optimistic');
+    }
     try {
       await client.prompt(
         sessionId: sessionId,
         requestId: requestId,
         text: normalized,
         mode: mode,
+        inputs: inputs,
+        authorized: () =>
+            !_closed &&
+            _consentGeneration == consentGeneration &&
+            store.snapshot.sessionId == sessionId &&
+            store.snapshot.provider == recipient.provider &&
+            store.snapshot.model == recipient.model,
       );
       submit.end();
-      print('OpenMuse prompt: accepted request=$requestId');
+      if (inputs == null) print('OpenMuse prompt: accepted request=$requestId');
     } catch (error) {
       submit.end(ok: false);
-      print('OpenMuse prompt: failed request=$requestId error=$error');
+      if (inputs == null)
+        print('OpenMuse prompt: failed request=$requestId error=$error');
       store.promptFailed(requestId, error);
       rethrow;
     }

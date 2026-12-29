@@ -1,9 +1,12 @@
+import 'mobile_ai_sharing.dart';
 import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'host/bundled_mcp_packages.dart';
 import 'host/cloud_document_access.dart';
 import 'legacy_plugin_notice.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_mcp_app_runtime/openmuse_mcp_app_runtime.dart';
+import 'package:openmuse_smart_document/openmuse_smart_document.dart'
+    show SmartDocumentAgentScope;
 import 'package:openmuse_smart_document_plugins/openmuse_smart_document_plugins.dart';
 import 'dart:async';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
@@ -19,6 +22,7 @@ import 'host/system_proxy.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:openmuse_app_update/openmuse_app_update.dart';
@@ -50,6 +54,7 @@ import 'docx_editor_screen.dart';
 import 'mobile_plugins/scheduled_tasks_plugin.dart';
 import 'mobile_plugins/workspace_files_plugin.dart';
 import 'mobile_sign_in_policy.dart';
+import 'task_conversation_gate.dart';
 import 'workbuddy/workbuddy_controller.dart';
 import 'workbuddy/workbuddy_shell.dart';
 import 'workbuddy/workbuddy_theme.dart';
@@ -503,6 +508,7 @@ final class OpenMuseMobileApplicationState
     extends State<OpenMuseMobileApplication>
     with WidgetsBindingObserver {
   late final OpenMusePluginRegistry _plugins;
+  final _editorAgent = ValueNotifier<bool>(false);
   late final _contentReports = AiContentReportClient(
     origin: widget.cloudWorkspacePlugin.service.baseUri,
     accessToken: () => widget.authenticationPlugin.authentication.accessToken(),
@@ -821,6 +827,7 @@ final class OpenMuseMobileApplicationState
             widget.smartDocuments?.dispose();
           }),
     );
+    _editorAgent.dispose();
     _locale.dispose();
     widget.updates?.dispose();
     super.dispose();
@@ -1064,7 +1071,12 @@ final class OpenMuseMobileApplicationState
             child: OpenMuseRuntimeNotice(
               child: LegacyPluginNotice(
                 store: widget.mobileMarketPlugin?.store,
-                child: child ?? const SizedBox.shrink(),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _editorAgent,
+                  child: child ?? const SizedBox.shrink(),
+                  builder: (_, enabled, navigator) =>
+                      MobileEditorPolicy(enabled: enabled, child: navigator!),
+                ),
               ),
             ),
           ),
@@ -1075,6 +1087,8 @@ final class OpenMuseMobileApplicationState
           child: _MobileEntry(
             plugin: widget.authenticationPlugin,
             child: _WorkBuddyHost(
+              editorAgent: _editorAgent,
+              runtime: widget.runtime,
               welcomeRegion:
                   (widget.runtime?.client.current.json['scope']
                           as Map?)?['dataRegion']
@@ -1131,6 +1145,30 @@ final class OpenMuseMobileApplicationState
 
 /// Skipping the welcome screen stays local. It must not manufacture a cloud
 /// identity or prevent a later login from the profile page.
+/// Restrict both native and sandboxed editors above the navigator so open
+/// resources receive a policy change without losing their editing session.
+final class MobileEditorPolicy extends StatelessWidget {
+  const MobileEditorPolicy({
+    super.key,
+    required this.enabled,
+    required this.child,
+  });
+  final bool enabled;
+  final Widget child;
+  // MCP feature keys use the installed plugin ID as a dotted namespace.
+  static final _slidesPolicy = Set<String>.unmodifiable(<String>{
+    "${bundledSlidesEntry.name.replaceAll('/', '.')}.agent.enabled",
+  });
+  @override
+  Widget build(BuildContext context) => SmartDocumentAgentScope(
+    enabled: enabled,
+    child: McpDisabledFeatures(
+      keys: enabled ? const {} : _slidesPolicy,
+      child: child,
+    ),
+  );
+}
+
 final class _MobileEntry extends StatefulWidget {
   const _MobileEntry({required this.plugin, required this.child});
   final OpenMuseGoTruePlugin plugin;
@@ -1173,9 +1211,12 @@ final class _MobileEntryState extends State<_MobileEntry> {
 }
 
 final class _WorkBuddyHost extends StatefulWidget {
+  final ValueNotifier<bool> editorAgent;
   const _WorkBuddyHost({
+    required this.editorAgent,
     required this.plugins,
     this.welcomeRegion = 'us',
+    this.runtime,
     this.canOpenResource,
     this.openResource,
     required this.themeMode,
@@ -1197,6 +1238,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   final VoidCallback? networkGuard;
   final OpenMusePluginRegistry plugins;
   final String welcomeRegion;
+  final OpenMuseClientRuntime? runtime;
   final Future<bool> Function(ResourceRecord)? canOpenResource;
   final Future<bool> Function(
     ResourceRecord,
@@ -1223,6 +1265,44 @@ final class _WorkBuddyHost extends StatefulWidget {
 final class _WorkBuddyHostState extends State<_WorkBuddyHost>
     with WidgetsBindingObserver {
   WorkBuddyController _buddy = WorkBuddyController();
+  TaskConversationGate? _gate;
+  void _attachGate() {
+    _gate?.dispose();
+    final runtime = widget.runtime;
+    if (runtime == null) {
+      _syncEditorAgent(!kReleaseMode);
+      if (kReleaseMode) _buddy.setTasksEnabled(false);
+      return;
+    }
+    final subject = _accountSubject;
+    _gate = TaskConversationGate(
+      runtime,
+      subject == localAnonymousUserId ? null : subject,
+      () => widget.authentication.accessToken(),
+      (enabled) {
+        if (!mounted) return;
+        _syncEditorAgent(widget.welcomeRegion == 'us' || enabled);
+        if (_buddy.tasksEnabled == enabled) return;
+        setState(() => _buddy.setTasksEnabled(enabled));
+      },
+    )..start();
+  }
+
+  // The initial decision can arrive while the navigator is being built.
+  void _syncEditorAgent(bool enabled) {
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      final gate = _gate;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(gate, _gate)) {
+          widget.editorAgent.value = enabled;
+        }
+      });
+    } else {
+      widget.editorAgent.value = enabled;
+    }
+  }
+
   String? _accountSubject;
   final AcceptanceDesktop? _acceptance = debugAcceptanceDesktop();
   late OpenMuseHostComposition _composition;
@@ -1412,6 +1492,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   void initState() {
     super.initState();
     _accountSubject = widget.authentication.snapshot.identity?.subject;
+    _attachGate();
     widget.pairedDesktop.addListener(_resourcePairChanged);
     unawaited(_openResources());
     WidgetsBinding.instance.addObserver(this);
@@ -1434,6 +1515,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       oldWidget.authentication.removeListener(_onAuth);
       widget.authentication.addListener(_onAuth);
     }
+    if (oldWidget.runtime != widget.runtime ||
+        oldWidget.authentication != widget.authentication) {
+      _attachGate();
+    }
     if (oldWidget.mobileMarketPlugin?.store !=
         widget.mobileMarketPlugin?.store) {
       oldWidget.mobileMarketPlugin?.store.removeListener(_onMarketStoreChanged);
@@ -1453,6 +1538,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       final previous = _buddy;
       _buddy = WorkBuddyController(strings: stringsOf(context));
       _accountSubject = subject;
+      _attachGate();
       unawaited(_openResources());
       widget.pairedDesktop.disconnect();
       WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
@@ -1528,6 +1614,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
         await resources?.close();
       }),
     );
+    _gate?.dispose();
     _buddy.dispose();
     _acceptance?.controller.dispose();
     super.dispose();
@@ -1536,6 +1623,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(_gate?.refresh());
       unawaited(widget.pairedDesktop.directory?.reconcile());
       _resourcePairChanged();
     } else if (state == AppLifecycleState.paused ||
@@ -1568,7 +1656,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       }
     },
     child: WorkBuddyShell(
-      key: ValueKey('workbuddy.${_accountSubject ?? 'signed-out'}'),
+      configGate: developerConfigBuild ? _gate : null,
+      key: ValueKey(
+        'workbuddy.${_buddy.tasksEnabled}.${_accountSubject ?? 'signed-out'}',
+      ),
       controller: _buddy,
       pluginRegistry: widget.plugins,
       resources: _resources,
@@ -1580,7 +1671,8 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       pairedDesktop: widget.pairedDesktop,
       deviceSelectionStore: const FlutterSecureValueStore(),
       catalog: _composition.workspaceCatalog,
-      remoteAgentEndpoint: _mobileCloudEnabled && _accountSubject != null
+      remoteAgentEndpoint:
+          _buddy.tasksEnabled && _mobileCloudEnabled && _accountSubject != null
           ? RemoteAgentEndpoint(
               widget.cloudService.baseUri,
               widget.authentication.accessToken,
@@ -1652,6 +1744,7 @@ OpenMuseHostComposition mobileComposition({
   PairedDesktopMobileController? pairedDesktop,
   Future<void> Function()? onSignOut,
 }) {
+  final legacySharing = MobileAiSharing(null, 'legacy', '');
   final catalog = _MobileCatalogAdapter(
     cloudService,
     pairedDesktop,
@@ -1705,6 +1798,7 @@ OpenMuseHostComposition mobileComposition({
         );
       }
       return CloudWorkspaceScreen(
+        sharing: legacySharing,
         record: record,
         service: cloudService,
         connector: dshConnector,
@@ -2005,6 +2099,7 @@ final class _MobileCapabilities implements CapabilitySnapshotPort {
 
 final class CloudWorkspaceScreen extends StatefulWidget {
   const CloudWorkspaceScreen({
+    this.sharing,
     super.key,
     required this.record,
     required this.service,
@@ -2015,6 +2110,7 @@ final class CloudWorkspaceScreen extends StatefulWidget {
     this.pluginStore,
     this.officeCommits,
   });
+  final MobileAiSharing? sharing;
   final CloudWorkspaceRecord record;
   final CloudWorkspaceService service;
   final DshRuntimeConnector connector;
@@ -2029,6 +2125,7 @@ final class CloudWorkspaceScreen extends StatefulWidget {
 }
 
 final class _CloudWorkspaceScreenState extends State<CloudWorkspaceScreen> {
+  late final _sharing = widget.sharing ?? MobileAiSharing(null, 'legacy', '');
   late final CloudWorkspaceCoordinator coordinator;
   late final Future<List<CloudResourceRecord>> opening;
 
@@ -2238,6 +2335,7 @@ final class _CloudWorkspaceScreenState extends State<CloudWorkspaceScreen> {
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => NativeDshPage(
+                      sharing: _sharing,
                       session: session,
                       workspaceTitle: widget.record.title,
                     ),

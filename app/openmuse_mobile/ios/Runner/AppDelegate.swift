@@ -2,12 +2,16 @@ import CryptoKit
 import Flutter
 import Security
 import UIKit
+import PhotosUI
+import AVFoundation
+import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   // An engine with a running shell must exist before the scene creates its
   // FlutterViewController. The implicit engine can race viewDidLoad on iOS
   // ProMotion devices and crash in VSyncClient before Dart starts.
+  private let turnMedia = TurnMediaPicker()
   let flutterEngine = FlutterEngine(name: "OpenMuseEngine")
 
   override func application(
@@ -17,6 +21,29 @@ import UIKit
     precondition(openmuse_paired_abi_version() == 1, "Unsupported OpenMuse Paired ABI")
     guard flutterEngine.run() else { return false }
     GeneratedPluginRegistrant.register(with: flutterEngine)
+    turnMedia.register(flutterEngine)
+    FlutterMethodChannel(name: "io.openmuse/config_export", binaryMessenger: flutterEngine.binaryMessenger)
+      .setMethodCallHandler { [weak self] call, result in
+        guard call.method == "share", let text = call.arguments as? String,
+          text.utf8.count <= 16384, let presenter = self?.flutterEngine.viewController,
+          presenter.presentedViewController == nil else {
+            result(FlutterError(code: "UNAVAILABLE", message: nil, details: nil))
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("decision.json")
+        do {
+          try text.write(to: file, atomically: true, encoding: .utf8)
+          let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+          share.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file) }
+          share.popoverPresentationController?.sourceView = presenter.view
+          share.popoverPresentationController?.sourceRect = CGRect(x: presenter.view.bounds.midX,
+            y: presenter.view.bounds.midY, width: 1, height: 1)
+          presenter.present(share, animated: true)
+          result(nil)
+        } catch {
+          result(FlutterError(code: "SHARE_FAILED", message: nil, details: nil))
+        }
+      }
     DeviceKeyStoreBridge.register(messenger: flutterEngine.binaryMessenger)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -395,4 +422,127 @@ private enum DeviceKeyStoreBridge {
   }
 
   private enum KeyStoreError: Error { case invalid, operation }
+}
+
+private final class TurnMediaPicker: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
+  private var completion: FlutterResult?
+  private weak var engine: FlutterEngine?
+  private var root: URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("om-inputs", isDirectory: true)
+  }
+  private func finish(_ value: Any?) {
+    let reply = completion
+    completion = nil
+    reply?(value)
+  }
+  private func failed() {
+    finish(FlutterError(code: "UNAVAILABLE", message: nil, details: nil))
+  }
+
+  func register(_ engine: FlutterEngine) {
+    self.engine = engine
+    FlutterMethodChannel(name: "io.openmuse/turn_media", binaryMessenger: engine.binaryMessenger)
+      .setMethodCallHandler { [weak self] call, result in
+        if call.method == "historyDirectory" {
+          do {
+            let fm = FileManager.default
+            var directory = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
+              appropriateFor: nil, create: true).appendingPathComponent("turns-v1", isDirectory: true)
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            var flags = URLResourceValues()
+            flags.isExcludedFromBackup = true
+            try directory.setResourceValues(flags)
+            result(directory.path)
+          } catch {
+            result(FlutterError(code: "STORAGE", message: nil, details: nil))
+          }
+          return
+        }
+        guard let self, let presenter = self.engine?.viewController, self.completion == nil,
+          presenter.presentedViewController == nil else {
+          result(FlutterError(code: "BUSY", message: nil, details: nil))
+          return
+        }
+        self.completion = result
+        do { try FileManager.default.createDirectory(at: self.root, withIntermediateDirectories: true) }
+        catch { self.failed(); return }
+        if call.method == "camera" {
+          guard UIImagePickerController.isSourceTypeAvailable(.camera) else { self.failed(); return }
+          let picker = UIImagePickerController()
+          picker.delegate = self
+          picker.sourceType = .camera
+          presenter.present(picker, animated: true)
+        } else if call.method == "media" {
+          var config = PHPickerConfiguration()
+          config.filter = .any(of: [.images, .videos])
+          config.selectionLimit = max(1, min(10, call.arguments as? Int ?? 1))
+          if #available(iOS 15, *) { config.selection = .ordered }
+          let picker = PHPickerViewController(configuration: config)
+          picker.delegate = self
+          presenter.present(picker, animated: true)
+        } else { self.finish(FlutterMethodNotImplemented) }
+      }
+  }
+  func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+    picker.dismiss(animated: true) { self.finish(nil) }
+  }
+  func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+    picker.dismiss(animated: true)
+    guard let image = info[.originalImage] as? UIImage, let data = image.jpegData(compressionQuality: 0.92) else { failed(); return }
+    let url = root.appendingPathComponent(UUID().uuidString + ".jpg")
+    do {
+      try data.write(to: url, options: [.atomic, .completeFileProtection])
+      finish([["path": url.path]])
+    } catch { failed() }
+  }
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    load(results[...], rows: [], total: 0)
+  }
+  private func load(_ results: ArraySlice<PHPickerResult>, rows: [[String:String]], total: Int) {
+    guard let item = results.first else { finish(rows); return }
+    let provider = item.itemProvider
+    let video = provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
+    let identifier = video ? UTType.movie.identifier : UTType.image.identifier
+    let folder = root
+    provider.loadFileRepresentation(forTypeIdentifier: identifier) { source, _ in
+      var created: [URL] = []
+      do {
+        guard let source, let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size > 0, size <= 64 << 20, total + size <= 128 << 20 else { throw CocoaError(.fileReadTooLarge) }
+        let url = folder.appendingPathComponent(UUID().uuidString).appendingPathExtension(source.pathExtension)
+        try FileManager.default.copyItem(at: source, to: url)
+        created.append(url)
+        var row = ["path": url.path]
+        row["id"] = item.assetIdentifier
+        if video {
+          let asset = AVURLAsset(url: url)
+          let seconds = CMTimeGetSeconds(asset.duration)
+          if seconds.isFinite, seconds >= 0 {
+            row["duration"] = String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
+          }
+          let frame = AVAssetImageGenerator(asset: asset)
+          frame.maximumSize = CGSize(width: 240, height: 240)
+          frame.appliesPreferredTrackTransform = true
+          if let preview = try? frame.copyCGImage(at: .zero, actualTime: nil),
+             let data = UIImage(cgImage: preview).jpegData(compressionQuality: 0.85) {
+            let thumb = folder.appendingPathComponent(UUID().uuidString + ".jpg")
+            try data.write(to: thumb, options: [.atomic, .completeFileProtection])
+            created.append(thumb)
+            row["thumbnail"] = thumb.path
+          }
+        }
+        let next = rows + [row]
+        DispatchQueue.main.async { self.load(results.dropFirst(), rows: next, total: total + size) }
+      } catch {
+        for url in created { try? FileManager.default.removeItem(at: url) }
+        for row in rows {
+          for key in ["path", "thumbnail"] {
+            if let path = row[key] { try? FileManager.default.removeItem(atPath: path) }
+          }
+        }
+        DispatchQueue.main.async { self.failed() }
+      }
+    }
+  }
 }

@@ -267,6 +267,8 @@
     "mobile.connect.99f44b5c": "绑定",
     "mobile.filingNumber": "APP 备案号：{number}",
     "mobile.accountSettings": "账号设置",
+    "mobile.userId": "用户 ID",
+    "mobile.userIdCopied": "用户 ID 已复制",
     "mobile.emailAddress": "邮箱地址",
     "mobile.preferences": "偏好设置",
     "mobile.services": "服务",

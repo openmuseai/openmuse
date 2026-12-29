@@ -1,3 +1,4 @@
+import { TurnInputs, installTurnContext } from './turn_inputs.mjs';
 import { journalEvents, resolveSessionFiles, readSessionFile } from './resource_files.js';
 import { codeNavigation, manageNavigationPlugins } from './code_navigation.js';
 /** OpenMuse-owned, token-gated bridge for Host-granted local workspaces. */
@@ -446,6 +447,13 @@ async function handleNative(ctx, interactions, req, res, url) {
   const controller = ctx.get('sessionController');
   if (!controller) return reply(res, 503, { error: 'session controller unavailable' });
   const path = url.pathname;
+  const owner=req.headers['x-openmuse-input-owner'];
+  const prefix='/openmuse-native/v1/attachments/';
+  if (path.startsWith(prefix)) {
+    if (!owner) return reply(res,403,{error:'GRANT_REQUIRED'});
+    const session=sessionAddress(url.searchParams.get('sessionId')).sessionId;
+    return interactions.inputs.route(owner,session,path.slice(prefix.length-1),req,(status,data)=>reply(res,status,data));
+  }
   if (req.method === 'POST' && path === '/openmuse-native/v1/code-navigation/manage') {
     try { return reply(res, 200, await manageNavigationPlugins(ctx, await bodyOf(req))); }
     catch (error) { return reply(res, 400, { error: error.resourceCode ?? error.code ?? 'MANAGEMENT_FAILED' }); }
@@ -567,6 +575,20 @@ async function handleNative(ctx, interactions, req, res, url) {
     }
     const abort = new AbortController();
     res.on('close', () => abort.abort());
+    if (payload.batchId !== undefined) {
+      const {batchId, ...prompt} = payload;
+      if (!owner || payload.requestId !== batchId || payload.mode !== 'queue' || payload.content.length!==1 ||
+          payload.content[0].type!=='text' || typeof payload.content[0].text!=='string') return reply(res,400,{error:'INVALID_INPUT'});
+      const result=await interactions.inputs.submit(owner,payload.sessionId,batchId,payload.content[0].text,async (_,context)=>{
+        interactions.pendingInputs.set(payload.sessionId,{batchId,context,expires:Date.now()+900000});
+        try {
+          const accepted=await controller.prompt(prompt,abort.signal);
+          if (accepted?.accepted===false) interactions.pendingInputs.delete(payload.sessionId);
+          return accepted;
+        } catch(e) {interactions.pendingInputs.delete(payload.sessionId);throw e;}
+      });
+      return reply(res,200,result);
+    }
     return reply(res, 200, await controller.prompt(payload, abort.signal));
   }
   if (req.method === 'POST' && path === '/openmuse-native/v1/session/cancel') {
@@ -776,7 +798,36 @@ export function apply(ctx) {
     });
   });
   let registered = false;
-  const interactions = createNativeInteractionCoordinator();
+  const interactions = {...createNativeInteractionCoordinator(),inputs:new TurnInputs(),pendingInputs:new Map()};
+  ctx.effect(()=>{
+    const expiry = setInterval(()=>{
+      const now = Date.now();
+      for (const [id, input] of interactions.pendingInputs) {
+        if (input.expires <= now) interactions.pendingInputs.delete(id);
+      }
+    }, 30000).unref();
+    return ()=>{
+      clearInterval(expiry);
+      interactions.pendingInputs.clear();
+      interactions.inputs.close();
+    };
+  });
+  installTurnContext(ctx,sessionId=>{
+    const pending=interactions.pendingInputs.get(sessionId);
+    if (pending?.expires <= Date.now()) interactions.pendingInputs.delete(sessionId);
+    else if (pending?.active) return pending.context;
+  });
+  const release=session=>{
+    interactions.pendingInputs.delete(session.id);
+    interactions.inputs.finish(session.id);
+  };
+  ctx.on('session/event',(session,event)=>{
+    const pending=interactions.pendingInputs.get(session.id);
+    if (!pending) return;
+    if (event.type==='user/message' && event.data?.source?.rpcId===pending.batchId) pending.active=true;
+    if (event.type==='turn/end' && pending.active) release(session);
+  },{global:true});
+  ctx.on('session/disposed',release,{global:true});
   ctx.on('user-questions/request', function(request, next) {
     return interactions.offerQuestion(request, next);
   }, { global: true });

@@ -39,6 +39,9 @@ void main() {
       final registry = OpenMusePluginRegistry(
         context: OpenMusePluginContext(
           executeHostCommand: (command, args) async {
+            if (command == 'plugin.market.providers') {
+              return {'selected': null, 'providers': <String>[]};
+            }
             if (command == 'plugin.market.list') {
               return [
                 for (final plugin in builtInMarketPlugins) plugin.toJson(),

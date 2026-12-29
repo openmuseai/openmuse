@@ -104,6 +104,77 @@ void main() {
       region.bundle!.snapshot,
       installed: all,
     );
+    for (final action in ['button', 'keyboard', 'code', 'recover']) {
+      testWidgets('mobile email ${region.id} $action', (tester) async {
+        final provider = f.Provider();
+        final auth = f.controller(provider, policy: policy);
+        addTearDown(auth.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OpenMuseLoginScreen(
+              authentication: auth,
+              mobileLayout: true,
+              termsUri: Uri.parse('https://example.test/terms'),
+              privacyUri: Uri.parse('https://example.test/privacy'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, 'auth.start-email');
+        expect(tester.widget<TextField>(key('password')).obscureText, isTrue);
+        await tester.enterText(key('email'), ' user@example.test ');
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        await tester.enterText(key('password'), ' test password ');
+        await tap(tester, 'auth.submit-password');
+        expect(key('agreement-error'), findsOneWidget);
+        await tap(tester, 'auth.continue-email');
+        await tap(tester, 'auth.forgot-password');
+        expect(provider.recoveries, isEmpty);
+        expect(provider.emailCodes, isEmpty);
+        expect(provider.passwordAttempts, isEmpty);
+        await tap(tester, 'auth.back-welcome');
+        await tap(tester, 'auth.start-email');
+        expect(
+          tester.widget<TextField>(key('password')).controller!.text,
+          isEmpty,
+        );
+        await tap(tester, 'auth.agreement');
+        await tap(tester, 'auth.submit-password');
+        expect(provider.passwordAttempts, isEmpty);
+        if (action == 'recover') {
+          await tap(tester, 'auth.forgot-password');
+          expect(provider.recoveries, ['user@example.test']);
+          expect(provider.emailCodes, isEmpty);
+          expect(provider.passwordAttempts, isEmpty);
+          return;
+        }
+        if (action == 'code') {
+          await tap(tester, 'auth.continue-email');
+          expect(provider.emailCodes, ['user@example.test']);
+          expect(provider.passwordAttempts, isEmpty);
+          return;
+        }
+        await tester.enterText(key('password'), ' test password ');
+        await tester.enterText(key('email'), 'invalid');
+        await tap(tester, 'auth.submit-password');
+        expect(provider.passwordAttempts, isEmpty);
+        await tester.enterText(key('email'), ' user@example.test ');
+        if (action == 'keyboard') {
+          await tester.showKeyboard(key('password'));
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+          await tester.pumpAndSettle();
+        } else {
+          await tap(tester, 'auth.submit-password');
+        }
+        expect(provider.passwordAttempts, [
+          ('user@example.test', ' test password '),
+        ]);
+        expect(provider.emailCodes, isEmpty);
+        expect(auth.snapshot.isAuthenticated, isTrue);
+      });
+    }
     test('mobile policy excludes foreign providers in ${region.id}', () {
       expect(policy.mobileSocialLink, cn);
       expect(

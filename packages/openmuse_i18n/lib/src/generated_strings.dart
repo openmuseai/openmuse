@@ -642,6 +642,17 @@ final class OpenMuseStrings {
   String commonLegalWorkspace() => format("common.legalWorkspace");
   String commonManagedSessionReserve({required Object? points}) =>
       format("common.managed.session.reserve", {"points": points});
+  String commonMobileSharingAllow() => format("common.mobileSharingAllow");
+  String commonMobileSharingBody() => format("common.mobileSharingBody");
+  String commonMobileSharingDisabled() =>
+      format("common.mobileSharingDisabled");
+  String commonMobileSharingEnable() => format("common.mobileSharingEnable");
+  String commonMobileSharingError() => format("common.mobileSharingError");
+  String commonMobileSharingGuidance() =>
+      format("common.mobileSharingGuidance");
+  String commonMobileSharingScope() => format("common.mobileSharingScope");
+  String commonMobileSharingSetting() => format("common.mobileSharingSetting");
+  String commonMobileSharingTitle() => format("common.mobileSharingTitle");
   String commonNoMatchingModels() => format("common.noMatchingModels");
   String commonOffline() => format("common.offline");
   String commonPermissionMode() => format("common.permissionMode");
@@ -1604,6 +1615,8 @@ final class OpenMuseStrings {
   String mobileUnknownScheduledTaskActionD2a60cc3() =>
       format("mobile.unknown_scheduled_task_action.d2a60cc3");
   String mobileUnpinEf1e845f() => format("mobile.unpin.ef1e845f");
+  String mobileUserId() => format("mobile.userId");
+  String mobileUserIdCopied() => format("mobile.userIdCopied");
   String mobileVersion() => format("mobile.version");
   String mobileWaitingForDesktopToReadTheFile2407e9d7() =>
       format("mobile.waiting_for_desktop_to_read_the_file.2407e9d7");

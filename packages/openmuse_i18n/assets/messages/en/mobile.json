@@ -267,6 +267,8 @@
     "mobile.connect.99f44b5c": "Connect",
     "mobile.filingNumber": "APP registration: {number}",
     "mobile.accountSettings": "Account settings",
+    "mobile.userId": "User ID",
+    "mobile.userIdCopied": "User ID copied",
     "mobile.emailAddress": "Email address",
     "mobile.preferences": "Preferences",
     "mobile.services": "Services",

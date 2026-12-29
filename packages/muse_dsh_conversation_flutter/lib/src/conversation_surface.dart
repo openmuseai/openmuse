@@ -17,6 +17,20 @@ import 'official/goal/goal_bar.dart';
 import 'official/todo/todo_panel.dart';
 import 'process_trail.dart';
 
+/// Optional host presentation for a confirmed user message.
+class DshUserMessageScope extends InheritedWidget {
+  const DshUserMessageScope({
+    super.key,
+    required this.decorate,
+    required super.child,
+  });
+  final Widget Function(String session, String requestId, Widget message)
+  decorate;
+  @override
+  bool updateShouldNotify(DshUserMessageScope oldWidget) =>
+      decorate != oldWidget.decorate;
+}
+
 typedef DshSendPrompt = Future<void> Function(String text, {String mode});
 typedef DshQuestionAnswer = Future<void> Function(List<JsonMap> answers);
 typedef DshWorkspaceChangesLoader =
@@ -658,6 +672,18 @@ final class _ConversationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final id = row.nativeContext['requestId'];
+    if (row.kind == DshConversationRowKind.user &&
+        id is String &&
+        sessionId != null) {
+      final host = context
+          .dependOnInheritedWidgetOfExactType<DshUserMessageScope>();
+      if (host != null) return host.decorate(sessionId!, id, _body(context));
+    }
+    return _body(context);
+  }
+
+  Widget _body(BuildContext context) {
     if (row.kind == DshConversationRowKind.incompatible) {
       return _ElementCompatibilityNotice(
         row: row,

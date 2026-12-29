@@ -1,4 +1,5 @@
 import 'network_policy.dart';
+import 'turn_inputs.dart';
 import 'connection_trace.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -203,22 +204,57 @@ final class DshNativeGatewayClient {
     required String requestId,
     required String text,
     String mode = 'queue',
+    TurnBatch? inputs,
+    bool Function()? authorized,
   }) async {
-    final value = await _jsonRequest(
-      'POST',
-      '/openmuse-native/v1/session/prompt',
-      body: {
-        'sessionId': sessionId,
-        'requestId': requestId,
-        'mode': mode,
-        'content': [
-          {'type': 'text', 'text': text},
-        ],
-      },
-    );
-    if (value['accepted'] != true) {
-      throw const DshNativeGatewayException('DSH rejected the prompt');
+    Future<void> commit(String? batch) async {
+      final value = await _jsonRequest(
+        'POST',
+        '/openmuse-native/v1/session/prompt',
+        body: {
+          'sessionId': sessionId,
+          'requestId': requestId,
+          if (batch != null) 'batchId': batch,
+          'mode': mode,
+          'content': [
+            {'type': 'text', 'text': text},
+          ],
+        },
+      );
+      if (value['accepted'] != true) {
+        throw const DshNativeGatewayException('DSH rejected the prompt');
+      }
     }
+
+    if (inputs == null) return commit(null);
+    final generation = _sessionGeneration;
+    await inputs.deliver(
+      (method, path, data) async {
+        final route =
+            '/openmuse-native/v1/attachments$path?sessionId=${Uri.encodeQueryComponent(sessionId)}';
+        if (data is! List<int>)
+          return _jsonRequest(method, route, body: data as JsonMap?);
+        final response = await _sendWithRecovery(
+          'PUT',
+          _url(route),
+          readOnly: false,
+          headers: {
+            ..._headers(null),
+            'Content-Type': 'application/octet-stream',
+          },
+          body: data,
+        );
+        final body = await response.stream
+            .transform(utf8.decoder)
+            .join()
+            .timeout(requestTimeout);
+        if (response.statusCode != 200 || body.length > 1024)
+          throw const InputFailure('upload');
+        return jsonDecode(body) as JsonMap;
+      },
+      () => generation == _sessionGeneration && authorized?.call() == true,
+      commit,
+    );
   }
 
   Future<void> cancel(String sessionId) async {

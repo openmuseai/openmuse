@@ -50,6 +50,7 @@ final class RemoteAgentEndpoint {
     String path, {
     Map<String, Object?>? data,
     Map<String, String>? query,
+    List<int>? bytes,
   }) async {
     for (final refresh in [false, true]) {
       networkGuard?.call();
@@ -63,6 +64,10 @@ final class RemoteAgentEndpoint {
             )
             ..followRedirects = false
             ..headers['Authorization'] = 'Bearer $token';
+      if (bytes != null) {
+        request.headers['Content-Type'] = 'application/octet-stream';
+        request.bodyBytes = bytes;
+      }
       if (data != null) {
         request.headers['Content-Type'] = 'application/json';
         request.body = jsonEncode(data);
@@ -141,8 +146,12 @@ final class RemoteAgentController extends ChangeNotifier {
     required this.endpoint,
     this.workspaceId,
     this.inlineReplies = false,
+    this.checkSharingOnEverySend = false,
     this.rejectedPrompts,
   });
+
+  /// Account privacy choices can change even while a lease is valid.
+  final bool checkSharingOnEverySend;
   final bool inlineReplies;
   final RejectedPromptStore? rejectedPrompts;
 
@@ -345,13 +354,16 @@ final class RemoteAgentController extends ChangeNotifier {
     _scheduleTaskSync(delay: Duration.zero);
   }
 
+  bool _uploadingInputs = false;
   Future<bool> send(
     String text, {
     required Future<bool> Function(String) approve,
     String? clientRequestId,
+    TurnBatch? inputs,
   }) async {
     if (!canCompose || _sending || _busy) return false;
     _approve = approve;
+    _uploadingInputs = inputs != null;
     if (inlineReplies) {
       if (text.trim().isEmpty) return false;
       _local = _LocalTurn(text.trim());
@@ -363,8 +375,10 @@ final class RemoteAgentController extends ChangeNotifier {
     final context = viewContext;
     try {
       final accepted = await _send(
-        clientRequestId: clientRequestId,
+        clientRequestId: inputs?.id ?? clientRequestId,
         promptText: inlineReplies ? text : null,
+        inputs: inputs,
+        retryExpiredLease: inputs == null,
       );
       if (accepted &&
           inlineReplies &&
@@ -382,6 +396,7 @@ final class RemoteAgentController extends ChangeNotifier {
       }
       return accepted;
     } finally {
+      _uploadingInputs = false;
       final queued = _queuedViewDraft;
       _queuedViewDraft = null;
       if (mounted &&
@@ -564,10 +579,13 @@ final class RemoteAgentController extends ChangeNotifier {
 
   // Do not reuse a half-open catalog connection for a billable upload.
   // A response timeout is ambiguous, even if the proxy returns 408.
-  Future<void> _postPrompt(String lease, String text) async {
+  Future<void> _postPrompt(String lease, String text, [String? batch]) async {
     final upload = http.Client();
     try {
-      await _api.json(upload, 'POST', '/leases/$lease/prompt', {'text': text});
+      await _api.json(upload, 'POST', '/leases/$lease/prompt', {
+        'text': text,
+        if (batch != null) 'batchId': batch,
+      });
     } finally {
       upload.close();
     }
@@ -665,6 +683,7 @@ final class RemoteAgentController extends ChangeNotifier {
   Future<bool> _send({
     bool retryExpiredLease = true,
     String? clientRequestId,
+    TurnBatch? inputs,
     String? promptText,
   }) async {
     final text = (promptText ?? _input.text).trim();
@@ -692,6 +711,14 @@ final class RemoteAgentController extends ChangeNotifier {
     String? attemptedLease;
     var retry = false, accepted = false;
     try {
+      if (checkSharingOnEverySend) {
+        final quote = _managedQuote;
+        if (!await _consent(recipient) ||
+            !identical(quote, _managedQuote) ||
+            workspace != _selected ||
+            recipient != _recipient)
+          return false;
+      }
       if (_task == null) {
         final task = await _api.json(_client, 'POST', '/tasks', {
           'workspaceId': workspace,
@@ -710,7 +737,8 @@ final class RemoteAgentController extends ChangeNotifier {
             approvedQuote?['consentScope'] is String &&
             (approvedQuote!['consentScope'] as String).isNotEmpty;
         final reuse = scoped && approvedQuote['accepted'] == true;
-        if (!reuse && !await _consent(recipient)) return false;
+        if (!checkSharingOnEverySend && !reuse && !await _consent(recipient))
+          return false;
         if (!mounted) return false;
         // Reconcile the transcript before opening another runtime. A closed
         // runtime can append its final event after our last SSE cursor; replaying
@@ -781,7 +809,42 @@ final class RemoteAgentController extends ChangeNotifier {
         );
       }
       attemptedLease = active;
-      await _postPrompt(active, text);
+      if (inputs == null) {
+        await _postPrompt(active, text);
+      } else {
+        await inputs.deliver(
+          (method, path, data) async {
+            final uri = '/leases/$active/attachments$path';
+            if (data is! List<int>)
+              return _api.json(
+                _client,
+                method,
+                uri,
+                data as Map<String, Object?>?,
+              );
+            final response = await _api._request(
+              _client,
+              'PUT',
+              '/api/openmuse/remote-agent/v1$uri',
+              bytes: data,
+            );
+            final body = await response.stream
+                .transform(utf8.decoder)
+                .join()
+                .timeout(const Duration(seconds: 15));
+            if (response.statusCode != 200 || body.length > 1024)
+              throw const InputFailure('upload');
+            return jsonDecode(body) as Map<String, dynamic>;
+          },
+          () =>
+              mounted &&
+              active == _lease &&
+              workspace == _selected &&
+              recipient == _recipient &&
+              approvalEpoch == _approvalEpoch,
+          (id) => _postPrompt(active, text, id),
+        );
+      }
       accepted = true;
       _local = null;
       if (!mounted) return true;
@@ -799,6 +862,7 @@ final class RemoteAgentController extends ChangeNotifier {
           _records.add({
             'method': 'user.text',
             'pending': true,
+            if (inputs != null) 'requestId': inputs.id,
             'params': {'text': text},
           });
         }
@@ -814,6 +878,18 @@ final class RemoteAgentController extends ChangeNotifier {
       if (!mounted) return false;
       // A matching stream echo is authoritative even if the POST timed out.
       // Never release the composer or replay a journalled prompt on error.
+      if (inputs != null) {
+        if (!inputs.unknown && _pendingClientPrompt?.id == inputs.id) {
+          _pendingClientPrompt = null;
+        }
+        if (mounted && identical(_local, presentation)) {
+          setState(() {
+            _local = null;
+            _busy = false;
+          });
+        }
+        rethrow;
+      }
       final status = error is _Failure ? error.status : 0;
       if (inlineReplies &&
           attemptedLease != null &&
@@ -1215,11 +1291,28 @@ final class RemoteAgentController extends ChangeNotifier {
     return null;
   }
 
+  // The gateway replays the complete append-only task journal. Unlike a
+  // lease or a client request id, its user turn survives process restarts.
+  static String _inputKey(int turn, String text) =>
+      'turn-$turn-${resourceDigest(utf8.encode(text))}';
+
+  String? inputMessageKey(String batch) {
+    var turn = 0;
+    for (final record in _records) {
+      if (record['method'] != 'user.text') continue;
+      turn++;
+      if ((record['requestId'] ?? _clientRequests[record['seq']]) == batch) {
+        return _inputKey(turn, record['params']['text'] as String);
+      }
+    }
+    return null;
+  }
+
   void _projectTranscript() {
     final events = <DshWireEvent>[];
     var turn = 0;
     final local = _local;
-    final visible = local == null
+    final visible = local == null || _uploadingInputs
         ? _records
         : _records.followedBy([
             {
@@ -1240,7 +1333,15 @@ final class RemoteAgentController extends ChangeNotifier {
           type = 'user/message';
           data = {
             'turn': turn,
-            'source': {'kind': 'user'},
+            'source': {
+              'kind': 'user',
+              if (inlineReplies &&
+                  (record['seq'] != null || record['requestId'] != null))
+                'rpcId': _inputKey(turn, p['text'] as String? ?? '')
+              else if ((record['requestId'] ?? _clientRequests[seq])
+                  case final String id)
+                'rpcId': id,
+            },
             'content': [
               {'type': 'text', 'text': p['text'] ?? ''},
             ],
@@ -1362,6 +1463,7 @@ Future<bool> approveRemoteAgentSend(
   String? budgetMicropoints,
   Map<String, dynamic>? tokenPricing,
   String? noticeUrl,
+  Future<bool> Function(String? price)? requestSharing,
 }) async {
   final s = stringsOf(context);
   if (budgetMicropoints != null &&
@@ -1391,6 +1493,13 @@ Future<bool> approveRemoteAgentSend(
   final points = budgetMicropoints == null
       ? null
       : _points(budgetMicropoints, roundUp: true);
+  if (requestSharing != null) {
+    return requestSharing(
+      points == null
+          ? priceNotice
+          : s.commonManagedSessionReserve(points: points),
+    );
+  }
   return await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(

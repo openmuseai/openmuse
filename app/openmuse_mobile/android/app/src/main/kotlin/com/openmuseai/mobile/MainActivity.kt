@@ -22,6 +22,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 class MainActivity : FlutterActivity() {
     private val systemProxy = SystemProxyBridge()
+    private val turnMedia by lazy { TurnMediaPicker(this) }
     private val offlineFilePicker by lazy { OfflineWebFilePicker(this) }
     private val offlineMicrophone by lazy { OfflineWebMicrophone(this) }
     private val offlinePrinter by lazy { OfflineWebPrint(this) }
@@ -30,6 +31,32 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         DeviceKeyStoreBridge(applicationContext).register(flutterEngine)
         systemProxy.register(flutterEngine)
+        turnMedia.register(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.openmuse/config_export")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "share") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                try {
+                    val payload = call.arguments as String
+                    require(payload.length <= 16384)
+                    val file = File(cacheDir, "external-open/config/decision.json")
+                    file.parentFile?.mkdirs()
+                    file.writeText(payload)
+                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        clipData = android.content.ClipData.newRawUri("decision.json", uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(send, null))
+                    result.success(null)
+                } catch (_: Exception) {
+                    result.error("share_failed", null, null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "io.openmuse/resource_open")
             .setMethodCallHandler { call, result ->
                 if (call.method != "open") {
@@ -62,6 +89,7 @@ class MainActivity : FlutterActivity() {
 
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (turnMedia.receive(requestCode, resultCode, data)) return
         if (!offlineFilePicker.receive(requestCode, resultCode, data)) {
             super.onActivityResult(requestCode, resultCode, data)
         }
@@ -69,6 +97,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         systemProxy.close()
+        turnMedia.close()
         offlinePrinter.close()
         offlineMicrophone.close()
         offlineFilePicker.close()

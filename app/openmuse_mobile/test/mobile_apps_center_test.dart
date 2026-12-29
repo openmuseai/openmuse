@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
@@ -66,7 +67,14 @@ void main() {
   setUp(() async {
     root = Directory.systemTemp.createTempSync('apps-center-');
     locale = OpenMuseLocaleController(initialTag: 'en');
-    controller = WorkBuddyController(strings: locale.strings);
+    // Exercise the retained four-tab layout while mobile 1.0.4 hides Apps.
+    final previous = debugDefaultTargetPlatformOverride;
+    try {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      controller = WorkBuddyController(strings: locale.strings);
+    } finally {
+      debugDefaultTargetPlatformOverride = previous;
+    }
     values = Values();
     registry = OpenMusePluginRegistry(
       context: OpenMusePluginContext(executeHostCommand: (_, _) async => null),

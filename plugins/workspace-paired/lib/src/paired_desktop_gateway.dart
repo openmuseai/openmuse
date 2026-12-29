@@ -295,6 +295,7 @@ final class PairedDesktopGateway {
   final Random _random = Random.secure();
   int _generation = 0;
   final Set<void Function()> _closeTransports = {};
+  final _inputOwners = Expando<String>('attachment owner');
   final Map<String, _DesktopGrant> _grants = {};
   final Map<String, PairedPluginInteraction> _interactions = {};
   String? _activeMobileGrantRef;
@@ -1499,6 +1500,13 @@ final class PairedDesktopGateway {
       // the cookie is installed on the paired origin.
       outbound.followRedirects = false;
       _copyRequestHeaders(request, outbound, upstreamUri: upstreamUri);
+      if (request.uri.path.startsWith('/openmuse-native/v1/attachments/') ||
+          request.uri.path == '/openmuse-native/v1/session/prompt') {
+        outbound.headers.set(
+          'x-openmuse-input-owner',
+          _inputOwners[grant] ??= _randomHex(24),
+        );
+      }
       outbound.headers.set('traceparent', span.traceparent);
       // Android WebView may keep an empty GET request stream open while the
       // response is pending. Waiting for that stream before close() deadlocks
@@ -1680,6 +1688,7 @@ final class PairedDesktopGateway {
           lower == 'x-openmuse-bridge-token' ||
           lower == 'origin' ||
           lower == HttpHeaders.refererHeader ||
+          lower == 'x-openmuse-input-owner' ||
           lower == 'x-openmuse-paired-public-origin') {
         return;
       }
@@ -1710,6 +1719,9 @@ final class PairedDesktopGateway {
   }
 
   String _proxyLabel(HttpRequest request) {
+    if (request.uri.path.startsWith('/openmuse-native/v1/attachments/')) {
+      return '${request.method} /openmuse-native/v1/attachments/<redacted>';
+    }
     final sessionId = request.uri.queryParameters['sessionId'];
     final query = sessionId == null ? '' : '?sessionId=$sessionId';
     final path = request.uri.path.startsWith('/u/')
