@@ -36,7 +36,9 @@ try {
         api: 'openai-completions', apiKeyEnv: 'OPENMUSE_MODEL_TOKEN',
         baseURL: broker.href.replace(/\/$/, '') + '/v1',
         models: [{ id: model, contextWindow, maxTokens,
-          ...(model === 'deepseek-v4.1-flash' ? {input:['text','image']} : {}),
+          // The managed catalog supplies an alias. The platform also validates
+          // the resolved upstream model before accepting any image block.
+          ...(['deepseek-v4.1-flash', 'cloud-flash'].includes(model) ? {input:['text','image']} : {}),
         }],
         compat: { maxTokensField: 'max_tokens' },
       },
