@@ -49,7 +49,7 @@ void main() {
             {
               'id': 't$i',
               'workspaceId': 'w1',
-              'title': 'Cloud task $i',
+              'title': i == 2 ? '' : 'Cloud task $i',
               'updated': i,
               'active': false,
             },
@@ -168,9 +168,18 @@ void main() {
           findsOneWidget,
         );
         final cloudDevice = c.devices.firstWhere((d) => d.id == kCloudDeviceId);
+        expect(find.text('${cloudDevice.name} · My Workspace'), findsNothing);
         expect(
-          find.text('${cloudDevice.name} · My Workspace'),
-          findsNWidgets(2),
+          find.byKey(const ValueKey('wb-recent-task-cloud.task.t2')),
+          findsNothing,
+        );
+        expect(
+          tester
+              .getSize(
+                find.byKey(const ValueKey('wb-recent-task-cloud.task.t1')),
+              )
+              .height,
+          46,
         );
         expect(
           calls.any((x) => x.startsWith('DELETE') || x.startsWith('POST')),

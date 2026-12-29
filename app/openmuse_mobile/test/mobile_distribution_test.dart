@@ -24,22 +24,29 @@ OpenMuseLocaleController _locale() => OpenMuseLocaleController(
   enabledLocales: _config.enabledLocales,
 );
 void main() {
-  testWidgets('US host launches in English and exposes English navigation', (
-    tester,
-  ) async {
-    final locale = _locale();
-    addTearDown(locale.dispose);
-    final controller = WorkBuddyController(strings: locale.strings);
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _app(WorkBuddyShell(controller: controller), locale),
-    );
-    expect(find.text('What shall we\nwork on today?'), findsOneWidget);
-    expect(find.text('Apps'), findsOneWidget);
-    expect(find.text('Discover'), findsNothing);
-    expect(find.text('Account'), findsOneWidget);
-    expect(find.text('OpenMuse，与你一起创造'), findsNothing);
-  });
+  testWidgets(
+    'US mobile hosts show three English destinations',
+    (tester) async {
+      final locale = _locale();
+      addTearDown(locale.dispose);
+      final controller = WorkBuddyController(strings: locale.strings);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(WorkBuddyShell(controller: controller), locale),
+      );
+      expect(find.text('What shall we\nwork on today?'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('Apps'), findsNothing);
+      expect(find.text('Discover'), findsNothing);
+      expect(find.text('Account'), findsOneWidget);
+      expect(find.text('OpenMuse，与你一起创造'), findsNothing);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('US account and legal page omit unresolved China filing', (
     tester,
@@ -139,7 +146,7 @@ void main() {
   );
 
   testWidgets(
-    'runtime market switch changes a mounted app without losing the composer draft',
+    'runtime market switch on macOS retains the composer draft',
     (tester) async {
       final locale = _locale(), controller = WorkBuddyController();
       final settings = ValueNotifier<RuntimeConfig>(_config);
@@ -190,6 +197,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(editor!.text, 'Retain this draft');
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 
   test('US built-in file and scheduled-task pages have English controls', () {

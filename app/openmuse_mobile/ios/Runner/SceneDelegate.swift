@@ -24,8 +24,13 @@ class SceneDelegate: FlutterSceneDelegate {
     }
   }
 
+  override func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    if WeChatAuthHandler.handle(userActivity) { return }
+    super.scene(scene, continue: userActivity)
+  }
+
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-    if URLContexts.contains(where: { DouyinAuthPlugin.handle($0.url) }) { return }
+    if URLContexts.contains(where: { WeChatAuthHandler.handleURL($0.url) || DouyinAuthPlugin.handle($0.url) }) { return }
     super.scene(scene, openURLContexts: URLContexts)
   }
 }

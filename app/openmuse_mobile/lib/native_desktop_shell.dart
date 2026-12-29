@@ -1,4 +1,5 @@
-import 'mobile_build_locale.dart';
+import 'mobile_ai_sharing.dart';
+import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
 
 import 'dart:async';
 
@@ -29,6 +30,11 @@ final class NativeDesktopShell extends StatefulWidget {
 }
 
 final class _NativeDesktopShellState extends State<NativeDesktopShell> {
+  late final _sharing = MobileAiSharing(
+    const FlutterSecureValueStore(),
+    'paired',
+    widget.connection.accountRef,
+  );
   DshNativeGatewayClient? _catalog;
   late final _messages = MobileDshRecentMessages(
     '${widget.connection.accountRef}|${widget.connection.deviceRef}',
@@ -257,6 +263,7 @@ final class _NativeDesktopShellState extends State<NativeDesktopShell> {
   void dispose() {
     _refreshTimer?.cancel();
     _transport.close();
+    _sharing.invalidate();
     _messages.dispose();
     super.dispose();
   }
@@ -393,6 +400,7 @@ final class _NativeDesktopShellState extends State<NativeDesktopShell> {
       );
     }
     return NativeDshPage(
+      sharing: _sharing,
       key: ValueKey('native-session-$sessionId'),
       session: widget.connection.session,
       connection: _transport,

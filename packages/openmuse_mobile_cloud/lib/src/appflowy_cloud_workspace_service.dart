@@ -6,6 +6,7 @@ import 'package:openmuse_mobile_core/openmuse_mobile_core.dart';
 import 'package:uuid/uuid.dart';
 
 part 'appflowy_workspace_access.dart';
+part 'appflowy_shared_tree.dart';
 part 'appflowy_row_document.dart';
 part 'appflowy_workspace_invitations.dart';
 part 'appflowy_access_mutations.dart';

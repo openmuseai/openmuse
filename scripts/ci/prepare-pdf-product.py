@@ -43,10 +43,21 @@ def verify(mobile104=False):
     return files
 
 
+# arm64 SDK 1.0.4, stripped with NDK 28.2.13676358. Pin BOTH inputs and
+# outputs so that no other native library can replace the verified SDK.
+ANDROID_READER = 'platform/android/arm64-v8a/libkspfreetext.so'
+READER_INPUT = '328596871492a0c518df9ec2af816e3f2f124d35d031e322e2d22690f8a877d2'
+READER_RELEASE = 'dbd08bfe0ea566d76cfd8eea09236ad67f41ba011b95b05ff9b56ca380d21cc5'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mobile-104', action='store_true')
-    files = verify(parser.parse_args().mobile_104)
+    parser.add_argument('--llvm-strip', type=Path, help='NDK llvm-strip for 1.0.4 Android release')
+    args = parser.parse_args()
+    files = verify(args.mobile_104)
+    if args.llvm_strip:
+        require(args.mobile_104 and files.get(ANDROID_READER) == READER_INPUT, 'unrecognized reader')
     for name, digest in files.items():
         if not name.startswith('platform/'):
             continue
@@ -59,6 +70,9 @@ def main():
         require(hashlib.sha256(data).hexdigest() == digest, name)
         require(target.resolve() == target, 'linked output')
         target.parent.mkdir(parents=True, exist_ok=True)
+        if args.llvm_strip and name == ANDROID_READER:
+            data = subprocess.check_output([args.llvm_strip, '--strip-unneeded', SDK / name, '-o', '-'])
+            require(hashlib.sha256(data).hexdigest() == READER_RELEASE, 'stripped reader digest')
         target.write_bytes(data)
     print(f'PDF product ABI 3 / edit ABI 6 verified ({len(files)} files)')
 

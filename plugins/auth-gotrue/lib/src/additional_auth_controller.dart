@@ -50,6 +50,13 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
             final website = websites.contains(method);
             final nativeDouyin =
                 method == OpenMuseSignInMethod.douyin && !website;
+            if (method == OpenMuseSignInMethod.wechat &&
+                !website &&
+                signInPolicy.mobileSocialLink &&
+                wechatAuthorization != null) {
+              return _provider is MobileSocialLink &&
+                  settings?.phoneEnabled == true;
+            }
             final supported = nativeDouyin
                 ? douyinAuthorization != null &&
                       _provider is GoTrueDouyinProvider
@@ -87,15 +94,20 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
   }
 
   Future<void> _socialSignIn(OpenMuseSignInMethod method) async {
-    if (_busy || _disposed) return;
+    if (_busy || _disposed || needsSocialPhone) return;
     final website = signInPolicy.websiteMethods.contains(method);
     final nativeDouyin = method == OpenMuseSignInMethod.douyin && !website;
+    final nativeWechat =
+        method == OpenMuseSignInMethod.wechat &&
+        !website &&
+        signInPolicy.mobileSocialLink &&
+        wechatAuthorization != null;
     if (method == OpenMuseSignInMethod.phone ||
         !configuredSignInMethods.contains(method) ||
         (website && websiteProvider == null) ||
         (nativeDouyin
             ? douyinAuthorization == null || _provider is! GoTrueDouyinProvider
-            : oauthBrowser == null)) {
+            : !nativeWechat && oauthBrowser == null)) {
       _publishFailure(
         const AuthFailure(
           AuthFailureKind.unavailable,
@@ -118,17 +130,30 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
     );
     try {
       checkAuthNetwork(networkGuard);
-      final GoTrueSession session;
+      final link =
+          signInPolicy.mobileSocialLink &&
+          !website &&
+          (method == OpenMuseSignInMethod.douyin ||
+              method == OpenMuseSignInMethod.wechat);
+      if (link &&
+          (_provider is! MobileSocialLink ||
+              !signInPolicy.methods.contains(OpenMuseSignInMethod.phone))) {
+        throw const AuthFailure(
+          AuthFailureKind.unavailable,
+          'Mobile verification unavailable.',
+        );
+      }
+      late final String code;
+      String? verifier;
       if (nativeDouyin) {
-        final code = await douyinAuthorization!.authorize(
-          joinPreviewWhitelist: douyinPreviewWhitelist,
+        code = await douyinAuthorization!.authorize(
+          // The published domestic mobile app must ignore stale preview flags.
+          joinPreviewWhitelist: !link && douyinPreviewWhitelist,
         );
         if (!_currentAlternative(revision)) return;
-        checkAuthNetwork(networkGuard);
-        session = await (_provider as GoTrueDouyinProvider).exchangeDouyinCode(
-          code,
-        );
-        if (kDebugMode) debugPrint('OpenMuseDouyin session_issued');
+      } else if (nativeWechat) {
+        code = await wechatAuthorization!.authorize();
+        if (!_currentAlternative(revision)) return;
       } else {
         final transaction = GoTruePkceTransaction(
           oauthBrowser!.callbackUri,
@@ -142,12 +167,37 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         );
         final callback = await oauthBrowser!.authenticate(uri);
         if (!_currentAlternative(revision)) return;
-        final code = transaction.consume(callback, now: _clock());
-        checkAuthNetwork(networkGuard);
-        session = await broker.exchangeAuthorizationCode(
+        code = transaction.consume(callback, now: _clock());
+        verifier = transaction.verifier;
+      }
+      checkAuthNetwork(networkGuard);
+      final GoTrueSession session;
+      if (link) {
+        final result = await (_provider as MobileSocialLink).startSocialLink(
+          method.name,
           code,
-          transaction.verifier,
+          verifier: verifier,
         );
+        if (result.ticket case final ticket?) {
+          if (!_currentAlternative(revision)) {
+            _dropTicket(ticket);
+            return;
+          }
+          resetPhoneInput();
+          _linkTicket = ticket;
+          _setSnapshot(const OpenMuseAuthenticationSnapshot.signedOut());
+          return;
+        }
+        session = result.session!;
+        if (session.user.phone == null)
+          throw const AuthFailure.invalidResponse();
+      } else if (nativeDouyin) {
+        session = await (_provider as GoTrueDouyinProvider).exchangeDouyinCode(
+          code,
+        );
+      } else {
+        final broker = website ? websiteProvider! : _alternativeProvider;
+        session = await broker.exchangeAuthorizationCode(code, verifier!);
       }
       if (!_currentAlternative(revision)) return;
       _setSnapshot(
@@ -221,7 +271,11 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         ),
       );
       checkAuthNetwork(networkGuard);
-      await _alternativeProvider.requestPhoneCode(phone);
+      if (_linkTicket case final ticket?) {
+        await (_provider as MobileSocialLink).sendLinkCode(ticket, phone);
+      } else {
+        await _alternativeProvider.requestPhoneCode(phone);
+      }
       if (!_currentAlternative(revision)) return;
       _phoneChallenge = phone;
       _phoneChallengeAt = _clock();
@@ -270,11 +324,16 @@ extension _AlternativeSignIn on GoTrueAuthenticationController {
         ),
       );
       checkAuthNetwork(networkGuard);
-      final session = await _alternativeProvider.verifyPhoneCode(
-        phone,
-        code.trim(),
-      );
+      final ticket = _linkTicket;
+      final session = ticket == null
+          ? await _alternativeProvider.verifyPhoneCode(phone, code.trim())
+          : await (_provider as MobileSocialLink).finishLink(
+              ticket,
+              phone,
+              code.trim(),
+            );
       if (!_currentAlternative(revision)) return;
+      _linkTicket = null;
       _setSnapshot(
         const OpenMuseAuthenticationSnapshot(
           phase: OpenMuseAuthenticationPhase.bootstrapping,

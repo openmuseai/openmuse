@@ -182,10 +182,10 @@ final class OpenMuseSpeechInputPlugin
     if (recorder == null) {
       throw const SpeechException('not_active', '语音输入插件尚未就绪。');
     }
-    if (!await recorder.hasPermission()) {
+    if (!await recorder.hasPermission(request: false)) {
       throw const SpeechException('permission_denied', '未获得麦克风权限。');
     }
-    if (_active != session) return;
+    if (_active != session || session.stopRequested) return;
     final stream = await recorder.startStream(
       const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
@@ -197,8 +197,8 @@ final class OpenMuseSpeechInputPlugin
         streamBufferSize: 3200,
       ),
     );
-    if (_active != session) {
-      await recorder.stop();
+    if (_active != session || session.stopRequested) {
+      await recorder.cancel();
       return;
     }
     session.captureStarted = true;

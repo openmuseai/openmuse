@@ -16,6 +16,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.dependency 'Flutter'
   s.dependency 'DouyinOpenSDK', '4.2.6'
+  s.dependency 'WechatOpenSDK-XCFramework', '2.1.0'
   s.platform = :ios, '15.1'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
 end

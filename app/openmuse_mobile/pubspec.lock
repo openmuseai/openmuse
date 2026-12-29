@@ -18,7 +18,7 @@ packages:
     source: hosted
     version: "6.1.0"
   archive:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: archive
       sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
@@ -590,7 +590,7 @@ packages:
     source: hosted
     version: "0.15.7"
   http:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: http
       sha256: "87721a4a50b19c7f1d49001e51409bddc46303966ce89a65af4f4e6004896412"
@@ -1168,7 +1168,7 @@ packages:
     source: path
     version: "0.1.0"
   openmuse_smart_document:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       path: "../../../Muse-Plugin-Ecosystem/plugins/markdown/smart_document/flutter"
       relative: true
@@ -1860,7 +1860,7 @@ packages:
     source: hosted
     version: "2.2.0"
   video_player:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: video_player
       sha256: "07ae1e03f2d4c8e2e9a75ee678f90acbc4506d4458a9c628512d119a1eee5754"
@@ -2012,7 +2012,7 @@ packages:
     source: hosted
     version: "1.1.0"
   xml:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: xml
       sha256: "67f0aff7be013d107995e9b75bf4e7f2c3ef2dfdb2c8e68024bba0a7fd5756a4"

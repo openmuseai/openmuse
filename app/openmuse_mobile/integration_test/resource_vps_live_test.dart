@@ -239,7 +239,7 @@ void main() {
         );
         await phase('remote-ui');
         await tap('wb-tab-Home');
-        await tap('resource-section-remote');
+        await tap('resource-section-local');
         await shot('01-remote-workspaces');
         final tree = center.hub.visibleProviders.firstWhere(
           (p) => !p.source.local && p.source.mountLabel == 'Workspace',

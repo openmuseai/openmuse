@@ -56,3 +56,27 @@ class PortableRegistrantTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Unexpected Slides'):
                 with release_assets(path, '1.0.4'):
                     self.fail('Duplicate asset declarations')
+
+
+class ReleaseAssetsTests(unittest.TestCase):
+    def test_unpinned_javascript_is_rejected_without_editing_cache(self):
+        from flutter_release import stage_highlighter
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            source = root / 'assets/tree-sitter/web-tree-sitter.js'
+            source.parent.mkdir(parents=True)
+            data = b'changed\n//# sourceMappingURL=web-tree-sitter.js.map\n'
+            source.write_bytes(data)
+            package = {'name': 'duskmoon_highlight', 'rootUri': root.as_uri()}
+            with self.assertRaisesRegex(ValueError, 'Recheck'):
+                stage_highlighter(root / 'config.json', {'packages': [package]}, root / 'temp')
+            self.assertEqual(source.read_bytes(), data)
+            self.assertEqual(package['rootUri'], root.as_uri())
+
+    @patch.dict('os.environ', {'OPENMUSE_LLVM_STRIP': '/ndk/llvm-strip'}, clear=True)
+    @patch('flutter_release.subprocess.run')
+    def test_android_release_supplies_strip_tool(self, run):
+        from flutter_release import prepare_android_reader
+        prepare_android_reader()
+        self.assertEqual(run.call_args.args[0][-3:], ['--mobile-104', '--llvm-strip', '/ndk/llvm-strip'])
+        self.assertTrue(run.call_args.kwargs['check'])

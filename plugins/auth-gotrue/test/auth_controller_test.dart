@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openmuse_auth_gotrue/openmuse_auth_gotrue.dart';
@@ -16,6 +17,83 @@ void main() {
     refreshToken: refresh,
     expiresAt: now.add(lifetime),
     user: const GoTrueUser(id: 'user-1', email: 'muse@example.com'),
+  );
+
+  test('kill before secure write never restores the exiting session', () async {
+    final folder = Directory.systemTemp.createTempSync('logout-test');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}/intent');
+    final values = _JournalValues();
+    final store = SecureAuthSessionStore(values: values, logoutIntent: file);
+    final provider = _FakeProvider();
+    final bootstrap = _RecordingBootstrapper();
+    GoTrueAuthenticationController device() {
+      final auth = GoTrueAuthenticationController(
+        provider: provider,
+        store: store,
+        bootstrapper: bootstrap,
+        clock: () => now,
+        recoverInterruptedLogout: true,
+      );
+      addTearDown(auth.dispose);
+      return auth;
+    }
+
+    await store.write(session());
+    final app = device();
+    await app.restore();
+    final old = values.value;
+    final logout = app.signOut();
+    expect(app.signOut(), same(logout));
+    expect(file.readAsStringSync(), isNot(contains('access-one')));
+    expect(values.value, old);
+    await logout;
+    expect(values.value, isNull);
+    // Simulate the preferences write being lost when Android kills the app.
+    values.value = old;
+    expect(await store.read(), isNull);
+    final next = device();
+    await next.restore();
+    expect(next.snapshot.isAuthenticated, isFalse);
+    expect(provider.revoked, ['access-one', 'access-one']);
+    expect(bootstrap.calls, 1);
+    await store.write(session(access: 'later'));
+    await device().restore();
+    expect(bootstrap.calls, 2);
+    expect(provider.revoked, hasLength(2));
+  });
+
+  test(
+    'offline logout keeps only encrypted revocation material until retry',
+    () async {
+      final values = _JournalValues();
+      final store = SecureAuthSessionStore(values: values);
+      await store.write(session());
+      final app = GoTrueAuthenticationController(
+        provider: _FakeProvider(logoutError: StateError('offline')),
+        store: store,
+        clock: () => now,
+        recoverInterruptedLogout: true,
+      );
+      addTearDown(app.dispose);
+      await app.restore();
+      await app.signOut();
+      expect(await store.read(), isNull);
+      expect(values.value, isNot(contains('refresh-one')));
+      expect((await store.pendingLogout())?.token, 'access-one');
+      final online = _FakeProvider();
+      final next = GoTrueAuthenticationController(
+        provider: online,
+        store: store,
+        clock: () => now,
+        recoverInterruptedLogout: true,
+      );
+      addTearDown(next.dispose);
+      await next.restore();
+      expect(online.revoked, ['access-one']);
+      expect(values.value, isNull);
+      expect(next.snapshot.isAuthenticated, isFalse);
+    },
   );
 
   test('anonymous mode opens a local session without a cloud token', () async {
@@ -579,6 +657,7 @@ final class _FakeProvider implements GoTrueAuthProvider {
   final GoTrueSession? refreshResult;
   final Future<GoTrueSession>? refreshFuture;
   final Object? refreshError;
+  final revoked = <String>[];
   final Object? logoutError;
   final Future<void>? logoutFuture;
   int refreshCalls = 0;
@@ -623,6 +702,7 @@ final class _FakeProvider implements GoTrueAuthProvider {
       const GoTrueUser(id: 'user-1', email: 'muse@example.com');
   @override
   Future<void> logout(String accessToken) async {
+    revoked.add(accessToken);
     if (logoutFuture != null) await logoutFuture;
     if (logoutError != null) throw logoutError!;
   }
@@ -660,4 +740,14 @@ final class _FakeProvider implements GoTrueAuthProvider {
   @override
   Future<GoTrueSettings> settings() async =>
       const GoTrueSettings(emailEnabled: true, providers: {});
+}
+
+final class _JournalValues implements SecureValueStore {
+  String? value;
+  @override
+  Future<String?> read(String key) async => value;
+  @override
+  Future<void> write(String key, String value) async => this.value = value;
+  @override
+  Future<void> delete(String key) async => value = null;
 }

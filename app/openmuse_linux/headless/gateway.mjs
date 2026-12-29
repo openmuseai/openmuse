@@ -445,7 +445,15 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
           const event = projectAgentFrame(frame);
           if (event) {
             if (event.params?.text) for (const secret of [lease.capability, lease.modelToken]) event.params.text = event.params.text.replaceAll(secret, '[redacted]');
-            tasks.append(lease.taskId, event);
+            // Tool transcripts may include the raw contents of an input.
+            // Inspect artifact references in memory, never persist that transcript.
+            let stored = event;
+            if (frame.attachmentTurn && event.params?.text) {
+              const text = event.method.startsWith('tool.') ? '' :
+                event.params.text.replaceAll(/\/tmp\/om-turn-[A-Za-z0-9_-]+(?:\/[0-9]\.[a-z0-9]+)?/g,'[attachment]');
+              stored = {...event, params:{...event.params,text}};
+            }
+            tasks.append(lease.taskId, stored);
             if (event.method === 'assistant.text' && lease.promptStarted !== undefined) {
               const elapsed = Math.round(performance.now() - lease.promptStarted);
               console.info('cloud_reply_ms journal=' + elapsed);
@@ -620,7 +628,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
       return send(res, 201, { leaseRef: lease.ref, workspaceId: lease.workspaceId, expiresAtMs: lease.expiresAtMs });
     }
 
-    const match = /^\/leases\/([0-9a-f]{64})(?:\/(prompt|events))?$/.exec(relative);
+    const match = /^\/leases\/([0-9a-f]{64})(?:\/(prompt|events|attachments\/(?:capabilities|[0-9a-f]{32}(?:\/(?:seal|[0-9]\/\d{1,9}))?)))?$/.exec(relative);
     const lease = match && leases.get(match[1]);
     if (!lease || lease.closed || lease.expiresAtMs <= Date.now() || lease.subject !== identity.subject) throw new HttpError(404, 'LEASE_NOT_FOUND');
     if (!identity.workspaces.some(workspace => workspace.id === lease.workspaceId)) {
@@ -632,9 +640,37 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
       return send(res, 200, { state: 'released' });
     }
     const headers = lease.allocation.headers;
+    if (match[2]?.startsWith('attachments/')) {
+      if (!lease.taskId || !['GET','POST','PUT','DELETE'].includes(req.method)) throw new HttpError(400,'INVALID_INPUT');
+      const chunks = []; let size = 0;
+      for await (const chunk of req.iterator({destroyOnReturn:false})) {
+        size += chunk.length;
+        if (size > 262144) { req.resume(); throw new HttpError(413,'INPUT_TOO_LARGE'); }
+        chunks.push(chunk);
+      }
+      if (lease.closed || lease.expiresAtMs <= Date.now()) throw new HttpError(404,'LEASE_NOT_FOUND');
+      const response = await forward(agentUrl(lease.allocation.endpoint, '/v1/' + match[2]), {
+        method:req.method, headers, body: size ? Buffer.concat(chunks) : undefined,
+      },15000);
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new HttpError(response.status,'ATTACHMENT_UNAVAILABLE');
+      }
+      return send(res,response.status,await response.json());
+    }
     if (req.method === 'POST' && match[2] === 'prompt') {
       const input = await body(req, 64 * 1024);
-      if (!input || typeof input.text !== 'string' || !input.text.trim() || Object.keys(input).length !== 1) throw new HttpError(400, 'INVALID_INPUT');
+      if (!input || typeof input.text !== 'string' || !input.text.trim() || Object.keys(input).some(k=>!['text','batchId'].includes(k))) throw new HttpError(400, 'INVALID_INPUT');
+      const batchId = input.batchId;
+      if (batchId !== undefined) {
+        if (!lease.taskId || typeof batchId!=='string' || !/^[a-f0-9]{32}$/.test(batchId)) throw new HttpError(400,'INVALID_INPUT');
+        const state = await forward(agentUrl(lease.allocation.endpoint,'/v1/attachments/'+batchId),{headers});
+        if (!state.ok) { await state.body?.cancel(); throw new HttpError(409,'INPUT_NOT_READY'); }
+        const {state:phase} = await state.json();
+        if (phase==='accepted' && lease.inputs?.get(batchId)===input.text) return send(res,202,{state:'accepted'});
+        if (phase!=='ready' || lease.inputs?.has(batchId)) throw new HttpError(409,'INPUT_NOT_READY');
+        (lease.inputs ??= new Map()).set(batchId,input.text);
+      }
       let prompt = input.text;
       if (lease.taskId) {
         const previous = tasks.events(lease.taskId).filter(event => ['user.text', 'assistant.text'].includes(event.method));
@@ -644,7 +680,7 @@ export function createGateway(config, provider = new OpenSandboxProvider(config.
         lease.promptStarted = started;
       }
       if (lease.artifactSession) prompt = artifactGuide + '\n\n' + prompt;
-      const response = await forward(agentUrl(lease.allocation.endpoint, '/v1/prompt'), { method: 'POST', headers: { ...headers, ...jsonHeaders }, body: JSON.stringify({ text: prompt }) }, 17000);
+      const response = await forward(agentUrl(lease.allocation.endpoint, '/v1/prompt'), { method: 'POST', headers: { ...headers, ...jsonHeaders }, body: JSON.stringify({ text: prompt, batchId }) }, 17000);
       if (lease.taskId) {
         console.info('cloud_prompt_ms acknowledged=' + Math.round(performance.now() - started));
         if (!response.ok) {

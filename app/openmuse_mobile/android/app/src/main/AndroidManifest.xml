@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Documents and text input remain available without microphone hardware. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- WebRTC needs audio routing access after explicit microphone consent. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

@@ -46,10 +46,16 @@ export class Ledger {
   close() { this.db.close(); }
 }
 
-export function createHook({ verifier, ledger, send, recipients }) {
+const mainlandMobile = /^861[3-9]\d{9}$/;
+
+export function createHook({ verifier, ledger, send, recipients, recipientPolicy = 'allowlist' }) {
   const allowed = new Set(recipients);
-  if (!allowed.size || [...allowed].some(v => !/^861[3-9]\d{9}$/.test(v))) {
-    throw new Error('Explicit mainland China QA recipient allowlist required');
+  if (recipientPolicy === 'allowlist') {
+    if (!allowed.size || [...allowed].some(v => typeof v !== 'string' || !mainlandMobile.test(v))) {
+      throw new Error('Explicit mainland China QA recipient allowlist required');
+    }
+  } else if (recipientPolicy !== 'cn-mobile' || recipients !== undefined) {
+    throw new Error('Invalid or conflicting SMS recipient policy');
   }
   return async (body, headers) => {
     if (Buffer.byteLength(body) > 32 * 1024) throw new HookError(413);
@@ -59,7 +65,8 @@ export function createHook({ verifier, ledger, send, recipients }) {
     // explicit E.164 '+' from compatible versions, never infer a country.
     const phone = typeof data?.user?.phone === 'string' ? data.user.phone.replace(/^\+/, '') : '';
     const otp = data?.sms?.otp;
-    if (!/^861[3-9]\d{9}$/.test(phone) || !allowed.has(phone) || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) throw new HookError(400);
+    if (!mainlandMobile.test(phone) || (recipientPolicy === 'allowlist' && !allowed.has(phone)) ||
+        typeof otp !== 'string' || !/^\d{6}$/.test(otp)) throw new HookError(400);
     const reservation = ledger.reserve(phone, otp);
     if (reservation.sent) return {};
     try {

@@ -1,3 +1,4 @@
+import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -16,6 +17,7 @@ import 'package:openmuse_resource_notes/openmuse_resource_notes.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_controller.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_models.dart';
 import 'package:openmuse_mobile/workbuddy/workbuddy_shell.dart';
+import 'package:openmuse_mobile/workbuddy/attachments/attachments.dart';
 import 'support/design_fixture.dart';
 
 void main() {
@@ -315,7 +317,24 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(clipboardReads, 1);
-      expect(center.draft.items.single.record.identity, record.identity);
+      expect(
+        tester
+            .widget<InputStrip>(find.byType(InputStrip))
+            .draft
+            .items
+            .single
+            .key,
+        record.identity.key,
+      );
+      expect(
+        center.draft.isEmpty,
+        isTrue,
+        reason: 'No global share or retained draft',
+      );
+      expect(
+        find.byKey(const ValueKey('resource-retain-toggle')),
+        findsNothing,
+      );
       expect(find.text('Paste resource'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       buddy.dispose();
@@ -323,7 +342,7 @@ void main() {
     },
   );
   testWidgets(
-    'Tasks composer and tabs remain bottom aligned with resource drafts and keyboard transitions',
+    'keyboard replaces all tabs without losing task drafts or leaving a gap',
     (tester) async {
       tester.view.physicalSize = const Size(360, 791);
       tester.view.devicePixelRatio = 1;
@@ -345,49 +364,61 @@ void main() {
           ),
         ),
       );
+      final tabs = find.byWidgetPredicate((widget) {
+        final key = widget.key;
+        return key is ValueKey<String> && key.value.startsWith('wb-tab-');
+      });
+      final taskTab = find.byKey(const ValueKey('wb-tab-Tasks'));
+      final composer = find.byKey(const ValueKey('wb-composer'));
+      final frame = find.byKey(const ValueKey('wb-composer-frame'));
+      Future<void> keyboard(bool visible) async {
+        tester.view.padding = FakeViewPadding(bottom: visible ? 0 : 24);
+        tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+        tester.view.viewInsets = FakeViewPadding(bottom: visible ? 300 : 0);
+        await tester.pumpAndSettle();
+        expect(
+          tabs,
+          visible ? findsNothing : findsNWidgets(buddy.appsTabEnabled ? 4 : 3),
+        );
+        expect(tester.takeException(), isNull);
+      }
+
       for (final attached in [false, true]) {
-        if (attached) center.draft.attach(record);
-        for (final keyboard in [0.0, 300.0, 0.0]) {
-          final safeBottom = keyboard == 0 ? 24.0 : 0.0;
-          tester.view.padding = FakeViewPadding(bottom: safeBottom);
-          tester.view.viewPadding = const FakeViewPadding(bottom: 24);
-          tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
-          buddy.selectTab(WbTab.home);
-          await tester.pumpAndSettle();
-          final homeBottom = tester
-              .getBottomLeft(find.byKey(const ValueKey('wb-tab-Home')))
-              .dy;
-          await tester.tap(find.byKey(const ValueKey('wb-tab-Tasks')));
-          await tester.pumpAndSettle();
-          final tasksBottom = tester
-              .getBottomLeft(find.byKey(const ValueKey('wb-tab-Tasks')))
-              .dy;
-          expect(
-            tasksBottom,
-            closeTo(homeBottom, 1),
-            reason:
-                'Switching to Tasks must not leave unused flex space below the tabs',
-          );
-          expect(
-            791 - keyboard - safeBottom - tasksBottom,
-            inInclusiveRange(0, 12),
-          );
-          final composerBottom = tester
-              .getBottomLeft(
-                find
-                    .ancestor(
-                      of: find.byKey(const ValueKey('wb-composer')),
-                      matching: find.byType(DecoratedBox),
-                    )
-                    .first,
+        buddy.selectTab(WbTab.home);
+        await keyboard(true);
+        await keyboard(false);
+        expect(buddy.tab, WbTab.home);
+        final homeBottom = tester.getBottomLeft(taskTab).dy;
+        await tester.tap(taskTab);
+        await tester.pumpAndSettle();
+        if (attached) {
+          final add = tester
+              .widget<ResourceCenterView>(
+                find.byType(ResourceCenterView, skipOffstage: false),
               )
-              .dy;
-          final tabsTop = tester
-              .getTopLeft(find.byKey(const ValueKey('wb-tab-Tasks')))
-              .dy;
-          expect(tabsTop - composerBottom, inInclusiveRange(0, 32));
-          expect(tester.takeException(), isNull);
+              .onAddToConversation!;
+          await tester.runAsync(() => add(record));
+          await tester.pumpAndSettle();
+          expect(find.byType(InputStrip), findsOneWidget);
         }
+        await tester.enterText(composer, 'Unsent draft');
+        await keyboard(true);
+        expect(791 - 300 - tester.getBottomLeft(frame).dy, closeTo(8, 1));
+        expect(buddy.tab, WbTab.tasks);
+        expect(find.text('Unsent draft'), findsOneWidget);
+
+        // The Android back button can hide the IME without moving focus.
+        await keyboard(false);
+        expect(tester.widget<TextField>(composer).focusNode!.hasFocus, isTrue);
+        expect(buddy.tab, WbTab.tasks);
+        expect(find.text('Unsent draft'), findsOneWidget);
+        final tasksBottom = tester.getBottomLeft(taskTab).dy;
+        expect(tasksBottom, closeTo(homeBottom, 1));
+        expect(791 - 24 - tasksBottom, inInclusiveRange(0, 12));
+        expect(
+          tester.getTopLeft(taskTab).dy - tester.getBottomLeft(frame).dy,
+          inInclusiveRange(0, 32),
+        );
       }
       await tester.pumpWidget(const SizedBox.shrink());
       buddy.dispose();
@@ -395,7 +426,7 @@ void main() {
     },
   );
   testWidgets(
-    'reference cards and retention controls fit above keyboard at large text sizes',
+    'inline attachments replace retention controls and fit above keyboard at large text sizes',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -405,7 +436,6 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       final buddy = WorkBuddyController();
       final locale = OpenMuseLocaleController(initialTag: 'en');
-      center.draft.attach(record);
       for (final brightness in [Brightness.light, Brightness.dark]) {
         await tester.pumpWidget(
           DesignHost(
@@ -420,24 +450,35 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final retain = find.byKey(const ValueKey('resource-retain-toggle'));
-        await tester.ensureVisible(retain);
+        final add = tester
+            .widget<ResourceCenterView>(
+              find.byType(ResourceCenterView, skipOffstage: false),
+            )
+            .onAddToConversation!;
+        await tester.runAsync(() => add(record));
         await tester.pumpAndSettle();
-        expect(retain.hitTestable(), findsOneWidget);
-        final keepVersions = center.draft.keepVersions;
-        await tester.tap(retain);
-        await tester.pumpAndSettle();
-        expect(center.draft.keepVersions, !keepVersions);
+        expect(
+          find.byKey(const ValueKey('resource-retain-toggle')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('wb-composer-frame')),
+            matching: find.byType(InputStrip),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<InputStrip>(find.byType(InputStrip)).draft.items.length,
+          1,
+        );
         expect(
           tester
               .getBottomLeft(find.byKey(const ValueKey('wb-composer-frame')))
               .dy,
           lessThanOrEqualTo(500),
         );
-        expect(
-          tester.getBottomLeft(find.byKey(const ValueKey('wb-tab-Tasks'))).dy,
-          lessThanOrEqualTo(500),
-        );
+        expect(find.byKey(const ValueKey('wb-tab-Tasks')), findsNothing);
         expect(tester.takeException(), isNull);
       }
       await tester.pumpWidget(const SizedBox.shrink());
@@ -477,6 +518,81 @@ void main() {
       expect(find.byKey(const ValueKey('wb-composer')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      buddy.dispose();
+      locale.dispose();
+    },
+  );
+  testWidgets(
+    'mobile Home groups devices and moves the active workspace plugin into Shared',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final buddy = WorkBuddyController()..selectTab(WbTab.home);
+      final locale = OpenMuseLocaleController(initialTag: 'en');
+      final auth = DesignAuthentication();
+      final plugin = OpenMuseCloudWorkspacePlugin(
+        authentication: auth,
+        cloudOrigin: Uri.https('example.invalid'),
+        deviceId: 'test',
+      );
+      registry.install(plugin);
+      await registry.activate(plugin.descriptor.id);
+      await tester.pumpWidget(
+        DesignHost(
+          locale: locale,
+          brightness: Brightness.light,
+          textScale: 1.3,
+          home: WorkBuddyShell(
+            controller: buddy,
+            resources: center,
+            pluginRegistry: registry,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder key(String name) => find.byKey(ValueKey(name));
+      expect(key('cloud-workspace.open'), findsNothing);
+      expect(key('resource-section-remote'), findsNothing);
+      expect(key('resource-refresh'), findsNothing);
+      expect(key('open-cloud-remote-agent'), findsNothing);
+      expect(find.byType(RefreshIndicator), findsWidgets);
+      await tester.tap(key('resource-new'));
+      await tester.pumpAndSettle();
+      expect(key('resource-destinations'), findsOneWidget);
+      final before = center.hub.recent.length;
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(key('resource-destinations'), findsNothing);
+      expect(center.hub.recent.length, before);
+      await tester.tap(find.text('Personal'));
+      await tester.pumpAndSettle();
+      expect(key('resource-connect-remote'), findsOneWidget);
+      final source = key('resource-source-${center.documents.source.key}');
+      expect(source, findsOneWidget);
+      await tester.enterText(key('resource-search'), 'unknown-device');
+      await tester.pump();
+      expect(source, findsNothing);
+      await tester.enterText(key('resource-search'), 'phone');
+      await tester.pump();
+      expect(source, findsOneWidget);
+      await tester.ensureVisible(key('resource-section-shared'));
+      await tester.tap(key('resource-section-shared'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileWorkspaceHome), findsOneWidget);
+      expect(key('resource-new'), findsNothing);
+      expect(key('resource-search'), findsNothing);
+      await tester.tap(find.text('Personal'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(key('resource-search')).controller!.text,
+        isEmpty,
+      );
+      expect(key('resource-new'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await registry.deactivate(plugin.descriptor.id);
+      auth.dispose();
       buddy.dispose();
       locale.dispose();
     },

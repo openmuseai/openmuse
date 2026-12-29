@@ -234,12 +234,14 @@ final class _PhoneLoginPage extends StatefulWidget {
     required this.onBack,
     this.mobileConsent,
     this.mobileNotice,
+    this.linking = false,
   });
   final OpenMuseAuthenticationController authentication;
   final OpenMuseAlternativeAuthenticationController alternative;
   final bool Function() requireConsent;
   final VoidCallback onBack;
   final Widget? mobileConsent, mobileNotice;
+  final bool linking;
   @override
   State<_PhoneLoginPage> createState() => _PhoneLoginPageState();
 }
@@ -294,7 +296,12 @@ final class _PhoneLoginPageState extends State<_PhoneLoginPage> {
   }
 
   void _changeNumber() {
-    widget.alternative.cancelAlternativeSignIn();
+    if (widget.linking) {
+      (widget.authentication as GoTrueAuthenticationController)
+          .resetPhoneInput();
+    } else {
+      widget.alternative.cancelAlternativeSignIn();
+    }
     setState(() {
       _sent = false;
       _sentTo = null;
@@ -319,7 +326,9 @@ final class _PhoneLoginPageState extends State<_PhoneLoginPage> {
     if (widget.mobileConsent != null) {
       final valid = RegExp(r'^1[3-9][0-9]{9}$').hasMatch(_phone.text);
       return _MobileForm(
-        title: s.authMobilePhoneTitle(),
+        title: widget.linking
+            ? s.authSocialPhoneTitle()
+            : s.authMobilePhoneTitle(),
         back: widget.onBack,
         children: [
           TextField(
@@ -381,13 +390,18 @@ final class _PhoneLoginPageState extends State<_PhoneLoginPage> {
             )
           else
             widget.mobileNotice!,
+          if (widget.linking) Text(s.authSocialPhoneNotice()),
           widget.mobileConsent!,
           FilledButton(
             key: const ValueKey('auth.verify-phone-code'),
             onPressed: _sent && valid && _code.text.length == 6 && !busy
                 ? _verify
                 : null,
-            child: Text(s.authVerifyPhoneCode()),
+            child: Text(
+              widget.linking
+                  ? s.authSocialPhoneSubmit()
+                  : s.authVerifyPhoneCode(),
+            ),
           ),
         ],
       );

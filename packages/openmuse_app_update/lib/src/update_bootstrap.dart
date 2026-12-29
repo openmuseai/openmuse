@@ -11,6 +11,7 @@ import 'update_feed.dart';
 /// release feed before the application presents its main workflow.
 Future<OpenMuseUpdateController?> bootOpenMuseUpdates({
   required RuntimeConfig config,
+  bool checkImmediately = true,
 }) async {
   // Store binaries use the App Store for updates. Do not even request the
   // external release feed; a remotely configurable UI flag is insufficient.
@@ -45,6 +46,6 @@ Future<OpenMuseUpdateController?> bootOpenMuseUpdates({
     installedVersion: Version.parse(info.version),
     installedBuild: int.tryParse(info.buildNumber) ?? 0,
   );
-  await controller.check();
+  if (checkImmediately) await controller.check();
   return controller;
 }

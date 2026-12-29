@@ -1,8 +1,12 @@
+import 'mobile_ai_sharing.dart';
 import 'package:openmuse_pdf_component/openmuse_pdf_component.dart';
 import 'host/bundled_mcp_packages.dart';
+import 'host/cloud_document_access.dart';
 import 'legacy_plugin_notice.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_mcp_app_runtime/openmuse_mcp_app_runtime.dart';
+import 'package:openmuse_smart_document/openmuse_smart_document.dart'
+    show SmartDocumentAgentScope;
 import 'package:openmuse_smart_document_plugins/openmuse_smart_document_plugins.dart';
 import 'dart:async';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
@@ -18,6 +22,7 @@ import 'host/system_proxy.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:openmuse_app_update/openmuse_app_update.dart';
@@ -49,6 +54,7 @@ import 'docx_editor_screen.dart';
 import 'mobile_plugins/scheduled_tasks_plugin.dart';
 import 'mobile_plugins/workspace_files_plugin.dart';
 import 'mobile_sign_in_policy.dart';
+import 'task_conversation_gate.dart';
 import 'workbuddy/workbuddy_controller.dart';
 import 'workbuddy/workbuddy_shell.dart';
 import 'workbuddy/workbuddy_theme.dart';
@@ -115,17 +121,47 @@ Future<Widget> bootOpenMuseMobile(
     build: int.tryParse(package.buildNumber) ?? 0,
     locale: localeController,
   );
-  await runtime.bootstrap();
+  const secureValues = FlutterSecureValueStore();
+  const distributionChannel = String.fromEnvironment(
+    'OPENMUSE_DISTRIBUTION_CHANNEL',
+  );
+  // Do not use a cached public configuration as proof of sign-in. A fresh
+  // install and the local guest path can render from signed local data.
+  final logoutIntent = Platform.isAndroid
+      ? File('${support.path}/logout-${runtimeConfig.storageIdentity}')
+      : null;
+  var deferRefresh = deferMobileDiscovery;
+  if (deferRefresh) {
+    try {
+      final saved = await SecureAuthSessionStore(
+        values: secureValues,
+        logoutIntent: logoutIntent,
+        key: runtimeConfig.authSessionStorageKey,
+      ).read();
+      deferRefresh = saved == null || saved.user.id == localAnonymousUserId;
+    } on Exception {
+      // A locked secure store is not evidence of a prior cloud session.
+      // Keep the local path. The auth controller handles restore errors.
+    }
+  }
+  if (deferRefresh) {
+    await runtime.restore();
+  } else {
+    await runtime.bootstrap();
+  }
   runtimeConfig = runtime.client.current;
   await MobileServiceProxy.configure(runtimeConfig);
-  runtime.start();
+  if (!deferRefresh) runtime.start();
 
   final endpoints = MobileEndpointConfig.fromEnvironment(config: runtimeConfig);
-  const secureValues = FlutterSecureValueStore();
   final deviceId = await _persistentMobileDeviceId(secureValues);
   final authentication = GoTrueAuthenticationController(
     signInPolicy: await mobileSignInPolicy(runtimeConfig),
     oauthBrowser: NativeGoTrueOAuthBrowser(),
+    recoverInterruptedLogout: Platform.isAndroid,
+    wechatAuthorization: Platform.isAndroid || Platform.isIOS
+        ? NativeWeChatAuthorization()
+        : null,
     douyinAuthorization: Platform.isAndroid || Platform.isIOS
         ? NativeDouyinAuthorization()
         : null,
@@ -142,6 +178,7 @@ Future<Widget> bootOpenMuseMobile(
     ),
     store: SecureAuthSessionStore(
       values: secureValues,
+      logoutIntent: logoutIntent,
       key: runtimeConfig.authSessionStorageKey,
     ),
     bootstrapper: AppFlowyAccountBootstrapper(
@@ -150,6 +187,21 @@ Future<Widget> bootOpenMuseMobile(
       allowInsecureLoopback: endpoints.allowInsecureLoopback,
     ),
   );
+  OpenMuseUpdateController? updates;
+  if (deferRefresh) {
+    void startAfterLogin() {
+      final state = authentication.snapshot;
+      if (!state.isAuthenticated ||
+          state.identity?.subject == localAnonymousUserId) {
+        return;
+      }
+      authentication.removeListener(startAfterLogin);
+      runtime.start();
+      unawaited(updates?.check());
+    }
+
+    authentication.addListener(startAfterLogin);
+  }
   final authPlugin = OpenMuseGoTruePlugin(
     mobileLayout: true,
     authentication: authentication,
@@ -187,7 +239,7 @@ Future<Widget> bootOpenMuseMobile(
     ),
     registration: () => AccountDeviceRegistration(
       deviceRef: deviceId,
-      displayName: 'OpenMuse Mobile',
+      displayName: 'OpenMuse',
       platform: defaultTargetPlatform.name,
       kind: AccountDeviceKind.mobile,
       capabilities: const {'workspace.cloud', 'paired-desktop.client'},
@@ -262,16 +314,15 @@ Future<Widget> bootOpenMuseMobile(
     }(),
   );
   const speechTestAudio = String.fromEnvironment('OPENMUSE_SPEECH_TEST_AUDIO');
-  const distributionChannel = String.fromEnvironment(
-    'OPENMUSE_DISTRIBUTION_CHANNEL',
-  );
-  OpenMuseUpdateController? updates;
   // The current Android update feed only accepts a Google Play listing. A
   // Chinese-market build must rely on its own store until a channel-specific
   // verified update URL is implemented, rather than sending users to Play.
   if (distributionChannel != 'android-cn') {
     try {
-      updates = await bootOpenMuseUpdates(config: runtimeConfig);
+      updates = await bootOpenMuseUpdates(
+        config: runtimeConfig,
+        checkImmediately: !deferRefresh,
+      );
     } catch (error) {
       debugPrint('App update check unavailable: $error');
     }
@@ -457,6 +508,7 @@ final class OpenMuseMobileApplicationState
     extends State<OpenMuseMobileApplication>
     with WidgetsBindingObserver {
   late final OpenMusePluginRegistry _plugins;
+  final _editorAgent = ValueNotifier<bool>(false);
   late final _contentReports = AiContentReportClient(
     origin: widget.cloudWorkspacePlugin.service.baseUri,
     accessToken: () => widget.authenticationPlugin.authentication.accessToken(),
@@ -478,7 +530,8 @@ final class OpenMuseMobileApplicationState
     ),
     OpenMuseResourceNotesPlugin(),
     ...createNativeSmartDocumentPlugins(cloudDocuments: widget.smartDocuments),
-    if (OpenMusePdfComponent.supported) OpenMusePdfComponent(),
+    // Mobile 1.0.4 ships the document viewport without the PDF toolbars.
+    if (OpenMusePdfComponent.supported) OpenMusePdfComponent(readerOnly: true),
     _fileViewer,
   ];
   late final OpenMuseRemoteWorkbenchPlugin _workbench;
@@ -774,6 +827,7 @@ final class OpenMuseMobileApplicationState
             widget.smartDocuments?.dispose();
           }),
     );
+    _editorAgent.dispose();
     _locale.dispose();
     widget.updates?.dispose();
     super.dispose();
@@ -1000,7 +1054,7 @@ final class OpenMuseMobileApplicationState
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
-        title: 'OpenMuse AI',
+        title: 'OpenMuse',
         locale: _locale.locale,
         theme: workBuddyTheme(brightness: Brightness.light),
         darkTheme: workBuddyTheme(brightness: Brightness.dark),
@@ -1017,7 +1071,12 @@ final class OpenMuseMobileApplicationState
             child: OpenMuseRuntimeNotice(
               child: LegacyPluginNotice(
                 store: widget.mobileMarketPlugin?.store,
-                child: child ?? const SizedBox.shrink(),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _editorAgent,
+                  child: child ?? const SizedBox.shrink(),
+                  builder: (_, enabled, navigator) =>
+                      MobileEditorPolicy(enabled: enabled, child: navigator!),
+                ),
               ),
             ),
           ),
@@ -1028,6 +1087,8 @@ final class OpenMuseMobileApplicationState
           child: _MobileEntry(
             plugin: widget.authenticationPlugin,
             child: _WorkBuddyHost(
+              editorAgent: _editorAgent,
+              runtime: widget.runtime,
               welcomeRegion:
                   (widget.runtime?.client.current.json['scope']
                           as Map?)?['dataRegion']
@@ -1066,6 +1127,7 @@ final class OpenMuseMobileApplicationState
               authentication: widget.authenticationPlugin.authentication,
               cloudLabel: widget.authenticationPlugin.cloudLabel,
               cloudService: widget.cloudWorkspacePlugin.service,
+              refreshWorkspaces: widget.cloudWorkspacePlugin.controller.refresh,
               networkGuard: widget.runtime?.checkNetwork,
               smartDocuments: widget.smartDocuments,
               pairedDesktop: widget.pairedDesktopPlugin.controller,
@@ -1083,6 +1145,30 @@ final class OpenMuseMobileApplicationState
 
 /// Skipping the welcome screen stays local. It must not manufacture a cloud
 /// identity or prevent a later login from the profile page.
+/// Restrict both native and sandboxed editors above the navigator so open
+/// resources receive a policy change without losing their editing session.
+final class MobileEditorPolicy extends StatelessWidget {
+  const MobileEditorPolicy({
+    super.key,
+    required this.enabled,
+    required this.child,
+  });
+  final bool enabled;
+  final Widget child;
+  // MCP feature keys use the installed plugin ID as a dotted namespace.
+  static final _slidesPolicy = Set<String>.unmodifiable(<String>{
+    "${bundledSlidesEntry.name.replaceAll('/', '.')}.agent.enabled",
+  });
+  @override
+  Widget build(BuildContext context) => SmartDocumentAgentScope(
+    enabled: enabled,
+    child: McpDisabledFeatures(
+      keys: enabled ? const {} : _slidesPolicy,
+      child: child,
+    ),
+  );
+}
+
 final class _MobileEntry extends StatefulWidget {
   const _MobileEntry({required this.plugin, required this.child});
   final OpenMuseGoTruePlugin plugin;
@@ -1125,15 +1211,19 @@ final class _MobileEntryState extends State<_MobileEntry> {
 }
 
 final class _WorkBuddyHost extends StatefulWidget {
+  final ValueNotifier<bool> editorAgent;
   const _WorkBuddyHost({
+    required this.editorAgent,
     required this.plugins,
     this.welcomeRegion = 'us',
+    this.runtime,
     this.canOpenResource,
     this.openResource,
     required this.themeMode,
     required this.onThemeMode,
     required this.authentication,
     required this.cloudService,
+    required this.refreshWorkspaces,
     this.networkGuard,
     this.smartDocuments,
     required this.pairedDesktop,
@@ -1148,6 +1238,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   final VoidCallback? networkGuard;
   final OpenMusePluginRegistry plugins;
   final String welcomeRegion;
+  final OpenMuseClientRuntime? runtime;
   final Future<bool> Function(ResourceRecord)? canOpenResource;
   final Future<bool> Function(
     ResourceRecord,
@@ -1159,6 +1250,7 @@ final class _WorkBuddyHost extends StatefulWidget {
   final ValueChanged<ThemeMode> onThemeMode;
   final String? cloudLabel;
   final AppFlowyCloudWorkspaceService cloudService;
+  final Future<void> Function() refreshWorkspaces;
   final AppFlowyDocumentWorkspace? smartDocuments;
   final PairedDesktopMobileController pairedDesktop;
   final SpeechRecognitionPort? speechRecognition;
@@ -1173,6 +1265,44 @@ final class _WorkBuddyHost extends StatefulWidget {
 final class _WorkBuddyHostState extends State<_WorkBuddyHost>
     with WidgetsBindingObserver {
   WorkBuddyController _buddy = WorkBuddyController();
+  TaskConversationGate? _gate;
+  void _attachGate() {
+    _gate?.dispose();
+    final runtime = widget.runtime;
+    if (runtime == null) {
+      _syncEditorAgent(!kReleaseMode);
+      if (kReleaseMode) _buddy.setTasksEnabled(false);
+      return;
+    }
+    final subject = _accountSubject;
+    _gate = TaskConversationGate(
+      runtime,
+      subject == localAnonymousUserId ? null : subject,
+      () => widget.authentication.accessToken(),
+      (enabled) {
+        if (!mounted) return;
+        _syncEditorAgent(widget.welcomeRegion == 'us' || enabled);
+        if (_buddy.tasksEnabled == enabled) return;
+        setState(() => _buddy.setTasksEnabled(enabled));
+      },
+    )..start();
+  }
+
+  // The initial decision can arrive while the navigator is being built.
+  void _syncEditorAgent(bool enabled) {
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      final gate = _gate;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(gate, _gate)) {
+          widget.editorAgent.value = enabled;
+        }
+      });
+    } else {
+      widget.editorAgent.value = enabled;
+    }
+  }
+
   String? _accountSubject;
   final AcceptanceDesktop? _acceptance = debugAcceptanceDesktop();
   late OpenMuseHostComposition _composition;
@@ -1243,11 +1373,72 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
           if (!mounted || epoch != _resourceEpoch) {
             throw const ResourceFailure('RESOURCE_SESSION_CLOSED');
           }
-          await presentResourceEditor(
-            context,
-            resources.controller,
-            presentation,
+          final id = presentation.session.record.identity;
+          if (id.source != widget.smartDocuments?.sourceId ||
+              id.mount != 'pages') {
+            return presentResourceEditor(
+              context,
+              resources.controller,
+              presentation,
+            );
+          }
+          final access = CloudDocumentAccess(
+            widget.cloudService,
+            id.workspace,
+            id.resource,
           );
+          ResourceEditorSession? viewer;
+          try {
+            final permission = await access.read();
+            if (!mounted ||
+                epoch != _resourceEpoch ||
+                !presentation.session.isActive) {
+              return;
+            }
+            if (permission == DocumentPermission.denied) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    stringsOf(context).resourcecenterSharedChanged(),
+                  ),
+                ),
+              );
+              return;
+            }
+            if (permission == DocumentPermission.readOnly &&
+                presentation.session.allowEditing) {
+              viewer = resources.controller.createEditorSession(
+                presentation.session.opened,
+                presentation.choice,
+                readOnly: true,
+              );
+              presentation = ResourceEditorPresentation(
+                presentation.choice,
+                viewer,
+              );
+            }
+            await presentResourceEditor(
+              context,
+              resources.controller,
+              presentation,
+              accessRevoked: access.revoked(permission),
+            );
+          } on CloudServiceException {
+            if (mounted && epoch == _resourceEpoch) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    stringsOf(context).resourcecenterSharedOpenError(),
+                  ),
+                ),
+              );
+            }
+          } finally {
+            viewer?.dispose();
+            if (mounted && epoch == _resourceEpoch) {
+              unawaited(widget.refreshWorkspaces());
+            }
+          }
         };
         widget.smartDocuments?.attach(resources.controller);
         setState(() {
@@ -1301,6 +1492,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   void initState() {
     super.initState();
     _accountSubject = widget.authentication.snapshot.identity?.subject;
+    _attachGate();
     widget.pairedDesktop.addListener(_resourcePairChanged);
     unawaited(_openResources());
     WidgetsBinding.instance.addObserver(this);
@@ -1323,6 +1515,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       oldWidget.authentication.removeListener(_onAuth);
       widget.authentication.addListener(_onAuth);
     }
+    if (oldWidget.runtime != widget.runtime ||
+        oldWidget.authentication != widget.authentication) {
+      _attachGate();
+    }
     if (oldWidget.mobileMarketPlugin?.store !=
         widget.mobileMarketPlugin?.store) {
       oldWidget.mobileMarketPlugin?.store.removeListener(_onMarketStoreChanged);
@@ -1342,6 +1538,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       final previous = _buddy;
       _buddy = WorkBuddyController(strings: stringsOf(context));
       _accountSubject = subject;
+      _attachGate();
       unawaited(_openResources());
       widget.pairedDesktop.disconnect();
       WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
@@ -1372,25 +1569,36 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   }
 
   Future<void> _deleteAccount() async {
+    final auth = widget.authentication;
+    final subject = auth.snapshot.identity?.subject;
+    final strings = stringsOf(context);
+    if (subject == null || subject.isEmpty) {
+      throw AccountDeletionException(
+        strings.mobileYourSessionHasExpiredSignInAgainAnd9fd9856b(),
+      );
+    }
+    bool stillCurrent() =>
+        mounted &&
+        identical(widget.authentication, auth) &&
+        auth.snapshot.identity?.subject == subject;
+    final origin = widget.cloudService.baseUri;
+    final guard = widget.networkGuard;
     final reports = AiContentReportScope.maybeOf(context);
-    final subject = widget.authentication.snapshot.identity?.subject;
-    if (reports != null && subject != null) {
+    if (reports != null) {
       try {
         await reports.eraseForAccount(account: subject);
       } on AiReportFailure {
-        if (!mounted) return;
-        throw AccountDeletionException(
-          stringsOf(context).commonAiReportDeleteFailed(),
-        );
+        throw AccountDeletionException(strings.commonAiReportDeleteFailed());
       }
     }
-    if (!mounted) return;
     await deleteOpenMuseAccount(
-      strings: stringsOf(context),
-      cloudOrigin: widget.cloudService.baseUri,
-      accessToken: widget.authentication.accessToken,
+      strings: strings,
+      cloudOrigin: origin,
+      accessToken: auth.accessToken,
+      isCurrentAccount: stillCurrent,
+      networkGuard: guard,
     );
-    await widget.authentication.signOut();
+    if (stillCurrent()) await auth.signOut();
   }
 
   @override
@@ -1406,6 +1614,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
         await resources?.close();
       }),
     );
+    _gate?.dispose();
     _buddy.dispose();
     _acceptance?.controller.dispose();
     super.dispose();
@@ -1414,6 +1623,7 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(_gate?.refresh());
       unawaited(widget.pairedDesktop.directory?.reconcile());
       _resourcePairChanged();
     } else if (state == AppLifecycleState.paused ||
@@ -1446,7 +1656,10 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       }
     },
     child: WorkBuddyShell(
-      key: ValueKey('workbuddy.${_accountSubject ?? 'signed-out'}'),
+      configGate: developerConfigBuild ? _gate : null,
+      key: ValueKey(
+        'workbuddy.${_buddy.tasksEnabled}.${_accountSubject ?? 'signed-out'}',
+      ),
       controller: _buddy,
       pluginRegistry: widget.plugins,
       resources: _resources,
@@ -1458,7 +1671,8 @@ final class _WorkBuddyHostState extends State<_WorkBuddyHost>
       pairedDesktop: widget.pairedDesktop,
       deviceSelectionStore: const FlutterSecureValueStore(),
       catalog: _composition.workspaceCatalog,
-      remoteAgentEndpoint: _mobileCloudEnabled && _accountSubject != null
+      remoteAgentEndpoint:
+          _buddy.tasksEnabled && _mobileCloudEnabled && _accountSubject != null
           ? RemoteAgentEndpoint(
               widget.cloudService.baseUri,
               widget.authentication.accessToken,
@@ -1530,6 +1744,7 @@ OpenMuseHostComposition mobileComposition({
   PairedDesktopMobileController? pairedDesktop,
   Future<void> Function()? onSignOut,
 }) {
+  final legacySharing = MobileAiSharing(null, 'legacy', '');
   final catalog = _MobileCatalogAdapter(
     cloudService,
     pairedDesktop,
@@ -1583,6 +1798,7 @@ OpenMuseHostComposition mobileComposition({
         );
       }
       return CloudWorkspaceScreen(
+        sharing: legacySharing,
         record: record,
         service: cloudService,
         connector: dshConnector,
@@ -1883,6 +2099,7 @@ final class _MobileCapabilities implements CapabilitySnapshotPort {
 
 final class CloudWorkspaceScreen extends StatefulWidget {
   const CloudWorkspaceScreen({
+    this.sharing,
     super.key,
     required this.record,
     required this.service,
@@ -1893,6 +2110,7 @@ final class CloudWorkspaceScreen extends StatefulWidget {
     this.pluginStore,
     this.officeCommits,
   });
+  final MobileAiSharing? sharing;
   final CloudWorkspaceRecord record;
   final CloudWorkspaceService service;
   final DshRuntimeConnector connector;
@@ -1907,6 +2125,7 @@ final class CloudWorkspaceScreen extends StatefulWidget {
 }
 
 final class _CloudWorkspaceScreenState extends State<CloudWorkspaceScreen> {
+  late final _sharing = widget.sharing ?? MobileAiSharing(null, 'legacy', '');
   late final CloudWorkspaceCoordinator coordinator;
   late final Future<List<CloudResourceRecord>> opening;
 
@@ -2116,6 +2335,7 @@ final class _CloudWorkspaceScreenState extends State<CloudWorkspaceScreen> {
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => NativeDshPage(
+                      sharing: _sharing,
                       session: session,
                       workspaceTitle: widget.record.title,
                     ),

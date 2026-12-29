@@ -2,11 +2,19 @@
     xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.INTERNET" />
   <queries>
+    <package android:name="com.tencent.mm" />
     <package android:name="com.ss.android.ugc.aweme" />
     <package android:name="com.ss.android.ugc.aweme.lite" />
     <package android:name="com.ss.android.ugc.live" />
   </queries>
   <application>
+    <activity android:name="io.openmuse.auth.gotrue.WeChatCallbackActivity"
+        android:exported="false" android:launchMode="singleTask"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+        android:taskAffinity="${applicationId}" />
+    <activity-alias android:name="${applicationId}.wxapi.WXEntryActivity"
+        android:targetActivity="io.openmuse.auth.gotrue.WeChatCallbackActivity"
+        android:exported="true" />
     <!-- The 0.2.0.10 compatibility candidate is native-only. Never permit its
          embedded H5 fallback or external intent navigation to run. -->
     <activity android:name="com.bytedance.sdk.open.douyin.ui.DouYinWebAuthorizeActivity"

@@ -1,2 +1,6 @@
+"CFBundleDisplayName" = "OpenMuse";
+"CFBundleName" = "OpenMuse";
+"NSCameraUsageDescription" = "仅在你点击拍照时使用相机，拍摄的照片可添加到当前任务。";
+"NSPhotoLibraryUsageDescription" = "OpenMuse 仅访问你选择添加到文档或任务中的照片和视频。";
 "NSMicrophoneUsageDescription" = "OpenMuse 在你选择语音输入或在文档中录音时使用麦克风。语音输入识别在此设备上运行。";
 "NSLocalNetworkUsageDescription" = "OpenMuse 连接你已配对的电脑，以访问获得授权的工作区和资源。";

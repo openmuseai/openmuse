@@ -204,6 +204,7 @@ void main() {
         expect(find.byKey(const ValueKey('wb-tab-Home')), findsOneWidget);
         await shot('01-home-empty');
         await tap('resource-new');
+        await tap('resource-destination-${center.documents.source.key}');
         await shot('02-plugin-creators');
         await tap(
           'resource-creator-com.openmuse.resource-notes/notes.markdown',
@@ -353,7 +354,7 @@ void main() {
           }
         }
         await tap('wb-tab-Home');
-        await tap('resource-section-remote');
+        await tap('resource-section-local');
         await shot('07-remote-workspaces');
         final tree = center.hub.visibleProviders.firstWhere(
           (p) => !p.source.local && p.source.mountLabel == 'Project files',

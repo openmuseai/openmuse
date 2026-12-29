@@ -130,8 +130,7 @@ void main() {
       application.installedPluginIds,
       contains('com.openmuse.open-file-viewer'),
     );
-    await tester.tap(find.byKey(const ValueKey('wb-tab-应用')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('wb-tab-应用')), findsNothing);
     expect(
       find.byKey(const ValueKey('workbench-card-io.openmuse.siyuan')),
       findsNothing,

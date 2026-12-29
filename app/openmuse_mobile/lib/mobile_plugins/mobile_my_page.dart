@@ -1,12 +1,16 @@
 import '../mobile_build_locale.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'package:openmuse_plugin_sdk/openmuse_plugin_sdk.dart';
 import 'package:openmuse_registry_provider/openmuse_registry_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../account_deletion.dart';
+import '../task_conversation_gate.dart';
+import '../developer_config.dart';
 import '../speech_model_manager.dart';
 import '../workbuddy/workbuddy_models.dart';
 
@@ -23,6 +27,26 @@ Future<void> _openExternal(BuildContext context, Uri uri) async {
   }
 }
 
+String? _accountTitle(OpenMuseAuthenticatedIdentity identity) {
+  final name = identity.displayName?.trim() ?? '';
+  final phone = identity.phone?.replaceAll(RegExp(r'\D'), '') ?? '';
+  if (phone.isEmpty) return name.isNotEmpty ? name : identity.contactLabel;
+
+  final local = phone.startsWith('86') && phone.length == 13
+      ? phone.substring(2)
+      : phone;
+  // Some providers use the phone number itself as a default profile name.
+  final normalizedName = name.replaceAll(RegExp(r'[+\s()-]'), '');
+  if (name.isNotEmpty && normalizedName != phone && normalizedName != local) {
+    return name;
+  }
+  if (local.length <= 4) return '****';
+  final prefix = RegExp(r'^1[3-9]\d{9}$').hasMatch(local)
+      ? local.substring(0, 3)
+      : '';
+  return '$prefix****${local.substring(local.length - 4)}';
+}
+
 final class MobileMyPage extends StatefulWidget {
   const MobileMyPage({
     super.key,
@@ -31,6 +55,7 @@ final class MobileMyPage extends StatefulWidget {
     required this.workspaces,
     required this.deviceName,
     this.authentication,
+    this.configGate,
     this.onSignIn,
     this.onSignOut,
     this.onDeleteAccount,
@@ -41,6 +66,7 @@ final class MobileMyPage extends StatefulWidget {
     this.onNotifications,
     this.creditRow,
   });
+  final TaskConversationGate? configGate;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeMode;
   final List<WbWorkspace> workspaces;
@@ -61,6 +87,21 @@ final class MobileMyPage extends StatefulWidget {
 
 final class _MobileMyPageState extends State<MobileMyPage> {
   late final _package = PackageInfo.fromPlatform();
+  // Never apply a confirmation from a stale details page to a new session.
+  Future<void> _deleteDisplayedAccount(
+    String subject,
+    OpenMuseStrings s,
+  ) async {
+    final delete = mounted ? widget.onDeleteAccount : null;
+    if (delete == null ||
+        widget.authentication?.snapshot.identity?.subject != subject) {
+      throw AccountDeletionException(
+        s.mobileYourSessionHasExpiredSignInAgainAnd9fd9856b(),
+      );
+    }
+    await delete();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
@@ -91,7 +132,7 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                 leading: _AccountAvatar(email: identity?.email, size: 44),
                 title: identity == null
                     ? s.mobileNotSignedIn3c4f1f91()
-                    : identity.contactLabel ??
+                    : _accountTitle(identity) ??
                           s.format('auth.accountSectionTitle'),
                 subtitle: identity == null
                     ? s.mobileSignInToSyncDevicesAndPlugins2fba3876()
@@ -101,10 +142,16 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                     : () => Navigator.of(context).push<void>(
                         MaterialPageRoute(
                           builder: (_) => _AccountDetailsPage(
+                            userId: identity.subject,
                             email: identity.email,
                             phone: identity.phone,
                             onSignOut: widget.onSignOut,
-                            onDelete: widget.onDeleteAccount,
+                            onDelete: widget.onDeleteAccount == null
+                                ? null
+                                : () => _deleteDisplayedAccount(
+                                    identity.subject,
+                                    s,
+                                  ),
                           ),
                         ),
                       ),
@@ -217,7 +264,10 @@ final class _MobileMyPageState extends State<MobileMyPage> {
                 title: s.mobileAboutOpenmuse86b0c36e(),
                 onTap: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
-                    builder: (_) => _MobileAboutPage(package: _package),
+                    builder: (_) => _MobileAboutPage(
+                      package: _package,
+                      gate: widget.configGate,
+                    ),
                   ),
                 ),
               ),
@@ -285,6 +335,7 @@ final class SettingsRow extends StatelessWidget {
     this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleMaxLines = 2,
     this.value,
     this.onTap,
     this.trailing,
@@ -293,6 +344,7 @@ final class SettingsRow extends StatelessWidget {
   final Widget? leading;
   final String title;
   final String? subtitle;
+  final int? subtitleMaxLines;
   final String? value;
   final VoidCallback? onTap;
   final Widget? trailing;
@@ -329,8 +381,10 @@ final class SettingsRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: subtitleMaxLines,
+                      overflow: subtitleMaxLines == null
+                          ? TextOverflow.clip
+                          : TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.4,
@@ -460,11 +514,13 @@ final class MobileSettingsPage extends StatelessWidget {
 
 final class _AccountDetailsPage extends StatefulWidget {
   const _AccountDetailsPage({
+    required this.userId,
     required this.email,
     this.phone,
     this.onSignOut,
     this.onDelete,
   });
+  final String userId;
   final String? email, phone;
   final VoidCallback? onSignOut;
   final Future<void> Function()? onDelete;
@@ -478,6 +534,10 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     final c = Theme.of(context).colorScheme;
+    final id = widget.userId.toLowerCase();
+    final hasUserId = RegExp(
+      r'^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+    ).hasMatch(id);
     return MobileSettingsPage(
       title: s.mobileAccountSettings(),
       footer: widget.onDelete == null
@@ -496,7 +556,8 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
           padding: const EdgeInsets.only(top: 16, bottom: 32),
           child: Center(child: _AccountAvatar(email: widget.email)),
         ),
-        if (widget.email?.isNotEmpty == true ||
+        if (hasUserId ||
+            widget.email?.isNotEmpty == true ||
             widget.phone?.isNotEmpty == true)
           SettingsGroup(
             children: [
@@ -505,6 +566,29 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
                   icon: Icons.alternate_email_rounded,
                   title: s.mobileEmailAddress(),
                   subtitle: widget.email,
+                ),
+              if (hasUserId)
+                SettingsRow(
+                  key: const ValueKey('account-user-id'),
+                  icon: Icons.badge_outlined,
+                  title: s.mobileUserId(),
+                  subtitle: id,
+                  subtitleMaxLines: null,
+                  trailing: Icon(
+                    Icons.copy_rounded,
+                    size: 19,
+                    color: c.onSurfaceVariant,
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).copyButtonLabel,
+                  ),
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: id));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.mobileUserIdCopied())),
+                    );
+                  },
                 ),
               if (widget.phone?.isNotEmpty == true)
                 SettingsRow(
@@ -522,8 +606,8 @@ final class _AccountDetailsPageState extends State<_AccountDetailsPage> {
             onPressed: busy || widget.onSignOut == null
                 ? null
                 : () {
-                    Navigator.of(context).pop();
                     widget.onSignOut!();
+                    if (context.mounted) Navigator.of(context).pop();
                   },
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(50),
@@ -881,9 +965,29 @@ final class _StoreProviderPageState extends State<_StoreProviderPage> {
   }
 }
 
-final class _MobileAboutPage extends StatelessWidget {
-  const _MobileAboutPage({required this.package});
+final class _MobileAboutPage extends StatefulWidget {
+  const _MobileAboutPage({required this.package, this.gate});
+  final TaskConversationGate? gate;
+  @override
+  State<_MobileAboutPage> createState() => _AboutState();
   final Future<PackageInfo> package;
+}
+
+class _AboutState extends State<_MobileAboutPage> {
+  final Stopwatch timer = Stopwatch();
+  int taps = 0;
+  void tap() {
+    final gate = widget.gate;
+    if (!developerConfigBuild || gate == null || gate.closed || gate.unlocked) {
+      return;
+    }
+    if (timer.elapsedMilliseconds > 900) taps = 0;
+    timer
+      ..reset()
+      ..start();
+    if (++taps == 5) setState(() => gate.unlocked = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
@@ -893,17 +997,23 @@ final class _MobileAboutPage extends StatelessWidget {
     return MobileSettingsPage(
       title: s.mobileAboutOpenmuse86b0c36e(),
       children: [
-        const Text(
-          'OpenMuse',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -.6,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: GestureDetector(
+            onTap: developerConfigBuild && widget.gate != null ? tap : null,
+            child: const Text(
+              'OpenMuse',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -.6,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 6),
         FutureBuilder<PackageInfo>(
-          future: package,
+          future: widget.package,
           builder: (_, result) => Text(
             '${s.mobileVersion()} ${_version(result.data)}',
             style: TextStyle(
@@ -959,6 +1069,18 @@ final class _MobileAboutPage extends StatelessWidget {
                       config.linkUri(LinkId.accountDeletion, locale: locale),
                     ),
             ),
+            if (developerConfigBuild &&
+                widget.gate?.unlocked == true &&
+                widget.gate?.closed == false)
+              SettingsRow(
+                icon: Icons.developer_mode_outlined,
+                title: developerLabel(context),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DeveloperConfigPage(widget.gate!),
+                  ),
+                ),
+              ),
           ],
         ),
       ],

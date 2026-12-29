@@ -387,16 +387,28 @@ Future<void> presentResourceEditor(
   ResourceCenterController controller,
   ResourceEditorPresentation presentation, {
   String? routeName,
-}) => Navigator.of(context).push<void>(
-  MaterialPageRoute<void>(
+  Stream<void>? accessRevoked,
+}) async {
+  final navigator = Navigator.of(context);
+  final route = MaterialPageRoute<void>(
     settings: RouteSettings(name: routeName ?? openMuseResourceRouteName),
     builder: (_) => _ResourceEditorPage(
       controller: controller,
       choice: presentation.choice,
       session: presentation.session,
     ),
-  ),
-);
+  );
+  final closed = navigator.push<void>(route);
+  final subscription = accessRevoked?.listen((_) {
+    // A different editor or dialog may be above this presentation.
+    if (route.isActive && navigator.mounted) navigator.removeRoute(route);
+  });
+  try {
+    await closed;
+  } finally {
+    await subscription?.cancel();
+  }
+}
 
 final class _HandlerSheet extends StatefulWidget {
   const _HandlerSheet({

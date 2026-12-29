@@ -2,6 +2,9 @@
 import contextlib
 import argparse
 import fcntl
+import hashlib
+import shutil
+from urllib.parse import urljoin, urlparse
 from functools import partial
 import json
 import os
@@ -73,6 +76,35 @@ def release_assets(pubspec, version):
             file.truncate()
 
 
+def stage_highlighter(config, doc, staging):
+    """Remove the missing upstream map reference from a private build copy."""
+    package, = [p for p in doc['packages'] if p['name'] == 'duskmoon_highlight']
+    uri = urlparse(urljoin(config.resolve().as_uri(), package['rootUri']))
+    if uri.scheme != 'file' or uri.netloc:
+        raise ValueError('Expected local highlighter')
+    src = Path(uri.path)
+    relative = Path('assets/tree-sitter/web-tree-sitter.js')
+    data = (src / relative).read_bytes()
+    marker = b'//# sourceMappingURL=web-tree-sitter.js.map'
+    if (hashlib.sha256(data).hexdigest() != '7c49e3c1d87e24e0bb4c2def909d17154dfde281f5f8280225450090bb4b8110'
+            or not data.rstrip().endswith(marker) or (src / relative.with_suffix('.js.map')).exists()):
+        raise ValueError('Recheck duskmoon_highlight tree-sitter asset')
+    dest = staging / 'duskmoon_highlight'
+    shutil.copytree(src, dest, ignore=shutil.ignore_patterns('.dart_tool', 'build'))
+    (dest / relative).write_bytes(data.replace(marker, b''))
+    package['rootUri'] = dest.resolve().as_uri() + '/'
+
+
+def prepare_android_reader():
+    tool = os.environ.get('OPENMUSE_LLVM_STRIP') or shutil.which('llvm-strip')
+    if not tool and os.environ.get('ANDROID_NDK_HOME'):
+        tool, = Path(os.environ['ANDROID_NDK_HOME']).glob('toolchains/llvm/prebuilt/*/bin/llvm-strip')
+    if not tool:
+        raise ValueError('Set OPENMUSE_LLVM_STRIP to the NDK 28.2.13676358 llvm-strip executable')
+    script = Path(__file__).resolve().parents[1] / 'ci/prepare-pdf-product.py'
+    subprocess.run([sys.executable, script, '--mobile-104', '--llvm-strip', tool], check=True)
+
+
 def main(args):
     if not args or args[0] not in ('apk', 'appbundle', 'ipa', 'ios') or '--release' not in args:
         raise ValueError('Expected a mobile release build')
@@ -91,7 +123,17 @@ def main(args):
     with tempfile.TemporaryDirectory(dir=config.parent) as directory:
         prepare = partial(stage_flutter_core, config, staging=Path(directory),
                           platform=platform, source=Path(source), pin=pin)
-        with portable_registrant(config, prepare):
+        def stage(doc):
+            prepare(doc)
+            if options.build_name == '1.0.4':
+                stage_highlighter(config, doc, Path(directory))
+                if platform == 'android':
+                    prepare_android_reader()
+                elif platform == 'ios':
+                    from ios_pdf import stage_loaders
+                    stage_loaders(config, doc, Path(directory))
+
+        with portable_registrant(config, stage):
             with release_assets(Path('pubspec.yaml'), options.build_name) as flags:
                 subprocess.run(['flutter', 'build', *args, *flags, '--no-pub'], check=True)
 

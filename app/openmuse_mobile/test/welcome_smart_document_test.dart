@@ -8,6 +8,78 @@ import 'package:openmuse_smart_document_plugins/openmuse_smart_document_plugins.
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'prior CN checkpoint stays intact alongside exactly one updated guide',
+    () async {
+      final root = await Directory.systemTemp.createTemp('welcome-checkpoint-');
+      final registry = OpenMusePluginRegistry(
+        context: OpenMusePluginContext(
+          executeHostCommand: (a, b) async => null,
+        ),
+      );
+      final center = await NativeResourceCenter.open(
+        scope: 'guide-cn',
+        deviceRef: 'qa-device',
+        deviceLabel: 'QA',
+        registry: registry,
+        storageRoot: root,
+        seedWelcomeResources: false,
+      );
+      try {
+        final access = center.hub.access('qa');
+        final old = utf8.encode(
+          jsonEncode({
+            'profile': 'muse.smart-document/phase1',
+            'objectId': '72ad25b4-2204-45f9-bc66-7687c3823fec',
+            'docState': base64Encode(utf8.encode('personal edit')),
+          }),
+        );
+        final original = await center.documents.create(
+          parentRef: 'root',
+          name: 'OpenMuse 智能文档使用指南.musedoc',
+          mediaType: 'application/vnd.openmuse.smart-document+json',
+          bytes: old,
+          idempotencyKey: 'original-cn',
+          access: access,
+        );
+        for (final marker in [
+          'welcome-v1',
+          'welcome-guide-1.0.4-cn-smart-document-reader',
+        ]) {
+          await File('${center.root.path}/$marker.json').writeAsString('{}');
+        }
+        await center.seedWelcome(region: 'cn');
+        await center.seedWelcome(region: 'cn');
+        final records = (await center.documents.list('root', access)).entries;
+        expect(records, hasLength(2));
+        final fresh = records
+            .singleWhere((e) => e.name == 'OpenMuse 1.0.4 文档使用指南.musedoc')
+            .resource!;
+        expect(
+          (await center.documents.read(
+            original.identity.resource,
+            null,
+            access,
+          )).bytes,
+          old,
+        );
+        final doc = jsonDecode(
+          utf8.decode(
+            (await center.documents.read(
+              fresh.identity.resource,
+              null,
+              access,
+            )).bytes,
+          ),
+        );
+        expect(doc['objectId'], isNot('72ad25b4-2204-45f9-bc66-7687c3823fec'));
+      } finally {
+        await center.close();
+        registry.dispose();
+        await root.delete(recursive: true);
+      }
+    },
+  );
   for (final region in ['us', 'cn']) {
     test(
       'bundled $region guide routes to Smart Document and native core saves/reopens',
@@ -81,6 +153,10 @@ void main() {
           );
           if (region == 'cn') {
             expect(projection, isNot(contains('us.openmuseai.com')));
+            for (final term in ['任务', '聊文档', 'AI 助手', '积分', 'AI 数据共享']) {
+              expect(projection, isNot(contains(term)));
+            }
+            expect(projection, contains('用目录定位章节'));
           }
           const marker = 'Native guide persistence QA · 中文🙂';
           await owner.insertParagraph(marker);

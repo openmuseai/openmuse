@@ -477,7 +477,7 @@ packages:
     source: path
     version: "0.2.5"
   pdfrx:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../../pdf-product/sdk/third_party/pdfrx"
       relative: true

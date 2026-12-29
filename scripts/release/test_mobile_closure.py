@@ -26,6 +26,26 @@ class MobileClosureTests(unittest.TestCase):
             self.assertIn(name + ': local build path', closure.inspect_payload(name, value, profile=profile))
         self.assertEqual(closure.inspect_payload('App', b'package:openmuse_generated/foo.dart'), [])
 
+    def test_ipa_allows_only_empty_directory_entries_above_pinned_files(self):
+        folder = 'Payload/Runner.app/Frameworks/pdf_rebuild_flutter/'
+        name = folder + 'asset'
+        profile = dict(pdfFiles={name: hashlib.sha256(b'pin').hexdigest()},
+                       pdfMetadata=set(), bundledArtifacts={}, allowedHostIdentifiers=[])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'test.ipa'
+            for entry, body, valid in [(folder, b'', True), (folder, b'bad', False),
+                                       (folder + 'extra/', b'', False),
+                                       (folder + 'extra', b'', False)]:
+                with self.subTest(entry=entry, body=body):
+                    with zipfile.ZipFile(path, 'w') as archive:
+                        archive.writestr(entry, body)
+                        archive.writestr(name, b'pin')
+                    if valid:
+                        closure.verify(path, profile)
+                    else:
+                        with self.assertRaises(SystemExit):
+                            closure.verify(path, profile)
+
     def test_pdf_sdk_allows_only_pinned_files_and_never_flutter_sources(self):
         name = 'Frameworks/libpdfium.dylib'
         data = b'pdfium'
@@ -199,3 +219,16 @@ class CompositionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RegistrantTests(unittest.TestCase):
+    def test_android_registration_required_in_dex_not_resources(self):
+        for prefix in ['', 'base/dex/']:
+            with zipfile.ZipFile(io.BytesIO(), 'w') as apk:
+                marker = b'Lio/flutter/plugins/GeneratedPluginRegistrant;'
+                apk.writestr('assets/description', marker)
+                apk.writestr(prefix + 'classes.dex', b'Lcom/github/dart_lang/jni/JniPlugin;')
+                with self.assertRaisesRegex(SystemExit, 'GeneratedPluginRegistrant'):
+                    closure.require_android_registrant(apk)
+                apk.writestr(prefix + 'classes2.dex', marker)
+                closure.require_android_registrant(apk)

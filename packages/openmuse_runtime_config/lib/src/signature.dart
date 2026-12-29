@@ -20,6 +20,18 @@ final class SignedConfigVerifier {
   final Map<String, List<int>> _keys;
 
   Future<RuntimeConfig> verify(String compactJws) async {
+    return RuntimeConfig.fromJson(
+      await _verify(compactJws, 'openmuse.runtime-config+json'),
+    );
+  }
+
+  Future<Map<String, dynamic>> verifyFeatureDecision(String jws) async =>
+      configObject(
+        await _verify(jws, 'openmuse.feature-decision+json'),
+        'decision',
+      );
+
+  Future<Object?> _verify(String compactJws, String type) async {
     if (compactJws.length > 1024 * 1024) {
       throw const FormatException('Config is too large');
     }
@@ -30,7 +42,7 @@ final class SignedConfigVerifier {
       'JWS header',
     );
     if (header['alg'] != 'EdDSA' ||
-        header['typ'] != 'openmuse.runtime-config+json' ||
+        header['typ'] != type ||
         header.keys.any((k) => !{'alg', 'typ', 'kid'}.contains(k))) {
       throw const FormatException('Unsupported config signature header');
     }
@@ -49,8 +61,6 @@ final class SignedConfigVerifier {
         )) {
       throw const FormatException('Invalid config signature');
     }
-    return RuntimeConfig.fromJson(
-      jsonDecode(utf8.decode(decodeConfigBase64(parts[1]))),
-    );
+    return jsonDecode(utf8.decode(decodeConfigBase64(parts[1])));
   }
 }

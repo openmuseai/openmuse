@@ -53,6 +53,58 @@ test('non-China, unlisted, invalid phone and invalid OTP never send', async t =>
   assert.throws(() => createHook({ recipients: [] }));
 });
 
+test('public domestic delivery is opt-in and still requires a signed +86 mobile OTP', async t => {
+  const f = fixture(t);
+  const calls = [];
+  const options = { ledger: f.ledger, verifier: f.verifier, send: async (...args) => calls.push(args) };
+  assert.throws(() => createHook(options));
+  assert.throws(() => createHook({ ...options, recipientPolicy: 'all' }));
+  assert.throws(() => createHook({ ...options, recipientPolicy: 'cn-mobile', recipients: [phone] }));
+  const hook = createHook({ ...options, recipientPolicy: 'cn-mobile' });
+  for (const invalid of ['13800000000', '+12025550123', '+85251234567', '8612000000000', '+86138000000000']) {
+    await assert.rejects(hook(...f.request('234567', invalid)), { status: 400 });
+  }
+  await assert.rejects(hook(f.request()[0], {}), { status: 401 });
+  await assert.rejects(hook(...f.request('12345')), { status: 400 });
+  await hook(...f.request('002345', '+8613900000000'));
+  assert.deepEqual(calls, [['13900000000', '002345']]);
+});
+
+test('same mobile cannot resend before 60s across concurrent requests, formats and restarts', async t => {
+  const f = fixture(t);
+  let calls = 0;
+  const options = { verifier: f.verifier, recipientPolicy: 'cn-mobile', send: async () => { calls++; } };
+  const hook = createHook({ ...options, ledger: f.ledger });
+  const first = hook(...f.request());
+  await assert.rejects(hook(...f.request('234568', '+' + phone)), { status: 429 });
+  await first;
+  const reopened = new Ledger(f.path, f.key, () => f.ledger.clock());
+  t.after(() => reopened.close());
+  const restarted = createHook({ ...options, ledger: reopened });
+  f.advance(59_999);
+  await assert.rejects(restarted(...f.request('234569')), { status: 429 });
+  assert.equal(calls, 1);
+  f.advance(1);
+  await restarted(...f.request('234570'));
+  assert.equal(calls, 2);
+});
+
+test('switching from QA to public delivery retains the global 20 per rolling 24 hours', async t => {
+  const f = fixture(t);
+  await f.hook(...f.request());
+  let calls = 0;
+  const hook = createHook({ verifier: f.verifier, ledger: f.ledger, recipientPolicy: 'cn-mobile', send: async () => { calls++; } });
+  f.advance(1);
+  for (let i = 1; i < 20; i++) await hook(...f.request('234567', String(Number(phone) + i)));
+  f.advance(86_399_998);
+  await assert.rejects(hook(...f.request('234567', '8613900000000')), { status: 429 });
+  assert.equal(calls, 19);
+  f.advance(1);
+  await hook(...f.request('234567', '8613900000000'));
+  await assert.rejects(hook(...f.request('234567', '8613900000001')), { status: 429 });
+  assert.equal(calls, 20);
+});
+
 test('inflight concurrent duplicate and vendor timeout cannot duplicate a send', async t => {
   let calls = 0;
   let release;

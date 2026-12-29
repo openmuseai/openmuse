@@ -6,6 +6,8 @@ enum WbGlyph {
   home,
   apps,
   menu,
+  compose,
+  more,
   desktop,
   chevron,
   chevronDown,
@@ -109,7 +111,36 @@ final class _GlyphPainter extends CustomPainter {
           ..quadraticBezierTo(w * .84, h * .57, w * .84, h * .87)
           ..close();
         canvas.drawPath(shoulders, paint);
+      case WbGlyph.compose:
+        canvas.scale(w / 24, h / 24);
+        paint.strokeWidth = 1.85;
+        canvas.drawPath(
+          Path()
+            ..moveTo(13, 4)
+            ..lineTo(6, 4)
+            ..quadraticBezierTo(3, 4, 3, 7)
+            ..lineTo(3, 18)
+            ..quadraticBezierTo(3, 21, 6, 21)
+            ..lineTo(17, 21)
+            ..quadraticBezierTo(20, 21, 20, 18)
+            ..lineTo(20, 11)
+            ..moveTo(10, 14)
+            ..lineTo(10.7, 10.5)
+            ..lineTo(18.5, 2.7)
+            ..arcToPoint(
+              const Offset(21.3, 5.5),
+              radius: const Radius.circular(2),
+            )
+            ..lineTo(13.5, 13.3)
+            ..close(),
+          paint,
+        );
+      case WbGlyph.more:
+        for (final dx in [.22, .5, .78]) {
+          canvas.drawCircle(Offset(w * dx, h / 2), w * .071, fill);
+        }
       case WbGlyph.menu:
+        paint.strokeWidth = w * 1.85 / 24;
         for (final dy in [0.28, 0.5, 0.72]) {
           canvas.drawLine(
             Offset(w * 0.18, h * dy),

@@ -25,19 +25,26 @@ import io.flutter.plugin.common.MethodChannel
 class DouyinAuthPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
     private var activity: Activity? = null
     private var channel: MethodChannel? = null
+    private var wechatChannel: MethodChannel? = null
+    private val wechat = WeChatAuthHandler { activity }
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "io.openmuse/auth/douyin")
         channel!!.setMethodCallHandler(this)
+        wechatChannel = MethodChannel(binding.binaryMessenger, "io.openmuse/auth/wechat")
+        wechatChannel!!.setMethodCallHandler(wechat)
     }
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         DouyinPending.cancel()
         channel?.setMethodCallHandler(null)
         channel = null
+        WeChatPending.cancel()
+        wechatChannel?.setMethodCallHandler(null)
+        wechatChannel = null
     }
     override fun onAttachedToActivity(binding: ActivityPluginBinding) { activity = binding.activity }
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) { activity = binding.activity }
     override fun onDetachedFromActivityForConfigChanges() { activity = null }
-    override fun onDetachedFromActivity() { activity = null; DouyinPending.cancel() }
+    override fun onDetachedFromActivity() { activity = null; DouyinPending.cancel(); WeChatPending.cancel() }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method == "cancel") { DouyinPending.cancel(); result.success(null); return }

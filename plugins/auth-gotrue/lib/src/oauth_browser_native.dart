@@ -5,6 +5,7 @@ import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:flutter_web_auth_2_platform_interface/flutter_web_auth_2_platform_interface.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'android_application_return.dart';
+import 'android_authorization_return.dart';
 import 'auth_models.dart';
 import 'auth_ports.dart';
 import 'additional_auth_policy.dart';
@@ -96,15 +97,26 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
             );
           }
         } else {
-          final value = await FlutterWebAuth2.authenticate(
-            url: authorizationUri.toString(),
-            callbackUrlScheme: callbackUri.scheme,
-            options: const FlutterWebAuth2Options(
-              preferEphemeral: true,
-              useWebview: false,
-              timeout: GoTruePkceTransaction.maxAgeSeconds,
-            ),
+          const options = FlutterWebAuth2Options(
+            preferEphemeral: true,
+            useWebview: false,
+            timeout: GoTruePkceTransaction.maxAgeSeconds,
           );
+          // The convenience wrapper clears outstanding calls on the first
+          // resume. Android needs a grace period for the callback activity.
+          final value = Platform.isAndroid
+              ? await AndroidAuthorizationReturn().wait(
+                  () => FlutterWebAuth2Platform.instance.authenticate(
+                    url: authorizationUri.toString(),
+                    callbackUrlScheme: callbackUri.scheme,
+                    options: options.toJson(),
+                  ),
+                )
+              : await FlutterWebAuth2.authenticate(
+                  url: authorizationUri.toString(),
+                  callbackUrlScheme: callbackUri.scheme,
+                  options: options,
+                );
           if (identical(_pending, pending) && !pending.isCompleted) {
             final callback = Uri.parse(value);
             await _returnToApplication();
@@ -113,6 +125,8 @@ final class NativeGoTrueOAuthBrowser implements GoTrueOAuthBrowser {
             }
           }
         }
+      } on AuthFailure catch (error) {
+        if (!pending.isCompleted) pending.completeError(error);
       } on PlatformException catch (error) {
         if (!pending.isCompleted)
           pending.completeError(

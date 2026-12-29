@@ -1,3 +1,6 @@
+import 'attachments/attachments.dart';
+import 'rejected_prompt_store.dart';
+import '../mobile_ai_sharing.dart';
 import 'desktop_discovery_sheet.dart';
 import 'task_file_preview.dart';
 import 'workbuddy_workspace_picker.dart';
@@ -6,12 +9,13 @@ import 'workbuddy_model_picker.dart';
 import '../mobile_plugins/mobile_apps_page.dart';
 import 'package:openmuse_remote_agent/openmuse_remote_agent.dart';
 import 'package:openmuse_cloud_workspace_plugin/openmuse_cloud_workspace_plugin.dart'
-    show CloudTaskRouting;
+    show CloudTaskRouting, OpenMuseCloudWorkspacePlugin;
 import 'package:muse_dsh_conversation_core/muse_dsh_conversation_core.dart';
 import 'package:openmuse_task_notifications/openmuse_task_notifications.dart';
 import 'package:openmuse_resource_center_host/openmuse_resource_center_host.dart';
 import 'package:openmuse_runtime_config/openmuse_runtime_config.dart';
 import 'dart:async';
+import '../task_conversation_gate.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -40,6 +44,7 @@ import '../plugin_interaction_remote.dart';
 import '../mobile_plugins/mobile_workbench_page.dart';
 import '../mobile_plugins/mobile_my_page.dart';
 import '../mobile_plugins/paired_mobile_context.dart';
+import 'cloud_desktop.dart';
 import 'workbuddy_controller.dart';
 import 'workbuddy_icons.dart';
 import 'workbuddy_task_sheets.dart';
@@ -84,6 +89,7 @@ final class WorkBuddyShell extends StatefulWidget {
     super.key,
     required this.controller,
     this.authentication,
+    this.configGate,
     this.pairedDesktop,
     this.catalog,
     this.remoteAgentEndpoint,
@@ -106,6 +112,7 @@ final class WorkBuddyShell extends StatefulWidget {
     this.onOpenSpreadsheet,
   });
 
+  final TaskConversationGate? configGate;
   final WorkBuddyController controller;
   final OpenMuseAuthenticationController? authentication;
   final PairedDesktopMobileController? pairedDesktop;
@@ -149,6 +156,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   bool _voiceReleased = false;
   bool _cancelVoiceOnRelease = false;
   bool _speechOpening = false;
+  int _voiceAttempt = 0;
+  bool _checkingMicrophone = false;
   bool _stopSpeechWhenOpened = false;
   bool _cancelSpeechWhenOpened = false;
   SpeechSession? _speechSession;
@@ -191,6 +200,45 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   String? _pendingSessionId;
   String? _pendingPrompt;
   String? _pendingOriginalText;
+  final _sent = SentInputs();
+  String? _historyEnvironment;
+  void _bindHistory() {
+    final subject = _appsAccountSubject;
+    final env = _historyEnvironment;
+    _sent.history = subject == null || env == null
+        ? null
+        : AttachmentHistory(AttachmentHistory.privateRoot, env, subject);
+  }
+
+  final _inputDrafts = <String, AttachmentDraft>{};
+  AttachmentDraft get _inputs =>
+      _inputDrafts.putIfAbsent(_currentDraftScope, AttachmentDraft.new);
+  AttachmentDraft? _pendingInputs;
+  void _cancelPendingPrompt() {
+    _pendingInputs?.finish(sent: false, failure: const InputFailure('revoked'));
+    _pendingInputs = null;
+    _pendingPrompt = null;
+    _pendingOriginalText = null;
+    _pendingSessionId = null;
+  }
+
+  void _clearInputs() {
+    for (final draft in _inputDrafts.values.toSet()) {
+      draft.dispose();
+    }
+    _inputDrafts.clear();
+    _sent.clear();
+    _cancelPendingPrompt();
+  }
+
+  void _moveInputs(String oldScope) {
+    if (oldScope == _currentDraftScope) return;
+    final original = _inputDrafts.remove(oldScope);
+    if (original == null) return;
+    _inputDrafts[_currentDraftScope]?.dispose();
+    _inputDrafts[_currentDraftScope] = original;
+  }
+
   bool _desktopBindOffered = false;
   bool _initialAuthResolved = false;
   int _desktopBindAttempts = 0;
@@ -213,6 +261,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (_updatingCloud || !mounted) return;
     final scope = _currentDraftScope;
     if (_draftScope == scope) return;
+    if (_pendingInputs != null &&
+        controller.openTaskId != 'dsh.session.$_pendingSessionId') {
+      _cancelPendingPrompt();
+    }
     if (_draftScope != null) _locationDrafts[_draftScope!] = _composer.text;
     if (_draftDevice == kCloudDeviceId) {
       _cloudAgent?.draft.text = _composer.text;
@@ -221,6 +273,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       }
     }
     _draftScope = scope;
+    setState(() {});
     _draftDevice = controller.selectedDeviceId;
     _composer.text = _locationDrafts[scope] ?? '';
     final cloud = _cloudAgent;
@@ -261,6 +314,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         for (final task in cloud.tasks)
           WbTask(
             id: 'cloud.task.${task['id']}',
+            // TaskStore.append assigns the raw title only on user.text.
+            // A localized fallback is presentation, never proof of a send.
+            hasSentMessage: (task['title'] as String).trim().isNotEmpty,
             title: (task['title'] as String).isEmpty
                 ? stringsOf(context).commonCloudNewTask()
                 : task['title'] as String,
@@ -288,6 +344,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         cloud.sending &&
         changedCloudScope &&
         _draftScope?.endsWith('/new') == true) {
+      _moveInputs(_draftScope!);
       _draftScope = _currentDraftScope;
       return;
     }
@@ -319,17 +376,15 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         : RemoteAgentController(
             endpoint: widget.remoteAgentEndpoint!,
             inlineReplies: true,
+            checkSharingOnEverySend: true,
           );
     _cloudAgent?.addListener(_syncCloudAgent);
     controller.addListener(_locationChanged);
     controller.addListener(_syncDrawer);
     controller.addListener(_syncPluginContexts);
     widget.authentication?.addListener(_syncAccount);
-    final initial = widget.authentication?.snapshot;
-    _initialAuthResolved =
-        initial == null ||
-        initial.phase == OpenMuseAuthenticationPhase.signedOut ||
-        initial.isAuthenticated;
+    // Let _syncAccount consume the first resolved snapshot. A shell rebuilt
+    // by a task-policy change is restoring a session, even if already signed in.
     widget.pairedDesktop?.addListener(_syncDevices);
     widget.pairedDesktop?.addListener(_syncPluginContexts);
     _syncAccount();
@@ -403,6 +458,13 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final environment =
+        RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local';
+    if (_historyEnvironment != environment) {
+      _sent.clear();
+      _historyEnvironment = environment;
+      _bindHistory();
+    }
     final notificationConfigScope = RuntimeConfigScope.maybeOf(
       context,
     )?.json['scope'];
@@ -454,10 +516,25 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (state == AppLifecycleState.resumed) {
       unawaited(_notifications?.refreshAuthorization());
       _appForeground = true;
+      _syncAutomaticDesktop();
       unawaited(_restoreDesktopConnection());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _appForeground = false;
+      _voiceAttempt++;
+      // A microphone hold never survives switching apps or revoking access.
+      if (_speechOpening || _speechSession != null) {
+        _cancelSpeechWhenOpened = true;
+        final session = _speechSession;
+        if (session != null) {
+          _restoreSpeechDraft();
+          unawaited(
+            widget.speechRecognition
+                ?.cancel(session.ref)
+                .catchError((Object _) {}),
+          );
+        }
+      }
     }
   }
 
@@ -466,19 +543,36 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     _rememberNativeSession();
     _persistPairedSelection();
     if (controller.drawerOpen) {
+      _focus.unfocus();
       _drawer.forward();
     } else {
       _drawer.reverse();
     }
   }
 
+  MobileAiSharing? _sharing;
+  MobileAiSharing get _aiSharing => _sharing ??= MobileAiSharing(
+    _appsAccountSubject == null ? null : widget.deviceSelectionStore,
+    RuntimeConfigScope.maybeOf(context)?.storageIdentity ?? 'local',
+    _appsAccountSubject ?? '',
+    openSettings: _openRunSettings,
+    onRevoke: () {
+      _cloudAgent?.revokePendingSend();
+      _sessionHandle.revokeSendApproval();
+    },
+  );
   String? _appsAccountSubject;
   void _syncAccount() {
     final snapshot = widget.authentication?.snapshot;
     final identity = snapshot?.identity;
     final accountChanged = _appsAccountSubject != identity?.subject;
     if (accountChanged) {
+      _clearInputs();
+      _sharing?.invalidate();
+      _sharing = null;
       _selectionAccountReady = null;
+      _autoAttempt = null;
+      _autoRetryAfter = null;
       // Draft and Cloud projections belong to an account, even when a later
       // account receives the same device/workspace/task identifiers.
       _cloudAgent?.removeListener(_syncCloudAgent);
@@ -488,6 +582,14 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           : RemoteAgentController(
               endpoint: widget.remoteAgentEndpoint!,
               inlineReplies: true,
+              checkSharingOnEverySend: true,
+              rejectedPrompts: widget.deviceSelectionStore == null
+                  ? null
+                  : SecureRejectedPromptStore(
+                      widget.deviceSelectionStore!,
+                      widget.remoteAgentEndpoint!.origin,
+                      identity.subject,
+                    ),
             );
       _cloudAgent?.addListener(_syncCloudAgent);
       _lastCloudPublishedScope = null;
@@ -502,6 +604,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       _savedWorkspaceId = null;
       _persistedSelectionToken = null;
       _appsAccountSubject = identity?.subject;
+      _bindHistory();
       controller.appsSection = AppsSection.overview;
       _appsEditing.value = false;
     }
@@ -568,6 +671,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       return;
     }
     _selectionAccountReady = subject;
+    if (controller.hasDeviceChoice) {
+      _persistPairedSelection();
+      return;
+    }
     _savedWorkspaces.clear();
     if (raw != null && raw.startsWith('{')) {
       try {
@@ -585,6 +692,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
     final saved = raw == null ? null : _parseSavedDesktop(raw);
     if (saved == null) {
+      _syncAutomaticDesktop();
       if (interactive) _offerDesktopBind();
       return;
     }
@@ -619,6 +727,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   void _persistPairedSelection() {
+    if (!controller.hasDeviceChoice) return;
     if (_selectionAccountReady !=
         widget.authentication?.snapshot.identity?.subject) {
       return;
@@ -727,7 +836,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   void _offerDesktopBind() {
-    if (widget.remoteAgentEndpoint != null ||
+    if (!controller.tasksEnabled ||
+        widget.remoteAgentEndpoint != null ||
         _desktopBindOffered ||
         !mounted ||
         widget.pairedDesktop?.directory == null) {
@@ -741,6 +851,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       if (!mounted ||
           widget.remoteAgentEndpoint != null ||
           _desktopBindOffered ||
+          !controller.tasksEnabled ||
           !controller.signedIn) {
         return;
       }
@@ -749,14 +860,32 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         return;
       }
       final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent && _desktopBindAttempts < 20) {
-        _desktopBindAttempts += 1;
-        _offerDesktopBind();
+      if (route != null && !route.isCurrent) {
+        // Allow a sign-in transition to finish, never present above another page.
+        if (_desktopBindAttempts < 20) {
+          _desktopBindAttempts += 1;
+          _offerDesktopBind();
+        }
         return;
       }
       _desktopBindOffered = true;
       unawaited(_hasDesktop ? _promptBindDesktop() : _chooseDevice());
     });
+  }
+
+  OpenMuseWorkspaceHomeContributor? get _workspaceHome {
+    final registry = widget.pluginRegistry;
+    if (registry == null) return null;
+    for (final descriptor in registry.descriptors) {
+      if (registry.stateOf(descriptor.id) != OpenMusePluginState.active) {
+        continue;
+      }
+      final plugin = registry.plugin(descriptor.id);
+      if (plugin is OpenMuseWorkspaceHomeContributor) {
+        return plugin as OpenMuseWorkspaceHomeContributor;
+      }
+    }
+    return null;
   }
 
   Future<void> _promptBindDesktop({bool reselect = false}) async {
@@ -942,6 +1071,137 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       );
     }
     _rememberNativeSession();
+    _syncAutomaticDesktop();
+  }
+
+  Object? _autoAttempt;
+  DateTime? _autoRetryAfter;
+
+  void _syncAutomaticDesktop() {
+    final paired = widget.pairedDesktop;
+    final directory = paired?.directory;
+    final subject = widget.authentication?.snapshot.identity?.subject;
+    if (!mounted ||
+        subject == null ||
+        subject != _selectionAccountReady ||
+        controller.hasDeviceChoice ||
+        _cloudAgent == null) {
+      return;
+    }
+    if (paired == null || directory == null) {
+      controller.selectDevice(kCloudDeviceId, automatic: true);
+      return;
+    }
+    final connection = paired.snapshot.connection;
+    final devices = automaticDesktops(
+      paired.devices,
+      relay: directory.client.cloudOrigin,
+      connectedRef: connection?.accountRef == subject
+          ? connection?.deviceRef
+          : null,
+    );
+    if (devices.any(
+      (d) =>
+          controller.selectedDeviceId == 'paired.${d.deviceRef}' &&
+          connection?.deviceRef == d.deviceRef &&
+          connection?.accountRef == subject,
+    )) {
+      return;
+    }
+    // Only a successful grant and a loaded workspace can replace cloud chat.
+    // An offline default falls back without moving or replaying a prompt.
+    controller.selectDevice(kCloudDeviceId, automatic: true);
+    if (devices.isEmpty) {
+      _autoRetryAfter = null;
+      return;
+    }
+    if (_autoAttempt != null ||
+        !_appForeground ||
+        paired.snapshot.connecting ||
+        (_autoRetryAfter?.isAfter(DateTime.now()) ?? false)) {
+      return;
+    }
+    final attempt = Object();
+    _autoAttempt = attempt;
+    unawaited(_connectAutomaticDesktop(paired, devices, subject, attempt));
+  }
+
+  Future<void> _connectAutomaticDesktop(
+    PairedDesktopMobileController paired,
+    List<AccountDevice> devices,
+    String subject,
+    Object attempt,
+  ) async {
+    bool current() =>
+        mounted &&
+        identical(_autoAttempt, attempt) &&
+        identical(widget.pairedDesktop, paired) &&
+        _selectionAccountReady == subject &&
+        widget.authentication?.snapshot.identity?.subject == subject &&
+        !controller.hasDeviceChoice &&
+        _appForeground;
+    bool available(AccountDevice device) => automaticDesktops(
+      paired.devices,
+      relay: paired.directory!.client.cloudOrigin,
+    ).any((d) => d.deviceRef == device.deviceRef);
+    try {
+      for (final device in devices) {
+        if (!current() ||
+            _cloudAgent?.sending == true ||
+            _cloudAgent?.running == true ||
+            _composer.text.isNotEmpty ||
+            controller.openTaskId != null) {
+          return;
+        }
+        if (!available(device)) continue;
+        try {
+          if (!await paired.connectDevice(device) || !current()) continue;
+          final connection = paired.snapshot.connection;
+          if (connection == null ||
+              connection.accountRef != subject ||
+              connection.deviceRef != device.deviceRef ||
+              !available(device)) {
+            continue;
+          }
+          final id = 'paired.${device.deviceRef}';
+          var loaded = false;
+          await _publishDesktopCatalog(
+            connection,
+            id,
+            onReady: () => loaded = true,
+          );
+          if (!current() ||
+              paired.snapshot.connection?.grantRef != connection.grantRef ||
+              _cloudAgent?.sending == true ||
+              _cloudAgent?.running == true ||
+              _composer.text.isNotEmpty ||
+              controller.openTaskId != null) {
+            return;
+          }
+          if (loaded &&
+              available(device) &&
+              controller
+                  .workspacesFor(id)
+                  .any((w) => w.id.startsWith('dsh.workspace.'))) {
+            controller.selectDevice(id, automatic: true);
+            return;
+          }
+        } on Object catch (error) {
+          debugPrint('OpenMuse automatic Desktop: ${error.runtimeType}');
+        }
+      }
+    } finally {
+      if (identical(_autoAttempt, attempt)) {
+        _autoAttempt = null;
+        if (mounted &&
+            !controller.hasDeviceChoice &&
+            (controller.selectedDeviceId == kPendingDeviceId ||
+                controller.selectedDeviceId == kCloudDeviceId)) {
+          _autoRetryAfter = DateTime.now().add(const Duration(seconds: 15));
+          controller.selectDevice(kCloudDeviceId, automatic: true);
+        }
+      }
+    }
   }
 
   Future<void> _restoreDesktopConnection({
@@ -1096,6 +1356,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   @override
   void dispose() {
+    _clearInputs();
+    _sharing?.invalidate();
     final notifications = _notifications;
     notifications?.clearScope(_notificationScope);
     if (notifications?.onOpenTasks == _notificationActivation) {
@@ -1320,8 +1582,9 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
   Future<void> _publishDesktopCatalog(
     PairedDesktopConnection connection,
-    String deviceId,
-  ) async {
+    String deviceId, {
+    VoidCallback? onReady,
+  }) async {
     final localeStrings = stringsOf(context);
 
     final transport = _dshConnection;
@@ -1362,6 +1625,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             .toList(),
       );
       _applySavedWorkspace();
+      if (spaces.isNotEmpty) onReady?.call();
       final sessions = await client.listSessions();
       if (!active()) return;
       final byId = {for (final session in sessions) session.sessionId: session};
@@ -1386,6 +1650,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                       ? WbTaskStatus.running
                       : WbTaskStatus.completed,
                   showInTaskList: true,
+                  hasSentMessage: !session.blank,
                   updatedAt: session.updatedAt,
                   messages: const [],
                 ),
@@ -1399,10 +1664,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   Future<void> _openDesktopSession(WbTask task) async {
     final connection = widget.pairedDesktop?.snapshot.connection;
     if (connection == null || !task.id.startsWith('dsh.session.')) return;
-    setState(() {
-      _pendingSessionId = null;
-      _pendingPrompt = null;
-    });
+    setState(_cancelPendingPrompt);
     controller.openTaskById(task.id);
   }
 
@@ -1451,6 +1713,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           final preset = _sessionHandle.snapshot?.permissionPreset;
           final agent = device.id == kCloudDeviceId ? _cloudAgent : null;
           return TaskRunSettingsSheet(
+            sharingControl: _aiSharing.control(),
             onUsage: agent == null ? null : () => showCloudCredits(ctx, agent),
             cloud: cloud,
             deviceName: cloud ? s.commonCloudName() : device.name,
@@ -1477,7 +1740,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (!controller.tasksEnabled || _submitting) return;
     _submitting = true;
     try {
       await _submitOnce();
@@ -1487,20 +1750,35 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     }
   }
 
-  Future<bool> _sendToCloud(RemoteAgentController cloud, String text) =>
-      cloud.send(
-        text,
-        approve: (recipient) async =>
-            mounted &&
-            identical(_cloudAgent, cloud) &&
-            await approveRemoteAgentSend(
-              context,
-              recipient,
-              budgetMicropoints: cloud.budgetMicropoints,
-              tokenPricing: cloud.tokenPricing,
-              noticeUrl: cloud.modelNotice,
-            ),
-      );
+  Future<bool> _sendToCloud(
+    RemoteAgentController cloud,
+    String text, [
+    TurnBatch? inputs,
+  ]) => !mounted || !controller.tasksEnabled
+      ? Future.value(false)
+      : cloud.send(
+          text,
+          inputs: inputs,
+          approve: (recipient) async =>
+              mounted &&
+              controller.tasksEnabled &&
+              identical(_cloudAgent, cloud) &&
+              await approveRemoteAgentSend(
+                context,
+                recipient,
+                budgetMicropoints: cloud.budgetMicropoints,
+                tokenPricing: cloud.tokenPricing,
+                noticeUrl: cloud.modelNotice,
+                requestSharing: (price) => _aiSharing.request(
+                  context,
+                  recipient,
+                  price: price,
+                  buttonKey: 'remote-agent-consent',
+                ),
+              ) &&
+              mounted &&
+              controller.tasksEnabled,
+        );
 
   void _editCloudMessage(String text) {
     final next = _composer.text;
@@ -1518,8 +1796,50 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   Future<void> _submitOnce() async {
     final localeStrings = stringsOf(context);
 
-    final text = _composer.text.trim();
-    if (text.isEmpty && (widget.resources?.draft.isEmpty ?? true)) return;
+    final raw = _composer.text.trim();
+    final draft = _inputs;
+    if ((raw.isEmpty && draft.isEmpty) ||
+        draft.busy ||
+        _pendingInputs != null) {
+      return;
+    }
+    final text = raw.isEmpty
+        ? attachmentPrompt(context, draft.items.length)
+        : raw;
+    final device = controller.selectedDeviceId,
+        workspace = controller.selectedWorkspaceId;
+    bool here() =>
+        mounted &&
+        controller.tasksEnabled &&
+        controller.tab == WbTab.tasks &&
+        controller.selectedDeviceId == device &&
+        controller.selectedWorkspaceId == workspace &&
+        identical(_inputDrafts[_currentDraftScope], draft);
+    draft.device = device;
+    if (!draft.isEmpty && device != kPendingDeviceId) {
+      if (draft.pending?.unknown == true) {
+        draft.checking();
+        var accepted = false;
+        try {
+          accepted = await draft.pending!.reconcile();
+        } catch (_) {
+          /* Keep draft locked until acknowledged. */
+        }
+        if (here() && accepted && _composer.text.trim() == raw) {
+          _composer.clear();
+        }
+        if (accepted && device == kCloudDeviceId) {
+          draft.messageKey = _cloudAgent?.inputMessageKey(draft.pending!.id);
+        }
+        draft.finish(
+          sent: accepted,
+          history: _sent,
+          failure: accepted ? null : const InputFailure('unknown'),
+        );
+
+        return;
+      }
+    }
     if (controller.selectedDeviceId == kPendingDeviceId) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1538,14 +1858,23 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         _showCloudDeveloping();
         return;
       }
-      if (widget.resources?.draft.isEmpty == false) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              localeStrings.format('privacy.attachment_unverified'),
-            ),
-          ),
-        );
+      if (!draft.isEmpty) {
+        if (!cloud.canCompose || cloud.sending || cloud.running || !here()) {
+          return;
+        }
+        final batch = draft.freeze(here);
+        _focus.unfocus();
+        try {
+          final sent = await _sendToCloud(cloud, text, batch);
+          if (here() && sent && _composer.text.trim() == raw) _composer.clear();
+          draft.session = cloud.selectedTask;
+          draft.messageKey = cloud.inputMessageKey(batch.id);
+          draft.finish(sent: sent, history: _sent);
+        } catch (error) {
+          draft.finish(sent: false, failure: error);
+          draft.session = cloud.selectedTask;
+          draft.messageKey = cloud.inputMessageKey(batch.id);
+        }
         return;
       }
       if (!cloud.canCompose || cloud.sending || cloud.running || text.isEmpty) {
@@ -1602,18 +1931,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
     if (connection != null) {
       final targetDeviceRef = connection.deviceRef;
       final prompt = text;
-      if (widget.resources?.draft.isEmpty == false) {
-        // Attachment preparation can upload before native send consent.
-        // Keep the draft until that transport has a verifiable consent gate.
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              stringsOf(context).format('privacy.attachment_unverified'),
-            ),
-          ),
-        );
-        return;
-      }
+      if (!here()) return;
       final task = controller.openTask;
       if (task != null && task.id.startsWith('dsh.session.')) {
         if (!_sessionHandle.ready) {
@@ -1627,11 +1945,33 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           );
           return;
         }
+        if (!draft.isEmpty) {
+          final grant = connection.grantRef;
+          final batch = draft.freeze(
+            () => here() && _selectedDesktopConnection()?.grantRef == grant,
+            sessionId: task.id.substring("dsh.session.".length),
+          );
+          _focus.unfocus();
+          try {
+            if (!here()) return;
+            await _sessionHandle.send(prompt, inputs: batch);
+            if (here() && _composer.text.trim() == raw) _composer.clear();
+            draft.finish(sent: true, history: _sent);
+          } catch (error) {
+            draft.finish(
+              sent: false,
+              failure: error is DshSendDeclined ? null : error,
+            );
+          }
+          return;
+        }
         _composer.clear();
         _focus.unfocus();
         try {
+          if (!here()) return;
           await _sessionHandle.send(prompt);
-          widget.resources?.draft.clear();
+        } on DshSendDeclined {
+          if (mounted && _composer.text.isEmpty) _composer.text = text;
         } on Object catch (error) {
           if (mounted) {
             _composer.text = text;
@@ -1667,8 +2007,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         );
         return;
       }
-      setState(() => _creatingPrompt = text);
-      _composer.clear();
+      if (!here()) return;
+      final sourceScope = _currentDraftScope;
+      if (draft.isEmpty) {
+        setState(() => _creatingPrompt = text);
+        _composer.clear();
+      }
       _focus.unfocus();
       final sessionConnection = connection;
       final transport = _dshConnection;
@@ -1676,16 +2020,27 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
         _composer.text = text;
         return;
       }
+      if (!draft.isEmpty) {
+        final grant = sessionConnection.grantRef;
+        draft.freeze(
+          () => here() && _selectedDesktopConnection()?.grantRef == grant,
+        );
+      }
       final client = transport.client;
       try {
         await client.initialize();
+        if (!mounted || !controller.tasksEnabled) return;
         final created = await client.createSession(
           workspaceId: workspaceId.substring('dsh.workspace.'.length),
         );
         if (!mounted) return;
         if (controller.selectedDeviceId != 'paired.$targetDeviceRef' ||
             controller.selectedWorkspaceId != workspaceId) {
-          _composer.text = text;
+          if (draft.isEmpty) _composer.text = text;
+          return;
+        }
+        if (!draft.isEmpty && !here()) {
+          _locationDrafts[sourceScope] = raw;
           return;
         }
         controller.acceptCreatedPairedSession(
@@ -1706,11 +2061,21 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
           _pendingOriginalText = text;
         });
         controller.openTaskById('dsh.session.${created.sessionId}');
+        if (!draft.isEmpty) {
+          _moveInputs(sourceScope);
+          draft.session = created.sessionId;
+          _pendingOriginalText = raw;
+          _pendingInputs = draft;
+          _locationDrafts.remove(sourceScope);
+          _composer.text = raw;
+        }
         unawaited(
           _publishDesktopCatalog(sessionConnection, 'paired.$targetDeviceRef'),
         );
       } on Object catch (error) {
-        if (mounted) {
+        if (!draft.isEmpty) {
+          draft.finish(sent: false, failure: error);
+        } else if (mounted) {
           _composer.text = text;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -1721,6 +2086,10 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
               ),
             ),
           );
+        }
+      } finally {
+        if (draft.busy && !identical(draft, _pendingInputs)) {
+          draft.finish(sent: false);
         }
       }
       return;
@@ -1744,17 +2113,46 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       return;
     }
     if (source is! SpeechFileSource) {
-      final probe = await speech.probe();
-      if (probe.localEngine == SpeechEngineAvailability.needsModel && mounted) {
-        await _offerSpeechModel();
-        return;
-      }
-      if (!mounted || _speechOpening || _speechSession != null) return;
-      if (probe.permission != SpeechPermissionState.granted) {
-        final proceed = await _confirmMicrophoneUse();
-        if (!proceed || !mounted || _speechOpening || _speechSession != null) {
+      if (_checkingMicrophone || !_appForeground) return;
+      _checkingMicrophone = true;
+      final attempt = ++_voiceAttempt;
+      bool current() => mounted && _appForeground && _voiceAttempt == attempt;
+      try {
+        final probe = await speech.probe();
+        if (!current()) return;
+        if (probe.localEngine == SpeechEngineAvailability.needsModel) {
+          await _offerSpeechModel();
           return;
         }
+        if (probe.permission != SpeechPermissionState.granted) {
+          if (!await _confirmMicrophoneUse() || !mounted || !_appForeground) {
+            return;
+          }
+          // Permission dialogs interrupt the original hold. Never start
+          // capture until a new gesture after permission has been granted.
+          final result = await speech.probe(requestPermission: true);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  result.permission == SpeechPermissionState.granted
+                      ? localeStrings.mobileMicrophoneReady()
+                      : localeStrings.mobileMicrophoneDisabled(),
+                ),
+              ),
+            );
+          }
+          return;
+        }
+      } on Object {
+        if (mounted) {
+          _showSpeechFailure(
+            localeStrings.mobileUnableToStartDictationTryAgainLater01330b7f(),
+          );
+        }
+        return;
+      } finally {
+        _checkingMicrophone = false;
       }
     }
 
@@ -1901,6 +2299,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _stopVoice() async {
+    _voiceAttempt++;
     final localeStrings = stringsOf(context);
 
     if (_cancelVoiceOnRelease) {
@@ -1926,6 +2325,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _cancelVoice() async {
+    _voiceAttempt++;
     final localeStrings = stringsOf(context);
 
     _cancelSpeechWhenOpened = true;
@@ -2194,82 +2594,31 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Future<void> _showAttachmentActions() async {
-    final localeStrings = stringsOf(context);
+    final draft = _inputs, home = _workspaceHome;
+    try {
+      await selectInputs(
+        context,
+        draft,
+        widget.resources?.controller,
+        home is OpenMuseCloudWorkspacePlugin ? home.controller : null,
+      );
+    } catch (error) {
+      if (mounted) showSelectionFailure(context);
+    }
+  }
 
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => _ChoiceSheet(
-        title: (localeStrings.mobileAddContent2b54df48()),
-        children: [
-          if (widget.resources != null) ...[
-            ListTile(
-              leading: const Icon(Icons.folder_outlined),
-              title: Text(localeStrings.resourcecenterBrowseLocal()),
-              onTap: () {
-                Navigator.pop(context);
-                controller.selectTab(WbTab.home);
-              },
-            ),
-          ],
-          if (widget.onOpenWord != null)
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: Text((localeStrings.mobileWordDocument793e039c())),
-              subtitle: Text(
-                (localeStrings.mobileOpenDocxFilesOfflineF0b63475()),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                widget.onOpenWord!();
-              },
-            ),
-          if (widget.onOpenPdf != null)
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
-              title: Text((localeStrings.mobilePdfDocument54149cdd())),
-              subtitle: Text(
-                (localeStrings.mobileOpenPdfFilesOffline8ea93832()),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                widget.onOpenPdf!();
-              },
-            ),
-          if (widget.onOpenSpreadsheet != null)
-            ListTile(
-              leading: const Icon(Icons.table_chart_outlined),
-              title: Text((localeStrings.mobileSpreadsheet2a8d5279())),
-              subtitle: Text(
-                (localeStrings.mobileOpenXlsxAndCsvFilesOfflineBd039729()),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                widget.onOpenSpreadsheet!();
-              },
-            ),
-          ListTile(
-            leading: Icon(
-              Icons.folder_outlined,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            title: Text(
-              (localeStrings.mobileAddAFileFromDesktop90bc2c94()),
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-            ),
-            subtitle: Text(
-              (localeStrings
-                  .mobileAttachmentsAreComingInAFutureUpdate7e6cb9d3()),
-              style: wbSub,
-            ),
-            enabled: false,
-          ),
-        ],
-      ),
-    );
+  Future<void> _pasteResource() async {
+    final c = widget.resources?.controller;
+    if (c == null) return;
+    final draft = _inputs, temporary = ResourceConversationDraft(c);
+    try {
+      await temporary.paste();
+      draft.add([await DraftInput.resource(c, temporary.items.single.record)]);
+    } catch (error) {
+      if (mounted) showSelectionFailure(context);
+    } finally {
+      temporary.dispose();
+    }
   }
 
   void _showSessionControlUnavailable(String message) {
@@ -2309,7 +2658,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       mode: initialMine
           ? MobileMarketMode.installed
           : MobileMarketMode.discover,
-      onDiscover: onDiscover,
+      onDiscover: controller.appsTabEnabled ? onDiscover : null,
       pluginRegistry: widget.pluginRegistry,
       onOpenBuiltIn: _openBuiltInPlugin,
     );
@@ -2370,6 +2719,8 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    // The resizing Scaffold consumes the bottom inset before building its body.
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final drawerWidth = width * 0.84;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: Theme.of(context).brightness == Brightness.dark
@@ -2387,6 +2738,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                 Transform.translate(
                   offset: Offset(shift, 0),
                   child: _MainColumn(
+                    keyboardVisible: keyboardVisible,
                     controller: controller,
                     cloudAgent: _cloudAgent,
                     pairedDesktop: widget.pairedDesktop,
@@ -2409,20 +2761,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                               )
                             : ResourceCenterView(
                                 controller: widget.resources!.controller,
-                                headerActions: [
-                                  if (widget.remoteAgentEndpoint != null)
-                                    IconButton(
-                                      key: const ValueKey(
-                                        'open-cloud-remote-agent',
+                                onConnectRemote: () =>
+                                    _promptBindDesktop(reselect: true),
+                                sharedBuilder: (context, refresh) =>
+                                    _workspaceHome?.buildWorkspaceHome(
+                                      context,
+                                      onSignIn: _openLogin,
+                                      refresh: refresh,
+                                    ) ??
+                                    Center(
+                                      child: Text(
+                                        stringsOf(
+                                          context,
+                                        ).resourcecenterSharedUnavailable(),
                                       ),
-                                      tooltip: stringsOf(
-                                        context,
-                                      ).commonRemoteAgentTitle(),
-                                      icon: const Icon(
-                                        Icons.auto_awesome_outlined,
-                                      ),
-                                      onPressed: _openRemoteAgent,
                                     ),
+                                headerActions: [
                                   if (widget.pluginRegistry
                                       case final registry?)
                                     for (final descriptor
@@ -2432,24 +2786,35 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                         if (registry.plugin(descriptor.id)
                                             case final OpenMuseWorkspaceActionsContributor
                                                 contributor)
-                                          ...contributor.buildWorkspaceActions(
-                                            context,
-                                          ),
+                                          if (contributor
+                                              is! OpenMuseWorkspaceHomeContributor)
+                                            ...contributor
+                                                .buildWorkspaceActions(context),
                                 ],
-                                onAddToConversation: (record) async {
-                                  try {
-                                    widget.resources!.draft.attach(record);
-                                    controller.selectTab(WbTab.tasks);
-                                  } on Object catch (error) {
-                                    if (mounted) {
-                                      showResourceError(context, error);
-                                    }
-                                  }
-                                },
+                                onAddToConversation: !controller.tasksEnabled
+                                    ? null
+                                    : (record) async {
+                                        try {
+                                          final draft = _inputs;
+                                          draft.add([
+                                            await DraftInput.resource(
+                                              widget.resources!.controller,
+                                              record,
+                                            ),
+                                          ]);
+                                          if (!context.mounted) return;
+                                          controller.selectTab(WbTab.tasks);
+                                        } on Object catch (error) {
+                                          if (context.mounted) {
+                                            showResourceError(context, error);
+                                          }
+                                        }
+                                      },
                               ),
                       ),
                     ),
-                    resourceDraft: widget.resources?.draft,
+                    resourceDraft: _inputs,
+                    onPasteResource: _pasteResource,
                     workbenchKey: _workbenchKey,
                     appsEditing: _appsEditing,
                     managementReturn: _managementReturn,
@@ -2487,6 +2852,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                                 unawaited(_openMobileMarket(initialMine: true)),
                           ),
                     minePage: MobileMyPage(
+                      configGate: widget.configGate,
                       creditRow: widget.remoteAgentEndpoint == null
                           ? null
                           : ListenableBuilder(
@@ -2556,14 +2922,21 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                     onVoiceUp: () => unawaited(_stopVoice()),
                     onVoiceMove: _updateVoiceGesture,
                     onNewTask: () async {
-                      setState(() {
-                        _pendingSessionId = null;
-                        _pendingPrompt = null;
-                      });
+                      setState(_cancelPendingPrompt);
                       controller.startNewTask();
                       if (mounted) _focus.requestFocus();
                     },
-                    conversationBuilder: _nativeConversation,
+                    conversationBuilder: () {
+                      final conversation = _nativeConversation();
+                      return conversation == null
+                          ? null
+                          : _sent.wrap(
+                              conversation,
+                              AttachmentViews(widget.pluginRegistry),
+                              device: controller.selectedDeviceId,
+                              resources: widget.resources?.controller,
+                            );
+                    },
                     pendingPrompt: _creatingPrompt,
                     sessionHandle: _sessionHandle,
                     onPermission: _choosePermission,
@@ -2571,7 +2944,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                     onAttachment: _showAttachmentActions,
                   ),
                 ),
-                if (_drawer.value > 0)
+                if (controller.tasksEnabled && _drawer.value > 0)
                   Positioned(
                     left: 0,
                     top: 0,
@@ -2587,7 +2960,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
                       onOpenSession: _openDesktopSession,
                     ),
                   ),
-                if (_drawer.value > 0.95)
+                if (controller.tasksEnabled && _drawer.value > 0.95)
                   Positioned(
                     left: drawerWidth,
                     right: 0,
@@ -2613,6 +2986,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
   }
 
   Widget? _nativeConversation() {
+    if (!controller.tasksEnabled) return null;
     if (controller.selectedDeviceId == kCloudDeviceId && _cloudAgent != null) {
       return TaskFilePreview(
         resources: widget.resources,
@@ -2650,6 +3024,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
       children: [
         for (final sessionId in cached)
           NativeDshPage(
+            sharing: _aiSharing,
             key: ValueKey(
               'wb-native-session-${connection.grantRef}-$sessionId',
             ),
@@ -2671,11 +3046,22 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             handle: selectedId == sessionId && controller.tab == WbTab.tasks
                 ? _sessionHandle
                 : null,
+            initialInputs: _pendingSessionId == sessionId
+                ? _pendingInputs?.pending
+                : null,
             initialPrompt: _pendingSessionId == sessionId
                 ? _pendingPrompt
                 : null,
-            onInitialPromptDeclined: (_) {
+            onInitialPromptDeclined: (error) {
               if (!mounted || _pendingSessionId != sessionId) return;
+              final inputs = _pendingInputs;
+              _pendingInputs = null;
+              if (inputs != null) {
+                inputs.finish(
+                  sent: false,
+                  failure: error is DshSendDeclined ? null : error,
+                );
+              }
               setState(() {
                 if (_composer.text.isEmpty) {
                   _composer.text = _pendingOriginalText ?? '';
@@ -2687,7 +3073,12 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
             },
             onInitialPromptConsumed: () {
               if (!mounted || _pendingSessionId != sessionId) return;
-              widget.resources?.draft.clear();
+              if (_pendingInputs != null &&
+                  _composer.text == _pendingOriginalText) {
+                _composer.clear();
+              }
+              _pendingInputs?.finish(sent: true, history: _sent);
+              _pendingInputs = null;
               setState(() {
                 _pendingSessionId = null;
                 _pendingPrompt = null;
@@ -2724,6 +3115,7 @@ final class _WorkBuddyShellState extends State<WorkBuddyShell>
 
 final class _MainColumn extends StatelessWidget {
   const _MainColumn({
+    required this.keyboardVisible,
     required this.controller,
     this.cloudAgent,
     required this.pairedDesktop,
@@ -2736,7 +3128,8 @@ final class _MainColumn extends StatelessWidget {
     required this.workbenchKey,
     required this.appsEditing,
     required this.managementReturn,
-    this.resourceDraft,
+    required this.resourceDraft,
+    required this.onPasteResource,
     required this.minePage,
     required this.composer,
     required this.focus,
@@ -2761,6 +3154,7 @@ final class _MainColumn extends StatelessWidget {
     required this.onAttachment,
   });
 
+  final bool keyboardVisible;
   final WorkBuddyController controller;
   final RemoteAgentController? cloudAgent;
   final PairedDesktopMobileController? pairedDesktop;
@@ -2768,7 +3162,8 @@ final class _MainColumn extends StatelessWidget {
   final OpenMusePluginRegistry? pluginRegistry;
   final ValueChanged<OpenMusePlugin> onOpenBuiltIn;
   final VoidCallback? onOpenRemoteAgent;
-  final ResourceConversationDraft? resourceDraft;
+  final AttachmentDraft resourceDraft;
+  final Future<void> Function() onPasteResource;
   final Widget homePage;
   final Widget workbenchPage;
   final GlobalKey<MobileWorkbenchPageState> workbenchKey;
@@ -2799,7 +3194,7 @@ final class _MainColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([controller, ?resourceDraft, ?cloudAgent]),
+    listenable: Listenable.merge([controller, resourceDraft, ?cloudAgent]),
     builder: (context, _) {
       final installedMarket = pluginRegistry?.plugin(
         'com.openmuse.mobile-plugin-market',
@@ -2811,7 +3206,8 @@ final class _MainColumn extends StatelessWidget {
           : null;
       final cloudSelected =
           cloudAgent != null && controller.selectedDeviceId == kCloudDeviceId;
-      final showComposer = controller.tab == WbTab.tasks;
+      final showComposer =
+          controller.tasksEnabled && controller.tab == WbTab.tasks;
       final light = Theme.of(context).brightness == Brightness.light;
       final snapshot = sessionHandle.snapshot;
       final conversation = conversationBuilder();
@@ -2833,7 +3229,7 @@ final class _MainColumn extends StatelessWidget {
                         onNewTask: cloudSelected && cloudAgent!.sending
                             ? null
                             : onNewTask,
-                        onMore: cloudSelected ? onRunSettings : null,
+
                         deviceName:
                             controller.selectedDeviceId == kPendingDeviceId ||
                                 controller.selectedDevice.kind ==
@@ -2959,11 +3355,14 @@ final class _MainColumn extends StatelessWidget {
                                 appsEditing: appsEditing,
                                 managementReturn: managementReturn,
                                 minePage: minePage,
-                                discoverPage:
-                                    RuntimeConfigScope.maybeOf(
-                                          context,
-                                        )?.isEnabled(AppFeature.pluginMarket) ==
-                                        false
+                                discoverPage: !controller.appsTabEnabled
+                                    ? null
+                                    : RuntimeConfigScope.maybeOf(
+                                            context,
+                                          )?.isEnabled(
+                                            AppFeature.pluginMarket,
+                                          ) ==
+                                          false
                                     ? Center(
                                         child: Text(
                                           stringsOf(
@@ -3006,43 +3405,21 @@ final class _MainColumn extends StatelessWidget {
                                       ),
                               ),
                             ),
-                            if (showComposer && resourceDraft != null)
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  // References share the available body area;
-                                  // keyboard and large text must not push the
-                                  // composer or navigation below the viewport.
-                                  maxHeight: math.min(
-                                    constraints.maxHeight,
-                                    MediaQuery.viewInsetsOf(context).bottom > 0
-                                        ? 110.0
-                                        : 230.0,
-                                  ),
-                                ),
-                                child: SingleChildScrollView(
-                                  child: ResourceDraftStrip(
-                                    draft: resourceDraft!,
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
                       ),
                     ),
                     if (showComposer)
                       WorkBuddyComposer(
-                        hasAttachments: resourceDraft?.isEmpty == false,
-                        onPasteResource: resourceDraft == null
+                        hasAttachments: !resourceDraft.isEmpty,
+                        attachments: resourceDraft.isEmpty
                             ? null
-                            : () async {
-                                try {
-                                  await resourceDraft!.paste();
-                                } on Object catch (error) {
-                                  if (context.mounted) {
-                                    showResourceError(context, error);
-                                  }
-                                }
-                              },
+                            : InputStrip(
+                                resourceDraft,
+                                onRetry: onSubmit,
+                                views: AttachmentViews(pluginRegistry),
+                              ),
+                        onPasteResource: onPasteResource,
                         controller: composer,
                         focus: focus,
                         voiceMode: voiceMode,
@@ -3066,16 +3443,20 @@ final class _MainColumn extends StatelessWidget {
                                 snapshot?.reasoningEffort,
                               ),
                         submitEnabled:
-                            !cloudSelected ||
-                            (!cloudAgent!.sending && !cloudAgent!.running),
-                        running: cloudSelected
+                            !resourceDraft.busy &&
+                            resourceDraft.error == null &&
+                            (!cloudSelected ||
+                                (!cloudAgent!.sending && !cloudAgent!.running)),
+                        running: cloudSelected || !resourceDraft.isEmpty
                             ? false
                             : snapshot?.running ?? false,
-                        enabled: cloudSelected
-                            ? cloudAgent!.canCompose
-                            : !nativeTaskSelected || sessionHandle.ready,
+                        enabled:
+                            !resourceDraft.busy &&
+                            (cloudSelected
+                                ? cloudAgent!.canCompose
+                                : !nativeTaskSelected || sessionHandle.ready),
                       ),
-                    _TabBar(controller: controller),
+                    if (!keyboardVisible) _TabBar(controller: controller),
                   ],
                 ),
                 if (holdingVoice)
@@ -3102,10 +3483,9 @@ final class _MainColumn extends StatelessWidget {
 
 final class _HomeHeader extends StatelessWidget {
   final String? title;
-  final VoidCallback? onNewTask, onMore;
+  final VoidCallback? onNewTask;
   const _HomeHeader({
     this.title,
-    this.onMore,
     this.cloud = false,
     required this.deviceName,
     required this.workspaceName,
@@ -3125,12 +3505,17 @@ final class _HomeHeader extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
     child: Row(
       children: [
-        _CircleButton(
-          key: const ValueKey('wb-menu'),
-          onTap: onMenu,
-          child: WbIcon(WbGlyph.menu, size: 18),
+        _HeaderControls(
+          children: [
+            _HeaderAction(
+              key: const ValueKey('wb-menu'),
+              glyph: WbGlyph.menu,
+              tooltip: stringsOf(context).mobileTaskMenu(),
+              onPressed: onMenu,
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3194,36 +3579,106 @@ final class _HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (onMore != null)
-          Material(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(28),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  key: const ValueKey('cloud-new-task'),
-                  onPressed: onNewTask,
-                  tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
-                  icon: const Icon(Icons.add_comment_outlined, size: 19),
-                ),
-                IconButton(
-                  key: const ValueKey('cloud-more'),
-                  onPressed: onMore,
-                  tooltip: stringsOf(context).commonTaskRunSettings(),
-                  icon: const Icon(Icons.more_horiz, size: 21),
-                ),
-              ],
+        const SizedBox(width: 8),
+        _HeaderControls(
+          children: [
+            _HeaderAction(
+              key: ValueKey(cloud ? 'cloud-new-task' : 'wb-header-new-task'),
+              glyph: WbGlyph.compose,
+              tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
+              onPressed: onNewTask,
             ),
-          )
-        else
-          IconButton(
-            key: const ValueKey('wb-header-new-task'),
-            tooltip: stringsOf(context).mobileNewTaskE8e54ef0(),
-            onPressed: onNewTask,
-            icon: const Icon(Icons.add),
-          ),
+            _HeaderAction(
+              key: ValueKey(cloud ? 'cloud-more' : 'wb-header-more'),
+              glyph: WbGlyph.more,
+              tooltip: stringsOf(context).commonTaskRunSettings(),
+              onPressed: onSubtitle,
+            ),
+          ],
+        ),
       ],
+    ),
+  );
+}
+
+final class _HeaderControls extends StatelessWidget {
+  const _HeaderControls({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: children.length == 1 ? 2 : 0,
+              vertical: 2,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: dark ? colors.outlineVariant : const Color(0x0d24304d),
+                ),
+                boxShadow: dark
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: Color(0x0a182338),
+                          offset: Offset(0, 1),
+                          blurRadius: 3,
+                        ),
+                        BoxShadow(
+                          color: Color(0x08182338),
+                          offset: Offset(0, 2),
+                          blurRadius: 8,
+                        ),
+                      ],
+              ),
+            ),
+          ),
+        ),
+        if (children.length > 1)
+          Container(
+            width: 1,
+            height: 16,
+            color: colors.onSurfaceVariant.withValues(alpha: .22),
+          ),
+        Material(
+          type: MaterialType.transparency,
+          child: Row(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      ],
+    );
+  }
+}
+
+final class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    super.key,
+    required this.glyph,
+    required this.tooltip,
+    required this.onPressed,
+  });
+  final WbGlyph glyph;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: WbIcon(
+        glyph,
+        size: 21,
+        color: onPressed == null ? Theme.of(context).disabledColor : null,
+      ),
     ),
   );
 }
@@ -3302,25 +3757,32 @@ final class _TabBody extends StatelessWidget {
   Widget _ordinaryTab(BuildContext context) {
     final pages = <Widget>[
       homePage,
-      controller.openTask != null &&
-              !controller.openTask!.id.startsWith('dsh.session.')
-          ? _Conversation(task: controller.openTask!)
-          : _HomeEmpty(onIdea: onIdea),
-      MobileAppsPage(
-        key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
-        controller: controller,
-        overview: workbenchPage,
-        discovery:
-            discoverPage ??
-            Center(
-              child: Text(
-                stringsOf(context).mobileDiscoveryIsUnavailable52d7df72(),
+      if (!controller.tasksEnabled)
+        const SizedBox.shrink()
+      else
+        controller.openTask != null &&
+                !controller.openTask!.id.startsWith('dsh.session.')
+            ? _Conversation(task: controller.openTask!)
+            : _HomeEmpty(onIdea: onIdea),
+      // Keep the IndexedStack positions stable without mounting the hidden page.
+      if (!controller.appsTabEnabled)
+        const SizedBox.shrink()
+      else
+        MobileAppsPage(
+          key: ValueKey('apps-center-${controller.accountName ?? 'local'}'),
+          controller: controller,
+          overview: workbenchPage,
+          discovery:
+              discoverPage ??
+              Center(
+                child: Text(
+                  stringsOf(context).mobileDiscoveryIsUnavailable52d7df72(),
+                ),
               ),
-            ),
-        workbenchKey: workbenchKey,
-        editing: appsEditing,
-        managementReturn: managementReturn,
-      ),
+          workbenchKey: workbenchKey,
+          editing: appsEditing,
+          managementReturn: managementReturn,
+        ),
       minePage,
     ];
     return IndexedStack(
@@ -3807,8 +4269,14 @@ final class _TabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (WbTab.home, WbGlyph.home, stringsOf(context).resourcecenterHome()),
-      (WbTab.tasks, WbGlyph.bubble, (stringsOf(context).mobileTasks49bc7474())),
-      (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
+      if (controller.tasksEnabled)
+        (
+          WbTab.tasks,
+          WbGlyph.bubble,
+          (stringsOf(context).mobileTasks49bc7474()),
+        ),
+      if (controller.appsTabEnabled)
+        (WbTab.apps, WbGlyph.apps, stringsOf(context).mobileApps()),
       (
         WbTab.mine,
         WbGlyph.person,
@@ -3927,6 +4395,7 @@ final class _DrawerPanel extends StatelessWidget {
     listenable: controller,
     builder: (context, _) {
       final spaces = controller.workspacesFor(controller.selectedDeviceId);
+      final recent = controller.recentTasks;
       return Material(
         color: Theme.of(context).colorScheme.surface,
         child: SafeArea(
@@ -3935,44 +4404,70 @@ final class _DrawerPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                InkWell(
-                  key: const ValueKey('wb-drawer-device'),
-                  onTap: onDevice,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        if (controller.selectedDeviceId == kPendingDeviceId ||
-                            controller.selectedDevice.kind ==
-                                WbDeviceKind.cloud)
-                          const Icon(Icons.cloud_outlined, size: 24)
-                        else
-                          const WbIcon(WbGlyph.desktop, size: 22),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            controller.selectedDeviceId == kPendingDeviceId ||
-                                    controller.selectedDevice.kind ==
-                                        WbDeviceKind.cloud
-                                ? (stringsOf(context).mobileCloud118c7f15())
-                                : controller.selectedDevice.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        key: const ValueKey('wb-drawer-device'),
+                        onTap: onDevice,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              if (controller.selectedDeviceId ==
+                                      kPendingDeviceId ||
+                                  controller.selectedDevice.kind ==
+                                      WbDeviceKind.cloud)
+                                const Icon(Icons.cloud_outlined, size: 24)
+                              else
+                                const WbIcon(WbGlyph.desktop, size: 22),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  controller.selectedDeviceId ==
+                                              kPendingDeviceId ||
+                                          controller.selectedDevice.kind ==
+                                              WbDeviceKind.cloud
+                                      ? (stringsOf(
+                                          context,
+                                        ).mobileCloud118c7f15())
+                                      : controller.selectedDevice.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              WbIcon(
+                                WbGlyph.chevronDown,
+                                size: 16,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ],
                           ),
                         ),
-                        WbIcon(
-                          WbGlyph.chevronDown,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      key: const ValueKey('wb-drawer-close'),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      onPressed: controller.closeDrawer,
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton(
@@ -3991,11 +4486,15 @@ final class _DrawerPanel extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      WbIcon(WbGlyph.bubblePlus, size: 18),
+                      const WbIcon(WbGlyph.compose, size: 20),
                       SizedBox(width: 8),
-                      Text(
-                        (stringsOf(context).mobileNewTaskE8e54ef0()),
-                        style: TextStyle(fontSize: 16),
+                      Flexible(
+                        child: Text(
+                          stringsOf(context).mobileNewTaskE8e54ef0(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ),
                     ],
                   ),
@@ -4010,23 +4509,23 @@ final class _DrawerPanel extends StatelessWidget {
                         expanded: controller.tasksExpanded,
                         onTap: controller.toggleTasks,
                       ),
+                      if (controller.tasksExpanded && recent.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(
+                            stringsOf(context).mobileNoRecentTasks(),
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       if (controller.tasksExpanded)
-                        for (final task in controller.recentTasks)
+                        for (final task in recent)
                           _DrawerRow(
                             key: ValueKey('wb-recent-task-${task.id}'),
                             title: task.title,
-                            subtitle: [
-                              if (controller.devices
-                                      .where((d) => d.id == task.deviceId)
-                                      .firstOrNull
-                                  case final device?)
-                                device.name,
-                              if (controller.workspaces
-                                      .where((w) => w.id == task.workspaceId)
-                                      .firstOrNull
-                                  case final workspace?)
-                                workspace.name,
-                            ].join(' · '),
                             indent: 0,
                             onTap: () => task.id.startsWith('dsh.session.')
                                 ? onOpenSession(task)
@@ -4034,9 +4533,7 @@ final class _DrawerPanel extends StatelessWidget {
                           ),
                       const SizedBox(height: 8),
                       _SectionLabel(
-                        label: (stringsOf(
-                          context,
-                        ).mobileWorkspaces3d22293a(value1: spaces.length)),
+                        label: stringsOf(context).mobileDrawerWorkspaces(),
                         expanded: controller.spacesExpanded,
                         onTap: controller.toggleSpaces,
                       ),
@@ -4097,11 +4594,15 @@ final class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 14,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 14,
+              ),
             ),
           ),
           const SizedBox(width: 4),
@@ -4121,51 +4622,27 @@ final class _DrawerRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.indent,
-    this.subtitle,
     this.onTap,
   });
-
   final String title;
-  final String? subtitle;
   final double indent;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(indent, 11, 0, 11),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 16,
-                  ),
-                ),
-                if (subtitle != null && subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+    child: Container(
+      alignment: AlignmentDirectional.centerStart,
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: EdgeInsetsDirectional.only(start: indent, top: 6, bottom: 6),
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: 15.5,
+        ),
       ),
     ),
   );
@@ -4343,14 +4820,9 @@ final class _MobileLoginRouteState extends State<_MobileLoginRoute> {
 
 Future<void> openDesktopSetupGuide(BuildContext context) async {
   final locale = stringsOf(context).locale.startsWith('zh') ? 'zh-CN' : 'en';
-  final guide = await rootBundle.loadString(
-    'packages/openmuse_resource_center_host/assets/welcome/OpenMuse-User-Guide.v1.0.3.$locale.md',
+  final section = await rootBundle.loadString(
+    'assets/desktop-setup.$locale.md',
   );
-  final start = guide.indexOf('## 9.');
-  final end = guide.indexOf('\n## 10.', start < 0 ? 0 : start);
-  final section = start >= 0 && end > start
-      ? guide.substring(start, end)
-      : guide;
   if (!context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(

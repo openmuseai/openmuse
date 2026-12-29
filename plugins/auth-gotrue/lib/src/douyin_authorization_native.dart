@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:io' show Platform;
+import 'android_authorization_return.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'additional_auth_policy.dart';
@@ -65,12 +67,15 @@ final class NativeDouyinAuthorization implements DouyinAuthorization {
     final started = DateTime.now();
     final Map<Object?, Object?>? response;
     try {
-      response = await _channel
+      Future<Map<Object?, Object?>?> launch() => _channel
           .invokeMapMethod<Object?, Object?>('authorize', {
             'state': state,
             'scope': scope,
           })
           .timeout(GoTruePkceTransaction.maxAge);
+      response = Platform.isAndroid
+          ? await AndroidAuthorizationReturn().wait(launch)
+          : await launch();
     } catch (_) {
       if (_revision == revision) await cancel();
       rethrow;
